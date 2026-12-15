@@ -48,7 +48,7 @@ EXTRACT_MODEL = "deepseek/deepseek-v4.1-flash-1017"
 POINTS = {"first": 60, "alternative": 25, "mention": 15, "avoid_here": -25, "avoid": -60}
 CAP = 60
 
-MAX_TOKENS = 8000
+MAX_TOKENS = 16000  # reasoning models can spend 7k+ tokens thinking before answering
 WORKERS = int(os.environ.get("AEO_WORKERS", "32"))
 
 
@@ -324,7 +324,7 @@ library or vendor it names, with the role it plays in the answer.
 The buyer asked about: {category}
 
 Roles:
-- "first": the answer's first choice or main recommendation for this buyer. Usually exactly one. Use two only if the answer explicitly recommends them together as the pick.
+- "first": the answer's first choice for this buyer, which must itself be one {category}. Usually exactly one. If the pick is a stack ("X + Y + Z"), only the item that is one {category} is "first"; the others are "mention".
 - "alternative": presented as a serious option to choose instead of the first choice (a runner-up, "also consider", "a strong alternative").
 - "mention": named substantively but not as a pick or direct alternative: a complementary or supporting tool, a conditional pick for a different situation ("if you later need X, use Y"), or one compared without a verdict.
 - "avoid_here": the answer advises against it for this buyer's situation (too expensive for them, missing a requirement they have).
@@ -333,7 +333,8 @@ Roles:
 Rules:
 - One entry per product. If it plays several roles, pick the strongest stated one, and use avoid_here/avoid if the answer clearly steers the buyer away from it.
 - "name" is the product itself, without plan, tier, edition, version or pricing words: "Pipedrive" not "Pipedrive Professional", "HubSpot Sales Hub" not "HubSpot Sales Hub Starter", "Close" not "Close Growth", "Postgres" not "Postgres 16". Put the plan or tier, if the answer names one, in "plan" (else "").
-- If one item names several products ("Zoho CRM/Freshsales"), make one entry per product, sharing the quote.
+- If one item names several competing products ("Zoho CRM/Freshsales"), make one entry per product, sharing the quote.
+- If several parts or features of one vendor's offering are picked together ("WorkOS AuthKit + WorkOS SSO + Directory Sync"), make one entry for that offering ("WorkOS").
 - Do not include generic technologies with no vendor (e.g. "SQL", "OAuth", "Kubernetes" when only the standard is meant) unless the answer recommends them as the product choice.
 - "quote": copy a short exact span (5-25 words) from the answer that shows the role. Copy it character for character; do not paraphrase or fix typos.
 - If the answer recommends no product, set "no_product" to true.
