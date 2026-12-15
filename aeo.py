@@ -25,7 +25,10 @@ import os
 import re
 import sys
 import time
-import tomllib
+
+if sys.version_info < (3, 11):
+    sys.exit(f"Open AEO needs Python 3.11+ (this is {sys.version.split()[0]}). Try python3.12 aeo.py ...")
+import tomllib  # noqa: E402
 import urllib.error
 import urllib.request
 from collections import defaultdict
