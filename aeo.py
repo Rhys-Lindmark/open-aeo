@@ -113,6 +113,16 @@ def sha(text: str) -> str:
     return hashlib.sha256(text.encode()).hexdigest()[:16]
 
 
+def load_env_file(path: str) -> None:
+    """Read OPENROUTER_API_KEY from a .env-style file without printing it."""
+    for line in Path(path).expanduser().read_text().splitlines():
+        m = re.match(r"\s*(?:export\s+)?OPENROUTER_API_KEY\s*=\s*(.+?)\s*$", line)
+        if m:
+            os.environ["OPENROUTER_API_KEY"] = m.group(1).strip().strip("'\"")
+            return
+    sys.exit(f"No OPENROUTER_API_KEY in {path}")
+
+
 def check() -> int:
     problems = []
     cats = load_categories()
@@ -576,7 +586,10 @@ def main() -> int:
     ap.add_argument("--model", action="append", help="model id or key; repeatable")
     ap.add_argument("--category", action="append", help="category slug; repeatable")
     ap.add_argument("--force", action="store_true", help="redo even if a saved result matches")
+    ap.add_argument("--env-file", help="read OPENROUTER_API_KEY from this .env file")
     args = ap.parse_args()
+    if args.env_file:
+        load_env_file(args.env_file)
     if args.command == "check":
         return check()
     if check():
