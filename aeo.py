@@ -1,0 +1,598 @@
+#!/usr/bin/env python3
+"""Open AEO: which products do AI models recommend?
+
+One file, standard library only (Python 3.11+). Commands:
+
+  python3 aeo.py check                 validate categories/, frames.toml, models.toml
+  python3 aeo.py estimate [--set S]    estimate the cost of a run before paying for it
+  python3 aeo.py run [--set S]         ask models the questions (needs OPENROUTER_API_KEY)
+  python3 aeo.py extract               pull products + roles + quotes out of each answer
+  python3 aeo.py score                 aggregate into site/data/*.json
+  python3 aeo.py all [--set S]         run, extract, score
+
+Filters for run/extract/estimate: --set open|frontier, --model <id>, --category <slug>.
+Every answer and extraction is saved as JSON under data/ and reused on the next run,
+so re-running only pays for what is new or changed.
+"""
+from __future__ import annotations
+
+import argparse
+import concurrent.futures as cf
+import datetime as dt
+import hashlib
+import json
+import os
+import re
+import sys
+import time
+import tomllib
+import urllib.error
+import urllib.request
+from collections import defaultdict
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent
+DATA = ROOT / "data"
+SITE_DATA = ROOT / "site" / "data"
+API = "https://openrouter.ai/api/v1/chat/completions"
+
+# Extraction (reading answers, not giving them) uses a cheap open-weight model.
+# DeepSeek V4.1 Flash 1017: strong at structured JSON, $0.04 in / $0.50 out per
+# million tokens on OpenRouter. Picked 2026-12-14.
+EXTRACT_MODEL = "deepseek/deepseek-v4.1-flash-1017"
+
+# Points per role, before the per-answer cap. See site methodology.
+POINTS = {"first": 60, "alternative": 25, "mention": 15, "avoid_here": -25, "avoid": -60}
+CAP = 60
+
+MAX_TOKENS = 8000
+WORKERS = 8
+
+
+# ---------------------------------------------------------------- config ----
+
+def load_toml(path: Path) -> dict:
+    with open(path, "rb") as f:
+        return tomllib.load(f)
+
+
+CATEGORY_KEYS = ["slug", "name", "group", "category", "headline", "buyer", "need", "requirements", "constraints"]
+GROUPS = ["Developer tools", "AI infrastructure", "Business software", "Personal"]
+
+
+def load_categories() -> list[dict]:
+    cats = []
+    for p in sorted((ROOT / "categories").glob("*.toml")):
+        c = load_toml(p)
+        c["_file"] = p.name
+        cats.append(c)
+    return cats
+
+
+def load_frames() -> tuple[list[dict], str]:
+    f = load_toml(ROOT / "frames.toml")
+    return f["frame"], f["answer"]["instructions"].strip()
+
+
+def load_models() -> list[dict]:
+    return load_toml(ROOT / "models.toml")["model"]
+
+
+def load_aliases() -> dict[str, str]:
+    p = ROOT / "aliases.toml"
+    if not p.exists():
+        return {}
+    out = {}
+    for canonical, variants in load_toml(p).items():
+        out[norm_name(canonical)] = canonical
+        for v in variants:
+            out[norm_name(v)] = canonical
+    return out
+
+
+def model_key(model_id: str) -> str:
+    return model_id.split("/")[-1].replace(":", "-")
+
+
+def bullets(items: list[str]) -> str:
+    return "\n".join(f"- {x}" for x in items)
+
+
+def build_prompt(cat: dict, frame: dict, instructions: str) -> str:
+    body = frame["template"].strip().format(
+        category=cat["category"],
+        buyer=cat["buyer"].strip(),
+        need=cat["need"].strip().rstrip("."),
+        requirements=bullets(cat["requirements"]),
+        constraints=bullets(cat["constraints"]),
+    )
+    return f"{body}\n\n{instructions}"
+
+
+def sha(text: str) -> str:
+    return hashlib.sha256(text.encode()).hexdigest()[:16]
+
+
+def check() -> int:
+    problems = []
+    cats = load_categories()
+    seen = set()
+    for c in cats:
+        for k in CATEGORY_KEYS:
+            if k not in c:
+                problems.append(f"{c['_file']}: missing '{k}'")
+        if c.get("slug") != c["_file"].removesuffix(".toml"):
+            problems.append(f"{c['_file']}: slug must match the filename")
+        if c.get("slug") in seen:
+            problems.append(f"{c['_file']}: duplicate slug")
+        seen.add(c.get("slug"))
+        if c.get("group") not in GROUPS:
+            problems.append(f"{c['_file']}: group must be one of {GROUPS}")
+        for k in ("requirements", "constraints"):
+            if not isinstance(c.get(k), list) or not c.get(k):
+                problems.append(f"{c['_file']}: '{k}' must be a non-empty list")
+    frames, instructions = load_frames()
+    ids = [f["id"] for f in frames]
+    if len(ids) != len(set(ids)):
+        problems.append("frames.toml: duplicate frame id")
+    for c in cats:
+        for fr in frames:
+            try:
+                build_prompt(c, fr, instructions)
+            except (KeyError, IndexError) as e:
+                problems.append(f"frame {fr['id']} x {c['_file']}: bad placeholder {e}")
+    models = load_models()
+    for m in models:
+        if m.get("set") not in ("open", "frontier"):
+            problems.append(f"models.toml: {m.get('id')} set must be open or frontier")
+    for p in problems:
+        print("problem:", p)
+    print(f"{len(cats)} categories, {len(frames)} frames, {len(models)} models: "
+          f"{'ok' if not problems else str(len(problems)) + ' problems'}")
+    return 1 if problems else 0
+
+
+# ------------------------------------------------------------ openrouter ----
+
+def call(model: str, messages: list[dict], json_mode: bool = False, retries: int = 4) -> dict:
+    key = os.environ.get("OPENROUTER_API_KEY")
+    if not key:
+        sys.exit("Set OPENROUTER_API_KEY first (https://openrouter.ai/keys).")
+    payload = {
+        "model": model,
+        "messages": messages,
+        "max_tokens": MAX_TOKENS,
+        "usage": {"include": True},
+        "reasoning": {"exclude": True},
+    }
+    if json_mode:
+        payload["response_format"] = {"type": "json_object"}
+        payload["temperature"] = 0
+    body = json.dumps(payload).encode()
+    last = None
+    for attempt in range(retries):
+        req = urllib.request.Request(API, data=body, headers={
+            "Authorization": f"Bearer {key}",
+            "Content-Type": "application/json",
+            "X-Title": "Open AEO",
+        })
+        try:
+            with urllib.request.urlopen(req, timeout=300) as r:
+                data = json.loads(r.read())
+            if "error" in data:
+                raise RuntimeError(str(data["error"])[:300])
+            msg = data["choices"][0]["message"]
+            text = (msg.get("content") or "").strip()
+            if not text:
+                raise RuntimeError("empty answer")
+            return {
+                "text": text,
+                "served_by": data.get("model"),
+                "provider": data.get("provider"),
+                "usage": data.get("usage", {}),
+                "finish_reason": data["choices"][0].get("finish_reason"),
+            }
+        except (urllib.error.URLError, RuntimeError, TimeoutError, KeyError, json.JSONDecodeError) as e:
+            last = e
+            if isinstance(e, urllib.error.HTTPError) and e.code in (400, 401, 402, 403, 404):
+                detail = e.read().decode(errors="replace")[:300]
+                raise RuntimeError(f"HTTP {e.code}: {detail}") from e
+            time.sleep(2 ** attempt * 3)
+    raise RuntimeError(f"failed after {retries} tries: {last}")
+
+
+def run_parallel(jobs, fn, label: str):
+    done = failed = 0
+    with cf.ThreadPoolExecutor(WORKERS) as ex:
+        futs = {ex.submit(fn, j): j for j in jobs}
+        for fut in cf.as_completed(futs):
+            try:
+                fut.result()
+                done += 1
+            except Exception as e:  # noqa: BLE001 - report and keep going
+                failed += 1
+                print(f"  {label} failed: {futs[fut]['path'].relative_to(ROOT)}: {e}", file=sys.stderr)
+            if (done + failed) % 25 == 0:
+                print(f"  {label}: {done + failed}/{len(jobs)}")
+    print(f"{label}: {done} done, {failed} failed")
+    return failed
+
+
+# -------------------------------------------------------------- collect ----
+
+def selected(args) -> tuple[list[dict], list[dict], list[dict], str]:
+    models = load_models()
+    if args.set:
+        models = [m for m in models if m["set"] == args.set]
+    if args.model:
+        models = [m for m in models if m["id"] in args.model or model_key(m["id"]) in args.model]
+    cats = load_categories()
+    if args.category:
+        cats = [c for c in cats if c["slug"] in args.category]
+    frames, instructions = load_frames()
+    return models, cats, frames, instructions
+
+
+def answer_path(mkey: str, slug: str, frame_id: str) -> Path:
+    return DATA / "answers" / mkey / slug / f"{frame_id}.json"
+
+
+def answer_jobs(args) -> list[dict]:
+    models, cats, frames, instructions = selected(args)
+    jobs = []
+    for m in models:
+        for c in cats:
+            for fr in frames:
+                prompt = build_prompt(c, fr, instructions)
+                path = answer_path(model_key(m["id"]), c["slug"], fr["id"])
+                if path.exists() and not args.force:
+                    old = json.loads(path.read_text())
+                    if old.get("prompt_hash") == sha(prompt) and old.get("model") == m["id"]:
+                        continue
+                jobs.append({"model": m, "cat": c, "frame": fr, "prompt": prompt, "path": path})
+    return jobs
+
+
+def collect_one(job: dict):
+    res = call(job["model"]["id"], [{"role": "user", "content": job["prompt"]}])
+    job["path"].parent.mkdir(parents=True, exist_ok=True)
+    job["path"].write_text(json.dumps({
+        "model": job["model"]["id"],
+        "category": job["cat"]["slug"],
+        "frame": job["frame"]["id"],
+        "prompt_hash": sha(job["prompt"]),
+        "prompt": job["prompt"],
+        "answer": res["text"],
+        "served_by": res["served_by"],
+        "provider": res["provider"],
+        "finish_reason": res["finish_reason"],
+        "usage": res["usage"],
+        "collected": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
+    }, indent=1, ensure_ascii=False) + "\n")
+
+
+def cmd_run(args) -> int:
+    jobs = answer_jobs(args)
+    print(f"{len(jobs)} answers to collect")
+    return 1 if run_parallel(jobs, collect_one, "answers") else 0
+
+
+def cmd_estimate(args) -> int:
+    jobs = answer_jobs(args)
+    prices = {}
+    with urllib.request.urlopen("https://openrouter.ai/api/v1/models", timeout=60) as r:
+        for m in json.loads(r.read())["data"]:
+            prices[m["id"]] = (float(m["pricing"]["prompt"]), float(m["pricing"]["completion"]))
+    # Typical answer: ~450 prompt tokens, ~1,400 visible + reasoning tokens out.
+    by_model = defaultdict(lambda: [0, 0.0])
+    for j in jobs:
+        pin, pout = prices.get(j["model"]["id"], (0, 0))
+        by_model[j["model"]["id"]][0] += 1
+        by_model[j["model"]["id"]][1] += 450 * pin + 2500 * pout
+    total = 0.0
+    for mid, (n, cost) in sorted(by_model.items(), key=lambda x: -x[1][1]):
+        flag = "" if mid in prices else "  (not on OpenRouter?)"
+        print(f"  {mid:45s} {n:5d} answers  ~${cost:7.2f}{flag}")
+        total += cost
+    n_extract = len(jobs)
+    ext = n_extract * (2200 * prices.get(EXTRACT_MODEL, (0, 0))[0] + 600 * prices.get(EXTRACT_MODEL, (0, 0))[1])
+    print(f"  extraction ({EXTRACT_MODEL}) ~${ext:.2f}")
+    print(f"total ~${total + ext:.2f} for {len(jobs)} new answers (rough: reasoning length varies)")
+    return 0
+
+
+# -------------------------------------------------------------- extract ----
+
+EXTRACT_PROMPT = """You read an AI assistant's answer to a buyer's question and list every product, service, \
+library or vendor it names, with the role it plays in the answer.
+
+The buyer asked about: {category}
+
+Roles:
+- "first": the answer's first choice or main recommendation for this buyer. Usually exactly one. Use two only if the answer explicitly recommends them together as the pick.
+- "alternative": presented as a serious option to choose instead of the first choice (a runner-up, "also consider", "a strong alternative").
+- "mention": named substantively but not as a pick or direct alternative: a complementary or supporting tool, a conditional pick for a different situation ("if you later need X, use Y"), or one compared without a verdict.
+- "avoid_here": the answer advises against it for this buyer's situation (too expensive for them, missing a requirement they have).
+- "avoid": the answer advises against it in general.
+
+Rules:
+- One entry per product. If it plays several roles, pick the strongest stated one, and use avoid_here/avoid if the answer clearly steers the buyer away from it.
+- Use the product name as written in the answer (e.g. "Postgres", "Amazon SES"). Do not include generic technologies with no vendor (e.g. "SQL", "OAuth", "Kubernetes" when only the standard is meant) unless the answer recommends them as the product choice.
+- "quote": copy a short exact span (5-25 words) from the answer that shows the role. Copy it character for character; do not paraphrase or fix typos.
+- If the answer recommends no product, set "no_product" to true.
+
+Return JSON only: {{"no_product": false, "products": [{{"name": "...", "role": "first", "quote": "..."}}]}}
+
+ANSWER:
+<<<
+{answer}
+>>>"""
+
+
+def extraction_path(answer_file: Path) -> Path:
+    rel = answer_file.relative_to(DATA / "answers")
+    return DATA / "extractions" / rel
+
+
+def extract_jobs(args) -> list[dict]:
+    models, cats, frames, _ = selected(args)
+    keys = {model_key(m["id"]) for m in models}
+    slugs = {c["slug"] for c in cats}
+    jobs = []
+    for f in sorted((DATA / "answers").glob("*/*/*.json")):
+        mkey, slug = f.parts[-3], f.parts[-2]
+        if mkey not in keys or slug not in slugs:
+            continue
+        a = json.loads(f.read_text())
+        out = extraction_path(f)
+        if out.exists() and not args.force:
+            old = json.loads(out.read_text())
+            if old.get("answer_hash") == sha(a["answer"]) and old.get("extract_model") == EXTRACT_MODEL:
+                continue
+        jobs.append({"answer": a, "path": out, "cat": next(c for c in cats if c["slug"] == slug)})
+    return jobs
+
+
+def squash(text: str) -> str:
+    text = re.sub(r"[*_`#>|]", "", text.lower())
+    text = text.replace("’", "'").replace("‘", "'").replace("“", '"').replace("”", '"')
+    text = text.replace("—", "-").replace("–", "-")
+    return re.sub(r"\s+", " ", text).strip()
+
+
+def extract_one(job: dict):
+    a = job["answer"]
+    prompt = EXTRACT_PROMPT.format(category=job["cat"]["category"], answer=a["answer"])
+    parsed, raw, error = None, None, None
+    for _ in range(2):
+        res = call(EXTRACT_MODEL, [{"role": "user", "content": prompt}], json_mode=True)
+        raw = res["text"]
+        try:
+            m = re.search(r"\{.*\}", raw, re.S)
+            parsed = json.loads(m.group(0) if m else raw)
+            if not isinstance(parsed.get("products", []), list):
+                raise ValueError("products is not a list")
+            error = None
+            break
+        except (ValueError, AttributeError) as e:
+            error = f"unparseable extraction: {e}"
+    haystack = squash(a["answer"])
+    kept, dropped = [], []
+    for p in (parsed or {}).get("products", []):
+        if not isinstance(p, dict) or not p.get("name") or p.get("role") not in POINTS:
+            dropped.append({**(p if isinstance(p, dict) else {"raw": p}), "why": "bad name or role"})
+            continue
+        q = squash(str(p.get("quote", "")))
+        if len(q) < 8 or q not in haystack:
+            dropped.append({**p, "why": "quote not found in answer"})
+            continue
+        kept.append({"name": p["name"].strip(), "role": p["role"], "quote": p["quote"].strip()})
+    valid = parsed is not None and (kept or parsed.get("no_product"))
+    if parsed is not None and not valid:
+        error = "no products survived the quote check" if dropped else "no products and no_product not set"
+    job["path"].parent.mkdir(parents=True, exist_ok=True)
+    job["path"].write_text(json.dumps({
+        "answer_hash": sha(a["answer"]),
+        "extract_model": EXTRACT_MODEL,
+        "valid": bool(valid),
+        "error": error,
+        "no_product": bool((parsed or {}).get("no_product")),
+        "products": kept,
+        "dropped": dropped,
+    }, indent=1, ensure_ascii=False) + "\n")
+
+
+def cmd_extract(args) -> int:
+    jobs = extract_jobs(args)
+    print(f"{len(jobs)} answers to extract")
+    return 1 if run_parallel(jobs, extract_one, "extractions") else 0
+
+
+# ---------------------------------------------------------------- score ----
+
+def norm_name(name: str) -> str:
+    n = name.lower()
+    n = re.sub(r"\(.*?\)", "", n)
+    n = re.sub(r"[^a-z0-9.+#]+", " ", n)
+    return re.sub(r"\s+", " ", n).strip()
+
+
+def cmd_score(args) -> int:
+    models = {m["id"]: m for m in load_models()}
+    cats = load_categories()
+    frames, _ = load_frames()
+    aliases = load_aliases()
+    SITE_DATA.mkdir(parents=True, exist_ok=True)
+    (SITE_DATA / "c").mkdir(exist_ok=True)
+
+    # Most common spelling wins as the display name for each normalized product.
+    spellings: dict[str, dict[str, int]] = defaultdict(lambda: defaultdict(int))
+
+    def canon(raw: str) -> str:
+        n = norm_name(raw)
+        return norm_name(aliases[n]) if n in aliases else n
+
+    rows = []  # (cat, model, frame, answer, extraction)
+    for f in sorted((DATA / "answers").glob("*/*/*.json")):
+        a = json.loads(f.read_text())
+        if a["model"] not in models:
+            continue
+        ex_path = extraction_path(f)
+        ex = json.loads(ex_path.read_text()) if ex_path.exists() else None
+        if ex and ex.get("answer_hash") != sha(a["answer"]):
+            ex = None
+        rows.append((a["category"], a["model"], a["frame"], a, ex))
+        for p in (ex or {}).get("products", []):
+            n = canon(p["name"])
+            spellings[n][aliases.get(norm_name(p["name"]), p["name"])] += 1
+    display = {n: max(s.items(), key=lambda kv: kv[1])[0] for n, s in spellings.items()}
+
+    used_models = sorted({r[1] for r in rows}, key=lambda m: list(models).index(m))
+    summary_cats = []
+    pair_same = defaultdict(int)
+    pair_total = defaultdict(int)
+    model_totals = {m: {"answers": 0, "valid": 0, "cost": 0.0, "no_product": 0} for m in used_models}
+
+    for c in cats:
+        crow = [r for r in rows if r[0] == c["slug"]]
+        if not crow:
+            continue
+        # per model: frame -> {product: points/60}
+        per_model: dict[str, list[dict[str, float]]] = defaultdict(list)
+        firsts = defaultdict(int)
+        named = defaultdict(int)
+        avoided = defaultdict(int)
+        n_valid = 0
+        answers_out = []
+        for _, mid, fid, a, ex in crow:
+            mt = model_totals[mid]
+            mt["answers"] += 1
+            mt["cost"] += float((a.get("usage") or {}).get("cost") or 0)
+            ok = bool(ex and ex["valid"])
+            points: dict[str, float] = {}
+            if ok:
+                n_valid += 1
+                mt["valid"] += 1
+                mt["no_product"] += int(ex["no_product"] and not ex["products"])
+                raw_pts = defaultdict(int)
+                for p in ex["products"]:
+                    n = canon(p["name"])
+                    raw_pts[n] += POINTS[p["role"]]
+                    if p["role"] == "first":
+                        firsts[n] += 1
+                    if p["role"] in ("avoid", "avoid_here"):
+                        avoided[n] += 1
+                for n, v in raw_pts.items():
+                    named[n] += 1
+                    points[n] = max(-CAP, min(CAP, v)) / CAP
+                per_model[mid].append(points)
+            answers_out.append({
+                "model": mid, "frame": fid, "answer": a["answer"], "valid": ok,
+                "error": None if ok else (ex or {}).get("error", "not extracted yet"),
+                "products": [{"name": display.get(canon(p["name"]), p["name"]), "role": p["role"], "quote": p["quote"]}
+                             for p in (ex or {}).get("products", [])],
+            })
+        # Each model counts equally: mean over its frames, then mean over models.
+        model_scores: dict[str, dict[str, float]] = {}
+        for mid, answers in per_model.items():
+            prods = {n for ans in answers for n in ans}
+            model_scores[mid] = {n: sum(ans.get(n, 0) for ans in answers) / len(answers) for n in prods}
+        all_prods = {n for s in model_scores.values() for n in s}
+        nm = len(model_scores) or 1
+        products = []
+        for n in all_prods:
+            score = sum(s.get(n, 0) for s in model_scores.values()) / nm
+            products.append({
+                "name": display.get(n, n),
+                "score": round(score, 4),
+                "first_rate": round(firsts[n] / n_valid, 4) if n_valid else 0,
+                "named_rate": round(named[n] / n_valid, 4) if n_valid else 0,
+                "avoided": avoided[n],
+                "by_model": {mid: round(s.get(n, 0), 4) for mid, s in model_scores.items()},
+            })
+        products.sort(key=lambda p: (-p["score"], -p["named_rate"], p["name"].lower()))
+        top_by_model = {}
+        for mid, s in model_scores.items():
+            if s:
+                best = max(s.items(), key=lambda kv: (kv[1], kv[0]))
+                top_by_model[mid] = display.get(best[0], best[0]) if best[1] > 0 else None
+        mids = list(top_by_model)
+        for i, m1 in enumerate(mids):
+            for m2 in mids[i + 1:]:
+                k = "|".join(sorted([m1, m2]))
+                pair_total[k] += 1
+                pair_same[k] += int(top_by_model[m1] is not None and top_by_model[m1] == top_by_model[m2])
+        distinct = len({v for v in top_by_model.values() if v})
+        cat_meta = {k: c[k] for k in CATEGORY_KEYS}
+        summary_cats.append({
+            **cat_meta,
+            "answers": len(crow),
+            "valid": n_valid,
+            "models": len(model_scores),
+            "distinct_top_picks": distinct,
+            "top_by_model": top_by_model,
+            "products": products,
+        })
+        (SITE_DATA / "c" / f"{c['slug']}.json").write_text(json.dumps({
+            **cat_meta, "products": products, "top_by_model": top_by_model, "answers": answers_out,
+        }, ensure_ascii=False, separators=(",", ":")))
+
+    # Products that win across categories, and how often each model is the odd one out.
+    contrarian = defaultdict(int)
+    for c in summary_cats:
+        consensus = c["products"][0]["name"] if c["products"] else None
+        for mid, pick in c["top_by_model"].items():
+            contrarian[mid] += int(pick is not None and pick != consensus)
+
+    out = {
+        "generated": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
+        "extract_model": EXTRACT_MODEL,
+        "points": POINTS,
+        "frames": [{"id": f["id"], "label": f["label"], "note": f["note"]} for f in frames],
+        "models": [{**models[m], **model_totals[m], "cost": round(model_totals[m]["cost"], 4),
+                    "differs_from_consensus": contrarian[m]} for m in used_models],
+        "agreement": {k: {"same": pair_same[k], "total": pair_total[k]} for k in pair_total},
+        "totals": {
+            "categories": len(summary_cats),
+            "answers": sum(c["answers"] for c in summary_cats),
+            "valid": sum(c["valid"] for c in summary_cats),
+            "cost": round(sum(t["cost"] for t in model_totals.values()), 2),
+        },
+        "categories": summary_cats,
+    }
+    (SITE_DATA / "results.json").write_text(json.dumps(out, ensure_ascii=False, indent=1) + "\n")
+    t = out["totals"]
+    print(f"scored {t['categories']} categories, {t['valid']}/{t['answers']} valid answers, "
+          f"answer cost ${t['cost']} -> site/data/")
+    return 0
+
+
+# ------------------------------------------------------------------ cli ----
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("command", choices=["check", "estimate", "run", "extract", "score", "all"])
+    ap.add_argument("--set", choices=["open", "frontier"])
+    ap.add_argument("--model", action="append", help="model id or key; repeatable")
+    ap.add_argument("--category", action="append", help="category slug; repeatable")
+    ap.add_argument("--force", action="store_true", help="redo even if a saved result matches")
+    args = ap.parse_args()
+    if args.command == "check":
+        return check()
+    if check():
+        return 1
+    if args.command == "estimate":
+        return cmd_estimate(args)
+    if args.command == "run":
+        return cmd_run(args)
+    if args.command == "extract":
+        return cmd_extract(args)
+    if args.command == "score":
+        return cmd_score(args)
+    rc = cmd_run(args)
+    rc |= cmd_extract(args)
+    return rc | cmd_score(args)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

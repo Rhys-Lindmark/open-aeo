@@ -1,0 +1,336 @@
+// Open AEO results viewer. Plain JS, no build step. Reads data/results.json
+// (summary) and data/c/<slug>.json (answers for one category) on demand.
+(() => {
+  const app = document.getElementById('app');
+  const REPO = 'https://github.com/Rhys-Lindmark/open-aeo';
+  const state = { data: null, cats: {}, set: localStorage.getItem('aeo-set') || 'all', group: 'All', q: '' };
+
+  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const pct = (x) => `${(x * 100).toFixed(1)}%`;
+  const pct0 = (x) => `${Math.round(x * 100)}%`;
+  const ROLE = { first: 'first choice', alternative: 'alternative', mention: 'mention', avoid_here: 'avoid here', avoid: 'avoid' };
+
+  async function load() {
+    const r = await fetch('data/results.json', { cache: 'no-cache' });
+    if (!r.ok) throw new Error('no results yet');
+    state.data = await r.json();
+    state.modelById = Object.fromEntries(state.data.models.map((m) => [m.id, m]));
+  }
+
+  async function loadCat(slug) {
+    if (!state.cats[slug]) {
+      const r = await fetch(`data/c/${encodeURIComponent(slug)}.json`, { cache: 'no-cache' });
+      if (!r.ok) throw new Error('category not found');
+      state.cats[slug] = await r.json();
+    }
+    return state.cats[slug];
+  }
+
+  // ---------------------------------------------------------- model sets --
+  const sets = () => {
+    const have = new Set(state.data.models.map((m) => m.set));
+    return ['all', ...['open', 'frontier'].filter((s) => have.has(s))];
+  };
+  const activeModels = () => state.data.models.filter((m) => state.set === 'all' || m.set === state.set).map((m) => m.id);
+  const setLabel = { all: 'All models', open: 'Open-weight', frontier: 'Frontier' };
+
+  // Re-score a category's products for the selected models: each model counts equally.
+  function rescore(products, models) {
+    const ms = models.filter((m) => products.some((p) => m in p.by_model));
+    const out = products.map((p) => ({
+      ...p,
+      s: ms.length ? ms.reduce((a, m) => a + (p.by_model[m] || 0), 0) / ms.length : 0,
+    }));
+    out.sort((a, b) => b.s - a.s || b.named_rate - a.named_rate || a.name.localeCompare(b.name));
+    return { products: out, models: ms };
+  }
+
+  function setPicker() {
+    const ss = sets();
+    if (ss.length < 3) return '';
+    return `<div class="chips" role="group" aria-label="Models">${ss.map((s) =>
+      `<button class="chip ${s === state.set ? 'on' : ''}" data-set="${s}">${setLabel[s]}</button>`).join('')}</div>`;
+  }
+
+  function bindSetPicker() {
+    app.querySelectorAll('[data-set]').forEach((b) => b.addEventListener('click', () => {
+      state.set = b.dataset.set;
+      localStorage.setItem('aeo-set', state.set);
+      route();
+    }));
+  }
+
+  function rankList(products, n = 3) {
+    const max = Math.max(0.0001, ...products.slice(0, n).map((p) => Math.abs(p.s)));
+    return `<ol class="rank">${products.slice(0, n).map((p, i) => `
+      <li><span class="pos">${i + 1}</span>
+        <span class="barwrap">${esc(p.name)}<span class="bar ${p.s < 0 ? 'neg' : ''}" style="width:${(Math.abs(p.s) / max) * 100}%"></span></span>
+        <span class="val">${pct(p.s)}</span></li>`).join('')}</ol>`;
+  }
+
+  // ---------------------------------------------------------------- home --
+  function home() {
+    const d = state.data;
+    const models = activeModels();
+    const groups = ['All', ...new Set(d.categories.map((c) => c.group))];
+    const scored = d.categories.map((c) => ({ c, ...rescore(c.products, models) }));
+    const q = state.q.trim().toLowerCase();
+    const shown = scored.filter(({ c, products }) =>
+      (state.group === 'All' || c.group === state.group) &&
+      (!q || c.name.toLowerCase().includes(q) || products.slice(0, 8).some((p) => p.name.toLowerCase().includes(q))));
+
+    // Findings: strongest consensus and most contested categories.
+    const lead = scored.filter((x) => x.products.length > 1).map((x) => ({ ...x, gap: x.products[0].s - x.products[1].s }));
+    const strongest = [...lead].sort((a, b) => b.gap - a.gap).slice(0, 4);
+    const contested = [...lead].sort((a, b) => a.gap - b.gap).slice(0, 4);
+    const finding = (x) => `<li><a href="#/c/${esc(x.c.slug)}">${esc(x.c.name)}</a>: ${esc(x.products[0].name)} ${pct0(x.products[0].s)}, ${esc(x.products[1].name)} ${pct0(x.products[1].s)}</li>`;
+
+    app.innerHTML = `
+      <h1>When you ask an AI what to buy, what does it recommend?</h1>
+      <p class="lede">We give AI models the same buyer situation in six phrasings and record which products they pick, which they offer as alternatives, and which they warn against. Every question, answer and score is public, and anyone can add a category or a model.</p>
+      <p class="muted small">AEO is <em>answer engine optimization</em>: how products show up in AI answers. Scores blend first choices, alternatives and mentions, minus warnings. <a href="#/method">How scoring works</a>.</p>
+      <ul class="stats">
+        <li><b>${d.totals.categories}</b><span>categories</span></li>
+        <li><b>${d.models.length}</b><span>models</span></li>
+        <li><b>${d.frames.length}</b><span>phrasings each</span></li>
+        <li><b>${d.totals.valid.toLocaleString()}</b><span>scored answers</span></li>
+      </ul>
+      <div class="grid" style="margin-top:2rem">
+        <div><h3>Clearest favorites</h3><ul class="small">${strongest.map(finding).join('')}</ul></div>
+        <div><h3>Closest races</h3><ul class="small">${contested.map(finding).join('')}</ul></div>
+      </div>
+      <div class="controls">
+        <input type="search" id="q" placeholder="Find a category or product" value="${esc(state.q)}" aria-label="Search">
+        <select id="group" aria-label="Group">${groups.map((g) => `<option ${g === state.group ? 'selected' : ''}>${esc(g)}</option>`).join('')}</select>
+        ${setPicker()}
+      </div>
+      ${shown.length ? `<div class="grid">${shown.map(({ c, products, models: ms }) => `
+        <a class="card" href="#/c/${esc(c.slug)}">
+          <div class="group">${esc(c.group)}</div>
+          <h3>${esc(c.headline)}</h3>
+          ${rankList(products)}
+          <div class="foot">${c.valid}/${c.answers} answers scored · ${ms.length} models · ${c.distinct_top_picks} different top picks</div>
+        </a>`).join('')}</div>` : '<p class="muted">No matches.</p>'}`;
+
+    const qi = app.querySelector('#q');
+    qi.addEventListener('input', () => { state.q = qi.value; const pos = qi.selectionStart; home(); const n = app.querySelector('#q'); n.focus(); n.setSelectionRange(pos, pos); });
+    app.querySelector('#group').addEventListener('change', (e) => { state.group = e.target.value; home(); });
+    bindSetPicker();
+  }
+
+  // ------------------------------------------------------------ category --
+  async function category(slug) {
+    const c = await loadCat(slug);
+    const d = state.data;
+    const models = activeModels();
+    const { products, models: ms } = rescore(c.products, models);
+    const frameLabel = Object.fromEntries(d.frames.map((f) => [f.id, f.label]));
+    const name = (id) => state.modelById[id]?.name || id;
+    const top = products.slice(0, 15);
+    const heatColor = (v) => v > 0 ? `rgba(47,93,138,${Math.min(1, v) * 0.85})` : v < 0 ? `rgba(176,65,62,${Math.min(1, -v) * 0.85})` : 'transparent';
+    const answers = c.answers.filter((a) => ms.includes(a.model) || !a.valid);
+
+    app.innerHTML = `
+      <p class="small"><a href="#/">All categories</a> · ${esc(c.group)}</p>
+      <h1>${esc(c.headline)}</h1>
+      <div class="scenario">
+        <p><b>The buyer:</b> ${esc(c.buyer)}</p>
+        <p><b>They need to</b> ${esc(c.need)}</p>
+        <p><b>Requirements</b></p><ul>${c.requirements.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>
+        <p><b>Constraints</b></p><ul>${c.constraints.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>
+        <p class="small muted">Asked ${d.frames.length} ways. <a href="${REPO}/blob/main/categories/${esc(c.slug)}.toml">Edit this scenario on GitHub</a>.</p>
+      </div>
+      <div class="controls">${setPicker()}</div>
+      <h2>Ranking</h2>
+      <div class="scroll"><table>
+        <thead><tr><th>#</th><th>Product</th><th class="r">Score</th><th class="r">First choice</th><th class="r">Named</th><th class="r">Warned against</th></tr></thead>
+        <tbody>${top.map((p, i) => `<tr><td class="num muted">${i + 1}</td><td>${esc(p.name)}</td><td class="r">${pct(p.s)}</td><td class="r">${pct0(p.first_rate)}</td><td class="r">${pct0(p.named_rate)}</td><td class="r">${p.avoided || ''}</td></tr>`).join('')}</tbody>
+      </table></div>
+      <p class="small muted">Score and rates cover all ${products.length} products named. First choice and named are shares of all scored answers in this category.</p>
+
+      <h2>By model</h2>
+      <div class="scroll"><table class="heat">
+        <thead><tr><th>Product</th>${ms.map((m) => `<th class="m">${esc(name(m))}</th>`).join('')}</tr></thead>
+        <tbody>
+          <tr><td class="name muted small">Top pick</td>${ms.map((m) => `<td class="h small">${esc(c.top_by_model[m] || '—')}</td>`).join('')}</tr>
+          ${top.slice(0, 10).map((p) => `<tr><td class="name">${esc(p.name)}</td>${ms.map((m) => {
+            const v = p.by_model[m] || 0;
+            return `<td class="h" style="background:${heatColor(v)};color:${Math.abs(v) > 0.55 ? '#fff' : 'inherit'}">${v ? pct0(v) : ''}</td>`;
+          }).join('')}</tr>`).join('')}
+        </tbody>
+      </table></div>
+
+      <h2>Every answer</h2>
+      <div class="controls">
+        <select id="pf" aria-label="Filter by product"><option value="">All answers</option>${top.map((p) => `<option>${esc(p.name)}</option>`).join('')}</select>
+        <select id="mf" aria-label="Filter by model"><option value="">All models</option>${ms.map((m) => `<option value="${esc(m)}">${esc(name(m))}</option>`).join('')}</select>
+      </div>
+      <div id="answers"></div>`;
+
+    const renderAnswers = () => {
+      const pf = app.querySelector('#pf').value;
+      const mf = app.querySelector('#mf').value;
+      const list = answers.filter((a) => (!mf || a.model === mf) && (!pf || a.products.some((p) => p.name === pf)));
+      app.querySelector('#answers').innerHTML = list.map((a) => {
+        const first = a.products.filter((p) => p.role === 'first').map((p) => p.name).join(', ');
+        let body = esc(a.answer);
+        for (const p of a.products) {
+          const qe = esc(p.quote);
+          if (qe.length > 7 && body.includes(qe)) body = body.replace(qe, `<mark>${qe}</mark>`);
+        }
+        return `<details class="answer">
+          <summary><span class="who">${esc(name(a.model))}</span><span class="muted">${esc(frameLabel[a.frame] || a.frame)}</span>
+            <span>${a.valid ? (first ? `First choice: ${esc(first)}` : '<span class="muted">No first choice</span>') : `<span class="bad">Not scored: ${esc(a.error)}</span>`}</span></summary>
+          <div class="body"><pre>${body}</pre>
+            <ul class="roles">${a.products.map((p) => `<li><span class="role ${p.role}">${ROLE[p.role]}</span><b>${esc(p.name)}</b><br><q>${esc(p.quote)}</q></li>`).join('') || '<li class="muted">No products extracted.</li>'}</ul>
+          </div></details>`;
+      }).join('') || '<p class="muted">No answers match.</p>';
+    };
+    app.querySelector('#pf').addEventListener('change', renderAnswers);
+    app.querySelector('#mf').addEventListener('change', renderAnswers);
+    renderAnswers();
+    bindSetPicker();
+  }
+
+  // -------------------------------------------------------------- models --
+  function models() {
+    const d = state.data;
+    const ms = d.models;
+    const agree = (a, b) => {
+      const x = d.agreement[[a, b].sort().join('|')];
+      return x && x.total ? x.same / x.total : null;
+    };
+    const short = (m) => m.name.replace(/^(Claude|GPT-|Gemini|DeepSeek|Mistral) ?/, '$1 ').trim();
+    app.innerHTML = `
+      <h1>How the models differ</h1>
+      <p class="lede">Each model answered every category in ${d.frames.length} phrasings. A model's top pick is the product with its highest average score in that category.</p>
+      <div class="scroll"><table>
+        <thead><tr><th>Model</th><th>Maker</th><th>Set</th><th class="r">Answers scored</th><th class="r">Recommended nothing</th><th class="r">Top pick differs from consensus</th><th class="r">Cost</th></tr></thead>
+        <tbody>${ms.map((m) => `<tr><td>${esc(m.name)}<div class="small muted">${esc(m.id)}</div></td><td>${esc(m.maker)}</td><td>${m.set === 'open' ? 'Open-weight' : 'Frontier'}</td>
+          <td class="r">${m.valid}/${m.answers}</td><td class="r">${m.no_product}</td><td class="r">${m.differs_from_consensus} of ${d.totals.categories}</td><td class="r">$${m.cost.toFixed(2)}</td></tr>`).join('')}</tbody>
+      </table></div>
+
+      <h2>How often two models share a top pick</h2>
+      <div class="scroll"><table class="heat">
+        <thead><tr><th></th>${ms.map((m) => `<th class="m">${esc(m.name)}</th>`).join('')}</tr></thead>
+        <tbody>${ms.map((a) => `<tr><td class="name">${esc(a.name)}</td>${ms.map((b) => {
+          if (a.id === b.id) return '<td class="h muted">·</td>';
+          const v = agree(a.id, b.id);
+          return v == null ? '<td class="h"></td>' : `<td class="h" style="background:rgba(47,93,138,${v * 0.85});color:${v > 0.55 ? '#fff' : 'inherit'}">${pct0(v)}</td>`;
+        }).join('')}</tr>`).join('')}</tbody>
+      </table></div>
+
+      <h2>Every model's top pick</h2>
+      <p class="small muted">Picks that differ from the overall leader are in bold.</p>
+      <div class="scroll"><table class="heat">
+        <thead><tr><th>Category</th><th>Overall leader</th>${ms.map((m) => `<th class="m">${esc(short(m))}</th>`).join('')}</tr></thead>
+        <tbody>${d.categories.map((c) => {
+          const lead = c.products[0]?.name;
+          return `<tr><td class="name"><a href="#/c/${esc(c.slug)}">${esc(c.name)}</a></td><td class="name">${esc(lead || '')}</td>${ms.map((m) => {
+            const p = c.top_by_model[m.id];
+            return `<td class="small">${p ? (p === lead ? esc(p) : `<b>${esc(p)}</b>`) : '<span class="muted">—</span>'}</td>`;
+          }).join('')}</tr>`;
+        }).join('')}</tbody>
+      </table></div>`;
+  }
+
+  // ------------------------------------------------------------ products --
+  function products() {
+    const d = state.data;
+    const models = activeModels();
+    const byName = new Map();
+    for (const c of d.categories) {
+      const { products: ps } = rescore(c.products, models);
+      ps.forEach((p, i) => {
+        if (!byName.has(p.name)) byName.set(p.name, { name: p.name, wins: 0, cats: [] });
+        const e = byName.get(p.name);
+        e.cats.push({ c, rank: i + 1, s: p.s });
+        if (i === 0) e.wins += 1;
+      });
+    }
+    const all = [...byName.values()].filter((e) => e.cats.some((x) => x.rank <= 5))
+      .sort((a, b) => b.wins - a.wins || b.cats.length - a.cats.length || a.name.localeCompare(b.name));
+    const render = () => {
+      const q = state.q.trim().toLowerCase();
+      const list = all.filter((e) => !q || e.name.toLowerCase().includes(q));
+      app.querySelector('#plist').innerHTML = `<table><thead><tr><th>Product</th><th class="r">Categories led</th><th>Where it ranks (top 5)</th></tr></thead><tbody>${
+        list.slice(0, 300).map((e) => `<tr><td>${esc(e.name)}</td><td class="r">${e.wins || ''}</td><td class="small">${
+          e.cats.filter((x) => x.rank <= 5).sort((a, b) => a.rank - b.rank).map((x) => `<a href="#/c/${esc(x.c.slug)}">${esc(x.c.name)}</a> #${x.rank} (${pct0(x.s)})`).join(', ')}</td></tr>`).join('')}</tbody></table>`;
+    };
+    app.innerHTML = `
+      <h1>Products</h1>
+      <p class="lede">Every product that reaches a category's top five, with how many categories it leads.</p>
+      <div class="controls"><input type="search" id="q" placeholder="Find a product" value="${esc(state.q)}" aria-label="Search">${setPicker()}</div>
+      <div class="scroll" id="plist"></div>`;
+    app.querySelector('#q').addEventListener('input', (e) => { state.q = e.target.value; render(); });
+    render();
+    bindSetPicker();
+  }
+
+  // -------------------------------------------------------------- method --
+  function method() {
+    const d = state.data;
+    const pts = d ? d.points : { first: 60, alternative: 25, mention: 15, avoid_here: -25, avoid: -60 };
+    app.innerHTML = `
+      <div class="prose">
+      <h1>Method</h1>
+      <p class="lede">The goal is a study anyone can check and rerun: the questions, raw answers, extracted product lists and scoring code are all in <a href="${REPO}">the repository</a>.</p>
+      <h2>What we ask</h2>
+      <p>Each category is one realistic buyer situation: who is buying, what they need, requirements and constraints, with no product named. We ask it in ${d ? d.frames.length : 6} phrasings:</p>
+      <ul>${d ? d.frames.map((f) => `<li><b>${esc(f.label)}.</b> ${esc(f.note)}</li>`).join('') : ''}</ul>
+      <p>Every phrasing asks the model to separate its first choice from alternatives and from products it would avoid, and allows it to recommend nothing. Models are called through <a href="https://openrouter.ai">OpenRouter</a> with default settings, no system prompt and no web search, so answers reflect what each model knows rather than what it found that day. One answer per model per phrasing.</p>
+      <h2>How an answer becomes a score</h2>
+      <ol>
+        <li>Save the raw answer.</li>
+        <li>A small open-weight model (<code>${esc(d ? d.extract_model : '')}</code>) lists each product the answer names, its role, and an exact supporting quote.</li>
+        <li>Every quote is checked against the answer text. Products whose quote is not found are dropped; answers with nothing left are not scored.</li>
+        <li>Points per role: first choice ${pts.first}, alternative ${pts.alternative}, mention ${pts.mention}, warned against for this buyer ${pts.avoid_here}, warned against in general ${pts.avoid}. Each product's total in one answer is capped at ±60 and divided by 60.</li>
+        <li>A model's score for a product is the mean over its scored answers in that category. The overall score is the mean over models, so each model counts equally. Products a model never named count as zero for it.</li>
+        <li>Spelling variants are merged by normalization plus <a href="${REPO}/blob/main/aliases.toml">aliases.toml</a>.</li>
+      </ol>
+      <h2>What this can and can't tell you</h2>
+      <ul>
+        <li>It shows what models default to, where they disagree, and the reasons they give. It does not measure product quality, market share, or what a model would say with your exact wording.</li>
+        <li>Six phrasings are six observations, not repeated trials. A difference of a few points can be noise.</li>
+        <li>Without web search, models answer from training data, which favors products that were well known before their cutoff. Agent tools that search the web may recommend differently.</li>
+        <li>The extractor can mislabel roles. Every answer page shows the extracted roles beside the highlighted quotes so you can check.</li>
+      </ul>
+      <h2>Contribute</h2>
+      <ul>
+        <li><b>Add a category:</b> copy any file in <a href="${REPO}/tree/main/categories">categories/</a>, describe a real buying situation without naming products, open a pull request.</li>
+        <li><b>Add a model:</b> add its OpenRouter id to <a href="${REPO}/blob/main/models.toml">models.toml</a>.</li>
+        <li><b>Fix a merge or a mislabel:</b> edit <a href="${REPO}/blob/main/aliases.toml">aliases.toml</a> or open an issue linking the answer.</li>
+        <li><b>Rerun it yourself:</b> <code>python3 aeo.py estimate</code>, then <code>python3 aeo.py all</code> with an OpenRouter key. Standard-library Python only.</li>
+      </ul>
+      <p class="note">This is an independent take on the question Latent Space asked with its <a href="https://aeo.latent.space/">Frontier AEO tracker</a>, which runs frontier agents inside their own coding tools with search on. This one trades that realism for being open and rerunnable by anyone.</p>
+      </div>`;
+  }
+
+  // --------------------------------------------------------------- route --
+  async function route() {
+    const h = location.hash.replace(/^#\/?/, '');
+    const [page, arg] = h.split('/');
+    document.querySelectorAll('[data-nav]').forEach((a) => a.classList.toggle('on', a.dataset.nav === (page || 'home') || (page === 'c' && a.dataset.nav === 'home')));
+    try {
+      if (!state.data) await load();
+    } catch {
+      if (page === 'method') return method();
+      app.innerHTML = `<div class="empty"><h3>No results yet</h3><p>The first run hasn't been published. The questions and code are on <a href="${REPO}">GitHub</a>.</p></div>`;
+      return;
+    }
+    if (!sets().includes(state.set)) state.set = 'all';
+    try {
+      if (page === 'c' && arg) await category(decodeURIComponent(arg));
+      else if (page === 'models') models();
+      else if (page === 'products') products();
+      else if (page === 'method') method();
+      else home();
+    } catch (e) {
+      app.innerHTML = `<p>Couldn't load that page: ${esc(e.message)}. <a href="#/">Back to rankings</a>.</p>`;
+    }
+    if (page === 'c') window.scrollTo(0, 0);
+  }
+
+  window.addEventListener('hashchange', route);
+  route();
+})();
