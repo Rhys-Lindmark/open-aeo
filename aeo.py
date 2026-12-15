@@ -327,11 +327,13 @@ Roles:
 
 Rules:
 - One entry per product. If it plays several roles, pick the strongest stated one, and use avoid_here/avoid if the answer clearly steers the buyer away from it.
-- Use the product name as written in the answer (e.g. "Postgres", "Amazon SES"). Do not include generic technologies with no vendor (e.g. "SQL", "OAuth", "Kubernetes" when only the standard is meant) unless the answer recommends them as the product choice.
+- "name" is the product itself, without plan, tier, edition, version or pricing words: "Pipedrive" not "Pipedrive Professional", "HubSpot Sales Hub" not "HubSpot Sales Hub Starter", "Close" not "Close Growth", "Postgres" not "Postgres 16". Put the plan or tier, if the answer names one, in "plan" (else "").
+- If one item names several products ("Zoho CRM/Freshsales"), make one entry per product, sharing the quote.
+- Do not include generic technologies with no vendor (e.g. "SQL", "OAuth", "Kubernetes" when only the standard is meant) unless the answer recommends them as the product choice.
 - "quote": copy a short exact span (5-25 words) from the answer that shows the role. Copy it character for character; do not paraphrase or fix typos.
 - If the answer recommends no product, set "no_product" to true.
 
-Return JSON only: {{"no_product": false, "products": [{{"name": "...", "role": "first", "quote": "..."}}]}}
+Return JSON only: {{"no_product": false, "products": [{{"name": "...", "plan": "", "role": "first", "quote": "..."}}]}}
 
 ANSWER:
 <<<
@@ -357,7 +359,8 @@ def extract_jobs(args) -> list[dict]:
         out = extraction_path(f)
         if out.exists() and not args.force:
             old = json.loads(out.read_text())
-            if old.get("answer_hash") == sha(a["answer"]) and old.get("extract_model") == EXTRACT_MODEL:
+            if (old.get("answer_hash") == sha(a["answer"]) and old.get("extract_model") == EXTRACT_MODEL
+                    and old.get("extract_prompt") == sha(EXTRACT_PROMPT)):
                 continue
         jobs.append({"answer": a, "path": out, "cat": next(c for c in cats if c["slug"] == slug)})
     return jobs
@@ -396,7 +399,8 @@ def extract_one(job: dict):
         if len(q) < 8 or q not in haystack:
             dropped.append({**p, "why": "quote not found in answer"})
             continue
-        kept.append({"name": p["name"].strip(), "role": p["role"], "quote": p["quote"].strip()})
+        kept.append({"name": p["name"].strip(), "plan": str(p.get("plan") or "").strip(),
+                     "role": p["role"], "quote": p["quote"].strip()})
     valid = parsed is not None and (kept or parsed.get("no_product"))
     if parsed is not None and not valid:
         error = "no products survived the quote check" if dropped else "no products and no_product not set"
@@ -404,6 +408,7 @@ def extract_one(job: dict):
     job["path"].write_text(json.dumps({
         "answer_hash": sha(a["answer"]),
         "extract_model": EXTRACT_MODEL,
+        "extract_prompt": sha(EXTRACT_PROMPT),
         "valid": bool(valid),
         "error": error,
         "no_product": bool((parsed or {}).get("no_product")),
@@ -484,22 +489,27 @@ def cmd_score(args) -> int:
                 n_valid += 1
                 mt["valid"] += 1
                 mt["no_product"] += int(ex["no_product"] and not ex["products"])
-                raw_pts = defaultdict(int)
+                # Per product: its strongest positive role wins; a warning counts only
+                # when the answer names nothing positive for it (warnings about one
+                # plan of a recommended product are about the plan, not the product).
+                roles_by = defaultdict(list)
                 for p in ex["products"]:
                     n = canon(p["name"])
-                    raw_pts[n] += POINTS[p["role"]]
-                    if p["role"] == "first":
-                        firsts[n] += 1
-                    if p["role"] in ("avoid", "avoid_here"):
+                    roles_by[n].append(POINTS[p["role"]])
+                for n, pts in roles_by.items():
+                    firsts[n] += int(POINTS["first"] in pts)
+                    if all(x < 0 for x in pts):
                         avoided[n] += 1
-                for n, v in raw_pts.items():
+                for n, pts in roles_by.items():
+                    pos = [x for x in pts if x > 0]
+                    v = max(pos) if pos else min(pts)
                     named[n] += 1
                     points[n] = max(-CAP, min(CAP, v)) / CAP
                 per_model[mid].append(points)
             answers_out.append({
                 "model": mid, "frame": fid, "answer": a["answer"], "valid": ok,
                 "error": None if ok else (ex or {}).get("error", "not extracted yet"),
-                "products": [{"name": display.get(canon(p["name"]), p["name"]), "role": p["role"], "quote": p["quote"]}
+                "products": [{"name": display.get(canon(p["name"]), p["name"]), "plan": p.get("plan", ""), "role": p["role"], "quote": p["quote"]}
                              for p in (ex or {}).get("products", [])],
             })
         # Each model counts equally: mean over its frames, then mean over models.
