@@ -181,9 +181,14 @@ def call(model: str, messages: list[dict], json_mode: bool = False, retries: int
     if json_mode:
         payload["response_format"] = {"type": "json_object"}
         payload["temperature"] = 0
-    body = json.dumps(payload).encode()
     last = None
     for attempt in range(retries):
+        if json_mode and attempt >= 2:
+            # Fallback when the extractor keeps spending its whole budget reasoning
+            # and returns nothing: think less, and parse JSON ourselves.
+            payload.pop("response_format", None)
+            payload["reasoning"] = {"effort": "low", "exclude": True}
+        body = json.dumps(payload).encode()
         req = urllib.request.Request(API, data=body, headers={
             "Authorization": f"Bearer {key}",
             "Content-Type": "application/json",
