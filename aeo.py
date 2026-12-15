@@ -434,12 +434,15 @@ def cmd_extract(args) -> int:
 def norm_name(name: str) -> str:
     n = name.lower()
     n = re.sub(r"\(.*?\)", "", n)
+    n = re.sub(r"\.(io|com|ai|dev|app|so|co)\b", "", n)  # "Apollo.io" == "Apollo"
     n = re.sub(r"[^a-z0-9.+#]+", " ", n)
     return re.sub(r"\s+", " ", n).strip()
 
 
 def cmd_score(args) -> int:
-    models = {m["id"]: m for m in load_models()}
+    # Score only the selected models (default: all), e.g. to publish complete models mid-run.
+    picked, _, _, _ = selected(args)
+    models = {m["id"]: m for m in picked}
     cats = load_categories()
     frames, _ = load_frames()
     aliases = load_aliases()
@@ -572,6 +575,7 @@ def cmd_score(args) -> int:
 
     out = {
         "generated": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
+        "notice": getattr(args, "notice", None),
         "extract_model": EXTRACT_MODEL,
         "points": POINTS,
         "frames": [{"id": f["id"], "label": f["label"], "note": f["note"]} for f in frames],
@@ -603,6 +607,7 @@ def main() -> int:
     ap.add_argument("--category", action="append", help="category slug; repeatable")
     ap.add_argument("--force", action="store_true", help="redo even if a saved result matches")
     ap.add_argument("--env-file", help="read OPENROUTER_API_KEY from this .env file")
+    ap.add_argument("--notice", help="score: a line shown at the top of the results page")
     args = ap.parse_args()
     if args.env_file:
         load_env_file(args.env_file)

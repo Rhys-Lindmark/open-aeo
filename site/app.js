@@ -86,6 +86,7 @@
     const finding = (x) => `<li><a href="#/c/${esc(x.c.slug)}">${esc(x.c.name)}</a>: ${esc(x.products[0].name)} ${pct0(x.products[0].s)}, ${esc(x.products[1].name)} ${pct0(x.products[1].s)}</li>`;
 
     app.innerHTML = `
+      ${d.notice ? `<p class="notice">${esc(d.notice)}</p>` : ''}
       <h1>When you ask an AI what to buy, what does it recommend?</h1>
       <p class="lede">We give AI models the same buyer situation in six phrasings and record which products they pick, which they offer as alternatives, and which they warn against. Every question, answer and score is public, and anyone can add a category or a model.</p>
       <p class="muted small">AEO is <em>answer engine optimization</em>: how products show up in AI answers. Scores blend first choices, alternatives and mentions, minus warnings. <a href="#/method">How scoring works</a>.</p>

@@ -81,6 +81,8 @@ class EndToEnd(unittest.TestCase):
 
     def test_norm_and_squash(self):
         self.assertEqual(aeo.norm_name("Amazon SES (Simple Email Service)"), "amazon ses")
+        self.assertEqual(aeo.norm_name("Apollo.io"), aeo.norm_name("Apollo"))
+        self.assertEqual(aeo.norm_name("Next.js"), "next.js")
         self.assertIn(aeo.squash("a **bold**  claim"), aeo.squash("This is a bold claim."))
 
 
