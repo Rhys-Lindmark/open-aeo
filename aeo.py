@@ -46,7 +46,7 @@ POINTS = {"first": 60, "alternative": 25, "mention": 15, "avoid_here": -25, "avo
 CAP = 60
 
 MAX_TOKENS = 8000
-WORKERS = 8
+WORKERS = int(os.environ.get("AEO_WORKERS", "32"))
 
 
 # ---------------------------------------------------------------- config ----
@@ -213,6 +213,8 @@ def call(model: str, messages: list[dict], json_mode: bool = False, retries: int
 
 def run_parallel(jobs, fn, label: str):
     done = failed = 0
+    # Interleave models so concurrent requests spread across providers.
+    jobs = sorted(jobs, key=lambda j: sha(str(j["path"])))
     with cf.ThreadPoolExecutor(WORKERS) as ex:
         futs = {ex.submit(fn, j): j for j in jobs}
         for fut in cf.as_completed(futs):
@@ -223,7 +225,7 @@ def run_parallel(jobs, fn, label: str):
                 failed += 1
                 print(f"  {label} failed: {futs[fut]['path'].relative_to(ROOT)}: {e}", file=sys.stderr)
             if (done + failed) % 25 == 0:
-                print(f"  {label}: {done + failed}/{len(jobs)}")
+                print(f"  {label}: {done + failed}/{len(jobs)}", flush=True)
     print(f"{label}: {done} done, {failed} failed")
     return failed
 
@@ -283,7 +285,7 @@ def collect_one(job: dict):
 
 def cmd_run(args) -> int:
     jobs = answer_jobs(args)
-    print(f"{len(jobs)} answers to collect")
+    print(f"{len(jobs)} answers to collect", flush=True)
     return 1 if run_parallel(jobs, collect_one, "answers") else 0
 
 
@@ -293,12 +295,12 @@ def cmd_estimate(args) -> int:
     with urllib.request.urlopen("https://openrouter.ai/api/v1/models", timeout=60) as r:
         for m in json.loads(r.read())["data"]:
             prices[m["id"]] = (float(m["pricing"]["prompt"]), float(m["pricing"]["completion"]))
-    # Typical answer: ~450 prompt tokens, ~1,400 visible + reasoning tokens out.
+    # Measured 2026-12-14: ~450 prompt tokens in, ~5,000 out (reasoning included).
     by_model = defaultdict(lambda: [0, 0.0])
     for j in jobs:
         pin, pout = prices.get(j["model"]["id"], (0, 0))
         by_model[j["model"]["id"]][0] += 1
-        by_model[j["model"]["id"]][1] += 450 * pin + 2500 * pout
+        by_model[j["model"]["id"]][1] += 450 * pin + 5000 * pout
     total = 0.0
     for mid, (n, cost) in sorted(by_model.items(), key=lambda x: -x[1][1]):
         flag = "" if mid in prices else "  (not on OpenRouter?)"
