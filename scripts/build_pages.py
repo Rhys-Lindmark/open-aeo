@@ -30,6 +30,8 @@ def pct(x: float) -> str:
 
 def head_tags(title: str, og_title: str, desc: str, url: str, base: str) -> str:
     e = lambda s: html.escape(s, quote=True)  # noqa: E731
+    # No og:image / twitter:image / twitter:card here: the website build (scripts/og/build.mjs)
+    # adds per-page cards with a cache-busting hash. A page that sets its own keeps it.
     return "\n".join([
         f'  <base href="{e(base)}">',
         f"  <title>{e(title)}</title>",
@@ -40,7 +42,6 @@ def head_tags(title: str, og_title: str, desc: str, url: str, base: str) -> str:
         f'  <meta property="og:title" content="{e(og_title)}">',
         f'  <meta property="og:description" content="{e(desc)}">',
         f'  <meta property="og:url" content="{e(url)}">',
-        '  <meta name="twitter:card" content="summary">',
         f'  <meta name="twitter:title" content="{e(og_title)}">',
         f'  <meta name="twitter:description" content="{e(desc)}">',
     ])
