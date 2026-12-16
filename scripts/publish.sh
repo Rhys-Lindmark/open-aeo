@@ -12,4 +12,7 @@ cp "$here/site/index.html" "$here/site/app.js" "$here/site/style.css" "$dest/"
 cp -R "$here/site/data" "$dest/data"
 v="$(git -C "$here" rev-parse --short HEAD)"
 sed -i '' "s/?v=[A-Za-z0-9]*/?v=$v/g" "$dest/index.html"
+# One HTML file per clean path (/aeo/<slug>, /aeo/method, ...) with its own title and social tags.
+py="$(command -v python3.13 || command -v python3.12 || command -v python3.11 || echo python3)"
+"$py" "$here/scripts/build_pages.py" "$dest"
 echo "Copied to $dest (cache key $v). Commit and push the website repo to deploy."

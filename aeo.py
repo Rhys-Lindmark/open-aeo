@@ -67,6 +67,8 @@ def load_toml(path: Path) -> dict:
         return tomllib.load(f)
 
 
+# Site paths that are pages, not categories (/aeo/<slug> is a category page).
+RESERVED_SLUGS = {"index", "method", "models", "products", "latent-space", "why", "data", "c", "sitemap"}
 CATEGORY_KEYS = ["slug", "name", "group", "category", "headline", "buyer", "need", "requirements", "constraints"]
 GROUPS = ["Developer tools", "AI infrastructure", "Business software", "Personal"]
 # Home page sections, by group. Within a section, categories follow their `order` field.
@@ -164,6 +166,8 @@ def check() -> int:
             # Matched scenarios copy another tracker's facts, which may leave a list empty.
             if not isinstance(c.get(k), list) or (not c.get(k) and not c.get("matches")):
                 problems.append(f"{c['_file']}: '{k}' must be a non-empty list")
+        if c.get("slug") in RESERVED_SLUGS:
+            problems.append(f"{c['_file']}: slug '{c['slug']}' is reserved for a site page")
         if not c.get("matches") and not isinstance(c.get("order"), int):
             problems.append(f"{c['_file']}: needs an integer 'order' (position on the home page)")
         if c.get("matches") and c["matches"] not in {x["slug"] for x in cats if not x.get("matches")}:

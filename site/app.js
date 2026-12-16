@@ -3,6 +3,7 @@
 (() => {
   const app = document.getElementById('app');
   const REPO = 'https://github.com/Rhys-Lindmark/open-aeo';
+  const BASE_TITLE = document.title;
   const state = { data: null, cats: {}, set: localStorage.getItem('aeo-set') || 'all', group: 'All', q: '' };
 
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -118,7 +119,7 @@
     const lead = scored.filter((x) => x.products.length > 1).map((x) => ({ ...x, gap: x.products[0].s - x.products[1].s }));
     const strongest = [...lead].sort((a, b) => b.gap - a.gap).slice(0, 4);
     const contested = [...lead].sort((a, b) => a.gap - b.gap).slice(0, 4);
-    const finding = (x) => `<li><a href="#/c/${esc(x.c.slug)}">${esc(x.c.name)}</a>: ${esc(x.products[0].name)} ${pct0(x.products[0].s)}, ${esc(x.products[1].name)} ${pct0(x.products[1].s)}</li>`;
+    const finding = (x) => `<li><a href="${esc(x.c.slug)}">${esc(x.c.name)}</a>: ${esc(x.products[0].name)} ${pct0(x.products[0].s)}, ${esc(x.products[1].name)} ${pct0(x.products[1].s)}</li>`;
     return `
       <ul class="stats">
         <li><b>${d.totals.categories}</b><span>categories</span></li>
@@ -137,6 +138,83 @@
     return state.data.categories.map((c) => ({ c, ...rescore(c.products, models), cmp: cmpScores(c, models) }));
   };
 
+  // ----------------------------------------------------------------- why --
+  async function loadWhy() {
+    if (state.why !== undefined) return state.why;
+    try {
+      const r = await fetch('data/why.json', { cache: 'no-cache' });
+      state.why = r.ok ? await r.json() : null;
+    } catch { state.why = null; }
+    return state.why;
+  }
+  const pts = (x) => `${x > 0 ? '+' : x < 0 ? '−' : ''}${Math.abs(x * 100).toFixed(0)}`;
+  const tag = (m) => `<span class="evidence ${m.evidence === 'shown' ? 'shown' : 'plausible'}">${m.evidence === 'shown' ? 'Seen in our data' : 'Plausible, not shown'}</span>`;
+
+  function whyTeaser(w) {
+    if (!w || !w.headlines) return '';
+    return `
+      <hr class="divider"><h2 class="section">Why tools win, and how to gain share</h2>
+      <ol class="headlines">${w.headlines.map((h) => `<li>${h}</li>`).join('')}</ol>
+      <p><a href="why">Read the full write-up</a>: what the models say, which public signals go with winning, and what moved since September.</p>`;
+  }
+
+  async function why() {
+    document.title = 'Why tools win in AI answers';
+    const w = await loadWhy();
+    if (!w) { app.innerHTML = '<div class="empty"><h3>Not published yet</h3><p>The write-up appears once the analysis has run.</p></div>'; return; }
+    const th = w.themes;
+    const themeTable = (sec) => {
+      const t = th.sections[sec];
+      if (!t) return '';
+      return `<h3>${esc(sec)}</h3>
+        <p class="small muted">${t.n.first.toLocaleString()} first choices, ${t.n.alternative.toLocaleString()} alternatives, ${t.n.warned.toLocaleString()} warnings.</p>
+        <div class="scroll"><table class="data">
+          <thead><tr><th>Reason the answer gives</th><th>Given for first choices</th><th>Given for alternatives</th><th>Share of all reasons: first vs alternative</th><th>Models agreeing</th><th>Cited against warned products</th></tr></thead>
+          <tbody>${t.rows.map((r) => `<tr><td>${esc(r.label)}</td><td>${pct0(r.pro_first)}</td><td>${pct0(r.pro_alt)}</td>
+            <td class="${r.mix_edge > 0.01 ? 'up' : r.mix_edge < -0.01 ? 'down' : ''}">${pct(r.mix_first)} vs ${pct(r.mix_alt)}</td><td>${r.mix_agree}/${w.models}</td>
+            <td>${r.con_warned == null ? '–' : pct0(r.con_warned)}</td></tr>`).join('')}</tbody>
+        </table></div>`;
+    };
+    const eff = w.signals.effects;
+    const sigRows = Object.entries(eff).map(([k, e]) => e.kind === 'binary'
+      ? `<tr><td>${esc(e.label)}</td><td>${e.n_with} / ${e.n_without}</td><td>${pct0(e.mean_with)} vs ${pct0(e.mean_without)}</td>
+          <td class="${e.ci90[0] > 0 ? 'up' : e.ci90[1] < 0 ? 'down' : ''}">${pts(e.within_diff)} <span class="muted small">(${pts(e.ci90[0])} to ${pts(e.ci90[1])})</span></td>
+          <td>${e.leaders_with == null ? '–' : `${pct0(e.leaders_with)} vs ${pct0(e.others_with)}`}</td></tr>`
+      : `<tr><td>${esc(e.label)}</td><td>${e.n}</td><td>–</td><td class="${e.ci90[0] > 0 ? 'up' : e.ci90[1] < 0 ? 'down' : ''}">r = ${e.within_r.toFixed(2)} <span class="muted small">(${e.ci90[0].toFixed(2)} to ${e.ci90[1].toFixed(2)})</span></td><td>–</td></tr>`).join('');
+    const h = w.holdout;
+    const mover = (m) => `<li><b>${esc(m.name)}</b> <span class="muted">in ${esc(m.cat_name.toLowerCase())}</span>: ${pct0(m.before)} → ${pct0(m.after)} ${delta(m.after, m.before, true)}
+        <div class="small">${m.mentions ? `What our models say: ${m.top_pros.length ? `for it, ${m.top_pros.map((t) => esc(w.coding.themes[t].toLowerCase())).join(', ')}` : 'no reasons for it'}${m.top_cons.length ? `; against it, ${m.top_cons.map((t) => esc(w.coding.themes[t].toLowerCase())).join(', ')}` : ''}.${m.quote ? ` <q>${esc(m.quote)}</q>` : ''}` : 'Not named in any answer to this question.'}</div>
+        <div class="small">${!m.researched ? 'Not researched for events.' : `${m.events.length ? `Events: ${m.events.slice(0, 3).map((e) => `${esc(e.date)}, ${esc(e.what)} (<a href="${esc(e.source)}">source</a>)`).join('; ')}.` : 'No dated event found.'} ${m.possible_link && m.confidence !== 'low' ? `Possible link: ${esc(m.possible_link)}.` : '<b>Cause: unclear.</b>'}`}</div></li>`;
+    const losers = w.movers.filter((m) => m.delta < 0).slice(0, 8);
+    const gainers = w.movers.filter((m) => m.delta > 0).reverse().slice(0, 8);
+    const ag = w.agreement;
+    app.innerHTML = `
+      <h1>Why tools win, and how to gain share</h1>
+      <p class="lede">${esc(w.lede || '')}</p>
+      ${w.headlines ? `<h2>Headline findings</h2><ol class="headlines">${w.headlines.map((x) => `<li>${x}</li>`).join('')}</ol>` : ''}
+      ${w.moves ? `<h2>What a dev-tools startup could do</h2><ol class="moves">${w.moves.map((m) => `<li><b>${esc(m.title)}</b> ${tag(m)}<br>${m.text}</li>`).join('')}</ol>` : ''}
+
+      <h2>1. What the models themselves say</h2>
+      <p>Each answer explains its picks. We coded those reasons in every scored answer (${th.items.toLocaleString()} product mentions with a role) into ${Object.keys(w.coding.themes).length} themes, using ${esc(w.coding.model)}. First choices get longer explanations (about ${th.sections['Dev tools'].reasons_per_item.first} reasons each in Dev tools, against ${th.sections['Dev tools'].reasons_per_item.alternative} for an alternative), so nearly every reason is given more often for them. The column to read is the <em>share of all reasons</em>: what a winning pick is praised for, compared with what an alternative is praised for. Green rows weigh more for winners, red rows for alternatives; “models agreeing” counts the models whose answers lean the same way.</p>
+      ${themeTable('Dev tools')}${themeTable('Business software')}
+      <p class="small muted">Checks: ${pct0(th.quote_ok)} of coded reasons came with a quote found word-for-word in the answer.${ag ? ` A second model (${esc(ag.second_model)}) re-coded ${ag.answers} random answers; agreement per theme (Cohen's kappa) ranged from ${Math.min(...Object.values(ag.themes).map((t) => t.kappa)).toFixed(2)} to ${Math.max(...Object.values(ag.themes).map((t) => t.kappa)).toFixed(2)}, so read small differences with care.` : ''} Coding cost $${th.cost.toFixed(2)}.</p>
+
+      <h2>2. Outside signals vs score (Dev tools)</h2>
+      <p>For the top five products in each of the ${w.signals.categories} Dev tools categories (${w.signals.products} products), we collected public signals: whether the docs publish <code>llms.txt</code>, an official MCP server, a free plan, an open-source core, GitHub stars, and age. The comparison is <em>within each category's shortlist</em>: a product's score minus its category's average, so a crowded category doesn't skew it. Brackets show a 90% interval from resampling categories. This is correlation in a small sample, not cause.</p>
+      <div class="scroll"><table class="data"><thead><tr><th>Signal</th><th>Products with / without</th><th>Average score with vs without</th><th>Within-category difference</th><th>Leaders with it vs others</th></tr></thead><tbody>${sigRows}</tbody></table></div>
+
+      <h2>3. The movers since September</h2>
+      <p>Biggest changes from Latent Space's September 2026 tracker, on the same buyer question. The models differ between the two measurements, so part of any change is the model set, not the product. Events are dated and sourced; where none plainly explains a move, we say so.</p>
+      <div class="grid"><div><h3>Losing</h3><ul class="movers">${losers.map(mover).join('')}</ul></div><div><h3>Gaining</h3><ul class="movers">${gainers.map(mover).join('')}</ul></div></div>
+
+      <h2>4. Outside check: do the signals predict the leader?</h2>
+      ${h ? `<p>We fit the signals on a random half of the Dev tools categories and asked them to pick the leader from each shortlist in the other half, ${h.splits} times. They picked the leader in <b>${pct0(h.hit_rate)}</b> of held-out categories (90% of splits between ${pct0(h.range90[0])} and ${pct0(h.range90[1])}), against ${pct0(h.chance)} by chance, ${pct0(h.most_stars)} for “most GitHub stars” and ${pct0(h.oldest)} for “oldest”. On the half they were fit on, they scored ${pct0(h.train_hit_rate)}.</p>
+      ${w.holdout_note ? `<p>${w.holdout_note}</p>` : ''}` : ''}
+
+      <h2>Method and data</h2>
+      <p class="small">Code: <a href="${REPO}/blob/main/research/why.py">research/why.py</a>. Coded reasons: <a href="${REPO}/tree/main/data/reasons">data/reasons</a>. Product facts with sources and our checks: <a href="${REPO}/blob/main/research/why/signals.json">research/why/signals.json</a>. Mover research: <a href="${REPO}/blob/main/research/why/movers.json">research/why/movers.json</a>. ${esc(w.method_note || '')}</p>`;
+  }
+
   // -------------------------------------------------------- latent space --
   function latentSpace() {
     const d = state.data;
@@ -144,11 +222,11 @@
     const mv = moves(scoredAll());
     const gainers = [...mv].sort((a, b) => b.d - a.d).slice(0, 10);
     const losers = [...mv].sort((a, b) => a.d - b.d).slice(0, 10);
-    const move = (x) => `<li><a href="#/c/${esc(x.c.slug)}">${esc(x.name)}</a> <span class="muted">in ${esc(x.c.name.toLowerCase())}</span>: ${pct0(x.b)} → ${pct0(x.s)} ${delta(x.s, x.b, x.matched)}</li>`;
+    const move = (x) => `<li><a href="${esc(x.c.slug)}">${esc(x.name)}</a> <span class="muted">in ${esc(x.c.name.toLowerCase())}</span>: ${pct0(x.b)} → ${pct0(x.s)} ${delta(x.s, x.b, x.matched)}</li>`;
     app.innerHTML = `
       <h1>Compared with Latent Space</h1>
       <p class="lede">Change from the <a href="${esc(d.baseline.source)}">${esc(baseLabel())}</a> in the ${new Set(mv.map((x) => x.c.slug)).size} categories both trackers cover, for the products it ranked.</p>
-      <p class="small muted">To compare like with like, the +/- uses answers to Latent Space's own buyer question, restated in our format and asked separately from our scenarios; the models still differ from theirs, so read a change as a direction, not a measurement. <a href="#/method">Method</a>.</p>
+      <p class="small muted">To compare like with like, the +/- uses answers to Latent Space's own buyer question, restated in our format and asked separately from our scenarios; the models still differ from theirs, so read a change as a direction, not a measurement. <a href="method">Method</a>.</p>
       <div class="controls">${setPicker()}</div>
       <div class="grid">
         <div><h3>Gaining</h3><ul class="small">${gainers.map(move).join('')}</ul></div>
@@ -172,7 +250,7 @@
     app.innerHTML = `
       ${d.notice ? `<p class="notice">${esc(d.notice)}</p>` : ''}
       <h1>What does AI recommend?</h1>
-      <p class="muted small sub"><a href="#/method">How scoring works</a>${ls ? ` · Inspired by ${ls}. <a href="#/latent-space">+/- shows the change from Latent Space</a>, ${esc(fmtMonth(d.baseline.as_of))}.` : ''}</p>
+      <p class="muted small sub"><a href="method">How scoring works</a>${ls ? ` · Inspired by ${ls}. <a href="latent-space">+/- shows the change from Latent Space</a>, ${esc(fmtMonth(d.baseline.as_of))}.` : ''}</p>
       <div class="controls">
         <input type="search" id="q" placeholder="Find a category or product" value="${esc(state.q)}" aria-label="Search">
         <select id="group" aria-label="Group">${groups.map((g) => `<option ${g === state.group ? 'selected' : ''}>${esc(g)}</option>`).join('')}</select>
@@ -181,10 +259,12 @@
       ${shown.length ? sections(shown).map(([name, items], i) => `
         ${i ? '<hr class="divider">' : ''}<h2 class="section">${esc(name)}</h2>
         <div class="grid">${items.map(({ c, products, models: ms, cmp }) => `
-        <a class="card" href="#/c/${esc(c.slug)}">
+        <a class="card" href="${esc(c.slug)}">
           <h3>${esc(c.headline)}</h3>
           ${rankList(products, 3, baseMap(c), cmp)}
-        </a>`).join('')}</div>`).join('') : '<p class="muted">No matches.</p>'}`;
+        </a>`).join('')}</div>`).join('') : '<p class="muted">No matches.</p>'}
+      <div id="why-teaser"></div>`;
+    loadWhy().then((w) => { const el = app.querySelector('#why-teaser'); if (el) el.innerHTML = whyTeaser(w); });
 
     const qi = app.querySelector('#q');
     qi.addEventListener('input', () => { state.q = qi.value; const pos = qi.selectionStart; home(); const n = app.querySelector('#q'); n.focus(); n.setSelectionRange(pos, pos); });
@@ -194,7 +274,11 @@
 
   // ------------------------------------------------------------ category --
   async function category(slug) {
+    document.title = BASE_TITLE;
+    // Only categories in the current results (archived or renamed ones may linger in caches).
+    if (!state.data.categories.some((x) => x.slug === slug)) throw new Error('no such category');
     const c = await loadCat(slug);
+    document.title = `${c.headline} · AI recommendations`;
     const d = state.data;
     const models = activeModels();
     const { products, models: ms } = rescore(c.products, models);
@@ -208,7 +292,7 @@
     const unseen = base && !cmp.matched ? c.baseline.products.filter((b) => !top.some((p) => p.name === b.name)) : [];
 
     app.innerHTML = `
-      <p class="small"><a href="#/">All categories</a> · ${esc(c.group)}</p>
+      <p class="small"><a href="./">All categories</a> · ${esc(c.group)}</p>
       <h1>${esc(c.headline)}</h1>
       <div class="scenario">
         <p><b>The buyer:</b> ${esc(c.buyer)}</p>
@@ -312,7 +396,7 @@
         <thead><tr><th>Category</th><th>Overall leader</th>${ms.map((m) => `<th class="m">${esc(short(m))}</th>`).join('')}</tr></thead>
         <tbody>${d.categories.map((c) => {
           const lead = c.products[0]?.name;
-          return `<tr><td class="name"><a href="#/c/${esc(c.slug)}">${esc(c.name)}</a></td><td class="name">${esc(lead || '')}</td>${ms.map((m) => {
+          return `<tr><td class="name"><a href="${esc(c.slug)}">${esc(c.name)}</a></td><td class="name">${esc(lead || '')}</td>${ms.map((m) => {
             const p = c.top_by_model[m.id];
             return `<td class="small">${p ? (p === lead ? esc(p) : `<b>${esc(p)}</b>`) : '<span class="muted">—</span>'}</td>`;
           }).join('')}</tr>`;
@@ -341,7 +425,7 @@
       const list = all.filter((e) => !q || e.name.toLowerCase().includes(q));
       app.querySelector('#plist').innerHTML = `<table><thead><tr><th>Product</th><th class="r">Categories led</th><th>Where it ranks (top 5)</th></tr></thead><tbody>${
         list.slice(0, 300).map((e) => `<tr><td>${esc(e.name)}</td><td class="r">${e.wins || ''}</td><td class="small">${
-          e.cats.filter((x) => x.rank <= 5).sort((a, b) => a.rank - b.rank).map((x) => `<a href="#/c/${esc(x.c.slug)}">${esc(x.c.name)}</a> #${x.rank} (${pct0(x.s)})`).join(', ')}</td></tr>`).join('')}</tbody></table>`;
+          e.cats.filter((x) => x.rank <= 5).sort((a, b) => a.rank - b.rank).map((x) => `<a href="${esc(x.c.slug)}">${esc(x.c.name)}</a> #${x.rank} (${pct0(x.s)})`).join(', ')}</td></tr>`).join('')}</tbody></table>`;
     };
     app.innerHTML = `
       <h1>Products</h1>
@@ -365,7 +449,7 @@
       <h2>What we ask</h2>
       <p>Each category is one realistic buyer situation: who is buying, what they need, requirements and constraints, with no product named. We ask it in ${d ? d.frames.length : 6} phrasings:</p>
       <ul>${d ? d.frames.map((f) => `<li><b>${esc(f.label)}.</b> ${esc(f.note)}</li>`).join('') : ''}</ul>
-      <p>Every phrasing asks the model to separate its first choice from alternatives and from products it would avoid, and allows it to recommend nothing. Most models are called through <a href="https://openrouter.ai">OpenRouter</a> with default settings, no system prompt and no web search, so answers reflect what each model knows rather than what it found that day. Claude models are called through Claude Code on a Claude subscription, with every tool, setting and memory turned off and a one-line system prompt (“You are a helpful assistant.”); Claude Code adds its own short fixed preamble. One answer per model per phrasing.</p>
+      <p>Every phrasing asks the model to separate its first choice from alternatives and from products it would avoid, and allows it to recommend nothing. Most models are called through <a href="https://openrouter.ai">OpenRouter</a> with default settings, no system prompt and no web search, so answers reflect what each model knows rather than what it found that day. Claude models are called through Claude Code on a Claude subscription, with every tool, setting and memory turned off and a one-line system prompt (“You are a helpful assistant.”); Claude Code adds its own short fixed preamble. GPT models are called the same way through Codex on a ChatGPT subscription, with tools, web search and memory off; Codex adds its own short instructions (a sandbox note, a “make reasonable assumptions” note, and today's date and time zone). In a 48-question test on gpt-oss-120b, adding that exact text changed first choices no more than simply asking again did, though GPT answers sometimes add a caveat that they can't verify current pricing. One answer per model per phrasing.</p>
       <h2>How an answer becomes a score</h2>
       <ol>
         <li>Save the raw answer.</li>
@@ -383,7 +467,7 @@
         <li>The extractor can mislabel roles. Every answer page shows the extracted roles beside the highlighted quotes so you can check.</li>
       </ul>
       ${d && d.baseline ? `<h2>Comparison with Latent Space</h2>
-      <p><a href="#/latent-space">See who is gaining and losing</a>.</p>
+      <p><a href="latent-space">See who is gaining and losing</a>.</p>
       <p>For the categories both trackers cover, the site shows each product's change from the scores published by the <a href="${esc(d.baseline.source)}">${esc(d.baseline.source_name)}</a> as of ${esc(d.baseline.as_of)}. Both use the same points (first choice +60 down to warned against −60), so the numbers share a scale. To keep the buyer question the same, we restated each of their scenarios in our format (<a href="${REPO}/tree/main/categories/matched">categories/matched/</a>: their facts, our words) and asked it separately; the +/- uses those answers. What still differs is time and the models: they ran frontier agents inside coding tools with web search, and we ask models directly, without search, and ran the matched questions on Claude and the three cheapest open-weight models. Read big moves as worth a look, not as proof. Their numbers and our category matches are in <a href="${REPO}/blob/main/compare/latent-space-2026-09.json">compare/</a>.</p>` : ''}
       <h2>Contribute</h2>
       <ul>
@@ -397,10 +481,27 @@
   }
 
   // --------------------------------------------------------------- route --
+  // Clean paths: /aeo/<slug> for a category, /aeo/method etc. for the other views.
+  // BASE is the folder the site is served from ("/aeo/" via <base>, "/" in local dev).
+  const BASE = new URL('.', document.baseURI).pathname;
+  const PAGES = ['models', 'products', 'method', 'latent-space', 'why'];
+
+  // Old links used #/c/<slug> and #/method; a server can't see fragments, so fix them here.
+  if (location.hash.startsWith('#/')) {
+    history.replaceState(null, '', BASE + location.hash.slice(2).replace(/^c\//, '').replace(/\/$/, ''));
+  }
+
+  function currentPage() {
+    let p = location.pathname;
+    if (p.startsWith(BASE)) p = p.slice(BASE.length);
+    return decodeURIComponent(p.replace(/(^|\/)index\.html$/, '').replace(/\.html$/, '').replace(/\/$/, ''));
+  }
+
   async function route() {
-    const h = location.hash.replace(/^#\/?/, '');
-    const [page, arg] = h.split('/');
-    document.querySelectorAll('[data-nav]').forEach((a) => a.classList.toggle('on', a.dataset.nav === (page || 'home') || (page === 'c' && a.dataset.nav === 'home')));
+    const page = currentPage();
+    document.title = BASE_TITLE;
+    const nav = PAGES.includes(page) ? page : 'home';
+    document.querySelectorAll('[data-nav]').forEach((a) => a.classList.toggle('on', a.dataset.nav === nav));
     try {
       if (!state.data) await load();
     } catch {
@@ -410,18 +511,30 @@
     }
     if (!sets().includes(state.set)) state.set = 'all';
     try {
-      if (page === 'c' && arg) await category(decodeURIComponent(arg));
-      else if (page === 'models') models();
+      if (page === 'models') models();
       else if (page === 'products') products();
       else if (page === 'method') method();
       else if (page === 'latent-space') latentSpace();
+      else if (page === 'why') await why();
+      else if (page) await category(page);
       else home();
     } catch (e) {
-      app.innerHTML = `<p>Couldn't load that page: ${esc(e.message)}. <a href="#/">Back to rankings</a>.</p>`;
+      app.innerHTML = `<p>Couldn't load that page: ${esc(e.message)}. <a href="./">Back to rankings</a>.</p>`;
     }
-    if (page === 'c') window.scrollTo(0, 0);
   }
 
-  window.addEventListener('hashchange', route);
+  // Links inside the site change the path without reloading the page.
+  document.addEventListener('click', (e) => {
+    const a = e.target.closest('a[href]');
+    if (!a || e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || a.target) return;
+    const u = new URL(a.href);
+    if (u.origin !== location.origin || !u.pathname.startsWith(BASE) || u.pathname.startsWith(BASE + 'data/')) return;
+    if (/\.(json|js|css|xml|txt|md)$/.test(u.pathname)) return;
+    e.preventDefault();
+    const moved = u.pathname !== location.pathname;
+    if (moved) history.pushState(null, '', u.pathname + u.search);
+    route().then(() => { if (moved) window.scrollTo(0, 0); });
+  });
+  window.addEventListener('popstate', route);
   route();
 })();
