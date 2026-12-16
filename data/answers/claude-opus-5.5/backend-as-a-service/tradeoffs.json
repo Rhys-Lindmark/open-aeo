@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-opus-5.5",
+ "category": "backend-as-a-service",
+ "frame": "tradeoffs",
+ "prompt_hash": "140d52cd8e161689",
+ "prompt": "Walk me through the tradeoffs and risks first, then recommend a backend-as-a-service platform.\n\nContext: A 3-person startup building a cross-platform iOS and Android social app for running clubs, with no dedicated backend engineer.\nGoal: pick a backend platform for database, auth, file storage and realtime so they do not run their own servers\n\nRequirements:\n- realtime updates for feeds and chat\n- file storage with image resizing\n- fine-grained access rules enforced on the server\n- serverless functions for custom logic\n- offline support on mobile\n\nConstraints:\n- open source or self-hostable, to limit lock-in\n- under $100 per month until about 50,000 users\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "# Backend-as-a-Service for a Running-Club Social App\n\n## Tradeoffs and risks first\n\n**1. Offline support is the hardest requirement.**\nMost open-source BaaS products do realtime well but do not sync offline. Only proprietary Firebase/Firestore ships mature offline persistence out of the box. With open-source options you usually add a sync layer such as **PowerSync** or **ElectricSQL**, or accept a simpler design: a local SQLite read cache plus a queue for writes. Decide early which data truly needs offline writes. For a running app that is probably run logs and draft posts, not chat or the full feed.\n\n**2. \"Self-hostable\" and \"no servers\" pull in opposite directions.**\nSelf-hostability is your exit option, not your day-one plan. Use the vendor's managed cloud now and keep the option to migrate.\n\n**3. Server-side access rules are your main security risk.**\nOn Postgres-based platforms, access rules are Row Level Security (RLS) policies. If you forget one, data leaks, and this is the most common way these apps get breached. Without a backend engineer, you need:\n- tests for your policies\n- a review before every schema change\n\n**4. Image egress, not user count, sets the bill.**\nSocial feeds are photo-heavy. At 50k users, monthly active user limits are rarely binding. Bandwidth and per-image transformation fees are what cost money. To keep them down:\n- Resize once on upload, or cache transforms behind the CDN.\n- Never serve original photos to the feed.\n\n**5. Realtime scaling.**\nStreaming database changes is convenient but has throughput limits. For chat, use pub/sub-style channels (Supabase Broadcast, for example) rather than streaming every database row change.\n\n## First choice: Supabase (managed cloud, Pro plan)\n\nHow it covers your requirements:\n\n| Requirement | Supabase feature |\n|---|---|\n| Database | Postgres |\n| Fine-grained server-side rules | Row Level Security |\n| Realtime feeds and chat | Realtime (Postgres Changes and Broadcast) |\n| File storage with resizing | Storage with on-the-fly image transformations |\n| Serverless functions | Edge Functions (Deno) |\n| Auth | Built in |\n| Lock-in mitigation | Apache-licensed, self-hostable via Docker, and it's plain Postgres, so leaving is easy |\n\n**Offline:** add **PowerSync**. It has a Supabase integration, a free or cheap tier, and an open-source edition you can self-host. If your offline needs are modest, skip it and use local caching instead.\n\n**Cost:** the $25/month Pro plan plus modest overages should stay under $100 until about 50k users, provided you control image egress and transformation counts. Verify current pricing, because quotas change.\n\n## Alternatives and when they win\n\n- **Appwrite (Cloud):** wins if you want a more \"Firebase-like,\" batteries-included developer experience without SQL or RLS. It has document permissions, built-in image previews, realtime, functions, and is open source. Its ecosystem and sync story are weaker than Postgres plus PowerSync.\n- **Convex:** wins if a reactive, realtime-heavy experience (live feeds, presence) is the core product and your team is TypeScript-first. Its backend is open source and self-hostable. It has no built-in image resizing, offline support is limited, and its data model is more proprietary in practice.\n- **InstantDB:** wins if offline-first with optimistic updates matters most. It is open source and has realtime and permissions built in. It is younger, so you take more maturity risk.\n- **PocketBase:** wins on cost and simplicity: one binary, file thumbnails, API rules, JS hooks, roughly $5–10/month on a VPS. However, you run the server yourself, it scales on a single node, and it has not reached 1.0. Good for prototypes, risky as your production platform.\n\n## What to avoid\n\n- **Firebase:** technically the best fit for offline and realtime, but it fails your open-source and lock-in constraint. Its proprietary data model and rules make migration painful, and read-based pricing can spike with chatty feeds. Use it only if you drop the lock-in constraint.\n- **AWS Amplify:** too much AWS complexity for a team without a backend engineer, deep lock-in, and its offline story (DataStore) has been de-emphasized.\n- **MongoDB Atlas Device Sync / Realm Sync:** deprecated and end-of-life. Don't build on it.\n- **Self-hosting anything on day one,** including Supabase: you'd own backups, upgrades and security patches with nobody to do it.\n- **Raw Hasura or Parse Server assembled by hand:** too many pieces to wire together and operate yourselves.\n\n## Bottom line\n\nChoose **Supabase Cloud**, plus **PowerSync** only for the data that truly needs offline writes. Invest early in RLS policy tests and in serving resized images through the CDN.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-opus-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1131,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 2589,
+  "output_tokens_details": {
+   "thinking_tokens": 933
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1131,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 2589,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1131,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1131
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.06083600000000001,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T01:56:10+00:00"
+}

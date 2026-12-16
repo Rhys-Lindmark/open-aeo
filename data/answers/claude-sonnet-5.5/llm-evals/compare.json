@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-sonnet-5.5",
+ "category": "llm-evals",
+ "frame": "compare",
+ "prompt_hash": "6182681093f38f71",
+ "prompt": "Compare the leading options for a LLM evaluation platform for this team, then pick one.\n\nTeam: A 5-person AI team at a legal-tech startup shipping a retrieval-augmented contract review feature.\nGoal: set up systematic evals so prompt and model changes stop causing silent regressions\n\nMust have:\n- versioned datasets of test cases\n- LLM-as-judge plus custom code scorers\n- CI integration that blocks a deploy on regressions\n- a human annotation and review queue\n- side-by-side comparison of prompts and models\n\nConstraints:\n- customer contracts must stay in our own cloud\n- under $500 per month\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: Langfuse, self-hosted in your own cloud.**\n\nIt's open source (MIT core), so the license costs nothing. You run it on your own infrastructure (Kubernetes or ECS, Postgres, ClickHouse, Redis, S3), so contracts and traces never leave your cloud. Infrastructure should run roughly $200-400/month, but verify that against your setup.\n\nFit against your must-haves:\n- **Versioned datasets:** yes.\n- **LLM-as-judge and code scorers:** managed judge evaluators, plus custom scorers through the SDK.\n- **Human annotation queues:** built in.\n- **Side-by-side comparison:** dataset runs can be compared across prompt and model versions.\n- **CI gate:** the weak spot. Langfuse has no native \"block deploy\" feature. You'd write a small experiment script that runs the dataset, aggregates scores, and exits nonzero below your thresholds, then run it in GitHub Actions. That's about a day of work.\n\nRun the judge models through your own cloud (Bedrock or Azure OpenAI) too, otherwise contract text still leaves via the judge calls.\n\n**Alternatives and when they win**\n- **Braintrust:** best eval developer experience and a native CI action that fails on regressions. It wins if you can afford a hybrid deployment, where the data plane sits in your cloud. That is typically an enterprise-tier feature, so it likely breaks your $500 cap. Confirm with sales.\n- **Opik (Comet):** open source and self-hostable, with datasets, judge metrics, and pytest integration. It is the closest runner-up. Pick it if your team prefers a pytest-style workflow over Langfuse's tracing-first design.\n- **Arize Phoenix:** self-hostable and strong on OpenTelemetry tracing. It wins if observability is the priority, but its annotation and review workflow is thinner.\n- **Promptfoo:** open source, runs entirely in CI or locally, with an excellent side-by-side matrix and easy deploy gating. It wins if you want the gate first. It lacks a real annotation queue and dataset management, so it works best as a CI complement to Langfuse, not a replacement.\n\n**Avoid**\n- **LangSmith:** self-hosting is enterprise-only, and the SaaS version sends your data out of your cloud.\n- **Any SaaS-only tier** (Braintrust cloud, Confident AI/DeepEval cloud, W&B Weave cloud): this breaks the data residency requirement.\n- **Humanloop:** it was shut down after the Anthropic acquihire.\n- **Building your own:** the annotation queue and comparison UI would eat more engineering time than the platform saves.\n\nPricing and feature details change quickly, so check current docs before committing, especially Langfuse's dataset versioning and Braintrust's hybrid-deployment pricing.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-sonnet-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1122,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 1891,
+  "output_tokens_details": {
+   "thinking_tokens": 929
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1122,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 1891,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1122,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1122
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.023402,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T01:48:04+00:00"
+}

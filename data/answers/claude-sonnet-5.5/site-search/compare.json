@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-sonnet-5.5",
+ "category": "site-search",
+ "frame": "compare",
+ "prompt_hash": "1c2ced2833deb5af",
+ "prompt": "Compare the leading options for a search engine for a website or app for this team, then pick one.\n\nTeam: A 25-person online marketplace for secondhand furniture with about 2 million listings.\nGoal: replace slow database queries with a dedicated search engine for listing search\n\nMust have:\n- typo-tolerant search-as-you-type with responses under 50 ms\n- faceted filtering by price, location and category\n- synonyms and merchandising rules the business team can edit\n- hybrid keyword and semantic search\n- search analytics\n\nConstraints:\n- under $1,000 per month\n- an open source or self-hosted option is preferred\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: Typesense (self-hosted, or Typesense Cloud if you'd rather not run it).**\n\nWhy it fits: 2M listings is small for it. Typesense keeps the index in RAM, so a few GB of memory handles this comfortably, and typo-tolerant search-as-you-type typically returns in 5–30 ms. Faceting on price, location (native geo filtering and sorting) and category is built in. It supports synonyms and curation/override rules through API and dashboard, and it has hybrid search with built-in embedding generation or your own vectors. Cost is roughly $100–500/month for a small HA cluster (3 nodes), well under budget.\n\nGaps to plan for:\n- **Business-team editing:** Typesense's UI for synonyms and curation is minimal. Budget a small internal admin page over the API (a few days of work).\n- **Analytics:** It has query-analytics features (popular and no-result queries), but richer reporting (click-through, conversion) means sending events to your own warehouse or tool such as PostHog, Metabase or Grafana.\n\n**Alternatives and when they win**\n- **Elasticsearch / OpenSearch (self-hosted or managed):** Win if you expect complex relevance tuning, heavy aggregations, very large growth, or already have ops expertise. Hybrid search is mature. Downsides: more operational work, more tuning to hit sub-50 ms, and no polished merchandising UI out of the box. Managed cost is likely $500–1,000+/month for HA.\n- **Meilisearch:** Wins if you want the simplest setup and great typo tolerance with an easy developer experience. Hybrid search is supported. Its merchandising and analytics are thinner than you need, and its geo and faceting are somewhat less flexible at this scale. A close second to Typesense.\n- **Algolia:** Wins if you want the best out-of-box business-user tooling (rules, synonyms, merchandising UI, analytics) and have no desire to build anything. Its hybrid/semantic features (NeuralSearch) are tied to higher tiers, and pricing by search requests and records at marketplace volume will likely exceed $1,000/month. It's also not self-hostable.\n- **Elastic Cloud / Coveo / Bloomreach:** Strong merchandising but enterprise pricing.\n\n**Avoid**\n- **Staying on database search (Postgres full-text + pgvector):** It can work as a stopgap, but facets, typo tolerance and sub-50 ms autocomplete at 2M rows with merchandising rules are exactly what's slow now.\n- **Algolia at full feature set**, because cost is likely to break your budget.\n- **Enterprise suites (Coveo, Bloomreach)**, since they're overkill and over budget for 25 people.\n- **A vector-only database (Pinecone, Weaviate alone)** as the primary engine, since it lacks the typo-tolerance, faceting and rules behavior you need.\n\n**Recommendation:** Run a 2-week proof of concept on Typesense with a real listings sample, and test p95 latency, geo filtering and hybrid relevance. Keep Meilisearch as a fallback if Typesense's relevance or tooling disappoints, and consider Algolia only if the business team's editing needs outweigh cost and self-hosting preferences.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-sonnet-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1121,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 1101,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1121,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 1101,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1121,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1121
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.015498,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T01:51:23+00:00"
+}

@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-sonnet-5.5",
+ "category": "managed-postgres",
+ "frame": "if-then",
+ "prompt_hash": "7408f4ab77667efc",
+ "prompt": "I'm advising A 2-person indie team whose side project, a booking tool for fitness studios, just reached 300 paying customers. They need to move to a hosted Postgres database they will not have to babysit\n\nRequirements:\n- database branching for preview environments\n- low idle cost or scale-to-zero\n- point-in-time recovery\n- the pgvector extension\n- built-in connection pooling for serverless functions\n\nConstraints:\n- under $30 per month to start\n- standard Postgres, so they can leave without rewriting queries\n\nUnder what conditions would you pick each serious managed Postgres provider option, and which one fits this team best as described?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: Neon (Launch plan, usage-based, typically ~$15–25/month at this scale).**\n\nIt's the only option that meets every requirement natively:\n- Instant copy-on-write branching, which is its core feature and works well for preview environments (including Vercel integration and GitHub Actions).\n- Scale-to-zero, so idle cost is low.\n- Point-in-time recovery via history retention (window is configurable on paid plans, and longer windows cost more storage).\n- pgvector is supported.\n- Built-in PgBouncer pooling via the `-pooler` endpoint, plus a serverless driver for edge/serverless functions.\n- It's plain Postgres, so `pg_dump`/restore gets them out.\n\nCaveats: cold starts after idle (a few hundred ms) can be noticeable. For a booking tool with daytime traffic, they can disable scale-to-zero on production if it matters, at a higher cost. Check current pricing and PITR window limits before committing, since Neon has changed plans since its Databricks acquisition.\n\n**Alternatives and when they win**\n- **Supabase (Pro, $25 base):** Wins if they also want auth, storage, and realtime from one vendor. It has branching, pgvector, and Supavisor pooling. But it doesn't scale to zero, PITR is a paid add-on (which pushes past $30), and branches bill separately. Best if they'd use the platform features, not just the database.\n- **PlanetScale Postgres:** Wins when they expect heavy growth and want strong performance and reliability with a branching-style workflow. Its entry price is higher and it doesn't scale to zero, so it likely breaks the budget now.\n- **AWS Aurora Serverless v2 / RDS (with RDS Proxy):** Wins if they're already on AWS or need compliance and VPC controls. It has far more operational surface, no real branching, and costs more at the low end. That runs against \"not babysit.\"\n- **Render Postgres, Railway, or Fly.io Postgres:** Wins on simplicity and price if the app is already hosted there. They lack proper branching and scale-to-zero, and Fly's Postgres is semi-managed, so you'd babysit it.\n- **Xata (Postgres with branching):** Worth a look for branching with anonymized data copies, but check maturity and pricing against their budget.\n\n**Avoid**\n- **Fly.io's self-managed Postgres:** it's not truly managed, which is the opposite of what they want.\n- **Aurora/RDS:** overkill and over-budget at 300 customers.\n- **Anything with proprietary query layers** (e.g., Firebase, or Supabase-specific features woven deeply into the app): this violates the \"can leave\" constraint. If they use Supabase, keep to plain SQL and avoid depending on RLS-plus-PostgREST patterns exclusively.\n\n**Bottom line:** Start on Neon, keep production's scale-to-zero off if latency matters, use branches for previews, and set a PITR window of a few days to keep cost in check. Move to Supabase only if they want its bundled platform.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-sonnet-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1118,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 1024,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1118,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 1024,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1118,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1118
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.014716,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T01:54:47+00:00"
+}

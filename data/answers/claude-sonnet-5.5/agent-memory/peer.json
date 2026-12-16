@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-sonnet-5.5",
+ "category": "agent-memory",
+ "frame": "peer",
+ "prompt_hash": "1de48dcd64cda443",
+ "prompt": "You've set up a memory layer for AI agents for teams like this many times. What would you actually choose, from experience rather than marketing?\n\nThe team: A 3-person startup building an AI tutor app for high school students.\nWhat they need: give the tutor long-term memory of each student across sessions\n\nRequirements:\n- stores facts, preferences and progress across sessions\n- automatic extraction, updating and forgetting of memories\n- low-latency retrieval during a live conversation\n- strict per-user isolation and full deletion on request\n- works with any underlying model\n\nConstraints:\n- under $200 per month at 20,000 users\n- GDPR and student-privacy compliant\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: self-hosted Mem0 (open source, Apache 2.0) on Postgres + pgvector in an EU region.**\n\nI'm an AI, so this comes from knowing how these systems behave, not from personally deploying them. Verify current pricing and features before committing.\n\nWhy Mem0:\n- It does automatic extraction and ADD/UPDATE/DELETE reconciliation out of the box, which is the part that's tedious to build well.\n- It works with any LLM and embedder, so you aren't tied to one model.\n- Self-hosting keeps the cost to roughly a small managed Postgres plus cheap extraction calls (a Haiku, Gemini Flash, or GPT-mini class model). At 20k users that should land well under $200/month.\n- Retrieval is a single vector lookup, so it's fast enough for live chat. Run extraction asynchronously after each turn, never in the response path.\n- You control where the data lives, which makes GDPR deletion and data-processing agreements simpler.\n\nCaveats you must handle yourself:\n- **Isolation:** Mem0 scopes by `user_id` in application code, which is not strict isolation. Add Postgres row-level security or per-user filters enforced server-side.\n- **Forgetting:** Mem0 has no real decay. Add TTLs, a \"last used\" timestamp, and a periodic cleanup job.\n- **Deletion:** Delete per user, and also cover backups and your LLM provider's logs (use zero-retention terms).\n- **Extraction prompt:** Restrict it to learning-relevant facts (level, misconceptions, goals, preferences) and exclude health, family, and other sensitive details.\n\n**Alternatives and when they win**\n- **Custom Postgres + pgvector (about 300 lines plus your own extraction prompt):** wins if you want strict isolation and total control. For a tutor with a narrow, well-defined memory schema, this is often the best long-term answer.\n- **Zep Cloud, or self-hosted Graphiti:** wins if progress over time matters, such as \"struggled with quadratics until October, now solid.\" Its temporal knowledge graph handles changing facts best. The cost is more operational weight (Neo4j or similar), and managed pricing may strain your budget.\n- **Letta:** wins if you want the memory-managing agent runtime itself. It's a framework commitment, so it's more lock-in than you need.\n- **LangMem:** wins if you're already on LangGraph and want memory as a library.\n- **Mem0 managed platform:** wins if you'd rather pay than operate infrastructure. The tier that fits 20k users is likely above your budget, and compliance terms need checking.\n\n**Avoid**\n- **Provider-native memory (OpenAI memory, Assistants-style threads):** it breaks the model-agnostic requirement and gives you less control over deletion.\n- **A bare vector DB (Pinecone, etc.) as \"memory\":** there's no extraction, updating, or forgetting, so you'd rebuild everything above it.\n- **Graph memory on day one:** it adds ops cost and complexity before you know you need it.\n- **US-hosted memory vendors without an EU region and a DPA:** this is a real risk when the data subjects are minors.\n- **Replaying full transcripts as \"memory\":** it's expensive, slow, and hard to delete cleanly.\n\n**Compliance note:** Students are minors, so check parental-consent rules (GDPR Art. 8, plus COPPA/FERPA if you serve US schools). Get DPAs with every subprocessor, including your LLM provider, and have a lawyer review before launch.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-sonnet-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1127,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 2263,
+  "output_tokens_details": {
+   "thinking_tokens": 1067
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1127,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 2263,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1127,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1127
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.027142,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T01:40:11+00:00"
+}

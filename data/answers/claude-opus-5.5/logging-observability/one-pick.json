@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-opus-5.5",
+ "category": "logging-observability",
+ "frame": "one-pick",
+ "prompt_hash": "e09408fbd01c5f4c",
+ "prompt": "If you could recommend only one observability platform to The 6-person SRE team at an 80-person SaaS company running on Kubernetes and producing about 1 TB of logs a day., which would it be?\n\nThey need to consolidate logs, metrics and traces onto one observability platform\n\nRequirements:\n- logs, metrics and traces in one place with correlation between them\n- native OpenTelemetry ingestion\n- fast queries over high-cardinality data\n- alerting and SLO tracking\n- per-source control over retention\n\nConstraints:\n- the current bill is too high, so cap spend at about $15,000 per month\n- data stored in a US region\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "# Recommendation: Elastic Observability on Elastic Cloud (AWS US region)\n\nElastic Cloud Serverless is a good fit for this team. Elastic Cloud Hosted also works if you want more control over sizing.\n\n**Why it fits:**\n- **One place for all signals.** Logs, metrics and traces live in one store, with correlation between traces, logs and services in the APM and Discover views.\n- **Native OpenTelemetry.** It accepts OTLP directly, and Elastic ships its own OTel Collector distribution (EDOT).\n- **High-cardinality queries.** Elasticsearch and ES|QL are fast on high-cardinality fields, which is the main thing you need from 1 TB/day of logs.\n- **Alerting and SLOs.** Both are built in, and SLOs can be based on APM, logs or custom queries.\n- **Per-source retention.** Retention is set per data stream, so you can keep debug logs for 7 days, audit logs for 1 year, and so on.\n- **Cost.** About 30 TB/month of logs plus traces and metrics should land well under $15k at serverless ingest and retention rates. Get a quote, and benchmark with a week of real data first.\n\n## Alternatives and when they win\n\n- **Grafana Cloud (Loki, Mimir, Tempo, plus the SLO app).**\n  - Wins if your team is already strong in Prometheus and PromQL and your load is metrics-heavy.\n  - The catch: list log pricing at 1 TB/day is around the whole budget. It only works with a committed-spend discount and Adaptive Logs/Metrics cutting volume a lot.\n- **ClickHouse-based tools: ClickStack (ClickHouse Cloud with HyperDX) or SigNoz Cloud.**\n  - Cheapest per TB and the fastest for high-cardinality queries. Per-source retention works through table TTLs.\n  - Win if cost matters most. The catch is that SLO tooling and alerting are less mature than Elastic or Grafana.\n- **Honeycomb.**\n  - Best for trace-first, high-cardinality debugging, with strong SLOs.\n  - Wins if traces matter more to you than logs. Sending 1 TB/day of logs to it is expensive, so it's often paired with a cheaper log store.\n\n## What to avoid\n\n- **Datadog.** The combination of log indexing, custom-metric cardinality and per-host APM pricing would likely cost 2–4× your cap at this volume. It's probably why your current bill is too high.\n- **Splunk (Cloud or Observability) and Dynatrace.** Ingest- or consumption-based pricing at 1 TB/day won't fit $15k.\n- **New Relic.** Per-GB ingest plus full-platform user fees is borderline at best, and costs grow fast.\n- **Self-hosting LGTM, OpenSearch or ClickHouse.** The infrastructure is cheap, but running petabyte-scale storage with 6 SREs adds operational work that undercuts the goal of consolidating.\n\n## Whatever you choose\n\nPut an OpenTelemetry Collector layer in front of the backend. Use it to drop or sample debug logs and to route data by source. That cuts volume 30–50% and keeps you vendor-portable. Check current prices and get quotes, because pricing in this space changes often.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-opus-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1112,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 2826,
+  "output_tokens_details": {
+   "thinking_tokens": 1711
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1112,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 2826,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1112,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1112
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.065424,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T01:45:30+00:00"
+}

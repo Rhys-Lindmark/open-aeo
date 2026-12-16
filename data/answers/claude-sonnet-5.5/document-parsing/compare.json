@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-sonnet-5.5",
+ "category": "document-parsing",
+ "frame": "compare",
+ "prompt_hash": "127a0a32ce3d6401",
+ "prompt": "Compare the leading options for a document parsing API for this team, then pick one.\n\nTeam: A 15-person mortgage-tech company processing about 50,000 pages a day of PDFs, scans and bank statements.\nGoal: turn messy documents into structured data for underwriting and for retrieval-augmented search\n\nMust have:\n- accurate extraction of complex, multi-page tables\n- handles scanned and partly handwritten pages\n- structured JSON output that follows a given schema\n- layout-aware chunking for retrieval\n- per-field confidence scores\n\nConstraints:\n- zero data retention\n- around $0.01 per page or less\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## Recommendation: Azure AI Document Intelligence\n\nIt is my first choice, with one caveat: no product I know of meets every must-have at ≤$0.01/page out of the box. Pricing below is from memory, so verify it and the retention terms before committing.\n\n**Why Azure wins for this team**\n- **Price:** Layout and most prebuilt models are about $0.01/page, and Read OCR is about $0.0015. At 50k pages/day, that's roughly $15k/month at the ceiling.\n- **Mortgage fit:** It has prebuilt models for bank statements, pay stubs, W-2s, 1003/1008, and closing disclosures. These return per-field confidence scores.\n- **Documents:** It handles scans and handwriting, and it merges tables that span pages.\n- **Retrieval:** Layout output as Markdown with sections and tables supports layout-aware chunking.\n- **Retention:** Input documents aren't persisted. Results are held about 24 hours for retrieval, so confirm that this satisfies your zero-retention definition in your agreement.\n- **Gap:** Arbitrary JSON-schema extraction needs a custom or generative extraction model (higher price, around $0.03/page) or an LLM pass over the Layout output. Use Azure OpenAI with data logging opted out, and send only the pages or fields that need it to keep costs down.\n\n## Alternatives and when they win\n- **Reducto:** Best accuracy on messy multi-page tables, with schema extraction, chunking, and confidence built in. It wins if accuracy matters more than cost, or you don't want to assemble a pipeline. It likely lands at or above $0.015/page, and zero retention requires an enterprise agreement.\n- **Google Document AI** (Layout Parser plus Gemini extractor): Wins if you're on GCP. It has comparable price and capability, and zero retention is configurable.\n- **AWS Textract:** Wins if you're on AWS and want low-ops reliability. Tables cost $0.015/page and Forms+Tables about $0.065, so it breaks your budget. It also has no schema-driven JSON or layout-aware chunking.\n- **Self-hosted Docling or olmOCR:** Wins if zero retention must be absolute, since data never leaves your VPC. You'd need to build confidence scoring yourself and run GPUs.\n\n## What I'd avoid\n- **Mistral OCR as the sole parser:** It's very cheap (about $0.001–0.003/page), but it has no per-field confidence scores, and zero retention is enterprise-only.\n- **Pure vision-LLM extraction** (GPT, Claude, or Gemini on page images): It's costly at this volume, and it gives no calibrated confidence. That is risky for underwriting.\n- **Hosted LlamaParse or Unstructured:** Both are good for RAG, but they lack native per-field confidence and have weaker mortgage-specific models. Their retention terms are also harder to verify.\n- **Textract Forms+Tables:** About 6x your budget.\n\n**Next step:** Run a bake-off of Azure, Reducto, and Google on about 500 of your worst pages (handwritten, multi-page statements). Measure table accuracy and whether low confidence actually predicts errors.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-sonnet-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1122,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 2368,
+  "output_tokens_details": {
+   "thinking_tokens": 1285
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1122,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 2368,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1122,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1122
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.028172,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T01:40:05+00:00"
+}

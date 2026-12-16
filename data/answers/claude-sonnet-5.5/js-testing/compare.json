@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-sonnet-5.5",
+ "category": "js-testing",
+ "frame": "compare",
+ "prompt_hash": "e96a640584e7af2b",
+ "prompt": "Compare the leading options for a JavaScript test runner for this team, then pick one.\n\nTeam: An 8-person frontend team with a TypeScript monorepo and about 3,000 slow legacy unit tests.\nGoal: pick the test runner to migrate unit and component tests onto\n\nMust have:\n- native TypeScript and ES modules without heavy config\n- fast watch mode and parallel runs\n- an assertion and mocking API close to what the old tests use, to ease migration\n- component tests that can run in a real browser\n\nConstraints:\n- free and open source\n- full suite under 10 minutes in CI\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: Vitest** (with Vitest Browser Mode using Playwright as the provider).\n\n**Why it fits**\n- Native TypeScript and ESM via Vite/esbuild-style transforms; minimal config, and in a monorepo you can use `projects` (workspace) to share config.\n- Fast watch mode (HMR-style, reruns only affected tests) and parallel runs through worker threads/processes, plus `--shard` for splitting across CI machines.\n- Jest-compatible API (`describe/it/expect`, `vi.fn/vi.mock/vi.spyOn`, snapshots, fake timers), so migrating from Jest-style tests is mostly find-and-replace plus a codemod for `jest.` → `vi.`.\n- Browser Mode runs component tests in a real browser (Chromium/Firefox/WebKit via Playwright), with adapters for React, Vue, Svelte, etc.\n- Free, MIT licensed. 3,000 tests sharded across a few CI jobs should comfortably fit under 10 minutes.\n\n**Alternatives and when they win**\n- **Jest**: wins if the legacy tests lean heavily on Jest-only behavior (custom transformers, `jest.mock` hoisting quirks, many Jest plugins) and you want zero API change. But ESM and TypeScript need extra config (ts-jest/SWC/Babel), and real-browser component testing isn't built in. Weaker on your must-haves.\n- **Node's built-in test runner (`node:test`)**: wins for pure Node/library packages with no dependencies wanted. Native TS support is improving, but its mocking and assertion API differs from Jest, there's no real-browser component story, and watch mode is more basic.\n- **Playwright Component Testing**: wins as a complement for browser-realistic component tests, especially if you already use Playwright for e2e. It's not a unit runner and its API differs from Jest, so I wouldn't use it for the 3,000 unit tests. Its component testing is also still labeled experimental.\n- **Web Test Runner** (Modern Web): wins for web-component/standards-based projects wanting real-browser runs, but the ecosystem is smaller and it lacks Jest-like mocking out of the box.\n- **Bun test**: wins if you're already on Bun; very fast and Jest-compatible, but browser testing is absent and the monorepo/CI tooling is less proven for this.\n\n**Avoid**\n- **Karma + Jasmine/Mocha**: deprecated, slow, and heavy config.\n- **Cypress Component Testing as the main runner**: good in-browser DX, but it's not a fast unit runner, and running 3,000 tests that way would threaten your 10-minute budget.\n- **Staying on Jest and just adding config**: it works, but you'd be paying the slowness and config cost you're trying to escape.\n\n**Migration tip:** Run Vitest alongside the old runner per package, migrate package by package, and use Vitest's `globals: true` option initially so existing tests need fewer edits. Keep jsdom/happy-dom for the bulk of the fast unit tests and reserve Browser Mode for the component tests that truly need a real browser.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-sonnet-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1110,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 1060,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1110,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 1060,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1110,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1110
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.015044000000000002,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T01:55:55+00:00"
+}

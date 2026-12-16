@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-sonnet-5.5",
+ "category": "relational-databases",
+ "frame": "one-pick",
+ "prompt_hash": "bfa986cf5630eeb2",
+ "prompt": "If you could recommend only one relational database to A 10-person team building a multi-tenant logistics SaaS in Go, expecting to reach about 5 TB of data within three years., which would it be?\n\nThey need to choose the primary transactional database, both the engine and how it is hosted\n\nRequirements:\n- full ACID transactions and strong consistency\n- a path to horizontal scale without hand-rolled sharding\n- read replicas in at least two regions\n- mature drivers, migration tooling and backups\n\nConstraints:\n- fully managed, because the team has no DBA\n- under $1,500 per month in the first year\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: Amazon Aurora PostgreSQL (Aurora PostgreSQL-Compatible, provisioned or Serverless v2), with an Aurora Global Database for the second region.**\n\n**Why it fits**\n- Full ACID, strong consistency on the writer; standard Postgres, so `pgx`/`sqlc`/`goose`/`atlas`/`golang-migrate` all work well in Go.\n- Storage auto-scales to 128 TiB, so 5 TB needs no resharding and no storage management.\n- Global Database gives cross-region read replicas (typically sub-second lag) plus managed failover. Up to 15 local replicas per cluster.\n- Continuous backup, PITR, and automated patching are built in. No DBA needed.\n- Multi-tenancy: `tenant_id` on every table plus Row-Level Security, with native partitioning on large tables (e.g., shipments/events) by tenant or time.\n\n**Horizontal scale caveat:** Aurora scales reads horizontally and writes vertically. For a logistics SaaS at 5 TB, that's usually enough for years. If you eventually outgrow a single writer, you'd partition by tenant or move to a distributed engine. That's a known, deferred cost, not a day-one one.\n\n**Budget:** Tight but feasible. A small writer plus one reader, with a small secondary-region reader, runs roughly $1,000-1,500/month early on. Data and I/O costs grow with volume. Use Aurora I/O-Optimized only if I/O exceeds about 25% of spend, use Serverless v2 or small Graviton instances (r7g/r8g), and set cost alerts. Verify with the AWS calculator, since cross-region replication and I/O charges are the usual surprises.\n\n**Main alternatives and when they win**\n- **CockroachDB Cloud:** wins if you need true horizontal write scale and multi-region writes/strong consistency without sharding, or data residency per tenant (regional-by-row). Costs more, has Postgres-compatibility quirks, and may strain the budget at 5 TB.\n- **Google Cloud Spanner:** wins if global consistency and effectively unlimited scale matter more than portability. Excellent technically, but proprietary, a less natural Go/Postgres ecosystem fit, and costly at the low end.\n- **Google AlloyDB for PostgreSQL:** wins if you're on GCP. Comparable to Aurora, with strong analytics performance. Cross-region secondary clusters are supported.\n- **Amazon RDS for PostgreSQL / Cloud SQL:** win on cost and simplicity if you accept less scale headroom and slower storage growth. Cross-region replicas work, but fail-over is more manual.\n- **PlanetScale (Vitess, or its Postgres offering):** wins if you want managed sharding and are comfortable outside classic Postgres semantics; check the maturity of the Postgres product and foreign-key/transaction constraints first.\n\n**Avoid**\n- **Self-managed Postgres/Citus/Vitess on VMs or Kubernetes:** contradicts \"no DBA.\"\n- **NoSQL-first choices (DynamoDB, MongoDB, Cassandra) as the primary store:** relational ACID needs for logistics (orders, inventory, billing) will push you into painful workarounds.\n- **TiDB or YugabyteDB self-hosted:** same ops burden; their managed tiers are viable but have less proven Go/migration tooling than Postgres.\n- **Hand-rolled tenant-per-database sharding on day one:** adds operational complexity you don't need at this size.\n\n**Bottom line:** Aurora PostgreSQL with Global Database gives the best balance of maturity, managed operations, and budget. Switch to CockroachDB only if multi-region writes or horizontal write scaling become real requirements.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-sonnet-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1111,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 1291,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1111,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 1291,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1111,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1111
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.017358000000000002,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T01:46:32+00:00"
+}

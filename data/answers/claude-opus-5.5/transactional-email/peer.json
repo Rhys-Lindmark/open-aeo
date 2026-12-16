@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-opus-5.5",
+ "category": "transactional-email",
+ "frame": "peer",
+ "prompt_hash": "fa529381836221af",
+ "prompt": "You've set up a transactional email API for teams like this many times. What would you actually choose, from experience rather than marketing?\n\nThe team: A 3-person bootstrapped B2B SaaS with a Node.js backend sending about 200,000 emails a month: password resets, receipts and notifications.\nWhat they need: choose a service to send all transactional email through an API\n\nRequirements:\n- strong inbox deliverability, with a dedicated IP option as volume grows\n- templates that non-engineers can edit\n- webhooks for bounces, complaints and opens\n- a well-maintained TypeScript SDK and clear DKIM, SPF and DMARC setup\n\nConstraints:\n- under $100 per month at current volume\n- EU data residency available\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "I haven't personally run these setups. This recommendation is based on documented pricing, features and widely reported operator experience. Pricing changes often, so **verify current tiers before committing**.\n\n## First choice: Amazon SES (eu-west-1 or eu-central-1)\n\nAt 200k/month it costs about **$20** ($0.10 per 1,000). A dedicated IP is about **$25/month**, with managed dedicated IPs available as volume grows. That leaves plenty of room under $100, and no other option here gets close on cost.\n\n- **EU residency:** Yes. Pick an EU region.\n- **Deliverability:** Strong if your domain authentication and list hygiene are good. Use Virtual Deliverability Manager for insight.\n- **Webhooks:** Bounces, complaints, opens and clicks come through SNS or EventBridge. You wire up a small handler, which takes a bit more setup than a plain webhook URL.\n- **SDK:** `@aws-sdk/client-sesv2` is well maintained and typed, though it's verbose. Easy DKIM, custom MAIL FROM for SPF alignment, and DMARC are documented clearly.\n- **Gap:** SES has **no template editor for non-engineers**. Templates are API-managed Handlebars. Close the gap cheaply by keeping templates as MJML/Handlebars in a repo or headless CMS with a preview page, or by adding a template layer later.\n\n## Alternatives and when they win\n\n- **Resend (EU region):** Best for developer experience. It has a first-class TypeScript SDK, React Email, clean webhooks, and hosted templates with a dashboard editor. Dedicated IPs are an add-on on higher tiers. It wins if you value speed and DX over cost. **Check the price at 200k.** It likely runs above $100/month, so it may only fit if you're willing to stretch.\n- **Mailjet (EU-native, owned by Sinch):** Its drag-and-drop template editor is genuinely usable by non-engineers, and it has EU data residency by default. It wins if template editing by non-engineers is the top priority. The SDK and webhooks are adequate but less polished.\n- **Brevo (French):** Similar case to Mailjet, with a good editor and EU-native hosting. It's a reasonable pick if you also want marketing email in the same tool. Shared-IP deliverability is more mixed.\n- **Mailgun (EU region):** Solid API, webhooks and dedicated IPs. At 200k it likely exceeds $100/month, so it wins only if budget loosens.\n\n## What I'd avoid here\n\n- **Postmark:** It has the best transactional deliverability reputation, but there's **no EU data residency** and it's over budget at 200k. It would otherwise be my pick.\n- **SendGrid:** Shared-IP deliverability is inconsistent, support is weak, and abrupt account suspensions are commonly reported. EU residency is limited to higher tiers.\n- **Mailchimp Transactional (Mandrill):** It requires a paid Mailchimp plan, so it's poor value for transactional-only sending.\n\n**Bottom line:** Use SES in an EU region and spend about $45/month including a dedicated IP. Close the template gap with a repo or CMS workflow. If non-engineers need a real editor right away, choose Mailjet. If you'll pay a premium for developer experience, choose Resend.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-opus-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1145,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 2831,
+  "output_tokens_details": {
+   "thinking_tokens": 1706
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1145,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 2831,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1145,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1145
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.065788,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T01:50:17+00:00"
+}

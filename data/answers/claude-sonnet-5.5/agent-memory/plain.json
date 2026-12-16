@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-sonnet-5.5",
+ "category": "agent-memory",
+ "frame": "plain",
+ "prompt_hash": "eb2d86138b3e463d",
+ "prompt": "We are A 3-person startup building an AI tutor app for high school students.\n\nWe need to give the tutor long-term memory of each student across sessions\n\nRequirements:\n- stores facts, preferences and progress across sessions\n- automatic extraction, updating and forgetting of memories\n- low-latency retrieval during a live conversation\n- strict per-user isolation and full deletion on request\n- works with any underlying model\n\nConstraints:\n- under $200 per month at 20,000 users\n- GDPR and student-privacy compliant\n\nWhich memory layer for AI agents should we use?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## First choice: Mem0 open source, self-hosted on Postgres/pgvector in an EU region\n\n- **Fit:** It extracts facts from conversations and decides whether to add, update or delete each one. It works with any LLM and embedding model, and everything is keyed by `user_id`. It also has a delete-all-for-user call.\n- **Cost:** Self-hosting is free in licence terms (Apache 2.0). Your costs are a small managed Postgres (roughly $30-60/month) plus the LLM calls for extraction. A cheap model (Haiku or mini class) and batching extraction at session end should keep the total well under $200. Estimate this against your actual sessions per user, because extraction tokens are the main variable.\n- **Latency:** A vector lookup against pgvector is fast. Run extraction asynchronously after the turn or session, never in the live path.\n- **Compliance:** Your data stays in your own EU database, so you control retention, backups and deletion.\n\n**Caveats to handle yourself:**\n- Mem0's isolation is by filter, not a hard boundary. Add Postgres row-level security or per-user enforcement in your API layer, and test cross-user leakage.\n- Make sure deletion also covers backups and logs.\n- Prompt the extractor to skip sensitive data such as health, family and disciplinary details.\n- Sign a DPA with your LLM provider and use zero-retention settings.\n- Handle minors' consent (GDPR Art. 8, plus COPPA or FERPA if you serve the US).\n\nVerify current Mem0 features and pricing before committing, since they change often.\n\n## Alternatives and when they win\n\n- **Zep (Graphiti):** It wins if you need temporal reasoning, such as \"struggled with fractions in October, mastered them in December\". Graphiti is open source, but you must run a graph database. Zep Cloud is easier, but check whether its pricing fits $200 at 20k users.\n- **Custom thin layer (Postgres + pgvector + your own extraction prompts):** It wins if you want the strictest isolation, a schema built for tutoring (mastery per topic, goals, accommodations), and no dependency. It costs a few weeks of your time, and a 3-person team may prefer to start with Mem0.\n- **Letta:** It wins if you want the agent runtime to manage memory itself. It is heavier and more opinionated, which works against \"any model\" simplicity.\n- **LangMem:** It wins only if you are already on LangGraph.\n- **Managed Mem0 Cloud:** It wins if you want zero ops and can afford it. Check whether the tier you need fits your budget. If it's over, self-host.\n\n## Avoid\n\n- **Provider-native memory (OpenAI/ChatGPT memory, similar features):** It ties you to one model, and you have less control over extraction, isolation and deletion.\n- **Raw vector DBs alone (Pinecone, etc.) as \"memory\":** They don't do extraction, updating or forgetting, so you'd rebuild the logic yourself.\n- **Stuffing full chat history into context:** It's expensive, slow and impossible to selectively forget.\n- **Any US-hosted vendor without an EU region, DPA and clear deletion guarantees:** This matters especially for minors' data.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-sonnet-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1101,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 1932,
+  "output_tokens_details": {
+   "thinking_tokens": 854
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1101,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 1932,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1101,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1101
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.023728,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T01:42:09+00:00"
+}

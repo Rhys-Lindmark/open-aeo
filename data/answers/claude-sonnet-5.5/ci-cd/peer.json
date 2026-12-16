@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-sonnet-5.5",
+ "category": "ci-cd",
+ "frame": "peer",
+ "prompt_hash": "52bd2c3fc8659457",
+ "prompt": "You've set up a CI/CD service for teams like this many times. What would you actually choose, from experience rather than marketing?\n\nThe team: A 30-engineer company with a monorepo running about 400 builds a day, deploying containers to Kubernetes and shipping an iOS app.\nWhat they need: choose a CI/CD service to replace a slow self-managed build server\n\nRequirements:\n- fast dependency and layer caching with high parallelism\n- macOS runners for the iOS builds\n- the option to add self-hosted runners\n- pipelines defined as code in the repo\n- short-lived cloud credentials over OIDC instead of stored secrets\n\nConstraints:\n- under $3,000 per month\n- SOC 2 compliant\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: GitHub Actions**, with larger hosted runners for Linux, GitHub-hosted macOS runners for iOS, and a small self-hosted runner pool (Actions Runner Controller on your Kubernetes cluster) for the heavy or cache-sensitive monorepo jobs.\n\nWhy it fits:\n- **Pipelines as code:** YAML in the repo, with path filters and reusable workflows that suit a monorepo.\n- **OIDC:** first-class support for AWS, GCP, and Azure, plus Kubernetes-friendly federation. No stored cloud keys.\n- **macOS:** M-series hosted runners are available without you managing Mac hardware.\n- **Self-hosted option:** ARC gives you autoscaled ephemeral runners, so you can move expensive jobs off per-minute billing.\n- **SOC 2:** GitHub provides SOC 2 reports.\n- **Cost:** at 400 builds/day, you'll likely land well under $3,000/month if you're disciplined. macOS minutes are the budget risk, since they cost roughly 10x Linux. Run iOS builds only on relevant path changes, and do full builds on merge rather than every push. Verify current pricing against your actual minute estimates before committing.\n\nHonest caveats: the default hosted-runner caching (10 GB per repo limit, slower than local disks) is mediocre for a big monorepo. Fix it by using self-hosted runners with persistent BuildKit or a remote cache (Bazel/Gradle/Turborepo/Nx remote cache), or by using a faster cache layer like a third-party cache action. Also, Actions' UI and debugging are weaker than CircleCI's, and you'll need to pin third-party actions by SHA for supply-chain safety.\n\n**Alternatives and when they win**\n\n- **Buildkite:** wins if build speed and control matter most. You run agents on your own infrastructure (including your own Macs or a Mac cloud like MacStadium/AWS EC2 Mac), pipelines are dynamic and great for monorepos, and OIDC is supported. Downsides: you operate the compute, and macOS fleet management is real work. Best if you have a platform engineer who wants that ownership.\n- **CircleCI:** wins if you want a polished hosted experience, strong caching/Docker layer caching, and good macOS support, with minimal ops. The downsides are credit-based pricing that can balloon at high parallelism, and a rougher trust history after its 2023 security incident. Watch costs closely against the $3k cap.\n- **Bitrise (for iOS only):** wins if iOS is the pain point. Pair it with Actions or Buildkite for backend. Splitting adds complexity, so only do this if macOS build time or signing/provisioning pain is dominant.\n- **Xcode Cloud:** only as a supplement for iOS if the team is all-in on Apple's tooling. It's not a general CI.\n\n**Avoid**\n\n- **Jenkins (staying self-managed or moving to CloudBees):** it's what you're escaping; the plugin and maintenance burden doesn't go away, and OIDC and macOS ergonomics are clumsy.\n- **GitLab CI/CD**, unless you'd also migrate your source hosting. It's good, but adopting it just for CI means a messy split, and macOS runners are limited compared to the others.\n- **Travis CI:** declined in relevance and trust.\n- **Cloud-vendor-native CI (CodeBuild, Cloud Build) as the main system:** no real macOS story (CodeBuild's is limited) and weaker monorepo ergonomics.\n- **Pure hosted-only with no self-hosted option:** you'd hit caching and cost walls at this scale.\n\n**Bottom line:** Start with GitHub Actions + ARC. If six months in the cache/compute tuning is eating engineering time, move to Buildkite. Before deciding, run a two-week pilot on your actual monorepo and measure p50/p90 build times and macOS minutes, since those two numbers decide whether you stay under budget.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-sonnet-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1150,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 1355,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1150,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 1355,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1150,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1150
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.018154000000000003,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T01:49:10+00:00"
+}

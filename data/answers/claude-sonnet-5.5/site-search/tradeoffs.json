@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-sonnet-5.5",
+ "category": "site-search",
+ "frame": "tradeoffs",
+ "prompt_hash": "af832dd0f98a9379",
+ "prompt": "Walk me through the tradeoffs and risks first, then recommend a search engine for a website or app.\n\nContext: A 25-person online marketplace for secondhand furniture with about 2 million listings.\nGoal: replace slow database queries with a dedicated search engine for listing search\n\nRequirements:\n- typo-tolerant search-as-you-type with responses under 50 ms\n- faceted filtering by price, location and category\n- synonyms and merchandising rules the business team can edit\n- hybrid keyword and semantic search\n- search analytics\n\nConstraints:\n- under $1,000 per month\n- an open source or self-hosted option is preferred\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## Tradeoffs and risks\n\n**1. Build vs. buy: ops burden against control and cost.** Self-hosting keeps you well under $1,000/month, but a 25-person team will own upgrades, backups, and on-call. Managed SaaS removes that work but gets expensive at 2M records with search-as-you-type, which generates many queries per visit.\n\n**2. The 50 ms target is harder with hybrid search.**\n- Calling a remote embedding API (e.g., OpenAI) at query time can add 100 ms or more by itself.\n- You need a small embedding model running locally or next to the engine, plus caching for common queries.\n- Clarify whether 50 ms means engine time or end-to-end. Network latency counts against the second.\n\n**3. Business-editable rules are the biggest gap in open-source engines.** Most have APIs for synonyms and pinning/hiding, but no friendly UI. Expect to build a small admin screen (about 1-2 weeks), or accept that engineers make the changes.\n\n**4. Analytics are usually only partial.** Engines give basic popular-query and click tracking at best. For zero-result queries, conversion by query, and similar reports, you'll log events to something like PostHog, ClickHouse, or Metabase.\n\n**5. Marketplace-specific risks:**\n- **Index freshness:** each item is one-of-a-kind, so sold listings must disappear within seconds. You need a reliable sync pipeline (change-data-capture or an event queue) and a way to reindex fully.\n- **Geo:** location filtering and radius sorting must be supported natively.\n- **Memory:** RAM-based engines need enough memory for the index plus embeddings. At 2M listings that is a few GB, which is manageable.\n\n**6. Semantic search on furniture text is noisy.** Short titles like \"oak side table\" gain little from embeddings, so hybrid ranking needs tuning and relevance testing. Don't assume it beats keywords out of the box.\n\n## Recommendation\n\n**First choice: Typesense**, self-hosted as a 3-node cluster for high availability, or Typesense Cloud if you'd rather not run it.\n- It has built-in typo tolerance, fast prefix search, faceting, geo filtering, synonyms, and curation (pin/hide/filter) overrides.\n- It supports hybrid search with built-in local embedding models, which keeps the query-time latency path short.\n- At your scale, a few mid-sized nodes should land around $150-500/month, well under budget.\n- Gaps: you'll build the merchandising UI and a fuller analytics pipeline yourself.\n\n## Alternatives and when they win\n\n- **Meilisearch** (open source, with a managed cloud): wins if you want the simplest setup and good defaults, and your merchandising needs are light. Its pinning and rule controls are less mature, so verify against your requirements.\n- **Elasticsearch / OpenSearch:** wins if you already have search expertise, or need complex ranking, learning-to-rank, or heavy analytics. It can meet every requirement, but costs more engineering time to tune and operate, and is harder to get to 50 ms with typo tolerance.\n- **Algolia:** wins if business-team autonomy matters most. It has the best out-of-the-box rules UI, synonyms, analytics, and hybrid search. At 2M records and autocomplete traffic it will likely exceed $1,000/month, so get a quote before committing. It is also closed source.\n- **Postgres with pgvector or ParadeDB:** wins only if avoiding new infrastructure outweighs everything else. It's unlikely to meet the typo-tolerant, faceted, sub-50 ms bar comfortably.\n\n## What I'd avoid\n\n- **Vector-only databases (Pinecone, Qdrant, Weaviate) as the main search.** They're weak on typo tolerance, facets, and merchandising, so you'd end up building the rest around them.\n- **Solr.** It's capable but dated, with heavy operations and a weaker developer experience than the alternatives.\n- **Vespa.** It's powerful but overbuilt for a 25-person team and 2M documents.\n- **Cloud-vendor search (Azure AI Search, AWS CloudSearch).** Lock-in and cost without a clear advantage here.\n- **Remote LLM embeddings in the query path.** They will likely break your latency target.\n\n## Suggested next step\n\nRun a 1-2 week proof of concept with Typesense and one challenger (Meilisearch or OpenSearch) on a real data sample. Measure p95 latency with hybrid enabled, relevance on your top 200 queries, and sync lag for sold items. Feature details and pricing change often, so confirm them against current docs before you commit.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-sonnet-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1120,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 3450,
+  "output_tokens_details": {
+   "thinking_tokens": 1886
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1120,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 3450,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1120,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1120
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.038984,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T01:49:33+00:00"
+}

@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-opus-5.5",
+ "category": "speech-to-text",
+ "frame": "tradeoffs",
+ "prompt_hash": "c80644656ad79913",
+ "prompt": "Walk me through the tradeoffs and risks first, then recommend a speech-to-text API.\n\nContext: A 12-person startup analyzing call-center calls for healthcare clinics, about 500,000 minutes of audio a month.\nGoal: choose a speech-to-text API for call transcription and analytics\n\nRequirements:\n- high accuracy on noisy phone audio with varied accents\n- speaker diarization\n- both real-time streaming and batch transcription\n- custom vocabulary for medical terms\n- word-level timestamps\n\nConstraints:\n- will sign a HIPAA business associate agreement\n- under about $0.01 per minute at our volume\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "# Speech-to-Text API for Healthcare Call Analytics\n\n**Short answer:** Start with **Deepgram (Nova-3 / Nova-3 Medical)**. Run a two-week bake-off against **AssemblyAI** before signing anything.\n\nPrices below are from my knowledge as of mid-2026. Confirm current quotes, because vendors change pricing often.\n\n## Tradeoffs and risks\n\n1. **Budget math.** 500k minutes at $0.01 is about $5k a month. Several big-cloud list prices are 1.5–7× over that. Only specialist vendors, or committed-use discounts, fit comfortably.\n2. **The BAA may change the price.** Most vendors only sign a BAA on an enterprise or committed contract, not on pay-as-you-go. The $0.004–0.008 list prices you see may not apply once a BAA is in place. Get the BAA pricing in writing early.\n3. **Streaming costs more than batch.** Streaming is often 1.5–2× the batch price, and medical models often cost extra. Estimate your real-time share honestly. Many \"real-time\" needs, such as post-call QA, are really near-real-time batch.\n4. **Diarization on mono 8 kHz phone audio is the weakest link.** Every vendor's speaker labels degrade on noisy, overlapping phone calls. The biggest win isn't the vendor choice. It's **recording agent and caller on separate channels** and using multichannel transcription, which makes diarization nearly perfect.\n5. **Vendor benchmarks don't transfer.** Accuracy on your accents, your clinics' drug names, and your telephony codecs is what matters. Test with 5–10 hours of your own labeled calls. Measure:\n   - overall word error rate (WER)\n   - error rate on medical terms specifically\n   - diarization error rate\n6. **PHI handling details.** Confirm the following:\n   - you can opt out of model training on your data\n   - you can set data retention to zero or short\n   - logs don't contain transcripts\n   - the BAA covers every feature you'll use, including add-ons like LLM summarization\n7. **Lock-in.** Custom vocabulary formats and analytics add-ons are proprietary. Keep a thin abstraction layer over the API so switching vendors stays a weeks-long job, not months.\n\n## First choice: Deepgram Nova-3 (Medical model where it helps)\n\n- It meets every requirement: streaming and batch, diarization in both modes, keyterm prompting for medical vocabulary, word-level timestamps, and multichannel support.\n- It is strong on noisy telephony audio and fast in streaming.\n- List pricing is roughly $0.004–0.008 per minute, so it should land under $0.01 at 500k minutes per month with a BAA contract.\n- Main risk: the BAA requires a sales-led contract. Negotiate a blended batch and streaming rate.\n\n## Alternatives and when they win\n\n- **AssemblyAI (Universal models).**\n  - Wins if most of your volume is batch.\n  - Also wins if you want built-in PII/PHI redaction and LLM-based analytics in one vendor.\n  - Pricing is competitive, and a BAA is available.\n  - Check that streaming diarization and custom vocabulary meet your needs, since its streaming feature set has historically lagged its batch offering.\n- **Speechmatics.**\n  - Wins if accent diversity is your dominant accuracy problem, where it is historically strong.\n  - Also wins if you may later need on-prem or private-cloud deployment.\n  - Usually pricier, so negotiate.\n- **Google Cloud Speech-to-Text (Chirp) or Azure AI Speech.**\n  - Win if you already run in that cloud, have committed-spend credits, or need one BAA covering your whole stack.\n  - List prices run around $0.016 per minute, so they only fit the budget with volume or commit discounts.\n  - Medical-term accuracy and streaming diarization are weaker than the specialists'.\n\n## What to avoid\n\n- **AWS Transcribe Medical.** About $0.075 per minute, roughly 7× your budget. Standard Transcribe blends to about $0.02 per minute at your volume and has no medical tuning.\n- **OpenAI transcription APIs (gpt-4o-transcribe / Whisper API).** Cheap, but they fall short on custom vocabulary, word-level timestamps, and production streaming diarization. A BAA also requires zero-data-retention arrangements.\n- **Self-hosting Whisper or similar open models.** With 12 people, you'd be building diarization, streaming, GPU operations, and HIPAA infrastructure yourselves. That's the wrong use of a small team at this volume.\n\n## Next step\n\nSend the same labeled call set to Deepgram and AssemblyAI, with Speechmatics as a third if accents are a known pain point. Ask all of them for BAA-inclusive quotes at 500k minutes per month with your expected streaming and batch split. Pick on medical-term error rate and diarization accuracy, not headline WER.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-opus-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1121,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 2911,
+  "output_tokens_details": {
+   "thinking_tokens": 1221
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1121,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 2911,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1121,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1121
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.067196,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T01:50:04+00:00"
+}

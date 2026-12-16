@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-sonnet-5.5",
+ "category": "llm-evals",
+ "frame": "plain",
+ "prompt_hash": "ee58896ed290c1cf",
+ "prompt": "We are A 5-person AI team at a legal-tech startup shipping a retrieval-augmented contract review feature.\n\nWe need to set up systematic evals so prompt and model changes stop causing silent regressions\n\nRequirements:\n- versioned datasets of test cases\n- LLM-as-judge plus custom code scorers\n- CI integration that blocks a deploy on regressions\n- a human annotation and review queue\n- side-by-side comparison of prompts and models\n\nConstraints:\n- customer contracts must stay in our own cloud\n- under $500 per month\n\nWhich LLM evaluation platform should we use?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: self-hosted Langfuse** (open source, deployed in your own cloud) **paired with a promptfoo or pytest-based eval runner in CI.**\n\nWhy this fits:\n- **Data residency:** Langfuse self-hosts on Kubernetes or Docker in your AWS/GCP/Azure account, so contract text never leaves your cloud. Cost is just infrastructure (roughly $100–300/month for a small deployment).\n- **Datasets and versioning:** Langfuse datasets are versioned, and experiments run against them with side-by-side run comparison across prompts and models.\n- **Scorers:** supports LLM-as-judge evaluators and custom code scores pushed via SDK.\n- **Human review:** annotation queues are built in.\n- **CI gating:** Langfuse has no native deploy gate. You run experiments from the SDK in GitHub Actions/GitLab CI, compare scores to a baseline threshold, and fail the job. This is a small amount of glue code (a day or two).\n\nCaveat: verify which features sit behind the paid/enterprise license for self-hosting, since licensing tiers change. Check the current docs before committing.\n\n**Alternatives and when they win**\n\n- **Braintrust (hybrid/self-hosted data plane):** the best-polished experience for experiments, diffing, and a native CI GitHub Action that gates on regressions. It wins if you want less glue code and can fit the pricing; the hybrid model keeps data in your cloud, but it is typically enterprise-priced, so likely over $500/month. Get a quote before ruling it out.\n- **promptfoo alone (open source, local/CI):** wins if your team is engineering-heavy and wants YAML configs, git-versioned datasets, and strong CI gating at near-zero cost. Its weak spot is the human annotation queue, so you would need to add one (e.g., Langfuse or Label Studio).\n- **Arize Phoenix (self-hosted, open source):** wins if you are already invested in OpenTelemetry and want strong tracing and retrieval analysis for RAG. Its annotation and CI story is thinner.\n- **Opik (Comet, open source, self-hostable):** a close Langfuse competitor with built-in LLM judges and pytest integration. Worth a short bake-off.\n- **Label Studio (open source):** wins as the annotation layer if reviewers are lawyers who need a more customized labeling interface than Langfuse offers.\n\n**Avoid**\n\n- **LangSmith (cloud SaaS):** self-hosting is enterprise-only, so it likely breaks your budget or your data-residency rule.\n- **Cloud-only SaaS tiers of Braintrust, Langfuse Cloud, or Humanloop-style tools** for real customer contracts, unless you are sending only redacted or synthetic data.\n- **Building fully in-house:** at five people, the annotation UI and comparison views will consume time better spent on eval quality.\n- **Using judge models via public APIs on raw contracts** without confirming your provider terms. Use your cloud's private endpoints (AWS Bedrock, Azure OpenAI, Vertex AI) to maintain the residency guarantee.\n\n**Practical note:** the platform matters less than the dataset. Start with 50–100 real, anonymized failure cases, add clause-level retrieval metrics (recall@k) alongside answer-quality judges, and calibrate your LLM judge against lawyer-labeled examples before trusting it as a gate.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-sonnet-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1110,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 1159,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1110,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 1159,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1110,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1110
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.016034000000000003,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T01:40:10+00:00"
+}

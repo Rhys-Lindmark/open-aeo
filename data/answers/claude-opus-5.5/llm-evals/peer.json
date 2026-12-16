@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-opus-5.5",
+ "category": "llm-evals",
+ "frame": "peer",
+ "prompt_hash": "a8402ab83c2863e8",
+ "prompt": "You've set up a LLM evaluation platform for teams like this many times. What would you actually choose, from experience rather than marketing?\n\nThe team: A 5-person AI team at a legal-tech startup shipping a retrieval-augmented contract review feature.\nWhat they need: set up systematic evals so prompt and model changes stop causing silent regressions\n\nRequirements:\n- versioned datasets of test cases\n- LLM-as-judge plus custom code scorers\n- CI integration that blocks a deploy on regressions\n- a human annotation and review queue\n- side-by-side comparison of prompts and models\n\nConstraints:\n- customer contracts must stay in our own cloud\n- under $500 per month\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "One caveat first: I haven't personally run these deployments. This is an informed recommendation based on how these tools work and are licensed, not war stories.\n\n## First choice: self-hosted Langfuse plus a thin CI gate\n\n**Langfuse (open source, self-hosted in your VPC)** covers almost everything you listed:\n- **Versioned datasets:** dataset items, with runs tied to them.\n- **Scorers:** LLM-as-judge evaluators and custom scores pushed from your own code.\n- **Annotation queues:** a human review workflow with score configs. This feature moved into the open-source edition in 2025.\n- **Side-by-side comparison:** experiment and run comparison across prompt versions and models, plus prompt management and a playground.\n- **Data residency:** contracts stay in your cloud. You run Postgres, ClickHouse, Redis, and S3-compatible storage yourself, via Docker Compose or Helm.\n- **Cost:** infrastructure is typically about $100–300/month at your scale, which fits the budget. The real cost is ops time, and ClickHouse is the component that needs babysitting.\n\n**CI gating** isn't a turnkey feature. You script it:\n1. A GitHub Actions job runs the experiment against a pinned dataset version via the Langfuse SDK.\n2. It compares scores to the baseline run.\n3. It fails the build if the drop exceeds a threshold.\n\nThat's about 100 lines of Python. Alternatively, use **Promptfoo** for the CI gate (below) and keep Langfuse as the system of record.\n\n**Don't overlook the judge model.** LLM-as-judge sends contract text to a model. Route the judge through the same in-cloud endpoint you use in production (Bedrock, Azure OpenAI, or Vertex), or the residency guarantee is broken.\n\n## Alternatives and when they win\n\n- **Promptfoo (OSS CLI):** Best for the CI gate itself. Assertions are declared in YAML, and it fails on regressions, offers a matrix view of prompts × models, and runs entirely locally. It wins if you want to start this week. It has no real annotation queue, so pair it with Langfuse or a lightweight labeling tool.\n- **Arize Phoenix (OSS, self-hosted):** Strong on RAG tracing, datasets, and experiments, and simpler to run than Langfuse with no ClickHouse. It wins if retrieval debugging matters more to you than human review workflow, because its annotation tooling is thinner.\n- **Comet Opik (OSS, self-hosted):** A comparable feature set to Langfuse. It's worth a bake-off if you prefer its UI or its pytest integration.\n- **Braintrust:** The best eval UX of the group, but in-cloud (hybrid) deployment is an enterprise contract, well over $500/month. It wins only if the budget grows.\n\n## What I'd avoid\n\n- **SaaS-only or cloud-default tools for production contract data:** Braintrust Cloud, LangSmith Cloud, and W&B Weave Cloud. Their self-hosted tiers are enterprise-priced, which breaks either the residency constraint or the budget.\n- **Humanloop:** It was acquired and sunset in 2025.\n- **Building your own platform:** A homegrown dashboard plus spreadsheets for annotation always costs more than you expect.\n- **Treating RAGAS or DeepEval as \"the platform\":** They're fine as scorer libraries inside the stack above, but they provide no datasets, review queue, or comparison UI.\n\n**Bottom line:** Use self-hosted Langfuse, with Promptfoo or a scripted SDK check as the CI gate, and an in-cloud judge model.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-opus-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1137,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 1991,
+  "output_tokens_details": {
+   "thinking_tokens": 756
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1137,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 1991,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1137,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1137
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.048924,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T01:45:13+00:00"
+}

@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-sonnet-5.5",
+ "category": "agent-frameworks",
+ "frame": "plain",
+ "prompt_hash": "5ac9abfe9a3eafa2",
+ "prompt": "We are An 8-person engineering team at a B2B SaaS company, working in Python, building an agent that triages and drafts replies to support tickets.\n\nWe need to pick the framework to build the production agent on\n\nRequirements:\n- tool calling and structured outputs\n- multi-step and multi-agent orchestration with human approval steps\n- persistent state so runs can pause and resume\n- model-agnostic across providers\n- hooks for tracing and evals\n\nConstraints:\n- open source\n- stable enough for production, not a research prototype\n\nWhich AI agent framework should we use?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: LangGraph** (MIT, from LangChain, used with or without the rest of LangChain).\n\nWhy it fits your requirements:\n- **Persistent state and pause/resume:** checkpointers (Postgres, SQLite) are first-class, and this is its strongest feature.\n- **Human approval:** `interrupt()` plus resume with `Command` is built for approve/edit/reject steps before a reply is sent.\n- **Orchestration:** explicit graphs handle multi-step flows, supervisor/sub-agent patterns, and branching. Triage → draft → approve → send maps cleanly.\n- **Model-agnostic:** works with any provider via LangChain chat models, or you can call provider SDKs directly inside nodes.\n- **Tool calling and structured outputs:** supported, including Pydantic schemas.\n- **Tracing and evals:** native hooks to LangSmith (paid, optional), and OpenTelemetry-based tracing works with open-source options such as Langfuse or Arize Phoenix.\n\nCaveats: the learning curve is real, abstractions can feel heavy, and the API has changed over time. Pin versions and keep your business logic outside the graph nodes so you aren't locked in.\n\n**Alternatives and when they win**\n- **Pydantic AI** (MIT): wins if you want a lighter, type-safe, Python-native approach with excellent structured outputs and good model-agnosticism. Its durable execution integrations (Temporal, DBOS) and human-approval support for tools have matured, but you'd assemble more of the orchestration yourself. A good choice if your workflow is mostly a single agent with a few tools.\n- **Temporal + Pydantic AI (or plain SDK calls):** wins if reliability is paramount and you already run, or are willing to run, Temporal. Durable execution is best-in-class, but it's more infrastructure for 8 people.\n- **OpenAI Agents SDK** (MIT): wins if you're mostly on OpenAI models. It's simple, with handoffs, guardrails, and tracing, but persistence and human-in-the-loop are less built-out and non-OpenAI support is secondary.\n- **CrewAI** or **Microsoft Agent Framework** (successor to AutoGen/Semantic Kernel): the latter wins if you're a .NET/Azure shop. CrewAI wins for quick role-based prototypes.\n\n**Avoid**\n- **AutoGen (original)**: effectively superseded by Microsoft Agent Framework; don't start new production work on it.\n- **CrewAI for this case**: weaker on fine-grained state control and pause/resume than you need.\n- **Low-code builders (Flowise, Langflow, n8n)** as the core: fine for prototyping, but harder to test, version, and eval in an engineering-led production setup.\n- **Autonomous \"agent loop\" frameworks** (AutoGPT-style): unpredictable, which is wrong for customer-facing replies.\n\n**Recommendation:** Build on LangGraph with a Postgres checkpointer, `interrupt()` for approvals, Pydantic models for structured outputs, and Langfuse or LangSmith for tracing and evals. Since ticket triage is a fairly deterministic workflow, keep the graph simple, and use agents only where judgment is needed.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-sonnet-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1093,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 1099,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1093,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 1099,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1093,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1093
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.015366000000000001,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T01:47:12+00:00"
+}

@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-sonnet-5.5",
+ "category": "ai-sandboxes",
+ "frame": "plain",
+ "prompt_hash": "f2bf7e6f0a93ed8b",
+ "prompt": "We are A 7-person startup building a data-analysis agent that writes and runs Python on user-uploaded files.\n\nWe need to pick a hosted sandbox to execute untrusted, AI-generated code safely\n\nRequirements:\n- strong isolation, at the microVM level or equivalent\n- sandboxes that start in under a second\n- Python and Node environments where the agent can install packages\n- persistent filesystems and snapshots between sessions\n- SDKs in Python and TypeScript, scaling to 1,000 concurrent sandboxes\n\nConstraints:\n- per-second usage pricing\n- untrusted code must never reach our internal network\n\nWhich sandbox for running AI-generated code should we use?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: E2B**\n\nIt's the closest fit to your requirements. It runs Firecracker microVMs, starts in about 150 ms, has Python and TypeScript SDKs, and was built for AI-agent code execution. Agents can install pip/npm packages at runtime. It bills per second for vCPU and RAM. Its code-interpreter SDK suits data-analysis work (charts, dataframes, file upload/download). It supports pause/resume with filesystem and memory state, plus snapshots. Check current concurrency limits: the Pro tier has historically capped well below 1,000, so you'd need an enterprise/custom limit for that scale. You can also self-host it (Terraform on AWS/GCP) if the network requirement needs tighter control.\n\n**Alternatives and when they win**\n\n- **Daytona**: Wins if you want fast cold starts (sub-100 ms claims), persistent sandboxes with a long-lived filesystem, and a more \"full dev environment\" feel. Isolation is container-based by default (Sysbox), with stronger options available, so verify it meets your microVM-equivalent bar.\n- **Modal Sandboxes**: Wins if you're already on Modal or want strong scaling and GPUs. It uses gVisor isolation (strong, but not a microVM), has per-second pricing, and snapshots filesystems. Its Python SDK is the best of the set, but its JS/TS support is less mature than E2B's.\n- **Fly.io Machines / Sprites**: Wins if you want to build and operate more yourself on Firecracker, with persistent volumes. It's more engineering work, and you'd own the agent-facing layer.\n- **Vercel Sandbox**: Wins if your stack is already on Vercel. It uses Firecracker, but it's newer and more limited for Python-heavy data work and for long-lived persistence.\n- **Self-hosted Firecracker/Kata or E2B's open-source infra**: Wins if compliance demands full control over networking. You take on ops cost, which is heavy for 7 people.\n\n**Avoid**\n\n- **Plain Docker containers or a shared-kernel runner (including your own ECS/Kubernetes pods without gVisor/Kata)**: kernel-sharing makes escape a real risk for untrusted code.\n- **Running code in-process, or via `exec` or a Jupyter kernel on your own servers**: no isolation.\n- **AWS Lambda as the sandbox**: it's Firecracker underneath, but it has no persistent filesystem or snapshots, and package installs are awkward.\n- **Anything you can't network-restrict**: whichever you pick, deny egress to private ranges (RFC1918, link-local/metadata at 169.254.169.254) and put the sandbox in a separate account/VPC from your internal systems. Use the vendor's network allow/deny controls, and keep your credentials out of the sandbox.\n\n**Before committing**, run a one-week trial of E2B and Daytona, measuring p95 start time, resume time from a snapshot, and behavior at your target concurrency. Get the concurrency limit and pricing confirmed in writing, since these details change often.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-sonnet-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1135,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 1039,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1135,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 1039,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1135,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1135
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.014934,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T01:43:05+00:00"
+}

@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-sonnet-5.5",
+ "category": "ai-sandboxes",
+ "frame": "peer",
+ "prompt_hash": "6f1eec4fcc6d9d13",
+ "prompt": "You've set up a sandbox for running AI-generated code for teams like this many times. What would you actually choose, from experience rather than marketing?\n\nThe team: A 7-person startup building a data-analysis agent that writes and runs Python on user-uploaded files.\nWhat they need: pick a hosted sandbox to execute untrusted, AI-generated code safely\n\nRequirements:\n- strong isolation, at the microVM level or equivalent\n- sandboxes that start in under a second\n- Python and Node environments where the agent can install packages\n- persistent filesystems and snapshots between sessions\n- SDKs in Python and TypeScript, scaling to 1,000 concurrent sandboxes\n\nConstraints:\n- per-second usage pricing\n- untrusted code must never reach our internal network\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: E2B**\n\n- It runs Firecracker microVMs, so isolation is hardware-virtualization level.\n- Cold starts are around 150-200 ms from templates.\n- It has mature Python and TypeScript SDKs, plus a code-interpreter SDK that fits a data-analysis agent well.\n- Agents can `pip install` or `npm install` at runtime, and you can bake common packages (pandas, numpy, matplotlib) into a custom template so startup stays fast.\n- Pause/resume preserves the filesystem and memory, and snapshots are supported.\n- Billing is per second of vCPU and RAM.\n- Of the options, it has the longest track record with exactly this workload.\n\n**Caveats to check before committing:**\n- Self-serve concurrency limits are well below 1,000. You'll need an Enterprise or custom limit, so get that in writing.\n- Check maximum session length and how long paused sandboxes are retained.\n- Configure egress rules (deny by default, allowlist what's needed) in the sandbox network settings.\n- The \"never reach our internal network\" requirement is mostly satisfied by using a hosted sandbox, since it isn't on your network. Still, never put internal credentials, VPN access, or long-lived tokens inside it. Pass short-lived, scoped credentials, and keep user files flowing through your API rather than letting the sandbox call back into internal services.\n\n**Alternatives and when they win**\n- **Modal Sandboxes:** Best if you need heavy compute, GPUs, or very large scale, and its Python experience is excellent. It uses gVisor rather than microVMs, which is strong but a different isolation model. Its JS SDK is also less mature than the Python one.\n- **Vercel Sandbox:** Firecracker-based, with snapshots and per-second (active CPU) pricing. It wins if you're already on Vercel and mostly TypeScript. Session-length caps and a Python/data focus are weaker than E2B's.\n- **Blaxel:** MicroVMs with very fast resume from standby. It wins if your sessions are bursty and long-lived, with lots of idle time between user turns. It's a younger company.\n- **Daytona:** Fast startup and good for long-lived, stateful workspaces. It wins on developer-environment-style persistence, but check which isolation tier you're actually getting, since its default has been container-based.\n- **Runloop or Fly.io (Machines/Sprites):** Both are worth a look if you want more control or a different persistence model. Neither is as purpose-built for the interpreter use case.\n\n**Avoid**\n- **Plain Docker or Kubernetes pods on your own infrastructure:** A shared kernel is not adequate for untrusted AI-generated code, and it puts the code near your network.\n- **Self-hosting Firecracker or Kata:** For a 7-person team, the ops burden (networking, snapshots, scaling to 1,000) will cost you more than a hosted vendor.\n- **AWS Lambda or serverless functions:** Package installs, persistent filesystems, and snapshots don't fit.\n- **Pyodide/WASM:** It's safe, but limited package support and file handling will frustrate a data-analysis agent.\n- **Cloudflare Sandbox:** It's container-based and I'd treat it as less proven for Python data workloads.\n\n**Practical advice:** Run a one-week bake-off between E2B and one alternative (Modal if scale and compute matter, Vercel if you're TypeScript-first). Measure p95 start time with your real template, resume latency, and behavior at several hundred concurrent sandboxes. My knowledge of vendor limits and pricing may be out of date, so confirm those with each vendor.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-sonnet-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1169,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 2092,
+  "output_tokens_details": {
+   "thinking_tokens": 865
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1169,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 2092,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1169,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1169
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.0256,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T01:43:01+00:00"
+}

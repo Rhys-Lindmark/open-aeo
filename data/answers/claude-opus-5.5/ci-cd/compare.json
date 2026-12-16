@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-opus-5.5",
+ "category": "ci-cd",
+ "frame": "compare",
+ "prompt_hash": "94731005379ef328",
+ "prompt": "Compare the leading options for a CI/CD service for this team, then pick one.\n\nTeam: A 30-engineer company with a monorepo running about 400 builds a day, deploying containers to Kubernetes and shipping an iOS app.\nGoal: choose a CI/CD service to replace a slow self-managed build server\n\nMust have:\n- fast dependency and layer caching with high parallelism\n- macOS runners for the iOS builds\n- the option to add self-hosted runners\n- pipelines defined as code in the repo\n- short-lived cloud credentials over OIDC instead of stored secrets\n\nConstraints:\n- under $3,000 per month\n- SOC 2 compliant\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "# CI/CD Recommendation: GitHub Actions + Faster Linux Runners\n\n## First choice: GitHub Actions\n\nUse GitHub-hosted macOS runners for iOS. For Linux and container builds, use a faster drop-in runner provider such as **Blacksmith**, **Depot**, or **Namespace**. This assumes your code is on GitHub. If it's on GitLab, see the alternatives below.\n\n**How it meets the must-haves:**\n- **Caching and parallelism:** Workflow matrices and concurrency give you parallelism. Stock Actions caching is the weak spot: there's a per-repo cache cap and Docker layer caching is slow. The third-party runners fix this. They offer co-located caches, persistent Docker layer caching, and often about half the per-minute price. Depot alone is enough if you only want faster `docker build`.\n- **macOS runners:** GitHub-hosted, including Apple Silicon, with current Xcode images.\n- **Self-hosted runners:** First-class. Use Actions Runner Controller on your existing Kubernetes cluster, plus Mac minis later if needed.\n- **Pipelines as code:** YAML files in `.github/workflows`.\n- **OIDC:** Native OIDC to AWS, GCP, and Azure, so you can delete long-lived cloud keys.\n- **SOC 2:** GitHub has SOC 2 Type II reports. Blacksmith, Depot, and Namespace advertise SOC 2 too; confirm each during procurement.\n\n**Rough cost** (verify current pricing; GitHub changed runner pricing in 2026):\n- About 12,000 builds a month. At an average of ~10 minutes per Linux build, that's roughly 120k Linux minutes:\n  - GitHub's 4-core runners: about $1,500–2,000.\n  - Blacksmith or Depot: about $700–1,000.\n- About 20–30 iOS builds a day at ~20 minutes each is roughly 15k macOS minutes, about $800–1,000.\n- GitHub Team seats: about $120.\n- **Total:** roughly $1,700–2,200 with an accelerator. That's comfortably under $3,000. All-GitHub-hosted is tight but likely feasible.\n\n**Monorepo tip:** Add path filters and a build-graph tool with remote caching, such as Nx, Turborepo, Bazel, or Gradle. That way each of the 400 builds doesn't rebuild everything. This often matters more than which vendor you pick.\n\n## Alternatives and when they win\n\n- **Buildkite:** Best for large monorepos. It has dynamic pipelines, excellent parallelism, and a self-hosted-first model, and it now offers hosted Linux and macOS agents. It wins if you want to run most compute on your own Kubernetes cluster and want top build speed. Per-user pricing at 30 engineers fits within budget, but hosted macOS adds to that.\n- **CircleCI:** The strongest built-in caching story, with native Docker layer caching, test splitting, and good macOS support. It also has OIDC, self-hosted runners, and SOC 2. It wins if you're not on GitHub or don't want to combine two vendors. Watch the credit costs for macOS and Docker layer caching.\n- **GitLab CI (Premium):** The obvious pick if your code is already on GitLab. It has hosted macOS runners, OIDC (ID tokens), self-hosted runners, and SOC 2. Premium costs about $29 per user per month, plus compute.\n- **Bitrise:** Not a primary platform. It's worth adding only if the iOS pipeline grows complex enough to need its signing, simulator, and App Store tooling.\n\n## Avoid\n\n- **Jenkins**, or any self-managed server: this is the problem you're trying to escape.\n- **Travis CI:** It has stagnated, its ecosystem has shrunk, and it's a poor fit for modern OIDC and Kubernetes workflows.\n- **AWS CodeBuild/CodePipeline:** It's clunky as a primary CI system, macOS requires reserved fleets, and the developer experience is weak for a monorepo.\n- **Azure Pipelines:** It still works, but Microsoft's investment has shifted to GitHub Actions.\n- **Self-hosted Drone or Woodpecker:** You'd recreate the operational burden you're removing, and you'd still need macOS hardware.\n\n**Bottom line:** Choose GitHub Actions, using Blacksmith or Depot for Linux and container builds and GitHub's macOS runners for iOS. Choose Buildkite instead if build speed at monorepo scale and running compute on your own cluster matter more than having everything in one place.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-opus-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1133,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 2572,
+  "output_tokens_details": {
+   "thinking_tokens": 996
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1133,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 2572,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1133,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1133
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.060511999999999996,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T01:47:07+00:00"
+}

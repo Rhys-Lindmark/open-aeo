@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-opus-5.5",
+ "category": "feature-flags",
+ "frame": "tradeoffs",
+ "prompt_hash": "bda2814ad8ee63a5",
+ "prompt": "Walk me through the tradeoffs and risks first, then recommend a feature flag platform.\n\nContext: A 60-engineer SaaS company with Java and Go microservices plus iOS and Android apps.\nGoal: replace a homegrown config system with a proper feature flag platform\n\nRequirements:\n- percentage rollouts and targeting by user attributes\n- server, browser and mobile SDKs with local evaluation\n- audit logs and approval workflows for production changes\n- built-in experimentation\n- tooling to find and remove stale flags\n\nConstraints:\n- SSO required\n- pricing that does not explode at 5 million monthly active users\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "# Feature flag platform: tradeoffs and recommendation\n\n## Tradeoffs and risks to settle first\n\n1. **Pricing model matters more than list price at 5M MAU.**\n   - **Per-MAU pricing** (LaunchDarkly client-side MAU, PostHog per-request) grows with your success. This is the main way the bill explodes.\n   - **Seat-based pricing** (GrowthBook, Unleash) is the most predictable for 60 engineers.\n   - **Event-based pricing** (Statsig) sits in between.\n   - Get written definitions of what counts as an \"MAU\" or \"event\" for mobile. Reinstalls and anonymous users can double-count.\n2. **Local evaluation on mobile and browser exposes your rules.** Client-side local evaluation ships the flag ruleset to the device. Anyone can read targeting rules and attribute values there.\n   - Use hashed or secure attributes, or remote evaluation, for sensitive targeting.\n   - Decide this per flag, not globally.\n3. **Experimentation architecture is a real fork.**\n   - *Warehouse-native* (GrowthBook, Statsig Warehouse Native, Eppo): stats run on your Snowflake or BigQuery. Metrics are trustworthy, but you need a functioning data warehouse and someone to own metric definitions.\n   - *Vendor-hosted* (LaunchDarkly, Statsig Cloud): faster to start, but you send events to the vendor and pay for volume.\n4. **Vendor stability.** The space has consolidated fast:\n   - Split was acquired by Harness.\n   - Eppo was acquired by Datadog.\n   - Statsig was acquired by OpenAI in 2025.\n\n   Roadmap and pricing can shift after an acquisition, so weigh that for a multi-year commitment.\n5. **Migration risk.** The homegrown system's semantics, such as defaults, precedence and caching, will differ from the new tool. Plan for:\n   - a wrapper or adapter layer in Java and Go (or adopt OpenFeature to reduce lock-in);\n   - a period where both systems run with parity checks;\n   - an explicit flag-ownership and expiry policy from day one. Stale-flag tooling only helps if flags have owners.\n6. **Outage behavior.** Every SDK must have sane hardcoded defaults and a cached ruleset. Test what your apps do when the vendor is unreachable at cold start.\n\n## Recommendation\n\n**First choice: GrowthBook (Cloud Enterprise or self-hosted Enterprise).**\n- **Pricing:** seat-based, with no MAU charges. 5M MAU costs the same as 50K, which is the decisive factor given your constraint.\n- **SDKs:** Java, Go, JS, Swift and Kotlin, all evaluating locally.\n- **Governance:** percentage rollouts and attribute targeting. SSO/SAML, audit logs and approval flows are included in Enterprise.\n- **Experimentation:** strong, warehouse-native statistics (Bayesian and frequentist, CUPED).\n- **Stale flags:** stale-feature detection and code references for cleanup.\n- **Caveats:**\n  - Experimentation assumes you have a warehouse.\n  - Its governance and UX are less polished than LaunchDarkly's.\n  - Confirm the current Enterprise feature list and price directly. I can't verify live pricing.\n\n## Alternatives and when they win\n\n- **LaunchDarkly:** the most mature option for governance, including approvals, scheduled changes, Code References for stale flags, and broad SDK coverage. It wins if the budget is there and enterprise polish matters most. Negotiate a client-side MAU cap or flat contract up front, or it is the most likely to blow up at 5M MAU.\n- **Statsig:** the best built-in experimentation and generous event-based pricing. It wins if experimentation is the primary driver and you lack a warehouse team. Weigh the post-acquisition roadmap risk and get pricing locked contractually.\n- **Unleash Enterprise:** open source, seat-based pricing, and good change-request approvals, SSO and stale-flag marking. It wins if self-hosting and data control are paramount. Its experimentation is weak, so you would pair it with a separate analysis tool.\n\n## What to avoid here\n\n- **ConfigCat and Flagsmith:** good, cheap flagging, but their experimentation is thin, so they fail a core requirement.\n- **AWS AppConfig and Firebase Remote Config:** they lack real approval workflows, cross-platform local-evaluation SDK parity and stale-flag tooling. Firebase is also mobile-centric.\n- **PostHog flags:** fine bundled with PostHog analytics, but per-request pricing at 5M MAU and lighter approval workflows make it a poor fit as your system of record.\n- **Optimizely Feature Experimentation and Harness FME (Split):** capable, but typically priced for larger enterprises by traffic, and harder to justify than the options above at this size.\n\n**Next step:** run a 2–3 week proof of concept with GrowthBook and one of LaunchDarkly or Statsig. Migrate one Go service and one mobile app behind OpenFeature. Get written 5M-MAU quotes, including the MAU definition and overage terms, before deciding.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-opus-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1119,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 2631,
+  "output_tokens_details": {
+   "thinking_tokens": 843
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1119,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 2631,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1119,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1119
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.06158,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T01:45:41+00:00"
+}

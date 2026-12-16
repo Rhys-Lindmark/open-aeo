@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-sonnet-5.5",
+ "category": "relational-databases",
+ "frame": "if-then",
+ "prompt_hash": "22c89b5e2c6af206",
+ "prompt": "I'm advising A 10-person team building a multi-tenant logistics SaaS in Go, expecting to reach about 5 TB of data within three years. They need to choose the primary transactional database, both the engine and how it is hosted\n\nRequirements:\n- full ACID transactions and strong consistency\n- a path to horizontal scale without hand-rolled sharding\n- read replicas in at least two regions\n- mature drivers, migration tooling and backups\n\nConstraints:\n- fully managed, because the team has no DBA\n- under $1,500 per month in the first year\n\nUnder what conditions would you pick each serious relational database option, and which one fits this team best as described?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: Amazon Aurora PostgreSQL (or Aurora Serverless v2), with Aurora Global Database for cross-region read replicas.** If the team prefers GCP, Cloud SQL/AlloyDB is the equivalent; I'd still lead with Aurora on maturity and cost predictability.\n\n**Why it fits**\n- Full ACID and strong consistency on the writer; Postgres is the best-supported engine for Go (pgx, sqlc, GORM, golang-migrate, Atlas, goose).\n- 5 TB is comfortably within a single Aurora cluster (limit 128 TiB), so vertical scaling plus read replicas carries them well past year three. Horizontal write scale isn't needed for this volume, and tenant-based partitioning (native Postgres partitioning by tenant_id) covers the rest.\n- Global Database gives cross-region read replicas, typically under a second of lag, with managed backups, PITR, and failover.\n- Fully managed, no DBA required.\n\n**Budget caveat:** Year one data is small, so a modest writer plus one reader in the primary region and one cross-region secondary can land around $800–1,500/month, but it is tight. Global Database adds replicated I/O and a second cluster's instance cost. Use small Graviton instances (db.r7g.large or serverless at low ACUs), and check Aurora I/O-Optimized versus Standard pricing. Model it in the AWS calculator before committing. If it exceeds budget, start with a cross-region read replica of RDS/Aurora in one extra region only when needed.\n\n**Alternatives and when they win**\n- **CockroachDB Cloud (Standard/Advanced):** Wins if true horizontal write scaling, multi-region writes, or data residency per tenant (regional-by-row) are real near-term requirements. Serializable by default, Postgres-compatible. Costs more, has some Postgres compatibility gaps and higher write latency, and the budget gets strained once multi-region is on.\n- **Google Cloud Spanner:** Wins if they're all-in on GCP and expect global scale with strong consistency everywhere. Strongest scaling story, but it's not Postgres (the PG interface has limits), has a lock-in cost, and the multi-region minimums likely break the $1,500 cap.\n- **AlloyDB (GCP):** Wins on GCP for Postgres performance and analytics-heavy workloads. Cross-region secondary clusters are supported, but the cost is similar to or higher than Aurora.\n- **Neon / Supabase / PlanetScale Postgres:** Win for cost and developer experience at small scale. Multi-region read replica maturity and 5 TB track records are weaker, so I'd treat them as less proven for this profile.\n- **Azure Database for PostgreSQL Flexible Server:** Wins if the company is Azure-based. Fine, but cross-region replica and scaling tooling are less polished than Aurora.\n- **Vitess/PlanetScale (MySQL):** Wins if the team has MySQL experience and wants managed sharding. Foreign-key and transaction constraints across shards make it a worse fit for a general transactional SaaS.\n\n**Avoid**\n- **Self-managed Postgres with Citus or hand-rolled sharding on EC2/Kubernetes:** violates \"no DBA\" and \"fully managed.\"\n- **Spanner or multi-region CockroachDB on day one:** you'd pay for scale you won't need for a year or more, and you'd likely break the budget.\n- **NoSQL stores (DynamoDB, MongoDB) as the primary database:** transactional and relational needs (joins, multi-row ACID) fit poorly, and it's a rewrite risk.\n- **Aurora DSQL** (distributed Postgres-compatible): worth watching, but I wouldn't bet a primary system on it unless you've verified its feature gaps (e.g., limits on some Postgres features and transaction constraints) against your schema.\n\n**Design advice:** Put `tenant_id` in every table and primary/partition key now. That keeps the later path open: partition within Postgres first, and move to CockroachDB or another distributed engine only if write throughput, not data size, becomes the bottleneck.\n\nPricing and feature limits change often, so verify current figures before committing.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-sonnet-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1129,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 1431,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1129,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 1431,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1129,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1129
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.01883,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T01:46:42+00:00"
+}

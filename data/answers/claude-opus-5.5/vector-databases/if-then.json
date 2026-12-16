@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-opus-5.5",
+ "category": "vector-databases",
+ "frame": "if-then",
+ "prompt_hash": "dc845f988315aa32",
+ "prompt": "I'm advising A 20-person search and recommendations team at an e-commerce company with about 100 million product and review embeddings. They need to choose a vector database for semantic search and recommendations in production\n\nRequirements:\n- hybrid keyword and vector search\n- fast metadata filtering\n- p99 query latency under 100 ms\n- managed service with autoscaling\n- multi-tenancy for regional storefronts\n\nConstraints:\n- under $3,000 per month\n- no vendor lock-in on the index format if possible\n\nUnder what conditions would you pick each serious vector database option, and which one fits this team best as described?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "# Vector database recommendation: 100M embeddings, under $3k/month, managed\n\n## The budget decides most of this\n\n100M vectors at 768 dimensions in float32 is about 300 GB raw. An HNSW index fully in RAM, replicated for p99 latency, costs well over $3k/month on any managed service. To fit the budget, you need one of two things:\n\n- **Quantization (binary, int8, or RaBitQ-style) with on-disk originals for rescoring.** Hot RAM then drops to roughly 10–40 GB.\n- **A disk- or object-storage-native engine.**\n\nAny option that can't do one of these is out. Get real quotes at your actual dimensions and peak QPS. Vendor pricing changes often, and the numbers below are directional.\n\n## First choice: Qdrant Cloud\n\nQdrant Cloud fits these requirements:\n\n- **Budget:** Binary or scalar quantization in RAM with full vectors on disk makes 100M vectors plausible on a small replicated cluster within budget.\n- **Filtering:** Filterable HNSW and payload indexes are a real strength, so filtering on price, stock, or category doesn't wreck recall or latency.\n- **Hybrid search:** Dense and sparse/BM25 vectors are fused server-side (RRF or DBSF) through the Query API.\n- **Multi-tenancy:** Regional storefronts are few, large tenants. Use a tenant-indexed `region` payload field or custom shard keys per region.\n- **Lock-in:** The engine is Apache-2.0, and the managed service runs the same engine. Snapshots move to self-hosted, Hybrid Cloud, or BYOC without re-indexing. This is the best exit path among the managed options.\n- **Caveat:** Scaling is less hands-off than true serverless. Your team will choose node sizes and replica counts. A 20-person team can handle that.\n\n## Alternatives and when each wins\n\n| Option | Pick it when |\n|---|---|\n| **Zilliz Cloud (managed Milvus)** | You want the most hands-off autoscaling. Also strong: built-in BM25 full-text search, partition keys per region, and tiered or capacity-optimized storage for 100M+ vectors. Lock-in is low but not zero, because Zilliz's managed engine differs from open-source Milvus. Exit means migrating data, not copying an identical index. |\n| **Elastic Cloud (or OpenSearch on AWS)** | You already run Elasticsearch or OpenSearch for keyword search, which most e-commerce teams do. You get real lexical quality (analyzers, synonyms, typo tolerance, facets), and BBQ quantization makes 100M vectors feasible. If keyword relevance drives revenue, this often beats a vector-first database with BM25 added on. |\n| **Vespa Cloud** | Ranking sophistication is the product: multi-phase ranking, tensor-based recommendations, real-time feature updates. It is the most capable engine for combined search and recommendations, and it's Apache-2.0. The costs are a steeper learning curve and likely more spend. |\n| **turbopuffer** | Cost matters more than anything else. Object-storage architecture, native BM25 plus vector search, and namespaces make it very cheap at 100M. Warm p99 can meet 100 ms, but cold namespaces won't. It is proprietary, which conflicts with your lock-in preference. |\n| **Pinecone Serverless** | You want zero operations and accept lock-in. It covers hybrid sparse-dense search, filtering, and namespaces. Costs based on read units can climb sharply at e-commerce QPS, and the index format is fully proprietary. |\n| **Weaviate Cloud** | You want native BM25 hybrid search and first-class multi-tenancy in an open-source engine. Verify pricing first: dimension-based pricing at 100M × 768 can exceed $3k unless compression is reflected in the bill. |\n\n## What to avoid\n\n- **pgvector on RDS, Aurora, or Supabase:** Filtered ANN with hybrid ranking at 100M vectors and p99 under 100 ms isn't realistic, and there's no autoscaling.\n- **Redis or Valkey vector search:** It's RAM-resident, so the cost at 100M vectors blows the budget.\n- **Chroma and LanceDB Cloud:** Neither is proven for 100M-vector production e-commerce at this latency target. Lance's open format is attractive, so revisit later.\n- **MongoDB Atlas Vector Search:** Only worth it if you're already on Atlas. Otherwise it adds cost without a clear advantage.\n\n## Bottom line\n\n**Choose Qdrant Cloud** unless you already operate Elasticsearch or OpenSearch. If you do, extend that cluster with quantized vectors. Your keyword relevance work transfers, and you avoid running a second system.\n\nBefore committing, run a one-week bake-off with Zilliz as the runner-up. Measure filtered hybrid queries at peak QPS and real filter selectivity, and track p99 latency, recall@k, and monthly cost.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-opus-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1106,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 4563,
+  "output_tokens_details": {
+   "thinking_tokens": 2850
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1106,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 4563,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1106,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1106
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.100116,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T01:49:28+00:00"
+}

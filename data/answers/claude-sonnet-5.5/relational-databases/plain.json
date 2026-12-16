@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-sonnet-5.5",
+ "category": "relational-databases",
+ "frame": "plain",
+ "prompt_hash": "f51f91b97bf65ffd",
+ "prompt": "We are A 10-person team building a multi-tenant logistics SaaS in Go, expecting to reach about 5 TB of data within three years.\n\nWe need to choose the primary transactional database, both the engine and how it is hosted\n\nRequirements:\n- full ACID transactions and strong consistency\n- a path to horizontal scale without hand-rolled sharding\n- read replicas in at least two regions\n- mature drivers, migration tooling and backups\n\nConstraints:\n- fully managed, because the team has no DBA\n- under $1,500 per month in the first year\n\nWhich relational database should we use?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: PostgreSQL on Amazon Aurora PostgreSQL (or Google Cloud SQL/AlloyDB equivalent), with Aurora Global Database for cross-region read replicas.**\n\nWhy it fits:\n- Full ACID, strong consistency on the primary; best driver/tooling ecosystem for Go (pgx, sqlc, goose/atlas/golang-migrate).\n- Fully managed: automated backups, PITR, failover, patching.\n- 5 TB is comfortably within a single Aurora cluster (limit 128 TiB), so you can defer horizontal scaling for years. Multi-tenancy via a `tenant_id` column plus Row-Level Security, and native partitioning for large tables.\n- Aurora Global Database gives read replicas in secondary regions with typically sub-second lag.\n- Cost: a small Aurora cluster (e.g., db.r6g/r7g.large writer + one reader) plus a secondary region reader and storage is roughly $800–1,500/month in year one. It's tight. Aurora Serverless v2 or I/O-Optimized pricing can help. Watch cross-region replication and I/O charges.\n\n**Caveat on \"horizontal scale without hand-rolled sharding\":** Aurora scales reads horizontally but writes vertically. At 5 TB that's fine, but it isn't a true write-scale-out path. If you need that guarantee, see below.\n\n**Alternatives and when they win**\n- **CockroachDB Cloud (Standard/Advanced):** wins if you truly need horizontal write scale and multi-region active-active with strong consistency, or if you want regional data residency per tenant (REGIONAL BY ROW). Postgres wire-compatible, but with some feature gaps and different performance traits (higher write latency). Cost likely exceeds $1,500/mo for a multi-region setup with HA; check pricing.\n- **Google Cloud Spanner:** wins for global strong consistency and effectively unlimited scale with zero sharding work. Downsides: non-Postgres semantics (PostgreSQL interface exists but is limited), lock-in, and minimum cost (~$650+/month per 1000 PUs-ish for multi-region is well above budget).\n- **PlanetScale (Postgres or Vitess/MySQL):** wins if you want managed sharding (Vitess) with a clear scale-out path; the MySQL side has the more mature horizontal-scaling story. Check current Postgres offering maturity.\n- **Neon / Supabase / Crunchy Bridge / Cloud SQL for Postgres:** cheaper vanilla Postgres hosting; win if budget is the dominant constraint, but cross-region replica and scaling features are less turnkey than Aurora.\n- **Citus (Azure Cosmos DB for PostgreSQL):** wins if you want tenant-based sharding handled by the database, which suits multi-tenant SaaS well.\n\n**Avoid**\n- **Self-managed Postgres/Vitess/Cockroach on VMs or Kubernetes:** violates the no-DBA constraint.\n- **DynamoDB, MongoDB, Cassandra:** not relational and weaker on multi-row ACID/ad hoc queries.\n- **Hand-rolled application-level sharding:** explicitly against your requirements and a big tax for 10 people.\n- **Spanner or multi-region CockroachDB on day one:** likely to blow the budget before you need them.\n\n**Recommendation in one line:** start on Aurora PostgreSQL with a `tenant_id` + RLS design, keep schemas shard-friendly (tenant-scoped keys, no cross-tenant joins), and revisit CockroachDB or Citus if write throughput approaches single-writer limits. Verify current pricing with the AWS calculator before committing, since the budget margin is thin.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-sonnet-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1106,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 1285,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1106,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 1285,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1106,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1106
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.017277999999999998,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T01:46:36+00:00"
+}

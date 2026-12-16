@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-sonnet-5.5",
+ "category": "agent-memory",
+ "frame": "if-then",
+ "prompt_hash": "26ddc7fd8ceaf622",
+ "prompt": "I'm advising A 3-person startup building an AI tutor app for high school students. They need to give the tutor long-term memory of each student across sessions\n\nRequirements:\n- stores facts, preferences and progress across sessions\n- automatic extraction, updating and forgetting of memories\n- low-latency retrieval during a live conversation\n- strict per-user isolation and full deletion on request\n- works with any underlying model\n\nConstraints:\n- under $200 per month at 20,000 users\n- GDPR and student-privacy compliant\n\nUnder what conditions would you pick each serious memory layer for AI agents option, and which one fits this team best as described?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## First choice: self-hosted Mem0 (open source, Apache 2.0) on Postgres/pgvector, in an EU region\n\n**Why it fits:**\n- It extracts, deduplicates, and updates memories automatically (add/update/delete decisions made by an LLM).\n- It is model-agnostic, with a simple per-`user_id` API, including delete-all-for-user.\n- Retrieval is a single vector lookup, so it is fast enough for live chat.\n- Cost is mostly infrastructure plus extraction tokens. A small managed Postgres or VPS runs about $30-70/month, and a cheap extraction model (Haiku/GPT-mini class) run once per session, not per turn, should keep you under $200. Verify this with a quick token estimate.\n- You control where the data lives, which makes GDPR easier: EU hosting, a DPA with your LLM provider, zero-retention/no-training terms, and real deletion.\n\n**What you must add yourself:**\n- Enforce isolation with Postgres row-level security or per-user filtering in your own service layer. Don't rely on the library's filter alone.\n- Add forgetting rules: TTLs, decay, and \"stale\" flags. Mem0's built-in forgetting is thin.\n- Keep structured progress, such as mastery per topic and scores, in ordinary tables. Use Mem0 only for free-form facts and preferences.\n- Handle the compliance basics: parental consent or age verification (GDPR Art. 8), a DPIA since the users are minors, and FERPA/COPPA if you serve US schools.\n\n## Alternatives and when they win\n\n- **Zep / Graphiti (open source temporal knowledge graph):** Pick it if \"what the student knew when\" matters, such as tracking misconceptions as they change over time. It is stronger on temporal reasoning, but you take on a graph database (Neo4j or FalkorDB) and more ops. Zep's hosted cloud likely strains the budget at 20k users.\n- **Letta:** Pick it if you want to build the whole agent around self-editing memory. It is capable but a heavier runtime and framework commitment, and it's a poor fit if you already have your own tutor loop.\n- **LangMem (LangGraph):** Pick it if you are already on LangGraph and want free, simple memory on your own store. It has fewer batteries included than Mem0.\n- **DIY Postgres + pgvector + an extraction prompt:** Pick it if the memory schema is narrow and you want maximum control and minimal dependencies. For three people, it is a credible option.\n- **Hosted Mem0 or Supermemory:** Pick one if speed to ship beats cost and you can get EU residency and a DPA. Check pricing, since graph features and volume tiers often push 20k users past $200.\n\n## Avoid\n\n- **Provider-native memory (ChatGPT/Claude-style memory features):** It breaks model-agnosticism and gives you little control over deletion and isolation.\n- **Stuffing full transcripts into long context:** Cost and latency grow, and it doesn't give you forgetting.\n- **A bare vector DB (Pinecone, etc.) with no extraction layer:** You would rebuild the hard part.\n- **Any US-only hosted service without an EU region and DPA:** It is risky for minors' data.\n\nPricing and features change quickly, so confirm current tiers before committing.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-sonnet-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1121,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 2021,
+  "output_tokens_details": {
+   "thinking_tokens": 905
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1121,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 2021,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1121,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1121
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.024697999999999998,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T01:44:41+00:00"
+}

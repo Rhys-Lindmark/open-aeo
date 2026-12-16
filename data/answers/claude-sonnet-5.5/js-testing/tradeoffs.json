@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-sonnet-5.5",
+ "category": "js-testing",
+ "frame": "tradeoffs",
+ "prompt_hash": "fc2f3bddfe540413",
+ "prompt": "Walk me through the tradeoffs and risks first, then recommend a JavaScript test runner.\n\nContext: An 8-person frontend team with a TypeScript monorepo and about 3,000 slow legacy unit tests.\nGoal: pick the test runner to migrate unit and component tests onto\n\nRequirements:\n- native TypeScript and ES modules without heavy config\n- fast watch mode and parallel runs\n- an assertion and mocking API close to what the old tests use, to ease migration\n- component tests that can run in a real browser\n\nConstraints:\n- free and open source\n- full suite under 10 minutes in CI\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## Tradeoffs and risks\n\n**The core question is what the 3,000 legacy tests are written in.** The assertion/mocking requirement points at Jest's API (`expect`, `jest.fn`, `jest.mock`), so migration cost depends on how heavily you use module mocking, fake timers, and snapshots.\n\n- **Jest-compatible API vs. clean break:** Staying API-close minimizes rewrites but keeps you tied to older design choices (ESM support is still experimental/flagged in Jest, and TS needs a transformer like ts-jest, Babel, or SWC).\n- **Speed vs. fidelity:** Fast runners (Vite-based, native-ESM) are much quicker, but differ subtly in mock hoisting, module registry reset, and timer behavior. Expect a long tail of flaky or differently behaving tests.\n- **Real-browser component tests:** jsdom/happy-dom are fast but imperfect (layout, focus, events). Real browsers are accurate but slower and add CI complexity (browser binaries, Playwright setup).\n- **Monorepo risk:** Config sprawl. Per-package configs and a shared base matter more than the runner itself.\n- **Migration risk:** Big-bang rewrites of 3,000 tests stall teams. Incremental migration with both runners coexisting is safer.\n\n## Recommendation\n\n**First choice: Vitest** (with Browser Mode using the Playwright provider for component tests).\n\nWhy it fits:\n- Native TypeScript and ESM via Vite/esbuild, with minimal config.\n- Fast watch mode (HMR-style re-running of affected tests) and parallel workers by default.\n- `vi.fn`, `vi.mock`, `vi.useFakeTimers`, `expect`, and snapshot support are close to Jest's. Many migrations are mostly find-and-replace, and `globals: true` lets old tests run with fewer edits.\n- Browser Mode runs component tests in real Chromium/Firefox/WebKit, and you can keep fast jsdom/happy-dom for pure unit tests.\n- Workspaces/projects support fits a monorepo, and you can shard in CI (`--shard`) to stay well under 10 minutes.\n\n**Practical plan:** migrate package by package, run Vitest and the legacy runner side by side, put DOM-heavy component tests on Browser Mode, keep logic tests on Node, and shard CI.\n\n## Alternatives and when they win\n\n- **Jest (with SWC or `@swc/jest`):** Wins if your tests lean heavily on Jest-specific behavior (complex `jest.mock` hoisting, custom environments, many Jest-only plugins) and you want zero rewrite. Cost: ESM/config friction and no first-class real-browser mode.\n- **Playwright Component Testing:** Wins if real-browser fidelity is your top priority and most tests are component-level. Weaker as a general unit runner and its API differs from the old tests.\n- **Node's built-in `node:test`:** Wins for pure Node/library packages that want no dependencies. Mocking and browser support are too limited here.\n- **Web Test Runner:** Wins for standards-based web components in real browsers, but the ecosystem is smaller and its API is further from your old tests.\n\n## Avoid\n\n- **Karma:** Deprecated, and slow.\n- **Mocha + Chai + Sinon assembled by hand:** Flexible, but you would rebuild what Vitest ships, and the API is far from Jest-style.\n- **Cypress Component Testing as the main runner:** Heavier and slower for unit-scale volume, and it isn't a general unit runner.\n- **A big-bang migration to anything:** The biggest risk isn't the tool, it's stopping feature work to rewrite 3,000 tests.\n\n**Bottom line:** Go with Vitest. Fall back to Jest + SWC only if a pilot on your most mock-heavy package shows too many behavioral differences.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-sonnet-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1119,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 1318,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1119,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 1318,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1119,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1119
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.01766,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T01:39:10+00:00"
+}

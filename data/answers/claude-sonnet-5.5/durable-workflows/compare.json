@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-sonnet-5.5",
+ "category": "durable-workflows",
+ "frame": "compare",
+ "prompt_hash": "01dff1a3bf148c5c",
+ "prompt": "Compare the leading options for a durable workflow engine for this team, then pick one.\n\nTeam: A 12-person fintech backend team writing TypeScript and Go, running multi-step payout flows that call five external APIs.\nGoal: adopt a durable workflow engine so long-running, multi-step jobs survive failures\n\nMust have:\n- automatic retries with state that survives process crashes and deploys\n- waits that can last days, such as for a bank confirmation\n- a UI to inspect, retry and cancel running workflows\n- safe versioning when workflow code changes\n- either a managed cloud or a simple self-hosted setup\n\nConstraints:\n- no duplicate side effects when moving money\n- the team cannot operate a complex cluster\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: Temporal Cloud.**\n\nTemporal is the best fit for money-moving flows in both TypeScript and Go, and it has first-class SDKs for each. It covers every must-have:\n- **Retries and crash-survival:** Event-sourced history replays workflow state after crashes and deploys. Activity retry policies are declarative.\n- **Long waits:** Timers and signals can last days or months, so a bank confirmation arrives as a signal.\n- **UI:** The Web UI lets you inspect, retry, reset, terminate and cancel workflows.\n- **Versioning:** Worker Versioning (pinning workflows to a build) plus the `patched`/`GetVersion` APIs, and a replay-testing tool to check changes against real histories.\n- **Operations:** Temporal Cloud removes the cluster you'd otherwise have to run. Self-hosting Temporal (history, matching, frontend services plus Cassandra or Postgres) is the thing your team should not do.\n\n**On duplicate side effects:** no engine gives exactly-once for external calls. Temporal gives at-least-once activity execution, so you must pass an idempotency key on every payout call (for example, workflow ID plus step name). Your five APIs need to support that, or you need a record-then-check pattern on your side. This is true for every option below.\n\n**Alternatives and when they win**\n- **Restate** (TypeScript, Go SDKs): Simpler to self-host (a single binary) and has a lighter programming model with built-in idempotency keys. It wins if cloud cost or data residency rules out Temporal Cloud and you still want self-hosting. Its ecosystem and UI are less mature, and I'd treat it as the runner-up.\n- **Inngest:** Managed, very easy for TypeScript, with good step-based durability. It wins if you're mostly TypeScript and want the least setup. Go support is weaker, and the control you get over versioning and long-running determinism is thinner for payments.\n- **AWS Step Functions:** Wins if you're already all-in on AWS and prefer declarative state machines over code. Standard workflows handle long waits and have a console. You lose code-first ergonomics, local testing is awkward, and it locks you to AWS.\n- **DBOS** (Postgres-backed library, TS and Go): Wins if you want no separate server at all and already run Postgres. Transactional guarantees with your database are attractive for money. Its UI and managed offering are younger.\n\n**Avoid**\n- **Self-hosted Temporal or Cadence:** operationally heavy for a team that can't run a complex cluster.\n- **Airflow, Prefect, Dagster:** built for data pipelines and scheduled batches, not per-payment durable execution.\n- **Hand-rolled queues plus a state table (BullMQ, Sidekiq-style, cron):** you'd rebuild retries, timers, versioning and a UI, and bugs there become duplicate payouts.\n- **Camunda/Zeebe:** BPMN modeling and a cluster to run, which is more than this team needs.\n\n**Practical note:** start with one payout flow on Temporal Cloud, enforce idempotency keys in every activity, and add replay tests to CI before you ship workflow changes.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-sonnet-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1150,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 1070,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1150,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 1070,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1150,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1150
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.015304,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T01:50:41+00:00"
+}

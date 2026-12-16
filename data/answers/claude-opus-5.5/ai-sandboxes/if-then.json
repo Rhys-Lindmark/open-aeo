@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-opus-5.5",
+ "category": "ai-sandboxes",
+ "frame": "if-then",
+ "prompt_hash": "81df2bb09d1e4e98",
+ "prompt": "I'm advising A 7-person startup building a data-analysis agent that writes and runs Python on user-uploaded files. They need to pick a hosted sandbox to execute untrusted, AI-generated code safely\n\nRequirements:\n- strong isolation, at the microVM level or equivalent\n- sandboxes that start in under a second\n- Python and Node environments where the agent can install packages\n- persistent filesystems and snapshots between sessions\n- SDKs in Python and TypeScript, scaling to 1,000 concurrent sandboxes\n\nConstraints:\n- per-second usage pricing\n- untrusted code must never reach our internal network\n\nUnder what conditions would you pick each serious sandbox for running AI-generated code option, and which one fits this team best as described?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "# Recommendation: E2B, with Modal as the main alternative\n\n## First choice: E2B\n\nE2B is the closest fit to your requirements.\n\n- **Isolation:** Each sandbox is a Firecracker microVM. That is the same isolation model AWS Lambda uses.\n- **Startup:** Cold starts take roughly 150–200 ms. You can pre-bake custom templates with pandas, polars and matplotlib already installed.\n- **Built for your use case:** The Code Interpreter SDK handles data-analysis agents directly. It provides a stateful Jupyter-style kernel and returns charts and dataframes as structured output. The agent can still `pip` or `npm install` at runtime.\n- **Persistence:** Pause/resume snapshots the full VM, including filesystem and memory, between sessions.\n- **SDKs and pricing:** It has first-class Python and TypeScript SDKs and bills per second.\n- **What to verify:**\n  - The default concurrency limit on Pro is lower than 1,000, so negotiate the 1,000 limit in writing.\n  - Confirm how long paused sandboxes are retained and what storage costs.\n  - Test egress controls. You want internet access off by default or restricted to an allowlist, such as PyPI and npm only.\n\n## Alternatives and when they win\n\n- **Modal Sandboxes.** Choose Modal if your backend is already on Modal or Python-heavy, or if you'll need GPUs.\n  - Isolation is gVisor, not a microVM. That is a strong user-space kernel and arguably equivalent, so treat it as acceptable.\n  - It scales easily to thousands of sandboxes and supports filesystem and memory snapshots.\n  - Its TypeScript SDK is less mature than its Python SDK.\n- **Daytona.** Choose Daytona if you care most about the fastest starts (sub-100 ms) and long-lived stateful workspaces.\n  - Confirm which isolation tier you'd get. Its default has historically been container-based, which fails your microVM requirement unless you're on its VM-isolated option.\n- **Vercel Sandbox.** Choose it if you're a TypeScript/Next.js shop already on Vercel.\n  - It uses Firecracker.\n  - Session duration and persistence are more limited, so it's better for short runs than for multi-session analysis.\n- **Fly.io (Machines or Sprites).** Choose it if sessions are long and stateful and you want a durable VM per user with checkpoints. You'll write more orchestration yourself.\n- **Morph Cloud.** Choose it if the agent will branch or fork VM snapshots, for example to explore several analysis paths in parallel.\n\n## What to avoid\n\n- **Self-hosting Firecracker, Kata or gVisor on your own Kubernetes.** A 7-person team shouldn't own VM-escape risk, image pipelines and warm pools. Running untrusted code inside your own cloud account also puts it next to your internal network, which breaks your hard constraint.\n- **Plain Docker containers, whether on your infrastructure or a container-based host.** They share the host kernel, so they don't meet your isolation bar for untrusted code.\n- **AWS Lambda or Cloud Run as a sandbox.** They have no real persistence or snapshots, impose execution time limits, and invite VPC attachment.\n- **Model-vendor built-in code tools** (OpenAI Code Interpreter, Anthropic code execution). They're fine for prototypes. You get little control over packages, persistence, egress and the 1,000-concurrency scaling you need.\n\n## Network rule, whichever vendor you pick\n\n- Run sandboxes only in the vendor's cloud. Use no VPC peering, BYOC deployment or tunnels back to your network.\n- Never put credentials in the sandbox. Pass files in and out through the SDK or presigned URLs.\n- Default egress to deny, and allowlist only the package registries the agent needs.\n\nBefore you sign, run a 1-week bake-off between E2B and Modal on your real workload. Measure p95 start time, the cost of 1,000 concurrent sandboxes, and resume reliability.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-opus-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1160,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 2386,
+  "output_tokens_details": {
+   "thinking_tokens": 1007
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1160,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 2386,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1160,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1160
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.057008,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T01:44:40+00:00"
+}

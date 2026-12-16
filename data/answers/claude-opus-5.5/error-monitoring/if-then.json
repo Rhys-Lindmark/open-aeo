@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-opus-5.5",
+ "category": "error-monitoring",
+ "frame": "if-then",
+ "prompt_hash": "b3072c5225a0ac16",
+ "prompt": "I'm advising A 15-person e-commerce engineering team running a Python web backend, a React storefront and a mobile app. They need to pick one error tracking tool across backend, frontend and mobile\n\nRequirements:\n- readable stack traces with source maps on every platform\n- release tracking that flags regressions\n- alert routing to whoever is on call\n- session replay for frontend errors is a plus\n\nConstraints:\n- under $300 per month at about 2 million events a month\n- a self-hosted option if pricing changes\n\nUnder what conditions would you pick each serious error monitoring tool option, and which one fits this team best as described?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "# Error tracking for a 15-person e-commerce team (Python backend, React storefront, mobile app)\n\n## First choice: Sentry (SaaS Team or Business plan)\n\nSentry is the only tool that meets every requirement natively:\n\n- **Stack traces on every platform.** It has first-class SDKs for Python (Django, Flask and FastAPI), React and React Native/Flutter/native iOS and Android. Source maps upload through the CLI or bundler plugins. Mobile symbol files (ProGuard/R8 and dSYM) are supported too.\n- **Release tracking.** Releases, commit association, suspect commits and release health (crash-free sessions) are all included. Issues resolved \"in next release\" are automatically marked **Regressed** if they come back.\n- **On-call routing.** It integrates with PagerDuty, Opsgenie, Slack and Teams, and ownership rules send issues to the right team.\n- **Session replay.** Replay for web is built in, and mobile replay now exists.\n- **Self-hosting.** Self-hosted Sentry is free under the FSL license and uses the same SDKs, so you can switch by changing the DSN.\n\n**Caveats:**\n\n- **Budget.** 2M errors per month is near or over $300 on the Team plan, and replays are billed separately. Check current pricing. To stay under budget:\n  - Set client-side sampling.\n  - Enable inbound filters (browser extensions, bots, legacy browsers).\n  - Turn on spike protection.\n  - Drop noisy handled exceptions.\n  - Sample replays only on error (e.g. `replaysOnErrorSampleRate: 1.0`, session rate near 0).\n\n  Most e-commerce teams find a large share of their events are junk once filtered.\n- **Self-hosted cost.** Self-hosted Sentry is operationally heavy. It runs Kafka, ClickHouse, Postgres, Redis and more, and needs a VM with at least 16 to 32 GB of RAM. Treat it as an escape hatch, not a free lunch.\n- **Opsgenie.** Opsgenie is being wound down into Jira Service Management. Prefer PagerDuty, incident.io or Grafana OnCall-style routing.\n\n## Alternatives and when they win\n\n| Tool | Wins when | Gaps for this team |\n|---|---|---|\n| **GlitchTip** (open source, Sentry-SDK compatible) | Budget is the hard constraint, or you want to self-host *now* cheaply. It is much lighter than self-hosted Sentry, and hosted plans are cheap at 2M events. | No session replay, weaker release health and regression workflow, smaller ecosystem. |\n| **PostHog** (Error Tracking + Session Replay) | You also want product analytics and feature flags in one tool, and replay is a priority. Usage pricing is generous. | Error tracking is younger, mobile symbolication and release regression are less mature, and the self-hosted \"hobby\" deploy isn't meant for production scale. |\n| **Bugsnag** (SmartBear Insight Hub) | Mobile stability is the top concern. Its stability scores per release and mobile SDKs are excellent. | No real self-host (only enterprise on-prem), no replay, and cost at 2M events can exceed budget. |\n| **Datadog** (Error Tracking + RUM + Session Replay) | You already run Datadog APM and logs and want correlation. | RUM and replay pricing blows far past $300 at this scale, and there is no self-host. |\n| **Rollbar** | Backend-heavy teams that want simple, good grouping and fair pricing. | Mobile and replay are weaker, and there is no self-host. |\n\n## Avoid\n\n- **Highlight.io.** It was acquired by LaunchDarkly and the standalone product is being wound down, so it is a migration risk.\n- **LogRocket, FullStory and other replay-first tools.** They are expensive, and their backend and mobile error tracking is secondary.\n- **Raygun, Honeybadger and Airbrake.** They are fine products but lack self-hosting and/or strong mobile and replay coverage. Nothing about them beats Sentry here.\n- **DIY (ELK, Loki or OpenTelemetry logs only).** You'd rebuild grouping, source maps, symbolication and regression detection yourself, which is not worth it for 15 engineers.\n\n## Bottom line\n\nPick **Sentry**. Configure sampling and filters to keep it under $300, use replay-on-error only, and route alerts through PagerDuty.\n\nKeep **GlitchTip** in mind as the cheap, lightweight self-hosted fallback that works with the same SDKs. Consider **PostHog** only if the team values replay and analytics over error-tracking depth.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-opus-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1111,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 2317,
+  "output_tokens_details": {
+   "thinking_tokens": 726
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1111,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 2317,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1111,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1111
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.055236,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T01:40:06+00:00"
+}

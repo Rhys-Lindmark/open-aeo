@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-sonnet-5.5",
+ "category": "llm-gateway",
+ "frame": "tradeoffs",
+ "prompt_hash": "26380650e31d134b",
+ "prompt": "Walk me through the tradeoffs and risks first, then recommend a LLM gateway.\n\nContext: A 40-person AI platform team at a large insurance company, serving 15 internal apps that call several model providers.\nGoal: put one gateway in front of every LLM call across the company\n\nRequirements:\n- a single API across many model providers\n- automatic fallbacks and load balancing\n- per-team budgets, rate limits and cost reporting\n- request logging with PII redaction\n- response caching\n\nConstraints:\n- self-hostable inside our own cloud network\n- no more than about 20 ms of added latency\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## Tradeoffs and risks\n\n**1. The 20 ms budget is the hardest constraint, and it's mostly about what you put in the request path.**\n- Raw proxying overhead is small for any of these gateways at your likely volume (15 apps). Python-based proxies need more workers and tuning at high RPS, while Go, Rust and Envoy-based ones have more headroom.\n- Synchronous PII redaction (for example, Presidio NER) can alone blow the budget. Do redaction on the **logging path asynchronously**. Only block inline for a small set of regex-based patterns, such as policy numbers and SSNs, if you must.\n- Spend tracking that writes to Postgres on every request is a common bottleneck. Use batched or async writes.\n\n**2. A gateway is a new single point of failure and a high-value target.**\n- It holds every provider key and sees every prompt. Run it multi-AZ with a tested failure mode. Consider a client-side bypass for critical apps.\n- Treat it as a supply-chain risk. Pin versions, mirror images internally, and review recent security advisories for whatever you pick. Don't take my word on current status. Check it.\n\n**3. Caching is a data-leak risk in insurance.**\n- Exact-match caching, scoped per team or key, is fine. Semantic caching across teams can serve one team's context to another and can return near-miss wrong answers on claims and underwriting content. Default it to off.\n\n**4. Fallbacks can quietly break compliance.**\n- Failing over to a different provider or region may violate data-residency or vendor-approval rules. Define allowed fallback chains per app.\n- Differences in model behavior and tool-calling formats across providers will surface as bugs.\n\n**5. \"One API\" is leaky.**\n- An OpenAI-compatible surface hides provider-specific features (prompt caching, structured output, reasoning params). Expect some apps to need passthrough.\n\n**6. Open-source vs. enterprise tiers.**\n- Features like SSO, audit logs and some budget or guardrail controls are often paywalled. Verify exactly which ones you need before committing.\n\n## Recommendation\n\n**First choice: LiteLLM Proxy**, self-hosted on Kubernetes with Redis and Postgres.\n- It's the only option that covers all five requirements out of the box: a unified API across the most providers, fallbacks and load balancing, virtual keys with team budgets and rate limits, spend reporting, Redis caching, and Presidio and other guardrail hooks.\n- With 15 apps, its operational maturity and community size matter more than microsecond overhead.\n- **Conditions:** run a load test at 2–3× your peak traffic before committing, with logging, budgets and your redaction configured. Run multiple replicas, use async spend writes, and keep NER-based redaction off the hot path. If p95 overhead exceeds about 15 ms, move to an alternative below.\n\n## Alternatives and when they win\n\n- **Bifrost (Maxim):** A Go gateway with much lower overhead and virtual keys, budgets and caching. It wins if LiteLLM fails your latency test. It's younger, so check its governance and enterprise-tier gaps.\n- **Kong AI Gateway:** It wins if you already run Kong. You get proven performance, existing authentication and rate-limiting, and a platform team that knows it. PII and some AI features are in paid tiers, and per-team cost reporting is less turnkey.\n- **Envoy AI Gateway:** It wins if you're Kubernetes- and Envoy-native and want a standards-based data plane. It's younger, and cost reporting and PII handling would need more of your own work.\n- **TensorZero:** A Rust gateway with very low overhead and strong observability. It wins if experimentation and evaluation matter more than chargeback. Its budget and team-governance features are lighter.\n- **Cloud-native (Azure API Management, AWS Bedrock, Apigee):** They win if you're effectively single-cloud and mostly use that cloud's models. They're weaker at a neutral multi-provider API.\n\n## Avoid\n\n- **SaaS-only or hosted gateways** (OpenRouter, Cloudflare AI Gateway, hosted tiers of Portkey and Helicone): they fail your self-hosting constraint and would route sensitive insurance data through a third party.\n- **Building your own:** with 40 people you could, but budgets, provider-specific quirks and fallbacks are an endless maintenance tail. Only do it if every off-the-shelf option fails the latency test.\n- **Inline NER-based redaction and cross-team semantic caching** as defaults, for the latency and data-leak reasons above.\n\nMy confidence in LiteLLM as the pick is moderate. The pick depends on a benchmark in your environment, and product features and licensing change quickly. Verify the current tier boundaries and security advisories for any finalist.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-sonnet-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1105,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 2778,
+  "output_tokens_details": {
+   "thinking_tokens": 1162
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1105,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 2778,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1105,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1105
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.032203999999999997,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T01:43:48+00:00"
+}

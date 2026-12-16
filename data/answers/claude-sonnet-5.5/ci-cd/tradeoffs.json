@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-sonnet-5.5",
+ "category": "ci-cd",
+ "frame": "tradeoffs",
+ "prompt_hash": "27e6b135f6324124",
+ "prompt": "Walk me through the tradeoffs and risks first, then recommend a CI/CD service.\n\nContext: A 30-engineer company with a monorepo running about 400 builds a day, deploying containers to Kubernetes and shipping an iOS app.\nGoal: choose a CI/CD service to replace a slow self-managed build server\n\nRequirements:\n- fast dependency and layer caching with high parallelism\n- macOS runners for the iOS builds\n- the option to add self-hosted runners\n- pipelines defined as code in the repo\n- short-lived cloud credentials over OIDC instead of stored secrets\n\nConstraints:\n- under $3,000 per month\n- SOC 2 compliant\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## Tradeoffs and risks\n\n**1. Cost is dominated by macOS minutes, and my numbers are estimates.** Assuming about 12,000 builds a month, with roughly 10% touching iOS at about 15 minutes each, that is around 18,000 macOS minutes. On hosted Apple-silicon runners that is roughly $1,500 to $3,000 depending on vendor and runner size. Linux is cheaper, but monorepo builds on small default runners are slow. Vendor pricing changes often (GitHub has been revising runner and self-hosted pricing), so verify current rates before committing.\n\n**2. Caching is the real performance lever.** Slow builds usually come from cold dependency and layer caches, not CPU. The default cache on hosted runners from most big vendors is limited (GitHub's is size-capped and network-bound). Runners with local or co-located cache and Docker layer caching are often 2-5x faster for container builds.\n\n**3. Monorepo orchestration varies a lot.** You need path filtering, a dynamic pipeline or a build graph (Bazel, Nx, Turborepo), or you will pay to rebuild everything on every commit.\n\n**4. SOC 2 supply-chain risk.** Every third-party runner or cache vendor sees your source and build artifacts. Each one needs a current SOC 2 Type II report, and your auditor will ask about it.\n\n**5. OIDC and self-hosted runners.** OIDC only helps if you restrict trust policies by repo, branch, and environment claims. Overly broad subject claims defeat the purpose. Self-hosted runners should be ephemeral, since persistent ones leak state and credentials between jobs.\n\n**6. Lock-in.** Pipeline YAML is not portable. Keep logic in scripts or Make/Bazel targets so the CI layer stays thin.\n\n## Recommendation\n\n**First choice: GitHub Actions as the orchestrator, with a third-party fast-runner provider (Namespace or Blacksmith) for Linux and cache-heavy jobs.** Use GitHub-hosted or Namespace macOS runners for iOS.\n\n- It meets all five requirements: pipelines as code, native OIDC to AWS, GCP, and Azure, self-hosted and ephemeral runners (including Actions Runner Controller on Kubernetes), and macOS.\n- Third-party runners are drop-in (`runs-on:` change) and typically cut cost and build time versus GitHub's larger runners, with better layer caching.\n- It likely fits under $3,000 a month, but only if you route Linux to the cheaper runners and limit macOS jobs to iOS-relevant paths.\n- This assumes your code is on GitHub. If it isn't, see GitLab below.\n\n## Alternatives and when they win\n\n- **Buildkite:** wins if you want maximum control, large monorepo scale, and dynamic pipelines. You run the agents (including your own Macs or MacStadium), so compute cost and ops burden are yours. About $30 per user per month is predictable, but it needs more platform effort.\n- **GitLab CI (SaaS):** wins if you are already on GitLab or want one platform for source, CI, and security scanning. Its macOS runners are more limited and cost can climb on higher tiers.\n- **CircleCI:** wins if you want strong built-in caching and macOS with little setup. Credit-based pricing is harder to forecast, and it had a 2023 security incident, so review it with your auditor.\n- **Bitrise or Codemagic for iOS only:** wins if iOS is the main pain and you want mobile-specific tooling, with the backend on another CI. Two systems add overhead for a 30-person team.\n\n## What I'd avoid\n\n- **Staying on or rebuilding Jenkins:** you'd keep the maintenance burden, and plugin and credential sprawl makes SOC 2 and OIDC harder.\n- **AWS CodeBuild/CodePipeline or Azure DevOps as the primary system:** weaker developer experience, and macOS and monorepo ergonomics lag behind the others.\n- **Small unvetted runner vendors:** if a vendor can't produce a SOC 2 Type II report, don't give it your source code.\n- **Persistent self-hosted runners:** use ephemeral ones only.\n\n**Next step:** run a two-week pilot on your slowest pipeline and one iOS build. Measure wall-clock time, cache hit rate, and actual billed minutes before migrating everything.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-sonnet-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1140,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 2429,
+  "output_tokens_details": {
+   "thinking_tokens": 943
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1140,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 2429,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1140,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1140
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.028854000000000005,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T01:56:11+00:00"
+}

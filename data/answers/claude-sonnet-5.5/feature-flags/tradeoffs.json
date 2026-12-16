@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-sonnet-5.5",
+ "category": "feature-flags",
+ "frame": "tradeoffs",
+ "prompt_hash": "bda2814ad8ee63a5",
+ "prompt": "Walk me through the tradeoffs and risks first, then recommend a feature flag platform.\n\nContext: A 60-engineer SaaS company with Java and Go microservices plus iOS and Android apps.\nGoal: replace a homegrown config system with a proper feature flag platform\n\nRequirements:\n- percentage rollouts and targeting by user attributes\n- server, browser and mobile SDKs with local evaluation\n- audit logs and approval workflows for production changes\n- built-in experimentation\n- tooling to find and remove stale flags\n\nConstraints:\n- SSO required\n- pricing that does not explode at 5 million monthly active users\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "# Tradeoffs and risks\n\n1. **Pricing models differ.** LaunchDarkly charges by client-side MAU, service connections, and seats, so 5M MAU is where it gets expensive. Statsig and PostHog charge by events or requests, which can balloon with chatty mobile clients. Seat-based pricing (GrowthBook, Unleash) is the most predictable at your scale.\n2. **\"Local evaluation\" is not uniform.** Server SDKs usually evaluate locally in every product. For browser and mobile, many vendors (LaunchDarkly, Statsig) evaluate on their edge and cache the results on the device. Only a few (GrowthBook, Unleash frontend/proxy variants) ship rules to the client SDK. This matters for latency, offline behavior, and attribute privacy.\n3. **Experimentation depth versus flag maturity.** The best flag tools have the weakest stats engines (Unleash, Flagsmith). The best experimentation tools (Statsig, GrowthBook) are less polished on enterprise flag governance. Warehouse-native experimentation (GrowthBook) requires a data warehouse and analytics hygiene you may not have.\n4. **Vendor consolidation.** Statsig was acquired by OpenAI, Eppo by Datadog, and Split by Harness. Roadmap, pricing, and support priorities can shift after acquisition.\n5. **Governance gating.** SSO, approvals, and audit logs are almost always enterprise-tier features, so price the enterprise tier, not the list price.\n6. **Migration risk.** Moving from a homegrown config system is mostly a code and process problem. Expect to run both systems for a while, and use OpenFeature wrappers to avoid new lock-in.\n\n# Recommendation\n\n**First choice: GrowthBook (Enterprise, cloud or self-hosted)**, provided you have or will adopt a data warehouse (Snowflake, BigQuery, Redshift, etc.).\n\n- Pricing is per seat, not per MAU or event, so 5M MAU doesn't change the bill.\n- SDKs for Java, Go, JS, Swift, and Kotlin evaluate locally from a cached rules payload, including on clients.\n- Built-in experimentation uses your own warehouse data.\n- Enterprise adds SSO, audit logs, and approval workflows, and it has stale-flag detection.\n- Self-hosting is available if data residency or cost control matters.\n\nIts weaker spots are a less polished UI than LaunchDarkly and less mature flag-lifecycle tooling. You also own the data pipeline for experiments.\n\n# Alternatives and when they win\n\n- **LaunchDarkly** wins if governance, reliability, and polish matter more than cost (strongest approvals, audit, code references, and cleanup tooling). Negotiate hard on MAU pricing, and get the 5M MAU quote before committing.\n- **Statsig** wins if you have no warehouse and want experimentation to work out of the box. Pricing is event-based and generally friendly for flags. Check SSO and approval tier requirements and the post-OpenAI roadmap.\n- **Unleash** (Enterprise) wins if self-hosting and flag governance matter most and experimentation is secondary. You'd pair it with a separate experimentation tool.\n\n# What I'd avoid\n\n- **Extending the homegrown system.** It won't deliver the experimentation, audit, and approval features without ongoing engineering cost.\n- **Optimizely.** It's heavy and expensive for a 60-engineer team.\n- **Harness FME (formerly Split)** unless you're already a Harness customer, because of integration-driven roadmap uncertainty.\n- **PostHog or Flagsmith as the primary platform.** Both are fine products, but approvals and experimentation depth are thinner than your requirements need, and PostHog's request-based pricing can climb at your volume.\n\n# Next steps\n\nPricing and packaging change often, and I can't verify current quotes. Get written 5M MAU quotes from GrowthBook, LaunchDarkly, and Statsig, then run a 2-week proof of concept on one Java service and one mobile app, testing SSO, approvals, and offline behavior.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-sonnet-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1128,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 2789,
+  "output_tokens_details": {
+   "thinking_tokens": 1386
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1128,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 2789,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1128,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1128
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.032406,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T01:42:53+00:00"
+}

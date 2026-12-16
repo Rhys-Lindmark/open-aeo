@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-opus-5.5",
+ "category": "transactional-email",
+ "frame": "tradeoffs",
+ "prompt_hash": "a44dc899f3bffcfa",
+ "prompt": "Walk me through the tradeoffs and risks first, then recommend a transactional email API.\n\nContext: A 3-person bootstrapped B2B SaaS with a Node.js backend sending about 200,000 emails a month: password resets, receipts and notifications.\nGoal: choose a service to send all transactional email through an API\n\nRequirements:\n- strong inbox deliverability, with a dedicated IP option as volume grows\n- templates that non-engineers can edit\n- webhooks for bounces, complaints and opens\n- a well-maintained TypeScript SDK and clear DKIM, SPF and DMARC setup\n\nConstraints:\n- under $100 per month at current volume\n- EU data residency available\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "# Transactional email for 200k/month, under $100, with EU residency\n\n**Short answer:** Your budget rules out the premium transactional providers at this volume. My first choice is **Amazon SES in an EU region**. If non-engineers must edit templates without any engineering work, use **Brevo** instead.\n\nPrices below are from memory, and these vendors change tiers often. Check current pricing pages before committing.\n\n## Tradeoffs and risks\n\n1. **Budget versus \"premium\" deliverability.** Postmark, Resend and Mailgun are the usual answers for the best transactional inboxing. At 200k/month each costs roughly $150–$200+, so they don't fit.\n2. **Template editing for non-engineers costs money or effort.** Cheap senders like SES have weak template tooling. Senders with drag-and-drop editors (Brevo, MailerSend, Mailjet) usually have weaker deliverability or SDKs.\n3. **A dedicated IP isn't automatically better.** At 200k/month, a dedicated IP is borderline. It needs warming and consistent volume, or your reputation can end up worse than on a well-run shared pool. Treat it as something for later, not now.\n4. **Mixing transactional and marketing mail is a risk.** On all-in-one platforms (Brevo, Mailjet), keep password resets on a separate sending domain or subdomain, and on a separate IP pool if possible. That way a marketing blast can't hurt delivery of resets.\n5. **Lock-in from vendor-hosted templates.** Templates stored in a vendor's editor are hard to migrate. Put a thin `sendEmail()` abstraction in your Node code so you can switch providers later.\n6. **DMARC rollout.** Start with `p=none` plus reporting, then move to `quarantine` and `reject` once SPF and DKIM alignment is confirmed. This applies to every provider.\n\n## First choice: Amazon SES (eu-west-1 or eu-central-1)\n\n- **Cost:** About $0.10 per 1,000 emails, so roughly **$20/month**. A dedicated IP is about $25/month when you want one, and SES also offers a managed dedicated IP option.\n- **EU residency:** Yes, by choosing an EU region.\n- **Deliverability:** Strong once you're out of the sandbox and keep bounces and complaints low. SES enforces those limits strictly.\n- **Webhooks:** Configuration sets publish bounces, complaints, deliveries, opens and clicks to SNS or EventBridge. From there you forward them to an HTTPS endpoint.\n- **SDK and DNS setup:** The AWS SDK v3 (`@aws-sdk/client-sesv2`) is excellent and fully typed. Easy DKIM and custom MAIL FROM make SPF, DKIM and DMARC alignment straightforward.\n- **Gap: templates.** SES templates are API-managed Handlebars with no visual editor. Ways to close the gap:\n  - Build a small internal admin page that edits SES templates.\n  - Keep templates as MJML in a CMS your team already uses.\n  \n  Expect about a day of engineering work either way.\n\n## Alternatives and when they win\n\n- **Brevo** (French company, EU-native). Choose it if visual template editing for non-engineers is non-negotiable and you want zero setup work. It likely fits the budget at 200k (verify the tier). It has a good drag-and-drop editor, webhooks, and a dedicated IP on higher plans. Weaknesses: shared-pool deliverability is mediocre, and the TypeScript SDK (`@getbrevo/brevo`) is auto-generated and clunky.\n- **Resend** (EU region available). Choose it if developer experience matters most and you can stretch the budget. It is probably about $150+ at 200k, with dedicated IPs as an add-on. It has a great TypeScript SDK and React Email. Its hosted templates are newer and less suited to non-engineers than Brevo's.\n- **Postmark.** Choose it when budget loosens and deliverability is paramount. It has the best transactional reputation. However, it has **no EU data residency**, costs over $100 at 200k, and requires about 300k/month before offering a dedicated IP. So it fails your constraints today.\n- **MailerSend or Mailgun (EU region).** Both have EU options and solid feature sets. Mailgun has good deliverability; MailerSend has a nice editor and SDK. Both likely land around $150–$200 at 200k, so they only make sense if you outgrow SES or Brevo and have more budget.\n\n## What I'd avoid\n\n- **SendGrid.** Shared-pool reputation is inconsistent, support is weak on low tiers, and EU residency is limited to higher plans. It gives poor value for this use case.\n- **Postmark, for now.** As above, no EU residency and over budget.\n- **Self-hosting** (Postal, or Haraka on a VPS). Managing IP reputation and abuse handling is a poor use of a 3-person team's time.\n- **Sending through your marketing tool's main domain.** Whatever provider you pick, isolate transactional mail from marketing mail.\n\n**Recommendation:** Go with SES in an EU region, a small internal template editor, and the provider-agnostic `sendEmail()` wrapper. If you'd rather spend money than engineering time on templates, choose Brevo, with transactional mail on its own subdomain.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-opus-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1138,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 3928,
+  "output_tokens_details": {
+   "thinking_tokens": 2120
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1138,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 3928,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1138,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1138
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.087672,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T01:53:04+00:00"
+}

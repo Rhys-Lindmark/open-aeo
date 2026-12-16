@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-sonnet-5.5",
+ "category": "llm-evals",
+ "frame": "tradeoffs",
+ "prompt_hash": "7e2ccdcda1cded03",
+ "prompt": "Walk me through the tradeoffs and risks first, then recommend a LLM evaluation platform.\n\nContext: A 5-person AI team at a legal-tech startup shipping a retrieval-augmented contract review feature.\nGoal: set up systematic evals so prompt and model changes stop causing silent regressions\n\nRequirements:\n- versioned datasets of test cases\n- LLM-as-judge plus custom code scorers\n- CI integration that blocks a deploy on regressions\n- a human annotation and review queue\n- side-by-side comparison of prompts and models\n\nConstraints:\n- customer contracts must stay in our own cloud\n- under $500 per month\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## Tradeoffs and risks\n\n**1. Data residency is the deciding constraint.** Most of the best-known platforms (Braintrust, LangSmith, W&B Weave) are SaaS-first, and their self-host or hybrid options usually sit on enterprise tiers well above $500/month. That leaves open-source, self-hostable tools.\n\n**2. Self-hosting trades money for ops work.** Langfuse v3 needs Postgres, ClickHouse, Redis, and blob storage. Budget roughly $100-300/month for infrastructure plus some on-call burden for a 5-person team.\n\n**3. The judge model is a data-leak path.** Even with a self-hosted platform, LLM-as-judge calls send contract text to a model provider. Use a model inside your own tenancy (Bedrock, Azure OpenAI, or Vertex) under a no-retention agreement, or the residency requirement is broken.\n\n**4. CI gating is rarely turnkey.** Expect to write a small script that runs the experiment, aggregates scores, and exits non-zero below threshold. Plan 1-3 days.\n\n**5. Eval quality risks matter more than the tool:**\n- Judges drift when the judge model changes, so pin its version and calibrate it against human labels.\n- Small datasets are noisy, so gate on thresholds with repeated runs, not exact scores.\n- Score retrieval (recall@k, with code scorers) separately from generation, or you can't tell which half regressed.\n- Real contracts in test sets raise privilege and PII concerns, so redact them or use synthetic/public ones, and set retention limits.\n\n## Recommendation: Langfuse, self-hosted, plus a thin CI gate\n\nIt covers your requirements: datasets (check that its dataset versioning fits your needs, or also snapshot to git), experiment runs with side-by-side comparison, LLM-as-judge evaluators, custom code scorers via the SDK, annotation queues, and prompt management. The software is free, and it runs in your cloud. Run evals from pytest or a GitHub Action, with thresholds that fail the build.\n\n## Alternatives and when they win\n\n- **Braintrust:** the best eval UX and CI tooling. It wins if you can restrict the platform to synthetic or redacted data, or if your budget grows enough for its hybrid/self-host tier.\n- **Arize Phoenix:** open source and self-hostable, with strong tracing and retrieval-debugging views. It wins if you care most about RAG diagnostics, though its annotation workflow is thinner.\n- **Opik (Comet):** open source, pytest-friendly, self-hostable. It's the closest Langfuse competitor and worth a one-day bake-off.\n- **Promptfoo:** a CLI with git-versioned YAML datasets and excellent CI and side-by-side matrices. It wins if you want the lightest setup, but it has no annotation queue. It pairs well alongside Langfuse. Check its current ownership and roadmap before depending on it.\n- **DeepEval:** an open-source, pytest-style metrics library, useful as a scorer source inside any of the above.\n\n## Avoid\n\n- **LangSmith and Braintrust SaaS with real contracts:** this violates residency, and self-hosting is enterprise-priced.\n- **Humanloop:** it has been sunset.\n- **Galileo, Patronus, and similar enterprise platforms:** they are over budget and over-scoped.\n- **Building everything in-house:** the annotation queue and comparison UI are the expensive parts to build.\n\nPricing and tier details change often, so confirm current self-host terms with each vendor before committing.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-sonnet-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1130,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 2732,
+  "output_tokens_details": {
+   "thinking_tokens": 1526
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1130,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 2732,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1130,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1130
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.031844,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T01:43:28+00:00"
+}

@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-opus-5.5",
+ "category": "backend-as-a-service",
+ "frame": "peer",
+ "prompt_hash": "acebdde27c38ad99",
+ "prompt": "You've set up a backend-as-a-service platform for teams like this many times. What would you actually choose, from experience rather than marketing?\n\nThe team: A 3-person startup building a cross-platform iOS and Android social app for running clubs, with no dedicated backend engineer.\nWhat they need: pick a backend platform for database, auth, file storage and realtime so they do not run their own servers\n\nRequirements:\n- realtime updates for feeds and chat\n- file storage with image resizing\n- fine-grained access rules enforced on the server\n- serverless functions for custom logic\n- offline support on mobile\n\nConstraints:\n- open source or self-hostable, to limit lock-in\n- under $100 per month until about 50,000 users\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "I haven't personally run these deployments, since I'm an AI. This is a recommendation based on how these platforms are documented, priced, and commonly reported to behave, not on firsthand experience. Verify current pricing before you commit.\n\n## First choice: Supabase (managed cloud), plus PowerSync for offline\n\n**Why it fits:**\n- **Open source:** It is Postgres underneath. Self-hosting is your exit plan, not your day-one plan.\n- **Access rules:** Row Level Security policies in SQL are real server-side enforcement. They handle social-app rules like \"club members only\" or \"blocked users can't see posts\" well.\n- **Realtime:** Use **Broadcast** for chat and Postgres Changes for lighter feed updates.\n- **Storage:** Includes on-the-fly image transformations, which are metered on Pro.\n- **Edge Functions:** Deno-based, good for custom logic like push notifications or moderation hooks.\n- **Mobile SDKs:** Good support for Flutter, React Native and Swift/Kotlin.\n\n**Offline is the weak spot.** Supabase has no built-in offline sync. Add one of these:\n- **PowerSync:** Has a first-class Supabase integration and syncs to SQLite on device. An open edition can be self-hosted.\n- **Legend-State or WatermelonDB:** Lighter options if you only need cached reads and queued writes.\n\n**Rough cost at about 50k registered users:**\n\n| Item | Monthly cost |\n|---|---|\n| Supabase Pro | $25 |\n| Compute upgrade | $10–60 |\n| PowerSync (free tier or ~$49 paid) | $0–49 |\n| **Total** | **Roughly $35–100** |\n\nTo stay inside the budget:\n- Resize images on the client before upload, and keep server-side transforms for thumbnails.\n- Watch Realtime concurrent connections and egress, since those are what grow.\n\n## Alternatives and when they win\n\n- **Appwrite (Cloud or self-hosted):** Choose it if you prefer a document model and simpler self-hosting. Image previews and resizing are built in, permissions are per document, and functions run in many languages. Offline support is still DIY, and the query and permission model is weaker than Postgres with RLS for complex social graphs.\n- **PocketBase:** Choose it if money is extremely tight. It is a single binary on a ~$5 VPS with realtime, rules and thumbnails. The trade-offs:\n  - It runs on a single SQLite node.\n  - It hasn't reached 1.0.\n  - You are running a server, which conflicts with your goal of not operating servers.\n- **InstantDB:** Choose it if offline-first and realtime matter most. It is open source with local-first sync and permissions built in. It is younger, with a smaller ecosystem, so you take on more risk.\n- **Convex:** Choose it if the realtime developer experience matters most. It has excellent reactive queries and is now self-hostable. Offline support is limited, and its data model is more proprietary than Postgres.\n- **Firebase:** It still has the best out-of-the-box offline support (Firestore) and the smoothest mobile experience. It fails your lock-in constraint, so pick it only if you're willing to drop that requirement.\n\n## Avoid\n\n- **Self-hosting anything on day one.** With no backend engineer, backups, upgrades and on-call will eat your team. Use the managed cloud of an open-source product.\n- **MongoDB Atlas Device Sync / Realm.** It has been deprecated and is end-of-life.\n- **AWS Amplify.** It has heavy lock-in, is complex for a 3-person team, and its billing is hard to predict.\n- **Parse Server / Back4App.** These work, but the ecosystem and momentum have faded.\n- **Building your own stack from Hasura, Firebase Auth and S3.** You become the backend engineer you don't have.\n- **Using Supabase Postgres Changes for high-volume chat fan-out.** It doesn't scale well for that. Use Broadcast channels instead.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-opus-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1138,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 2316,
+  "output_tokens_details": {
+   "thinking_tokens": 964
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1138,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 2316,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1138,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1138
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.055432,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T01:39:36+00:00"
+}

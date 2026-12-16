@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-sonnet-5.5",
+ "category": "logging-observability",
+ "frame": "peer",
+ "prompt_hash": "c466aa150988326d",
+ "prompt": "You've set up a observability platform for teams like this many times. What would you actually choose, from experience rather than marketing?\n\nThe team: The 6-person SRE team at an 80-person SaaS company running on Kubernetes and producing about 1 TB of logs a day.\nWhat they need: consolidate logs, metrics and traces onto one observability platform\n\nRequirements:\n- logs, metrics and traces in one place with correlation between them\n- native OpenTelemetry ingestion\n- fast queries over high-cardinality data\n- alerting and SLO tracking\n- per-source control over retention\n\nConstraints:\n- the current bill is too high, so cap spend at about $15,000 per month\n- data stored in a US region\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "# Recommendation\n\n## First choice: SigNoz, on ClickHouse\n- **Why:** It is OpenTelemetry-native, and logs, metrics and traces share one ClickHouse store, so correlation works by trace ID and resource attributes without glue. ClickHouse handles high-cardinality filtering and group-bys well and compresses logs roughly 10x or more, so 1 TB/day is cheap to store.\n- **Deployment:** Get a SigNoz Cloud quote (US region) first. At about 30 TB/month, list pricing is roughly $9k/month for logs alone, so you only fit the $15k cap if you cut volume or negotiate. If the quote doesn't fit, self-host on your own Kubernetes with S3 tiering. I'd expect roughly $5-8k/month in infrastructure, but you'd carry the ClickHouse operations burden. With 6 SREs that is manageable, but it is real work.\n- **Do this regardless of vendor:** Filter in the OpenTelemetry Collector by dropping debug logs, health checks and noisy namespaces, and tail-sample traces. This usually cuts 30-60% of volume and matters more than the vendor choice.\n- **Gaps to verify in a proof of concept:**\n  - **SLOs:** Alerting is solid, but SLO tracking is thinner than Grafana's. Check the current state, or pair it with Pyrra or Sloth.\n  - **Retention:** It is configured per signal type, not natively per source. For true per-source control, route sources to separate tables or pipelines with their own TTLs, which is doable but more work.\n\n## Alternatives and when they win\n- **Grafana Cloud (Loki, Mimir, Tempo):** It wins if your team already lives in Grafana and Prometheus, or if first-class SLOs matter most. It also has per-stream retention for Loki. The catches are that logs at about $0.50/GB list price eat the whole budget unless you negotiate a commit, and Loki is weaker at high-cardinality log queries.\n- **ClickStack (ClickHouse and HyperDX):** It wins if you want the same ClickHouse economics with more control over schemas and TTLs, and you're comfortable owning more of the stack.\n- **New Relic:** Usage pricing of about $0.40/GB puts logs near $12k/month, leaving little room for metrics, traces and user seats. It only wins if you want a fully managed product and can cut volume hard.\n\n## Avoid\n- **Datadog:** Indexing 1 TB/day of logs will blow past $15k, even with Flex Logs. Costs are also hard to predict, and custom metrics and high cardinality add to the bill. It is the best product here on polish, but not on price.\n- **Splunk:** It costs even more than Datadog for this volume.\n- **Self-managed Elasticsearch/ELK:** Storage and operations cost a lot, and metrics and traces correlation is weaker.\n- **Self-hosted Loki as the log store:** It is cheap, but its label-based design is a poor fit for fast high-cardinality queries.\n- **Honeycomb:** It is excellent for traces and high-cardinality exploration, but not a good fit for consolidating 1 TB/day of logs under this cap.\n\nAll cost figures are rough estimates from list prices and typical compression, so confirm them with real quotes and a one-week proof of concept using your actual traffic.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-sonnet-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1147,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 2805,
+  "output_tokens_details": {
+   "thinking_tokens": 1672
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1147,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 2805,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1147,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1147
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.032642000000000004,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T01:53:50+00:00"
+}

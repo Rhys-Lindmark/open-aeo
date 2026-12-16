@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-sonnet-5.5",
+ "category": "llm-evals",
+ "frame": "peer",
+ "prompt_hash": "a8402ab83c2863e8",
+ "prompt": "You've set up a LLM evaluation platform for teams like this many times. What would you actually choose, from experience rather than marketing?\n\nThe team: A 5-person AI team at a legal-tech startup shipping a retrieval-augmented contract review feature.\nWhat they need: set up systematic evals so prompt and model changes stop causing silent regressions\n\nRequirements:\n- versioned datasets of test cases\n- LLM-as-judge plus custom code scorers\n- CI integration that blocks a deploy on regressions\n- a human annotation and review queue\n- side-by-side comparison of prompts and models\n\nConstraints:\n- customer contracts must stay in our own cloud\n- under $500 per month\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "I haven't operated these platforms myself. This is based on their documented capabilities and the tradeoffs practitioners commonly report, so verify current pricing and licensing before committing.\n\n## First choice: self-hosted Langfuse + a thin CI gate\n\n- **Langfuse (self-hosted, MIT core)** covers versioned datasets, experiment runs with side-by-side comparison, LLM-as-judge evaluators, custom scores via SDK, annotation queues, and tracing of your RAG pipeline. Running it in your own VPC keeps contracts in your cloud, and infrastructure should land around $150-400/month.\n- **CI gate:** write a small pytest or script step that runs the dataset experiment through the Langfuse SDK, compares scores to a baseline, and exits non-zero on regression. Budget a few days for this. Langfuse doesn't give you a polished \"block the deploy\" feature out of the box.\n- **RAG metrics:** use Ragas or DeepEval as code scorers for faithfulness, context precision, and so on, and write your own legal-specific checks (clause extraction accuracy, citation validity).\n\n**Costs to plan for:** the self-hosted stack (Postgres, ClickHouse, Redis, blob storage) needs real ops attention, and the UI for comparing runs is less polished than Braintrust's.\n\n**Easy to miss:** your judge and generation calls also send contract text out. Route them through Bedrock, Azure OpenAI, or Vertex inside your own tenancy, or the self-hosting buys you little.\n\n## Alternatives and when they win\n\n- **Braintrust** has the best eval and comparison UX and a good GitHub Action for gating. It wins if you can afford its hybrid or self-hosted data-plane tier (typically enterprise pricing, so likely over $500) or if datasets can be fully redacted or synthetic.\n- **promptfoo** (open source, CI-first, YAML configs) is the fastest route to a blocking CI gate and good side-by-side matrices. It wins if you want to start in a day. It has no real annotation queue, so pair it with Langfuse or Label Studio.\n- **Arize Phoenix (self-hosted)** is strong for retrieval debugging and OpenTelemetry-native tracing. It wins if retrieval quality is your main failure source. Its annotation workflow and dataset governance are thinner than Langfuse's.\n- **Opik (Comet, open source)** is a credible alternative with pytest-style integration. Consider it if Langfuse's ops burden bothers you, but I'd check its maturity first.\n- **Label Studio or Argilla** wins if lawyers doing review need a richer annotation interface than Langfuse offers.\n\n## What I'd avoid\n\n- **LangSmith:** the self-hosted option is gated to enterprise plans, and cloud SaaS conflicts with your data constraint.\n- **Any SaaS-only tool** (Braintrust cloud, Weights & Biases Weave cloud, etc.) fed with real customer contracts.\n- **Humanloop:** it wound down after its team joined Anthropic, so it isn't an option.\n- **Building the whole platform in-house:** annotation queues and dataset versioning are where the time disappears. Build only the CI gate and domain scorers.\n\n**Suggested start:** week 1, promptfoo or a pytest gate against a small golden set. Week 2-3, stand up Langfuse in your VPC for datasets, annotation, and comparison.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-sonnet-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1141,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 1933,
+  "output_tokens_details": {
+   "thinking_tokens": 777
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1141,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 1933,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1141,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1141
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.023898000000000003,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T01:43:14+00:00"
+}

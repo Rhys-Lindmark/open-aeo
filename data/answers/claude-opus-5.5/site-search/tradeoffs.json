@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-opus-5.5",
+ "category": "site-search",
+ "frame": "tradeoffs",
+ "prompt_hash": "af832dd0f98a9379",
+ "prompt": "Walk me through the tradeoffs and risks first, then recommend a search engine for a website or app.\n\nContext: A 25-person online marketplace for secondhand furniture with about 2 million listings.\nGoal: replace slow database queries with a dedicated search engine for listing search\n\nRequirements:\n- typo-tolerant search-as-you-type with responses under 50 ms\n- faceted filtering by price, location and category\n- synonyms and merchandising rules the business team can edit\n- hybrid keyword and semantic search\n- search analytics\n\nConstraints:\n- under $1,000 per month\n- an open source or self-hosted option is preferred\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "# Search engine for a 2M-listing furniture marketplace\n\n## Tradeoffs and risks\n\n**Main tradeoffs**\n\n- **In-memory engines (Typesense, Meilisearch) vs. Lucene-based engines (OpenSearch, Elasticsearch).**\n  - In-memory engines give you typo tolerance, sub-50 ms search-as-you-type, synonyms and pinning out of the box, with little tuning.\n  - Lucene engines are far more flexible, but reaching the same experience takes real relevance and operations work. A 25-person team probably has no search engineer.\n- **Managed SaaS vs. self-hosted.** The best business-user tooling (Algolia) is also the most expensive at 2M records with per-keystroke queries. Self-hosting is cheap in dollars but costs you on-call time.\n- **Hybrid search vs. latency.** Embedding the query on every keystroke will break the 50 ms target. Plan to run keyword-only for instant results, then add the semantic part on submit or after a pause in typing.\n\n**Risks to plan for**\n\n1. **Sync lag.** A sold sofa that still shows up in results erodes trust. Use change data capture (for example, Debezium) or reliable outbox events, plus a nightly full reindex to fix any drift.\n2. **RAM sizing.** 2M listings plus 384-dimension vectors comes to roughly 3 GB for the vectors alone, plus the text index. Budget 16–32 GB per node and a 3-node cluster for high availability.\n3. **A tool for the business team.** Most open-source engines expose synonyms and pinned results through an API but have little or no admin UI. You may need a small internal admin page, which is about 1–2 weeks of work.\n4. **Analytics depth.** Built-in analytics usually cover popular and zero-result queries. Click-through and conversion analysis typically still has to come from your own event pipeline or warehouse.\n5. **Licensing drift.** Check current licenses (GPL, MIT, AGPL, BUSL) and which features are cloud-only before you commit.\n\n## Recommendation\n\n### First choice: Typesense\n\nSelf-host a 3-node cluster, or use Typesense Cloud if you want no operations work.\n\nIt covers every requirement natively:\n- typo-tolerant search-as-you-type\n- facets, numeric ranges and geo filtering\n- synonyms\n- curation rules (pin, hide and boost results by query)\n- hybrid search with built-in embedding models\n- query analytics and event tracking\n\nExpected cost:\n- Self-hosted on Hetzner or similar: roughly $150–400 per month.\n- Typesense Cloud with high availability at this size: likely $500–900 per month. Check current pricing.\n\nThe Cloud dashboard lets non-engineers edit synonyms and curations. If you self-host, build a thin admin UI for this.\n\n### Alternatives worth considering\n\n- **Meilisearch.** It wins if you value the simplest developer experience and the most polished typo tolerance. Its hybrid search is mature. However, merchandising and pinning controls have historically been weaker than Typesense's, and analytics are mainly a Meilisearch Cloud feature. Test indexing throughput if listings change often.\n- **OpenSearch.** It wins if you expect complex relevance needs, such as personalization, learning-to-rank or custom scoring, or if you already run it for logs. It is the most powerful and fully open source option, but it needs ongoing tuning and has no business-friendly merchandising UI.\n- **Algolia.** It wins only if a polished merchandising and analytics UI for the business team matters more than cost. At 2M records with search-as-you-type traffic, it will likely exceed $1,000 per month.\n\n### What to avoid\n\n- **Self-managed Elasticsearch.** It has the same operational burden as OpenSearch with more licensing and feature-tier complexity. Elastic's App Search, the friendly layer on top, has been retired.\n- **Standalone vector databases (Pinecone, Qdrant, Weaviate) as the primary engine.** Their typo-tolerant prefix search and faceting are weaker. They are fine as add-ons but the wrong core tool here.\n- **Staying in Postgres (pgvector, pg_trgm, ParadeDB).** This is tempting, but it is the path you are trying to leave. Search-as-you-type with typo tolerance and facets at under 50 ms over 2M rows is hard to sustain there.\n- **Vespa and Solr.** Both are capable but overkill or dated for a team of this size.\n\n### Bottom line\n\nStart with Typesense. Run a one-week proof of concept on your real 2M listings and measure p95 latency, indexing speed and RAM use. Run Meilisearch through the same test as a fallback.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-opus-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1119,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 2865,
+  "output_tokens_details": {
+   "thinking_tokens": 1275
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1119,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 2865,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1119,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1119
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.06626,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T01:48:05+00:00"
+}

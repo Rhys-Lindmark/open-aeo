@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-opus-5.5",
+ "category": "relational-databases",
+ "frame": "peer",
+ "prompt_hash": "5021b9de2ef61235",
+ "prompt": "You've set up a relational database for teams like this many times. What would you actually choose, from experience rather than marketing?\n\nThe team: A 10-person team building a multi-tenant logistics SaaS in Go, expecting to reach about 5 TB of data within three years.\nWhat they need: choose the primary transactional database, both the engine and how it is hosted\n\nRequirements:\n- full ACID transactions and strong consistency\n- a path to horizontal scale without hand-rolled sharding\n- read replicas in at least two regions\n- mature drivers, migration tooling and backups\n\nConstraints:\n- fully managed, because the team has no DBA\n- under $1,500 per month in the first year\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "I haven't personally run databases; this is a judgment drawn from documented pricing, known limitations, and widely reported operational experience. Check current prices, which change often.\n\n## First choice: PostgreSQL on Amazon Aurora, with Aurora Global Database\n\n**Setup**\n- Aurora PostgreSQL primary: one writer and one reader in your main region (Multi-AZ).\n- Aurora Global Database secondary cluster in a second region. It gives you read replicas there, usually with under a second of lag, plus managed cross-region failover.\n- Go stack: `pgx` driver, `sqlc` for queries, Atlas or goose for migrations.\n- Backups: Aurora point-in-time recovery, plus AWS Backup copies to another region.\n\n**Why this fits**\n- **Size:** 5 TB is comfortably single-writer territory. Aurora storage grows to 128 TiB without intervention.\n- **Consistency:** You get real Postgres ACID behavior with no distributed-SQL caveats.\n- **Maturity:** Postgres has the most mature Go drivers, migration tools and operational knowledge of any option here. That matters a lot with no DBA.\n- **Scale path:** Aurora PostgreSQL Limitless Database shards by a key you choose, such as `tenant_id`, inside the same service. Design for it from day one:\n  - Put `tenant_id` on every table.\n  - Lead composite primary keys and indexes with `tenant_id`.\n  - Avoid joins that span tenants.\n  - Use row-level security for tenant isolation.\n- **Cost:** Rough year-one estimate is about $600–1,100 per month:\n  - r7g.large-class instances, roughly $190 per month each, across 3–4 instances.\n  - Storage under 1 TB per region.\n  - Replicated write I/O.\n  - If I/O charges grow, switch to Aurora I/O-Optimized.\n\n## Alternatives and when they win\n\n| Option | Wins when | Watch out for |\n|---|---|---|\n| **RDS for PostgreSQL** with cross-region read replicas | You want the lowest cost and plain Postgres | Replicas are slower to promote, failover is clunkier, and there is no built-in sharding path |\n| **CockroachDB Cloud** | You need multi-region writes, to survive a full region outage, or horizontal write scale soon | It costs more, multi-region needs at least 9 nodes and can exceed $1,500, and only part of Postgres is supported. Its default isolation level forces your Go code to retry failed transactions, for example with `crdb` helpers |\n| **Google Cloud Spanner** (PostgreSQL interface) or **AlloyDB** | You're committed to GCP. AlloyDB is the Aurora equivalent; Spanner suits large global strong consistency | Multi-region Spanner configurations likely exceed the budget in year one |\n| **YugabyteDB Aeon** | You want distributed SQL with closer Postgres compatibility than CockroachDB | It's a smaller ecosystem and fewer people know it well |\n| **PlanetScale** (MySQL/Vitess) | You're comfortable with MySQL and want the most battle-tested managed sharding | It's MySQL. Its Postgres product is newer and the sharding part is not yet mature |\n| **Azure Database for PostgreSQL Flexible Server** with elastic clusters (Citus) | You're committed to Azure | Elastic clusters are newer; confirm they're generally available in your regions |\n\n## What I'd avoid\n\n- **Self-hosted Postgres, Citus, Patroni or similar setups.** You have no DBA, so you'd be taking on on-call work you can't staff.\n- **Aurora DSQL as the primary database for now.** Multi-region active-active is tempting, but the gaps are real for a logistics schema:\n  - no foreign keys\n  - limits on transaction size and row counts\n  - no extensions\n  - optimistic concurrency that conflicts under contention\n- **Azure Cosmos DB for PostgreSQL.** Microsoft is steering new workloads to elastic clusters instead.\n- **Starting on distributed SQL \"for scale\".** At 5 TB you would pay a cost and complexity premium for headroom you likely won't need for years.\n- **Schema-per-tenant or database-per-tenant.** Migrations and connection counts become painful at hundreds of tenants. Use a shared schema keyed by `tenant_id`.\n- **Document databases** such as MongoDB or DynamoDB as the primary store. Logistics data is relational and your ACID requirements are strict.\n\n**Bottom line:** Aurora PostgreSQL with a Global Database and a schema keyed by `tenant_id`. Revisit CockroachDB only if multi-region writes become a hard requirement.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-opus-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1126,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 3137,
+  "output_tokens_details": {
+   "thinking_tokens": 1531
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1126,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 3137,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1126,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1126
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.071756,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T01:51:28+00:00"
+}

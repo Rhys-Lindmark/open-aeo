@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-opus-5.5",
+ "category": "text-to-speech",
+ "frame": "tradeoffs",
+ "prompt_hash": "08730112c51a8b94",
+ "prompt": "Walk me through the tradeoffs and risks first, then recommend a text-to-speech API.\n\nContext: A 6-person language-learning app company adding spoken dialogues and a live conversation partner.\nGoal: choose a text-to-speech API for both pre-generated lessons and real-time conversation\n\nRequirements:\n- natural, expressive voices in at least 10 languages\n- streaming with under 300 ms latency for live conversation\n- pronunciation control for vocabulary words\n- custom voices created with the speaker's consent\n- commercial usage rights for generated audio\n\nConstraints:\n- budget around $1,500 per month\n- API usable from both a mobile app and the backend\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "# Text-to-Speech API for a Language-Learning App\n\n## Tradeoffs and risks\n\n**1. Two workloads need two model tiers.**\n- **Pre-generated lessons** need maximum expressiveness. Latency doesn't matter, and you generate once and cache.\n- **Live conversation** needs fast time-to-first-byte (TTFB). Your 300 ms budget covers the whole turn: speech recognition, LLM, and TTS. So TTS should take **under about 100 ms**.\n- Most vendors' fastest model is noticeably less expressive than their best one. Plan to use both tiers from the same vendor.\n\n**2. Pronunciation accuracy matters more for you than for most apps.**\n- A mispronounced vocabulary word teaches learners the wrong thing.\n- You need phoneme-level control (IPA or SSML `<phoneme>`) or reusable pronunciation dictionaries. Check that this works on the *fast* model too, since some vendors support it only on certain models.\n- Expressive neural models sometimes ignore tone and stress, especially in Mandarin, Vietnamese, and Thai. Have native speakers QA each language before launch.\n\n**3. Custom voices carry consent and accent risk.**\n- Use a vendor with built-in voice verification, where the speaker reads a prompt live. Keep your own signed release covering commercial use, all languages, and revocation terms.\n- Cross-lingual cloning often carries the speaker's native accent into other languages. That's bad for a pronunciation-teaching app. Prefer native-speaker voices per language, or clone native speakers.\n\n**4. Cost is driven by live conversation, not lessons.**\n- Cached lessons are a mostly one-time cost.\n- Live chat scales with users × minutes. A minute of agent speech is roughly 800–1,000 characters.\n- At about $0.05–0.15 per 1K characters, $1,500/month buys very roughly 10–30k minutes of agent speech. Set per-user caps early.\n\n**5. Mobile security.**\n- Never ship long-lived API keys in the app.\n- Have the backend mint short-lived or single-use tokens. Alternatively, proxy the stream through your backend, which costs some latency.\n\n**6. Vendor risk.**\n- This market is consolidating. PlayHT/PlayAI was acquired by Meta in 2025.\n- Keep a thin abstraction layer so you can swap providers.\n\n## Recommendation\n\n### First choice: ElevenLabs\n- **Live conversation:** Flash v2.5, at roughly 75 ms model latency.\n- **Lessons:** the Multilingual v2 or v3 models.\n- **Languages:** about 30, which covers your 10+ comfortably.\n- **Strengths:**\n  - Strongest expressiveness for dialogues.\n  - WebSocket streaming.\n  - Pronunciation dictionaries with IPA/CMU phoneme rules.\n  - Professional Voice Cloning with voice-captcha verification.\n  - Commercial rights on paid plans.\n  - Single-use tokens for client-side use.\n  - Mobile and server SDKs.\n- **Plan:** the Scale or Business tier fits your budget.\n- **Check before committing:** phoneme support on the specific model you'll use live, and current per-character overage pricing.\n\n### Alternatives and when they win\n- **Cartesia (Sonic):** wins if latency and cost dominate. It has very low TTFB, generally cheaper per character, voice cloning, and pronunciation dictionaries. It covers fewer languages and is somewhat less expressive for long-form lessons. It's a good fallback or a dedicated live-chat engine.\n- **Microsoft Azure AI Speech:** wins if pronunciation precision and language breadth dominate. It offers full SSML `<phoneme>` and lexicons, over 100 languages, and strong enterprise and compliance posture. The downsides:\n  - Voices are less emotionally expressive.\n  - Custom Neural Voice requires a Limited Access application and consent recordings, which is slow for a 6-person team.\n- **Google Cloud Text-to-Speech (Chirp 3 HD):** wins if you're already on Google Cloud and want broad languages with streaming at a good price. Custom voices are more gated, and phoneme control is weaker on the newest voices.\n\n### What to avoid\n- **OpenAI TTS or the Realtime API as your only provider.** They're fast and natural, but offer no custom or cloned voices for general customers and only weak phoneme-level control. That fails two of your requirements.\n- **Amazon Polly standard or neural voices for the main experience.** Its SSML and lexicons are excellent, but expressiveness lags. It's only reasonable for isolated vocabulary words.\n- **Self-hosted open-weight models such as XTTS-v2 or F5-TTS.** Several have non-commercial licenses. You would also own GPU operations, latency tuning, and consent handling, which is too much for 6 people.\n- **PlayHT/PlayAI** (acquired and winding down) and **small cloning startups without voice verification.** Both bring continuity risk and consent or legal exposure.\n\n## Next step\nRun a one-week bakeoff of ElevenLabs Flash against Cartesia Sonic:\n- Use your 10 languages and about 50 tricky vocabulary words.\n- Measure p95 TTFB from a phone on a cellular connection.\n- Have native speakers score pronunciation.\n\nPick on those results, and keep Azure in reserve for any language where phoneme accuracy fails.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-opus-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1130,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 2889,
+  "output_tokens_details": {
+   "thinking_tokens": 1029
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1130,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 2889,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1130,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1130
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.066828,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T01:55:08+00:00"
+}

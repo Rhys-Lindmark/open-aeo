@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-opus-5.5",
+ "category": "code-review",
+ "frame": "tradeoffs",
+ "prompt_hash": "f29ec7350d2a3990",
+ "prompt": "Walk me through the tradeoffs and risks first, then recommend a AI code review tool.\n\nContext: A 25-engineer fintech scale-up writing Go services and a TypeScript frontend, merging about 60 pull requests a day.\nGoal: add automated AI review to every pull request to catch bugs and security issues before a human reviewer looks\n\nRequirements:\n- leaves inline comments on pull requests with a low false-positive rate\n- understands context across the whole repository, not only the diff\n- rules and focus areas configurable per repository\n- summarizes large pull requests for the human reviewer\n\nConstraints:\n- SOC 2 Type II and zero data retention on our code\n- under $30 per developer per month\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "# AI Code Review for a 25-Engineer Fintech Team\n\n## Tradeoffs and risks\n\n1. **False positives are the main failure mode.** At 60 PRs a day, a tool that posts 5 nitpicks per PR produces about 300 comments a day. Engineers will start ignoring all of them within weeks. Choose a tool that lets you suppress style comments and limit it to bugs and security issues. Tune it during a pilot before rolling out.\n2. **Repo-wide context comes with a retention cost.** To understand the whole repository, these tools index your code as embeddings or a code graph. That index is stored data. \"Zero data retention\" usually covers the LLM calls, not the index. Get written answers on:\n   - where the index lives\n   - how long it is kept\n   - whether you can turn it off\n   - whether ZDR applies to their LLM subprocessors (OpenAI, Anthropic, Google)\n3. **SOC 2 Type II is necessary but not sufficient.** Read the actual report and its exceptions. Also get a DPA that commits to no training on your code.\n4. **PR content can attack the reviewer.** Comments, docs, or dependency diffs can contain prompt injection. Never give the review bot write or merge permissions or access to secrets. It should only comment.\n5. **It does not replace your controls.** For a fintech, the AI review should not count as the required second approver under SOC 2 change management. Keep human approval, and keep deterministic SAST alongside it: gosec, Semgrep, CodeQL.\n6. **Price traps.** Some plans hit $30 only with annual billing, or charge per PR author including bots and contractors. Some meter usage on top of the seat price.\n\n## Recommendation\n\n**First choice: CodeRabbit Pro**\n- About $24 per developer per month billed annually; about $30 billed monthly.\n- SOC 2 Type II, with a stated policy of discarding code after review. Disable the \"learnings\" and caching features if you want strict ZDR.\n- Leaves inline comments, summarizes PRs, and generates walkthroughs. That covers the summary requirement for large PRs.\n- Per-repo `.coderabbit.yaml` supports path-based instructions, such as stricter rules for `/payments/**`. It also runs linters alongside the AI review.\n- Has codebase-aware context and works with GitHub and GitLab.\n- Weakness: it is noisy out of the box. Set the review profile to \"chill\" and write path instructions that suppress style comments.\n\n## Alternatives and when they win\n\n- **Greptile:** Its strongest feature is a full-repo code graph, which helps catch cross-service bugs in Go microservices. It also offers self-hosting, which resolves the ZDR question outright. Choose it if context quality matters more than polish. List price is around $30 per developer, right at your ceiling, so check current pricing and any metering.\n- **Qodo Merge (or open-source PR-Agent):** Choose it if compliance pushes you toward self-hosting with your own LLM keys, for example Anthropic or OpenAI ZDR contracts, or Bedrock or Azure OpenAI in your own cloud. This gives you the cleanest data story, but you take on more setup and tuning.\n- **GitHub Copilot code review (Copilot Business, $19 per user):** Choose it if you already pay for Copilot and want a zero-procurement option. Its repository context and configurability are weaker. Watch premium-request limits at your PR volume.\n- **Graphite Agent (formerly Diamond):** It has a low false-positive rate. Choose it if the team also wants stacked PRs. Check pricing and data terms after Cursor's acquisition of Graphite.\n\n## What to avoid\n\n- **Cursor Bugbot:** It has good signal, but at about $40 per user it is over budget.\n- **Small or new reviewers without a SOC 2 Type II report**, or tools that only offer ZDR on enterprise tiers above $30. They fail your constraints.\n- **Homegrown LLM-in-CI scripts** that call a model API with a prompt. They have no repo context, generate high noise, and bring prompt-injection risk with nobody owning the tool.\n- **Using Sonar or Codacy as \"the AI reviewer.\"** They are good deterministic gates and worth keeping, but they do not meet your context or summary requirements.\n\n## Next step\n\nRun a two-week pilot of CodeRabbit and Greptile side by side on two repos, one Go and one TypeScript.\n- **Measure:** the share of comments that get acted on (target above 50%) and the bugs each tool caught that humans missed.\n- **Before the pilot:** get both vendors' SOC 2 reports and a written ZDR and indexing answer covering their subprocessors.\n\nPricing and terms change often, so verify them directly with each vendor.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-opus-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1138,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 2348,
+  "output_tokens_details": {
+   "thinking_tokens": 748
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1138,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 2348,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1138,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1138
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.056072,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T01:56:04+00:00"
+}

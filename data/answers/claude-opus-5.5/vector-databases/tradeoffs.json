@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-opus-5.5",
+ "category": "vector-databases",
+ "frame": "tradeoffs",
+ "prompt_hash": "4e86b11a736e9395",
+ "prompt": "Walk me through the tradeoffs and risks first, then recommend a vector database.\n\nContext: A 20-person search and recommendations team at an e-commerce company with about 100 million product and review embeddings.\nGoal: choose a vector database for semantic search and recommendations in production\n\nRequirements:\n- hybrid keyword and vector search\n- fast metadata filtering\n- p99 query latency under 100 ms\n- managed service with autoscaling\n- multi-tenancy for regional storefronts\n\nConstraints:\n- under $3,000 per month\n- no vendor lock-in on the index format if possible\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "# Vector database recommendation: 100M embeddings, hybrid search, under $3K/month\n\n## The binding constraint is budget, not features\n\nSeveral products meet all five requirements. Few do so at 100M vectors for under $3K/month. Rough storage math:\n\n| Dimensions | Raw float32 size | Fits $3K managed? |\n|---|---|---|\n| 1536 | ~615 GB | Unlikely without heavy compression |\n| 768 | ~307 GB | Feasible with quantization |\n| 768 + int8/binary quantization, full vectors on disk | ~40–80 GB in RAM | Comfortably |\n\n**Implication:** you will almost certainly need quantization, disk-backed indexes, and possibly smaller embeddings (Matryoshka truncation to 512 or 768 dimensions). Plan for that from the start. Don't discover it from the first invoice.\n\n## Key risks\n\n1. **Filtered recall collapse.** Restrictive filters (region + category + in-stock) can make approximate search miss results or fall back to brute force. That breaks p99. Test your worst-case filter combinations, not just averages.\n2. **Hybrid relevance tuning.** Engines that bolt BM25 onto a vector store usually have weaker keyword handling than Lucene-based ones. Weak spots include stemming, synonyms, and SKU or exact-match queries. E-commerce search depends heavily on these.\n3. **Multi-tenancy model.** Choose between a shared collection with a tenant key and separate collections per region. The first is cheap and efficient. The second gives better isolation and data residency. Check whether regional storefronts carry legal residency requirements (EU), because that forces separate deployments.\n4. **Autoscaling reality.** \"Managed\" often means manual or scheduled resizing, not true elastic scaling. Serverless tiers scale well but can have cold-start tail latency.\n5. **Re-embedding cost.** Changing embedding models means a full reindex of 100M vectors. Budget time and money for it.\n6. **Lock-in is mostly API, not index format.** Indexes are rebuildable. The real protection is to keep canonical vectors and metadata in your own object storage (Parquet) and choose an open-source engine you could self-host.\n\n## Recommendation\n\n### First choice: Zilliz Cloud (managed Milvus)\n- **Fit:**\n  - Native BM25 full-text search plus dense vectors, combined in hybrid search (Milvus 2.5+).\n  - Partition-key multi-tenancy.\n  - Strong scalar filtering.\n  - DiskANN and quantization options for cost control.\n  - Autoscaling on its managed tiers.\n- **Lock-in:** Milvus is Apache-2.0 open source, so you can exit to self-hosted Milvus on Kubernetes.\n- **Caveat:** at 100M vectors, cost depends heavily on dimensions and the capacity-optimized tier. Verify against current pricing with your real dimensions and query rate.\n\n### Alternatives and when they win\n- **Qdrant Cloud.** Wins if filtering is your hardest problem. Its filter-aware HNSW and tenant-indexed payloads are excellent, and binary quantization often makes it the cheapest open-source option. It loses on autoscaling, which is closer to managed resizing than elastic scaling. Hybrid search uses sparse vectors with fusion rather than full Lucene-style text search.\n- **Elastic Cloud or Amazon OpenSearch Service.** Wins if keyword relevance matters as much as semantic relevance, or if you already run Elasticsearch for product search. You get the best text analysis, and the Lucene format is open. Elastic's BBQ quantization helps, but it is usually the most expensive at 100M vectors.\n- **Turbopuffer.** Wins if cost dominates. Its object-storage architecture, BM25 hybrid search, and namespace-per-tenant model are very cheap at this scale. It is proprietary and managed-only, and cold-namespace queries can exceed 100 ms. It suits review embeddings better than hot product search.\n- **Pinecone Serverless.** Wins if you want the least operational work and can accept lock-in. Namespaces, filtering, sparse-dense hybrid search, and autoscaling are all solid. It fails your portability preference, and read-unit costs climb at high query rates.\n\n### Avoid\n- **pgvector or managed Postgres.** Filtered approximate search at 100M vectors with p99 under 100 ms is a fight. It has no real hybrid ranking and no autoscaling.\n- **Redis or other in-memory vector stores.** Keeping 300–600 GB in RAM blows the budget.\n- **Weaviate Cloud.** It is a good product with first-class multi-tenancy and BM25. However, its per-dimension pricing has historically priced 100M × 768-dimension workloads well above $3K. Re-check only if compression-tier pricing changes the math.\n- **Chroma, LanceDB OSS, or FAISS.** These are libraries or embedded stores, not managed, autoscaling, multi-tenant production services at this scale.\n- **Vertex AI Vector Search or Azure AI Search.** These bring cloud lock-in. Azure AI Search in particular gets costly at this vector count.\n\n## Next step\nRun a two-week bake-off of Zilliz Cloud against Qdrant Cloud on a 10M-vector slice. Use real filters, real hybrid queries (including SKU and exact-match queries), and realistic query rates. Measure p99 latency and recall@10 under your most restrictive filters, then extrapolate cost to 100M. If keyword quality disappoints in both, move Elastic into the comparison.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-opus-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1101,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 3850,
+  "output_tokens_details": {
+   "thinking_tokens": 1934
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1101,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 3850,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1101,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1101
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.08581599999999999,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T01:42:40+00:00"
+}

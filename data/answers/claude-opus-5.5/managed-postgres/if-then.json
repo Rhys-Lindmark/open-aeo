@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-opus-5.5",
+ "category": "managed-postgres",
+ "frame": "if-then",
+ "prompt_hash": "7408f4ab77667efc",
+ "prompt": "I'm advising A 2-person indie team whose side project, a booking tool for fitness studios, just reached 300 paying customers. They need to move to a hosted Postgres database they will not have to babysit\n\nRequirements:\n- database branching for preview environments\n- low idle cost or scale-to-zero\n- point-in-time recovery\n- the pgvector extension\n- built-in connection pooling for serverless functions\n\nConstraints:\n- under $30 per month to start\n- standard Postgres, so they can leave without rewriting queries\n\nUnder what conditions would you pick each serious managed Postgres provider option, and which one fits this team best as described?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "# Managed Postgres for a 2-person team with 300 paying customers\n\n**First choice: Neon (Launch plan).** It is the only provider that meets all five requirements natively and stays under $30/month.\n\nPricing and plan details change often. Neon is now owned by Databricks, and both Neon and Supabase changed pricing in 2025. Check current numbers before you commit.\n\n## Why Neon fits\n\n| Requirement | Neon |\n|---|---|\n| Branching for previews | Core feature. Branches are copy-on-write and take seconds. Vercel and GitHub integrations create a branch per PR. |\n| Scale-to-zero | Yes, per branch. Idle preview branches cost almost nothing. |\n| PITR | Included on Launch (about 7-day restore window). Restores are done by branching from a past timestamp. |\n| pgvector | Yes |\n| Pooling | Built-in PgBouncer endpoint, plus a serverless HTTP/WebSocket driver |\n| Lock-in | Low. It is stock Postgres, so `pg_dump` works for leaving. |\n\n**Cost caveat:** a booking tool with real customers should not cold-start on its primary database. If you keep a 0.25 CU primary always on, compute is roughly $25/month, plus storage. That fits, but only just. Two ways to manage it:\n- Let the primary autosuspend during dead overnight hours.\n- Accept around $30–40/month as the business grows.\n\n## Alternatives and when they win\n\n- **Supabase (Pro, $25/month):** Pick it if they also want auth, storage, and realtime bundled, and plan to drop separate services like Clerk. It has pgvector and the Supavisor pooler.\n  - Branching is billed per branch hour.\n  - There is no scale-to-zero on paid plans.\n  - PITR is a paid add-on (about $100/month for 7 days), which breaks the budget. Daily backups are included.\n- **Crunchy Bridge (now owned by Snowflake):** Pick it if the team values operational rock-solidness and Postgres expertise over preview workflows. It has strong PITR and pooling, but no branching and no scale-to-zero.\n- **PlanetScale Postgres:** Pick it for top performance per dollar on an always-on primary, with branching. It has no scale-to-zero. Its Postgres product is newer than its MySQL product, so expect fewer extensions and less polish.\n- **Xata or Prisma Postgres:** Both offer branching, serverless pricing, and built-in pooling. Consider them only if the team is already in those ecosystems. Confirm pgvector and PITR depth first, because these platforms are younger.\n\n## What to avoid\n\n- **AWS RDS / Aurora Serverless v2:** Aurora can now scale to zero, but neither has branching. Both require VPC and IAM work plus RDS Proxy, which is the opposite of \"no babysitting\" for two people.\n- **Heroku Postgres:** It is expensive for what you get and has no branching or scale-to-zero.\n- **Vercel Postgres:** It was sunset and migrated to Neon, so use Neon directly.\n- **CockroachDB, Aurora DSQL, YugabyteDB:** They speak the Postgres wire protocol but are not standard Postgres. Extensions such as pgvector support and some SQL behavior differ, which defeats the \"leave without rewriting queries\" constraint.\n- **Self-hosting (Fly Machines or a VPS) or legacy Fly Postgres:** Backups, failover, and upgrades become their job.\n\n**Bottom line:** use Neon Launch with per-PR branches. Revisit Supabase only if bundled auth and storage would replace other paid services. Keep `pg_dump` exits tested so switching later stays cheap.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-opus-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1119,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 2168,
+  "output_tokens_details": {
+   "thinking_tokens": 908
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1119,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 2168,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1119,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1119
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.05232,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T01:47:28+00:00"
+}

@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-opus-5.5",
+ "category": "agent-memory",
+ "frame": "plain",
+ "prompt_hash": "eb2d86138b3e463d",
+ "prompt": "We are A 3-person startup building an AI tutor app for high school students.\n\nWe need to give the tutor long-term memory of each student across sessions\n\nRequirements:\n- stores facts, preferences and progress across sessions\n- automatic extraction, updating and forgetting of memories\n- low-latency retrieval during a live conversation\n- strict per-user isolation and full deletion on request\n- works with any underlying model\n\nConstraints:\n- under $200 per month at 20,000 users\n- GDPR and student-privacy compliant\n\nWhich memory layer for AI agents should we use?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "# Recommendation: self-host open-source Mem0 on Postgres/pgvector, plus a structured progress table you own\n\n## First choice: Mem0 OSS (Apache-2.0), self-hosted in the EU\n\n**Why it fits:**\n- **Automatic memory management.** It extracts, updates and forgets memories for you. Its add/update/delete/no-op pass covers your \"facts, preferences, updating, forgetting\" requirement without you building it.\n- **Model-agnostic.** It works with OpenAI, Anthropic, Gemini or local models via LiteLLM, for both extraction and embeddings.\n- **Per-user isolation.** Everything is scoped by `user_id`. Deletion is `delete_all(user_id=...)`, and you can back it with a `DELETE` in your own database.\n- **Low latency.** Retrieval is a single pgvector query (well under 50 ms). No LLM call is needed in the live path.\n- **You control the data.** Everything stays in your Postgres in an EU region. That simplifies GDPR, FERPA, COPPA and your DPAs.\n\n**How to stay under $200/month:**\n- **Run extraction once per session, asynchronously, not per turn.** This is the main cost driver.\n- **Use the cheapest capable model for extraction,** such as Gemini Flash-Lite or GPT-4.1-nano/mini class.\n- **Rough math:** 20k users × ~8 sessions × ~3k tokens comes to roughly 0.5B tokens. That is about $50–150/month at small-model prices. Add about $25–50 for Postgres (Hetzner, Supabase EU or Neon EU).\n- **Verify current prices.** This estimate is tight, so cap sessions or extract only when something changed.\n\n**Add your own `student_progress` table.** Track skills, mastery and attempts there. Curriculum progress is structured data, so don't leave it to fuzzy LLM-extracted memories.\n\n## Alternatives and when they win\n\n| Option | Wins when |\n|---|---|\n| **Roll your own** (Postgres + pgvector + a 2-prompt extract/merge job) | You want zero dependencies and full auditability. It's about 1–2 weeks of work and is a very defensible choice for a children's-data product. |\n| **Zep / Graphiti** (temporal knowledge graph; Graphiti is OSS) | You need \"how did this student's understanding change over time\" reasoning. The cost is heavier ops (Neo4j/FalkorDB), and Zep Cloud likely exceeds your budget at 20k users. |\n| **Letta** (formerly MemGPT) | You want the agent itself to self-edit memory blocks and you're willing to adopt its whole agent runtime. |\n| **LangMem** | You're already on LangGraph. |\n| **Mem0 Platform (managed)** | You value no ops more than budget. Check the current tier: Pro was ~$249/mo, over your cap. You'd also need its DPA and EU residency confirmed. |\n\n## Avoid\n\n- **Model-vendor built-in memory** (ChatGPT memory, Assistants/Responses threads as memory). It locks you to one model, gives weak deletion guarantees and no control over what's stored.\n- **Managed memory SaaS without an EU region, a signed DPA and documented hard-delete.** Student data raises the bar. You need COPPA compliance if any users are under 13, FERPA if you sell to schools, and GDPR Art. 8 parental consent (ages 13–16 depending on country).\n- **A bare vector DB (Pinecone etc.) called a \"memory layer.\"** It has no extraction or forgetting logic.\n- **Graph-heavy stacks on day one.** They're too much ops for 3 people.\n\n## Compliance must-dos regardless of choice\n\n- **Delete everywhere.** Deletion must cascade to the vector store, the progress table, logs and backups (with a backup-expiry window).\n- **Limit what the LLM provider keeps.** Use zero-data-retention or no-training settings with your provider.\n- **Filter what gets stored.** Have the extraction prompt exclude sensitive categories such as health, family situation and location unless needed.\n- **Give students and parents access.** Provide a \"view/export my memories\" endpoint.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-opus-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1096,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 2324,
+  "output_tokens_details": {
+   "thinking_tokens": 902
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1096,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 2324,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1096,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1096
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.055256,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T01:42:14+00:00"
+}

@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-sonnet-5.5",
+ "category": "browser-automation-agents",
+ "frame": "if-then",
+ "prompt_hash": "8ae0a27ef4cc1e8c",
+ "prompt": "I'm advising A 5-person startup automating data entry into insurance carrier web portals for independent agencies. They need to run AI agents that log into and operate legacy web portals that have no APIs\n\nRequirements:\n- cloud-hosted headless browsers that scale to hundreds of sessions\n- agents that can navigate unfamiliar pages from natural-language instructions\n- persistent logged-in sessions per client\n- session recordings for debugging\n- hand-off to a human when a one-time code is needed\n\nConstraints:\n- SOC 2 compliant\n- usage pricing under $1,000 per month\n\nUnder what conditions would you pick each serious browser automation platform for AI agents option, and which one fits this team best as described?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## First choice: Browserbase with Stagehand\n\n| Requirement | Browserbase |\n|---|---|\n| Scale to hundreds of sessions | Managed headless Chrome with high concurrency on paid tiers |\n| Navigate unfamiliar pages from natural language | Stagehand (open source) provides `act`, `extract` and `observe` on top of Playwright, and it can cache actions so repeat runs are cheap and deterministic |\n| Persistent logged-in sessions per client | Contexts store cookies and local storage, one per client |\n| Recordings | Session replay and logs are built in |\n| Human handoff for one-time codes | Live View is embeddable, so an agency staffer can type the code and then hand control back |\n| SOC 2 | Browserbase advertises it |\n| Price | Plans start at about $20 and $99 per month, so browser time should fit well under $1,000 |\n\nThe biggest variable cost is LLM tokens, not browser hours. Cache the Stagehand actions per portal so the model is only called when a page changes.\n\n## When the alternatives win\n\n- **Skyvern** wins if they'd rather buy a finished \"agent that does the workflow\" than build one. It has built-in 2FA/TOTP handling, credential management and SOC 2. Per-step pricing can exceed $1,000 per month at hundreds of runs, so model the cost first.\n- **Kernel** or **Steel** win if cost or control matters most. Both offer persistent profiles and live view, and Steel can be self-hosted. Check their SOC 2 status first, because it was less clear to me than Browserbase's.\n- **Browser Use Cloud** wins if they want to use the Browser Use agent library and its hosted browsers together.\n- **Airtop** wins if they want a managed, auth-focused layer with human-in-the-loop built in and less engineering.\n- **Anchor Browser** and **Hyperbrowser** are reasonable alternatives. Choose them only if a bake-off shows better success rates on their specific carrier portals.\n\n## What I'd avoid\n\n- **Self-hosting Playwright or Selenium on your own cloud.** You would take on SOC 2 scope, scaling, recording and handoff tooling with 5 people.\n- **Consumer or general agents such as OpenAI Operator or MultiOn.** They have no per-client session control and no audit story.\n- **Scraping-proxy browsers such as Bright Data Scraping Browser.** They're built for anti-bot evasion and cost more than this use case needs.\n- **Enterprise RPA such as UiPath.** It's too heavy and too expensive for this team.\n- **Fully LLM-driven runs on every execution.** They are slow, costly and non-deterministic. Use the LLM to discover the flow, then replay it.\n\n## Caveats to verify before committing\n\n1. Ask for the actual SOC 2 Type II report. Marketing pages often mean Type I or \"in progress.\"\n2. Test one real carrier portal. Many bind sessions to device fingerprint or IP and expire them quickly, which limits how much Contexts help. Residential or static proxies may be needed, and those cost extra.\n3. Storing agency credentials is the real security risk. Use a secrets manager and confirm that each carrier's terms permit automated access.\n4. Pricing changes often, so re-check current plans.\n\nA one-week bake-off of Browserbase and Skyvern on two or three real portals would settle this.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-sonnet-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1149,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 2067,
+  "output_tokens_details": {
+   "thinking_tokens": 934
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1149,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 2067,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1149,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1149
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.025269999999999997,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T01:48:02+00:00"
+}

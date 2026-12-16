@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-opus-5.5",
+ "category": "managed-postgres",
+ "frame": "compare",
+ "prompt_hash": "b7380757c8f58097",
+ "prompt": "Compare the leading options for a managed Postgres provider for this team, then pick one.\n\nTeam: A 2-person indie team whose side project, a booking tool for fitness studios, just reached 300 paying customers.\nGoal: move to a hosted Postgres database they will not have to babysit\n\nMust have:\n- database branching for preview environments\n- low idle cost or scale-to-zero\n- point-in-time recovery\n- the pgvector extension\n- built-in connection pooling for serverless functions\n\nConstraints:\n- under $30 per month to start\n- standard Postgres, so they can leave without rewriting queries\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "# Managed Postgres for a 2-person team at 300 customers\n\n**Pick: Neon (Launch plan, usage-based).** Neon is the only option that covers every must-have without add-ons and stays under $30/month.\n\nPricing and plan details change often, so check current pricing pages before you commit. I'm working from knowledge as of mid-2026.\n\n## Why Neon\n\n| Requirement | Neon |\n|---|---|\n| Branching for previews | Copy-on-write branches in seconds. Integrates with Vercel, Netlify and GitHub Actions. |\n| Idle cost | Scales to zero. A booking tool for 300 studios is idle most of the night, which saves money. |\n| Point-in-time recovery | Included. The restore window grows with plan tier. |\n| pgvector | Supported. |\n| Connection pooling | Built-in PgBouncer endpoint (`-pooler` hostname). There is also a serverless HTTP/WebSocket driver for edge functions. |\n| Budget | A workload this size should usually land around $5–25/month. |\n| Lock-in | Vanilla Postgres. Leaving means `pg_dump` and restore. |\n\n**Caveats:**\n- **Cold starts.** Waking from scale-to-zero takes a few hundred milliseconds. If the first booking of the morning feeling slow matters, raise the suspend timeout or set a small minimum compute on the production branch only.\n- **Variable bill.** Costs can climb if a preview branch is left running hard. Set branch auto-expiry and spend alerts.\n\n## Alternatives and when they win\n\n- **Supabase (Pro, $25/month).** Choose it if you'd also use its auth, storage, realtime or edge functions, so one bill replaces several services.\n  - It still has pgvector, the Supavisor pooler and standard Postgres.\n  - Branching is a paid add-on billed per branch-hour.\n  - Paid projects don't scale to zero.\n  - True PITR is a roughly $100/month add-on, which breaks the budget. The base plan has daily backups only.\n  - So it wins on features, but fails the PITR-under-$30 requirement today.\n- **PlanetScale Postgres (low-cost single-node plans).** Choose it if you'd rather have always-on compute with no cold starts and a predictable flat bill.\n  - It offers branching, PITR, pgvector and PgBouncer.\n  - There's no scale-to-zero, and production HA tiers cost well above $30.\n  - Good if steady latency matters more than idle savings.\n- **Xata (new Postgres platform).** It has strong branching and data anonymization for previews. It's younger, so only consider it if you want masked production data in preview branches.\n\n## What to avoid here\n\n- **AWS RDS / Aurora Serverless v2.** No native branching, RDS Proxy costs extra, and running it takes real ops time. That's exactly the babysitting you want to escape.\n- **Heroku Postgres, Render, Railway, DigitalOcean Managed.** Fine databases, but none have real preview branching. Their PITR and pooling are limited or cost more on cheap tiers.\n- **Fly.io Postgres (legacy).** Self-managed in practice, so it isn't really hosted.\n- **CockroachDB, Aurora DSQL, YugabyteDB.** They speak the Postgres wire protocol but aren't standard Postgres. Gaps in extensions (pgvector support varies) and behavior differences undercut the \"leave without rewriting\" constraint. They're also overkill at this scale.\n\n**Bottom line:** Start on Neon. Use the pooled connection string in your serverless functions, set preview branches to auto-delete, and set a billing alert at $25. Re-evaluate Supabase only if you later want its bundled backend services.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-opus-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1109,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 1878,
+  "output_tokens_details": {
+   "thinking_tokens": 619
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1109,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 1878,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1109,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1109
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.046439999999999995,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T01:50:40+00:00"
+}

@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-sonnet-5.5",
+ "category": "error-monitoring",
+ "frame": "tradeoffs",
+ "prompt_hash": "8f0ea48e36481133",
+ "prompt": "Walk me through the tradeoffs and risks first, then recommend a error monitoring tool.\n\nContext: A 15-person e-commerce engineering team running a Python web backend, a React storefront and a mobile app.\nGoal: pick one error tracking tool across backend, frontend and mobile\n\nRequirements:\n- readable stack traces with source maps on every platform\n- release tracking that flags regressions\n- alert routing to whoever is on call\n- session replay for frontend errors is a plus\n\nConstraints:\n- under $300 per month at about 2 million events a month\n- a self-hosted option if pricing changes\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## Tradeoffs and risks\n\n**1. \"2M events\" is the biggest unknown.** If it means errors only, most tools fit the budget. If it includes performance transactions, logs, or replays, costs rise sharply. Most vendors bill each of those on a separate quota.\n\n**2. Cost risk is in spikes and add-ons, not the base price.** A bad deploy or a crash loop on mobile can burn a month's quota in an hour. Replay is usually metered separately and is the first thing to blow the budget. Whatever you choose, set spike protection, per-project rate limits, and client-side sampling for replay.\n\n**3. Source maps are an ongoing CI chore, not a one-time setup.** Each platform needs its own upload step: JS source maps, iOS dSYMs, Android ProGuard/R8 mappings, and Hermes maps for React Native. If uploads aren't tied to release versions, stack traces silently become unreadable.\n\n**4. On-call routing is mostly an integration, not a built-in feature.** Expect to rely on PagerDuty or Opsgenie (or Slack plus ownership rules) rather than native schedules.\n\n**5. Self-hosting is a real cost.** It protects you from price changes, but the full-featured options are heavy to operate (Sentry needs a multi-service stack with Kafka, ClickHouse, and Postgres). Lighter options give up features. Treat it as an exit plan, not a starting point for a 15-person team.\n\n**6. Pricing and licensing change.** Verify current numbers in each vendor's calculator before committing. My figures are estimates.\n\n## Recommendation\n\n**First choice: Sentry (SaaS, Team plan).**\n- It is the only option that covers all four requirements across Python, React, and iOS/Android/React Native/Flutter. That includes source maps, dSYMs, and ProGuard, plus release tracking with regression detection and web session replay.\n- Alerts route through PagerDuty/Opsgenie/Slack integrations, with ownership rules to target the right team.\n- A self-hosted version exists as your fallback. Note it is source-available (FSL), not OSI open source, and it is operationally heavy.\n- At about 2M errors/month, expect to land near or somewhat above your $300 ceiling once replay is added. Confirm in their calculator, and plan to use sampling and quotas to stay under.\n\n## Alternatives and when they win\n\n- **GlitchTip (self-hosted or hosted):** wins if cost control or self-hosting matters most. It is Sentry-SDK compatible, so you can migrate between them easily. It has no replay and thinner release/regression features.\n- **Bugsnag:** wins if mobile stability is your priority (stability scores, release health). It has no replay and no self-host option, and costs more at your volume.\n- **Datadog Error Tracking + RUM:** wins if you already run Datadog for infrastructure and APM. It's likely over budget as a standalone choice.\n- **PostHog (error tracking + replay):** wins if you also want product analytics in the same tool. Its error tracking is newer, and mobile symbolication is less mature.\n\n## What I'd avoid\n\n- **Firebase Crashlytics as the single tool:** it's free and excellent for mobile, but it doesn't cover your backend or web. It is fine as a complement, not as the one tool.\n- **Honeybadger or Rollbar as the single tool:** they're solid for backend and web, but they don't offer replay and are weaker on mobile.\n- **Highlight.io:** it was acquired by LaunchDarkly, which makes its long-term future uncertain. I'd not build on it.\n- **Building on raw logging (ELK, CloudWatch):** it lacks grouping, regression detection, and symbolication, so you would end up rebuilding an error tracker.\n\n**Before committing:** run a two-week trial with all three platforms reporting, upload source maps in CI, and check the real event count against the billing calculator.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-sonnet-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1112,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 2140,
+  "output_tokens_details": {
+   "thinking_tokens": 835
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1112,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 2140,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1112,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1112
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.025852,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T01:42:54+00:00"
+}

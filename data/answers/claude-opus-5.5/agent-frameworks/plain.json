@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-opus-5.5",
+ "category": "agent-frameworks",
+ "frame": "plain",
+ "prompt_hash": "5ac9abfe9a3eafa2",
+ "prompt": "We are An 8-person engineering team at a B2B SaaS company, working in Python, building an agent that triages and drafts replies to support tickets.\n\nWe need to pick the framework to build the production agent on\n\nRequirements:\n- tool calling and structured outputs\n- multi-step and multi-agent orchestration with human approval steps\n- persistent state so runs can pause and resume\n- model-agnostic across providers\n- hooks for tracing and evals\n\nConstraints:\n- open source\n- stable enough for production, not a research prototype\n\nWhich AI agent framework should we use?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## First choice: **LangGraph** (Python, MIT)\n\nIt meets every requirement with the least custom code:\n\n- **Tool calling and structured outputs:** Built in. It works with any LangChain chat model and with `with_structured_output`. You can also call provider SDKs directly inside nodes.\n- **Multi-step and multi-agent orchestration:** You define explicit graphs, using supervisor, swarm, or subgraph patterns. Control flow is deterministic and inspectable, which suits a pipeline like triage → retrieve → draft → review.\n- **Human approval:** `interrupt()` pauses the run, and `Command(resume=...)` continues it. Draft-reply approval is the main use case this was designed for.\n- **Persistent state with pause and resume:** Checkpointers store state in Postgres, SQLite, or Redis. They also give you thread history and time-travel debugging. Runs can wait days for an agent to approve.\n- **Model-agnostic:** It supports OpenAI, Anthropic, Gemini, Bedrock, Azure, and local models through LangChain integrations.\n- **Tracing and evals:** LangSmith is the native option. OpenTelemetry also works with Langfuse, Arize Phoenix, and similar tools, so you don't have to use LangSmith.\n- **Production readiness:** It reached 1.0 in late 2025, is widely deployed, and is self-hostable. The LangGraph Platform is optional.\n\n**Tip:** Use LangGraph for orchestration and state. Keep LangChain's higher-level abstractions to a minimum so your code stays explicit and easy to debug.\n\n## Alternatives and when they win\n\n- **Pydantic AI:** Choose this if your team values type safety, FastAPI-style ergonomics, and a smaller API surface. Its structured outputs are best-in-class. It is model-agnostic, has first-class Logfire/OTel tracing and `pydantic-evals`, and supports human-in-the-loop tool approval. For durable execution it integrates with Temporal, DBOS, or Prefect. It's a strong pick if your flows are mostly single-agent with tools rather than complex graphs.\n- **OpenAI Agents SDK:** Choose this for the simplest handoff-based multi-agent model with good built-in tracing and guardrails. It is model-agnostic through LiteLLM, but its features lean toward OpenAI. It has a thinner native story for durable pause and resume, and you'd typically pair it with Temporal.\n- **Temporal plus any agent library:** Choose this if your org already runs Temporal or needs hard guarantees, such as retries, long waits, and exactly-once side effects like actually sending replies. Temporal handles durability and approvals, and the agent library handles LLM logic.\n- **Google ADK:** This is reasonable if you are GCP/Vertex-centric. It is less proven outside that ecosystem.\n\n## What to avoid\n\n- **AutoGen:** It is in maintenance mode, and Microsoft has folded it into the **Microsoft Agent Framework**. Don't start a new production build on it. Consider Microsoft Agent Framework itself only if you're Azure/.NET-heavy.\n- **CrewAI:** It's quick for demos with role-based \"crews,\" but you get less precise control over state, checkpointing, and approval gates. Debugging autonomous crews in a customer-facing support flow is painful.\n- **Legacy LangChain `AgentExecutor` and LlamaIndex agents as the orchestrator:** These are superseded or less suited to durable human-in-the-loop workflows. LlamaIndex is still fine for the RAG and retrieval layer over your help docs and past tickets.\n- **Research-style autonomous frameworks:** Examples are CAMEL, MetaGPT, and AutoGPT derivatives. They are not production-oriented.\n\n**Bottom line:** Build on LangGraph with a Postgres checkpointer and an `interrupt()`-based approval step before any reply is sent. Add OTel tracing to Langfuse or LangSmith, and run an offline eval set built from historical tickets. Choose Pydantic AI instead if your workflows stay simple and your team prefers a lighter, typed API.\n\nMy information runs through mid-2026, so check current release status before committing.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-opus-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1097,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 1647,
+  "output_tokens_details": {
+   "thinking_tokens": 218
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1097,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 1647,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1097,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1097
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.041724,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T01:52:40+00:00"
+}

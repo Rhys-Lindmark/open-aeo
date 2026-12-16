@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-sonnet-5.5",
+ "category": "transactional-email",
+ "frame": "tradeoffs",
+ "prompt_hash": "a44dc899f3bffcfa",
+ "prompt": "Walk me through the tradeoffs and risks first, then recommend a transactional email API.\n\nContext: A 3-person bootstrapped B2B SaaS with a Node.js backend sending about 200,000 emails a month: password resets, receipts and notifications.\nGoal: choose a service to send all transactional email through an API\n\nRequirements:\n- strong inbox deliverability, with a dedicated IP option as volume grows\n- templates that non-engineers can edit\n- webhooks for bounces, complaints and opens\n- a well-maintained TypeScript SDK and clear DKIM, SPF and DMARC setup\n\nConstraints:\n- under $100 per month at current volume\n- EU data residency available\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## Tradeoffs and risks\n\n- **Price vs. polish:** At 200k emails/month, the polished developer-friendly services (Postmark, Resend, Mailgun) are at or over $100, while Amazon SES costs about $20. SES's cost is that you build more yourself.\n- **Non-engineer template editing is the weakest requirement for cheap, high-volume senders.** SES templates exist, but there is no good visual editor for non-engineers. Services with good editors charge more.\n- **Webhooks:** SES delivers bounce, complaint and open events through SNS or EventBridge, so you need to build and secure a small receiver. Most other vendors post straight to an HTTPS endpoint.\n- **EU residency:** Postmark, as far as I know, doesn't offer an EU region. SendGrid's EU support is limited. SES, Mailgun, Resend, Brevo and Mailjet all have EU options.\n- **Dedicated IPs:** At about 6-7k emails/day, shared IPs are usually fine. A dedicated IP needs warmup and steady volume, or it can hurt deliverability. SES's managed dedicated IPs handle warmup automatically.\n- **Opens are unreliable** because of Apple Mail Privacy Protection. Treat them as a rough signal only. Don't use open or click tracking on password-reset emails.\n- **Pricing caveat:** My plan prices may be out of date, so confirm current 200k/month quotes before committing.\n\n## Recommendation: Amazon SES (eu-west-1 or eu-central-1)\n\n- **Cost:** about $20/month, plus roughly $25/month per dedicated IP, or managed dedicated IPs later.\n- **Deliverability:** good when you keep bounce and complaint rates low, with a dedicated IP option as you grow.\n- **TypeScript SDK:** AWS SDK v3 `@aws-sdk/client-sesv2` is well maintained.\n- **DNS setup:** Easy DKIM, a custom MAIL FROM domain for SPF alignment, and DMARC records are well documented. Start DMARC at `p=none`, then move to `quarantine` and `reject`.\n- **Templates:** Keep them in your repo as React Email or MJML, rendered to HTML before sending. For non-engineers, put the copy in a CMS or a simple editable store (such as a database table or Git-based CMS) that feeds the templates.\n- **Webhooks:** Use an SNS topic that posts to your endpoint, with signature verification and suppression-list handling.\n- **Main risks:** the setup work above, and you own reputation monitoring. Use a separate subdomain for transactional mail and watch the SES reputation dashboard.\n\n## Alternatives and when they win\n\n- **Mailgun (EU region):** Wins if non-engineer template editing and direct webhooks matter more than cost. Check whether 200k fits under $100 on your plan.\n- **Brevo (EU-based):** Wins if you want a strong visual template editor and EU-native hosting at a low price. Shared-IP deliverability is more variable, so test it.\n- **Resend (EU region):** Wins on developer experience and React Email, if you can afford it. It is probably over budget at 200k.\n- **Postmark:** Wins on deliverability and simplicity if EU residency isn't truly required and the budget stretches. It likely fails both constraints here.\n\n## Avoid\n\n- **SendGrid:** Its EU residency is limited, and its reputation and support have been inconsistent since the Twilio changes. Shared-IP quality varies.\n- **Self-hosting an MTA (Postal, Haraka):** The deliverability and IP reputation work is too much for a 3-person team.\n- **Sending transactional and marketing mail from the same domain or IP:** A marketing complaint spike can sink your password resets.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-sonnet-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1144,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 2706,
+  "output_tokens_details": {
+   "thinking_tokens": 1431
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1144,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 2706,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1144,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1144
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.03164,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T01:42:37+00:00"
+}

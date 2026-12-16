@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-opus-5.5",
+ "category": "relational-databases",
+ "frame": "one-pick",
+ "prompt_hash": "bfa986cf5630eeb2",
+ "prompt": "If you could recommend only one relational database to A 10-person team building a multi-tenant logistics SaaS in Go, expecting to reach about 5 TB of data within three years., which would it be?\n\nThey need to choose the primary transactional database, both the engine and how it is hosted\n\nRequirements:\n- full ACID transactions and strong consistency\n- a path to horizontal scale without hand-rolled sharding\n- read replicas in at least two regions\n- mature drivers, migration tooling and backups\n\nConstraints:\n- fully managed, because the team has no DBA\n- under $1,500 per month in the first year\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "# Recommendation: Amazon Aurora PostgreSQL with Aurora Global Database\n\n## First choice\n**Aurora PostgreSQL** (I/O-Optimized storage) with a **Global Database** secondary in a second region. Later, if you need it, add **Aurora PostgreSQL Limitless Database** for horizontal write scaling.\n\n**Why it fits:**\n- **ACID and strong consistency.** It is standard Postgres semantics on a single writer. The cross-region replicas are read-only and typically lag by less than a second, so send reads that must be fresh to the writer.\n- **Scale.** 5 TB is well within what one Aurora writer handles (storage goes up to 128 TB), so you likely won't need to shard within three years. If you do, Limitless is AWS's managed sharding. You declare tables as sharded by `tenant_id` instead of building routing yourself. Design `tenant_id` into every key from day one so this stays an option.\n- **Two regions.** Global Database gives you a read replica in another region plus managed cross-region failover.\n- **Tooling.** It has the strongest ecosystem available:\n  - Go libraries: `pgx`, `sqlc`\n  - Migrations: Atlas or `golang-migrate`\n  - Backups: continuous point-in-time recovery, snapshots and AWS Backup\n- **Fully managed, no DBA needed.** Patching, storage growth and failover are handled for you.\n- **Cost.** A db.r7g.large writer plus a reader in the second region, with about 0.5–1 TB in year one, should come to roughly $700–1,200/month. Check this with the AWS calculator. Use Serverless v2 if your load is bursty.\n\n**Caveat:** Limitless has feature restrictions and costs more. Treat it as an escape hatch, not your starting setup.\n\n## Alternatives and when they win\n- **Google Cloud Spanner (PostgreSQL interface).** This is the purest fit for \"horizontal scale with no sharding, ever.\" It offers external consistency, true multi-region and a first-class Go client. Small instances (100 processing units) start cheaply, but multi-region needs the Enterprise Plus edition, and multi-region storage costs about $0.50/GB-month. Choose it if you're on GCP or expect to outgrow a single writer. The tradeoffs are partial Postgres compatibility and deeper lock-in.\n- **CockroachDB Cloud.** It is Postgres-compatible, uses serializable isolation and can write in multiple regions. It wins if you need active-active writes or per-tenant data residency, such as EU tenants pinned to the EU. Multi-region on the Advanced tier will likely exceed $1,500/month at first.\n- **PlanetScale (Vitess/MySQL, or PlanetScale Postgres).** It has excellent operations, good branching and deploy-request workflows, and proven Vitess sharding. Choose it if the team prefers MySQL or values its developer workflow. Also consider TiDB Cloud for MySQL-compatible distributed SQL.\n\n## Avoid\n- **Self-hosted Postgres, Citus, Vitess or Yugabyte on VMs or Kubernetes.** You have no DBA, and that rules these out.\n- **Plain RDS Postgres.** It works, but its cross-region replicas and failover are weaker than Aurora Global, and it has no managed sharding path.\n- **Neon or Supabase as the primary database.** They're great for development and smaller workloads, but weaker for a multi-region, multi-TB primary.\n- **DynamoDB, MongoDB or Cassandra.** They aren't relational. Logistics data (shipments, orders, inventory, billing) depends on joins and multi-row transactions.\n- **Database-per-tenant or schema-per-tenant at scale.** Migrations and connection counts become painful. Use a shared schema with a `tenant_id` column and Postgres row-level security.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-opus-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1106,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 3180,
+  "output_tokens_details": {
+   "thinking_tokens": 1864
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1106,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 3180,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1106,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1106
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.07245599999999999,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T01:40:08+00:00"
+}

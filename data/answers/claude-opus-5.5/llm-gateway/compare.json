@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-opus-5.5",
+ "category": "llm-gateway",
+ "frame": "compare",
+ "prompt_hash": "283fc18e6e53f03e",
+ "prompt": "Compare the leading options for a LLM gateway for this team, then pick one.\n\nTeam: A 40-person AI platform team at a large insurance company, serving 15 internal apps that call several model providers.\nGoal: put one gateway in front of every LLM call across the company\n\nMust have:\n- a single API across many model providers\n- automatic fallbacks and load balancing\n- per-team budgets, rate limits and cost reporting\n- request logging with PII redaction\n- response caching\n\nConstraints:\n- self-hostable inside our own cloud network\n- no more than about 20 ms of added latency\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "# LLM gateway recommendation: 40-person platform team, 15 apps, self-hosted, ≤20 ms added latency\n\n## First choice: LiteLLM Proxy (self-hosted, with the Enterprise license)\n\nLiteLLM is the safest default because it covers every must-have natively and is the most widely deployed self-hosted gateway.\n\n- **Single API:** It exposes an OpenAI-compatible API in front of 100+ providers, including Azure OpenAI, Bedrock, Vertex, Anthropic and self-hosted vLLM.\n- **Fallbacks and load balancing:** The router handles retries, fallbacks across models and providers, cooldowns, and latency-, usage- or cost-based routing.\n- **Budgets and cost reporting:** Teams, virtual keys, per-team and per-key budgets, and RPM/TPM limits are first-class. Spend tracking lives in Postgres.\n- **PII redaction:** It offers guardrails such as Presidio masking and can redact messages from logs. It exports logs to Langfuse, Datadog or S3.\n- **Caching:** It supports exact-match caching in Redis and semantic caching in Qdrant or Redis.\n- **Self-hosting:** It runs on Docker or Kubernetes with Postgres and Redis.\n\nBuy the Enterprise license. An insurer will need its SSO, audit logs, admin RBAC and stronger guardrail controls.\n\n**Caveats:**\n- **Latency:** LiteLLM is Python, so latency is the real risk. It normally adds single-digit to low-double-digit milliseconds. At high RPS or with heavy callbacks it can exceed 20 ms. Run multiple workers and replicas, keep Redis local, and load-test at your peak before committing.\n- **Supply chain:** Treat it as critical infrastructure. Pin versions, use signed official images, and mirror the images internally. The project has had a PyPI supply-chain compromise in the past.\n\n## Alternatives and when they win\n\n- **Portkey Gateway (Enterprise, self-hosted or hybrid):** Pick this if you want a more polished product with vendor support and stronger guardrails, governance and observability UI. It has very low overhead. The open-source gateway alone lacks the budget and governance features, so plan on the paid tier.\n- **Kong AI Gateway (Kong Enterprise):** Pick this if the company already runs Kong for API management. You get one control plane, mature rate limiting and auth, a PII sanitizer, semantic caching and low latency. It is weaker on per-team LLM cost reporting than the LLM-native tools.\n- **Bifrost (Maxim AI, Go, Apache-2.0):** Pick this if latency is the binding constraint. Its overhead is microseconds, and it has virtual keys, budgets, fallbacks and caching. It is younger, with a smaller ecosystem and less enterprise track record.\n- **Envoy AI Gateway or Azure APIM GenAI gateway policies:** Pick one of these if you are standardizing on Envoy/Istio or are Azure-centric. You will assemble more of the budgeting and reporting yourself.\n\n## Avoid\n\n- **Cloudflare AI Gateway, OpenRouter, Vercel AI Gateway:** These are SaaS-only. Prompts containing policyholder PII would leave your network, which fails your self-hosting constraint and likely your compliance rules.\n- **Helicone, Langfuse and other observability tools used as the gateway:** They are excellent for logging, but they are not the governance and routing layer. Pair one with the gateway instead.\n- **Building your own:** Budgets, fallbacks, caching and redaction across 15 apps is months of work that is already solved.\n- **Open-source tiers without support for company-wide, every-call infrastructure:** A regulated insurer needs SSO, audit logs and a vendor SLA.\n\n**Bottom line:** Pilot LiteLLM Enterprise with a latency load test. If it misses 20 ms at your peak, or you want a commercial vendor, switch to Portkey Enterprise. If you already run Kong, evaluate Kong AI Gateway first.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-opus-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1100,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 2217,
+  "output_tokens_details": {
+   "thinking_tokens": 821
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1100,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 2217,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1100,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1100
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.053148,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T01:53:06+00:00"
+}

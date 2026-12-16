@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-sonnet-5.5",
+ "category": "llm-gateway",
+ "frame": "peer",
+ "prompt_hash": "0dd2907618a5bbed",
+ "prompt": "You've set up a LLM gateway for teams like this many times. What would you actually choose, from experience rather than marketing?\n\nThe team: A 40-person AI platform team at a large insurance company, serving 15 internal apps that call several model providers.\nWhat they need: put one gateway in front of every LLM call across the company\n\nRequirements:\n- a single API across many model providers\n- automatic fallbacks and load balancing\n- per-team budgets, rate limits and cost reporting\n- request logging with PII redaction\n- response caching\n\nConstraints:\n- self-hostable inside our own cloud network\n- no more than about 20 ms of added latency\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: LiteLLM Proxy (self-hosted, enterprise license), run as a horizontally scaled deployment with Postgres and Redis.**\n\nWhy: it covers all five requirements out of the box. It exposes an OpenAI-compatible API over 100+ providers, with router-level fallbacks, retries, and load balancing. It has virtual keys with per-team and per-key budgets, TPM/RPM limits, and spend tracking by team and tag. It has Redis response caching and guardrail hooks, including Presidio for PII masking. Callbacks ship logs to Langfuse, S3, or OpenTelemetry. It fits inside your network on Kubernetes.\n\nCaveats from experience:\n- **Latency:** the Python proxy typically adds a few ms to low tens of ms at moderate load, but it can exceed 20 ms at high concurrency if you under-provision. Run many replicas with multiple workers, keep logging asynchronous, and benchmark with your own payloads. Presidio redaction on the request path will add latency of its own, so redact in the log pipeline where policy allows, and only inline where you must mask data before it goes to a provider.\n- **Postgres:** spend logs can bloat the database. Offload logs to object storage or a warehouse and prune aggressively.\n- **Operations:** pin versions and test upgrades, because release cadence is fast and regressions happen. SSO and some governance features sit behind the enterprise tier.\n\n**Alternatives and when they win**\n- **Portkey Gateway (open source, or the enterprise self-hosted version):** wins if latency is the hard constraint. It's lightweight (Node/TypeScript), with good guardrails, caching, and fallback config. The strongest governance and observability features sit in the paid platform, so check what the self-hosted tier includes.\n- **Kong AI Gateway:** wins if your company already runs Kong. It's Nginx/Lua-based, so latency is very low, and it brings mature auth, rate limiting, and plugin governance. Cost reporting and LLM-specific budgeting are less turnkey than LiteLLM's.\n- **Envoy AI Gateway or Istio/Envoy-based setups:** win if you're a Kubernetes-native shop with strong platform engineers and want gateway-grade performance. You'll build more of the cost, budget, and PII layer yourself.\n- **Cloud-native options (Azure API Management, AWS Bedrock plus API Gateway, Google Apigee):** win if you're mostly on one cloud and compliance prefers managed services. They're weaker for multi-provider routing and per-team LLM cost attribution.\n- **Build thin on your own:** reasonable only if you need very few features. For these five requirements, it's rebuilding LiteLLM.\n\n**What I'd avoid**\n- **Hosted SaaS gateways (OpenRouter, Helicone cloud, Portkey cloud):** they break the self-hosting and data-residency constraint for insurance data.\n- **Running LiteLLM as a single instance, or on SQLite or a small Postgres,** which is the most common failure I see.\n- **Inline LLM-based or heavy NLP PII redaction on every request,** which will blow the 20 ms budget.\n- **Semantic caching as a default:** the hit rate is low for varied insurance workloads, and wrong cache hits are a correctness and compliance risk. Use exact-match caching and enable semantic caching per use case.\n\n**Practical suggestion:** run a two-week bake-off of LiteLLM versus Portkey (or Kong if already in-house) with your real traffic shapes, measuring p99 added latency at your peak QPS. If LiteLLM meets 20 ms with sensible replica counts, it's the pick, mainly because its budgeting and cost reporting save you the most build time.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-sonnet-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1121,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 1266,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1121,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 1266,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1121,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1121
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.017148,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T01:45:23+00:00"
+}

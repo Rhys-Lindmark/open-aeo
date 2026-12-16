@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-opus-5.5",
+ "category": "ci-cd",
+ "frame": "one-pick",
+ "prompt_hash": "d51758a1e431a649",
+ "prompt": "If you could recommend only one CI/CD service to A 30-engineer company with a monorepo running about 400 builds a day, deploying containers to Kubernetes and shipping an iOS app., which would it be?\n\nThey need to choose a CI/CD service to replace a slow self-managed build server\n\nRequirements:\n- fast dependency and layer caching with high parallelism\n- macOS runners for the iOS builds\n- the option to add self-hosted runners\n- pipelines defined as code in the repo\n- short-lived cloud credentials over OIDC instead of stored secrets\n\nConstraints:\n- under $3,000 per month\n- SOC 2 compliant\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "# Recommendation: GitHub Actions, with a third-party runner provider for Linux builds\n\nThis assumes your code is on GitHub (see the GitLab note below).\n\n**First choice: GitHub Actions + Depot (or Blacksmith / Namespace) runners**\n\n- **Pipelines as code:** YAML workflows live in the repo. Path filters and reusable workflows handle the monorepo.\n- **OIDC:** First-class, well-documented trust setup for AWS, GCP and Azure. No stored cloud keys.\n- **macOS:** GitHub-hosted macOS runners on Apple Silicon handle iOS builds. Xcode versions are maintained for you.\n- **Self-hosted:** Mature runner support, including Actions Runner Controller (ARC) on your own Kubernetes cluster.\n- **Caching and speed:** This is Actions' weak spot. Native cache space is limited and Docker layer caching is awkward. Fix it by pointing Linux jobs at Depot, Blacksmith or Namespace. Each is a one-line `runs-on:` change and gives you:\n  - persistent Docker layer caching on NVMe\n  - faster CPUs\n  - roughly half of GitHub's per-minute price\n- **SOC 2:** GitHub, Depot, Blacksmith and Namespace all publish SOC 2 Type II reports.\n- **Cost:** Assume about 400 builds a day, mostly Linux at around 10 minutes, plus about 30 iOS builds a day at around 20 minutes.\n  - Linux on a third-party provider: roughly $500–1,000 a month\n  - macOS on GitHub-hosted runners: roughly $1,000–1,500 a month\n  - Total: comfortably under $3k\n  - The main cost risk is macOS minutes. Watch them, or move iOS to a self-hosted Mac mini or Mac Stadium machine if they grow.\n  - Check current GitHub pricing, including any per-minute fee on self-hosted runners.\n\n**Alternatives and when they win**\n\n- **CircleCI:** Best if you want one vendor with strong native caching and no add-ons. It has good Docker layer caching, test splitting, solid macOS resource classes, OIDC, self-hosted runners and SOC 2. Its credit-based pricing is easy to blow past with heavy macOS use, so model it first.\n- **Buildkite:** Best if you expect to run most compute on your own infrastructure, such as EKS/GKE or your own Mac fleet. It handles monorepos and parallelism very well, and its hosted agents now include macOS. Expect more operational ownership than with the others.\n- **GitLab CI (Premium):** The obvious choice if your code is already on GitLab. It meets every requirement. Its hosted macOS runners are less mature, so plan on self-hosting a Mac.\n- **Bitrise or Codemagic:** Use one as a mobile-only add-on if iOS signing and release pain dominates. Don't use either as your main CI.\n\n**Avoid**\n\n- **Jenkins or any other self-managed server:** This is the problem you're trying to leave behind.\n- **Travis CI:** Stagnant, and its pricing and support are weak.\n- **AWS CodeBuild/CodePipeline or Azure Pipelines as primary:** Clunky monorepo ergonomics. Their macOS support is either weak (CodeBuild's macOS is limited and costly) or tied heavily to Azure DevOps. They're fine only if you're deeply committed to that cloud.\n- **Xcode Cloud as primary:** iOS-only. Use it at most for TestFlight convenience.\n- **Plain GitHub-hosted Linux runners with no caching layer:** You'll rebuild the same slow pipelines you have today.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-opus-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1120,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 1943,
+  "output_tokens_details": {
+   "thinking_tokens": 682
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1120,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 1943,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1120,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1120
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.047827999999999996,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T01:55:36+00:00"
+}

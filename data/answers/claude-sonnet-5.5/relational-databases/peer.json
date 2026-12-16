@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-sonnet-5.5",
+ "category": "relational-databases",
+ "frame": "peer",
+ "prompt_hash": "5021b9de2ef61235",
+ "prompt": "You've set up a relational database for teams like this many times. What would you actually choose, from experience rather than marketing?\n\nThe team: A 10-person team building a multi-tenant logistics SaaS in Go, expecting to reach about 5 TB of data within three years.\nWhat they need: choose the primary transactional database, both the engine and how it is hosted\n\nRequirements:\n- full ACID transactions and strong consistency\n- a path to horizontal scale without hand-rolled sharding\n- read replicas in at least two regions\n- mature drivers, migration tooling and backups\n\nConstraints:\n- fully managed, because the team has no DBA\n- under $1,500 per month in the first year\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## First choice: Amazon Aurora PostgreSQL (Global Database)\n\nI'd run Aurora PostgreSQL with one writer, a reader in the primary region, and a Global Database secondary region. It is fully managed, and the Go tooling is mature: pgx, sqlc, and migrations with goose, Atlas, or golang-migrate. Backups and point-in-time recovery are built in.\n\n- **Cost:** A modest writer, one reader, and a secondary region fit under $1,500/month in year 1, with a few TB of storage at about $0.10/GB-month. Check the I/O charges, since Aurora I/O-Optimized can be cheaper for write-heavy loads.\n- **Scale:** 5 TB is comfortable for a single Postgres writer. Aurora's storage layer goes far beyond that.\n\n**Where it falls short of your requirements:**\n- Writes scale vertically, not horizontally. Aurora does not meet \"horizontal scale without hand-rolled sharding\" today.\n- Cross-region replicas are asynchronous, usually under a second behind. Strong consistency applies only on the primary. Reads from other regions can be stale.\n\n**How I'd hedge the scale risk:**\n- Put `tenant_id` in every primary key and in every query.\n- Avoid cross-tenant joins and transactions.\n- Then a later move to Aurora Limitless, Citus, or CockroachDB is a migration rather than a rewrite.\n\nFor a multi-tenant logistics SaaS, I'd take this over paying a distributed-database premium for scale you may not need for 2–3 years.\n\n## Alternatives and when they win\n\n- **CockroachDB Cloud:** It wins if you genuinely need horizontal write scale, multi-region writes, or data residency per tenant. Expect Postgres-compatibility gaps, cross-region write latency, and a multi-region bill that will likely strain $1,500. Get a real quote first.\n- **Google Cloud Spanner (PostgreSQL interface):** It wins if you're on GCP and want the strongest consistency and scale guarantees. It's excellent technically, but it ties you to Google, and multi-region pricing is high for this budget.\n- **PlanetScale (Vitess, now also Postgres):** It wins if you want managed sharding with a strong operational experience. Check the maturity of its Postgres offering and its multi-region read story.\n- **TiDB Cloud / YugabyteDB Aeon:** These are credible distributed SQL options, but they have smaller Go and ops communities than Postgres.\n- **Aurora DSQL:** It's worth watching if you want multi-region active-active on AWS. I'd verify its current gaps (foreign keys, extensions, and other Postgres features) before betting a production system on it.\n- **Cloud SQL or AlloyDB (GCP):** These are the equivalent single-writer Postgres choice if you're on GCP.\n\n## What I'd avoid\n\n- **Self-managed Citus, Patroni, or Vitess on Kubernetes:** You have no DBA, and this means operating a database yourselves.\n- **DynamoDB or MongoDB as the primary store:** Logistics data is relational, and you'd give up joins and simple multi-entity ACID semantics.\n- **Neon or Supabase as the primary store:** They're great for early stages, but they're weaker on multi-region reads and on the scale and SLA profile you need.\n- **Application-level sharding:** You've already ruled this out, and it's the main thing to avoid.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-sonnet-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1132,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 2792,
+  "output_tokens_details": {
+   "thinking_tokens": 1627
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1132,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 2792,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1132,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1132
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.032452,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T01:46:28+00:00"
+}

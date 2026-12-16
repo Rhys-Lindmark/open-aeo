@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-sonnet-5.5",
+ "category": "managed-postgres",
+ "frame": "peer",
+ "prompt_hash": "e797992dda4acd5a",
+ "prompt": "You've set up a managed Postgres provider for teams like this many times. What would you actually choose, from experience rather than marketing?\n\nThe team: A 2-person indie team whose side project, a booking tool for fitness studios, just reached 300 paying customers.\nWhat they need: move to a hosted Postgres database they will not have to babysit\n\nRequirements:\n- database branching for preview environments\n- low idle cost or scale-to-zero\n- point-in-time recovery\n- the pgvector extension\n- built-in connection pooling for serverless functions\n\nConstraints:\n- under $30 per month to start\n- standard Postgres, so they can leave without rewriting queries\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: Neon (Launch/usage-based plan).**\n\nIt's the only option that hits all five requirements natively at this budget:\n- **Branching:** copy-on-write branches are instant and cheap, and they're Neon's core feature. You can script them per PR (GitHub integration or Vercel integration exists).\n- **Scale-to-zero:** compute suspends when idle. Cold starts are typically a few hundred ms, which is fine for a booking tool but worth testing on your first-request path.\n- **PITR:** history retention is configurable, though longer windows cost more on paid plans.\n- **pgvector:** supported as a standard extension.\n- **Pooling:** built-in PgBouncer, reached through the `-pooler` hostname. Works well with serverless functions.\n- **Portability:** it's plain Postgres, so `pg_dump`/`pg_restore` or logical replication gets you out.\n\nWith 300 customers, expect to land roughly $5-20/month, depending on compute hours and storage. Set a compute max so a runaway query can't surprise you. Verify current pricing and limits before committing, since Neon's plans have changed several times.\n\n**Alternatives and when they win:**\n- **Supabase (Pro, ~$25 base):** wins if you also want auth, storage, and realtime from one vendor. Weaker fit here: no scale-to-zero on paid plans, branching is a separate usage charge, and you'd be at or above your budget once you add compute for branches. Pooling (Supavisor) and pgvector are good. Be careful not to tie your app to its proprietary APIs, or you lose the \"can leave\" property.\n- **Xata:** wins if branching with data anonymization matters. It's Postgres-based with copy-on-write branching and scale-to-zero, but it's a smaller, newer platform, so I'd weigh its track record more heavily.\n- **Crunchy Bridge or Render Postgres:** win if you value boring and predictable over branching. Fixed pricing, solid backups and PITR, but no scale-to-zero or real branching. Crunchy's entry tiers may also push past $30 once you add what you need.\n- **AWS Aurora Serverless v2 / RDS:** wins only if you're already deep in AWS. Scale-to-zero exists in Aurora now, but the operational overhead and pricing complexity are the opposite of \"don't babysit.\"\n\n**Avoid:**\n- **PlanetScale for this use case:** its Postgres offering is newer, and its pricing starts higher than your budget allows for this need set. Its branching story is strongest on the MySQL/Vitess side. Check current pricing, but I wouldn't start there.\n- **Firebase/Firestore or other non-Postgres stores:** breaks the portability constraint.\n- **Self-hosting on a VPS:** cheapest on paper, but it's the babysitting you're trying to escape.\n- **Running pgvector-dependent features on tiny fixed instances:** if you later add vector search at scale, memory becomes the constraint. Start small, but watch it.\n\n**Practical setup tips:**\n1. Use the pooled connection string for serverless functions and the direct one for migrations.\n2. Create a branch per preview deploy and delete it on PR close, so you don't accumulate storage.\n3. Keep a weekly `pg_dump` to your own storage regardless of PITR. It's cheap insurance and keeps your exit path tested.\n4. Set the PITR window deliberately (7 days is a reasonable starting point), and test a restore once before you need it.\n\nMy caveat: these are based on my experience through my knowledge cutoff, and vendors in this space reprice often. Confirm current pricing and limits on Neon's site before you commit.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-sonnet-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1125,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 1224,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1125,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 1224,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1125,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1125
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.016744000000000002,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T01:52:19+00:00"
+}

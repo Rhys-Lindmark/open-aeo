@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-opus-5.5",
+ "category": "vector-databases",
+ "frame": "plain",
+ "prompt_hash": "652c24b4e46d2230",
+ "prompt": "We are A 20-person search and recommendations team at an e-commerce company with about 100 million product and review embeddings.\n\nWe need to choose a vector database for semantic search and recommendations in production\n\nRequirements:\n- hybrid keyword and vector search\n- fast metadata filtering\n- p99 query latency under 100 ms\n- managed service with autoscaling\n- multi-tenancy for regional storefronts\n\nConstraints:\n- under $3,000 per month\n- no vendor lock-in on the index format if possible\n\nWhich vector database should we use?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "# Vector database recommendation for 100M embeddings\n\n## First choice: Zilliz Cloud (managed Milvus)\n\nIt meets every requirement, and it limits lock-in because the engine is open-source (Apache-2.0).\n\n- **Hybrid search:** Milvus 2.5+ has built-in BM25 full-text search (sparse) alongside dense vectors. It fuses the results with RRF or weighted reranking in a single query.\n- **Filtering:** It supports scalar indexes on metadata fields. Filters run during the vector search, not after it.\n- **Multi-tenancy:** Use a *partition key* on `region` or `storefront`. Each query then scans only that tenant's data. If tenants need hard isolation, use a separate collection per region.\n- **Autoscaling:** Zilliz offers serverless and dedicated tiers, and the dedicated tier scales compute units automatically.\n- **Exit path:** You can move to self-hosted Milvus (on Kubernetes) with the same API and index types (HNSW, DiskANN, IVF).\n\n**Budget caveat:** The $3k limit is tight for 100M vectors. Raw 768-dim float32 vectors alone take about 300 GB. To fit the budget:\n\n- Use smaller dimensions, such as 256–512 with Matryoshka-style models.\n- Use quantization (SQ8 or binary vectors, with reranking on the full vectors).\n- Use DiskANN, or Zilliz's capacity-optimized compute units, instead of keeping everything in RAM.\n\nPrice your exact dimensions in the Zilliz calculator before committing.\n\n## Alternatives and when they win\n\n- **Qdrant Cloud:** Wins if filtering speed and memory efficiency matter most.\n  - It has the best filtered-HNSW behavior.\n  - It supports tenant-aware payload indexes (`is_tenant`).\n  - Binary or scalar quantization with on-disk originals keeps 100M vectors cheap.\n  - Hybrid search uses sparse vectors (BM25 or SPLADE) with fusion.\n  - It is open-source (Apache-2.0).\n  - Weakness: autoscaling is less hands-off, so you will do more capacity planning yourself.\n- **Turbopuffer:** Wins on cost, likely well under budget at 100M.\n  - It is built on object storage.\n  - It provides native BM25 plus vector search, good filtering, and namespaces that map cleanly to storefronts.\n  - Trade-offs: the format is proprietary (export only via API), and queries to cold namespaces have higher latency. Keep hot regions warm.\n- **Weaviate Cloud:** Wins if you want the most polished out-of-the-box BM25 hybrid search and first-class multi-tenancy. It is open-source (BSD).\n  - Risk: its per-dimension pricing at 100M vectors can exceed $3k unless you compress aggressively.\n- **Elastic Cloud or Amazon OpenSearch:** Win only if you already run them for product keyword search. They have the best lexical relevance, faceting, and analyzers.\n  - Vector search at 100M vectors is RAM-hungry and usually over budget.\n\n## What to avoid\n\n- **Pinecone:** Its proprietary index format violates your no-lock-in preference. Its sparse-dense hybrid is weaker than true BM25. Read-unit costs from filtered, high-QPS recommendation traffic can overshoot the budget.\n- **pgvector (RDS, Supabase, Neon):** At 100M vectors with selective filters, HNSW recall and p99 latency degrade. Index builds and vacuuming become painful.\n- **Chroma and LanceDB Cloud:** Not proven for 100M-vector, multi-tenant production workloads with autoscaling at a 100 ms p99.\n- **MongoDB Atlas Vector Search:** Viable only if you are already on Atlas. Otherwise it is costly at this scale and adds lock-in.\n\n## Next step\n\nRun a one-week bake-off between Zilliz and Qdrant (and Turbopuffer if cost dominates). Use:\n\n- a 10–20M-vector sample,\n- your real filters and per-region traffic,\n- measurements of p99 latency at peak QPS and recall@k with filters on.\n\nThen extrapolate the cost to 100M vectors.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-opus-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1084,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 2794,
+  "output_tokens_details": {
+   "thinking_tokens": 1342
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1084,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 2794,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1084,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1084
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.06456,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T01:47:41+00:00"
+}

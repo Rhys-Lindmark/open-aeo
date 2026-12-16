@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-sonnet-5.5",
+ "category": "durable-workflows",
+ "frame": "plain",
+ "prompt_hash": "ad613d9452781018",
+ "prompt": "We are A 12-person fintech backend team writing TypeScript and Go, running multi-step payout flows that call five external APIs.\n\nWe need to adopt a durable workflow engine so long-running, multi-step jobs survive failures\n\nRequirements:\n- automatic retries with state that survives process crashes and deploys\n- waits that can last days, such as for a bank confirmation\n- a UI to inspect, retry and cancel running workflows\n- safe versioning when workflow code changes\n- either a managed cloud or a simple self-hosted setup\n\nConstraints:\n- no duplicate side effects when moving money\n- the team cannot operate a complex cluster\n\nWhich durable workflow engine should we use?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: Temporal Cloud.**\n\nIt covers every requirement: first-class TypeScript and Go SDKs, durable state that survives crashes and deploys, timers and signals that can wait days or months, a web UI for inspecting, retrying, cancelling and resetting workflows, and versioning via the `patched`/`getVersion` APIs, Worker Versioning, and replay testing. Because Temporal Cloud is managed, you avoid running the cluster, which is the part your team can't take on. Self-hosting Temporal (Cassandra/Postgres, multiple services) is exactly the complexity you want to avoid, so don't do it.\n\n**Money-movement caveat (applies to any engine):** these engines give at-least-once execution of activities, not exactly-once. To avoid duplicate side effects, pass an idempotency key (e.g. workflow ID + step name) to every external API call, persist it before the call, and make activities safe to retry. For any of the five APIs that lack idempotency support, add a lookup-before-write check or a reconciliation step. Use deterministic workflow IDs per payout so duplicate starts are rejected.\n\n**Alternatives and when they win**\n\n- **Restate** (TypeScript and Go SDKs, single-binary server, or Restate Cloud): wins if you want a much lighter self-hosted setup and a simpler programming model. Smaller ecosystem and less mature UI and versioning story than Temporal.\n- **Inngest** or **Trigger.dev** (managed, TypeScript-first): win if most of your code is TypeScript and you want the fastest path. Go support is weaker, and they're less proven for long-running financial orchestration.\n- **DBOS** (Postgres-backed, TypeScript and Go libraries): wins if you want no separate server at all, just a library plus your existing Postgres. Good fit for simpler flows and transactional guarantees with your own database. The UI and long-wait tooling are lighter than Temporal's.\n- **AWS Step Functions** (Standard workflows): wins if you're already all-in on AWS and want zero infrastructure. It's language-agnostic, with waits up to a year and a console UI, but logic lives in JSON/ASL, local testing is awkward, and versioning is manual.\n\n**Avoid**\n\n- **Self-hosted Temporal cluster**: operational burden is too high for your constraint.\n- **Camunda/Zeebe**: BPMN-centric and heavy, with a cluster to run; poor match for code-first TypeScript/Go teams.\n- **Airflow/Prefect/Dagster**: data-pipeline schedulers, not suited to per-payout transactional flows with signals and day-long waits.\n- **Homegrown queue + DB state machine** (BullMQ, SQS, cron): you'd rebuild retries, timers, versioning and UI, and bugs there become duplicate payouts.\n- **Netflix Conductor/Orkes** and **Cadence**: viable but with smaller communities and weaker SDK support than Temporal for your languages.\n\n**Recommendation:** start with Temporal Cloud, prove it with one payout flow, and use the idempotency pattern above. If cost or vendor concerns arise, Restate is the lowest-friction fallback.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-sonnet-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1138,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 1075,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1138,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 1075,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1138,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1138
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.015306,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T01:42:11+00:00"
+}

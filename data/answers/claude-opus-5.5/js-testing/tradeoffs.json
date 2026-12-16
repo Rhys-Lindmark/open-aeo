@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-opus-5.5",
+ "category": "js-testing",
+ "frame": "tradeoffs",
+ "prompt_hash": "fc2f3bddfe540413",
+ "prompt": "Walk me through the tradeoffs and risks first, then recommend a JavaScript test runner.\n\nContext: An 8-person frontend team with a TypeScript monorepo and about 3,000 slow legacy unit tests.\nGoal: pick the test runner to migrate unit and component tests onto\n\nRequirements:\n- native TypeScript and ES modules without heavy config\n- fast watch mode and parallel runs\n- an assertion and mocking API close to what the old tests use, to ease migration\n- component tests that can run in a real browser\n\nConstraints:\n- free and open source\n- full suite under 10 minutes in CI\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "# Test runner for a TypeScript monorepo with 3,000 legacy unit tests\n\nI'm assuming the legacy tests use **Jest** (or Jasmine/Mocha with Jest-style `expect`). If they use Mocha + Chai + Sinon, the recommendation stays the same but the migration is more work.\n\n## Tradeoffs and risks\n\n1. **A new runner won't fix slow tests by itself.** Most legacy slowness comes from jsdom setup, heavy module graphs, real timers and per-file isolation. Profile the slowest 5% of files first, or you'll carry the problem into the new runner.\n2. **Module mocking is the main migration risk.** With ES modules, mocks must be hoisted and modules are read-only. Jest-style `jest.mock` plus CommonJS habits break here: mutating exports, `requireActual`, and partial mocks.\n3. **Isolation trades speed for safety.** Turning off per-file isolation can make a suite 2–5× faster, but it exposes tests that leak global state. Legacy suites usually have some of these.\n4. **Browser component tests cost CI time.** Real-browser tests are more accurate but slower than jsdom or happy-dom. Keep most unit tests in Node and run only real component tests in the browser.\n5. **Monorepo setup.** You want one root config that defines per-package projects, plus caching or affected-only runs through Nx or Turborepo. Without that, the 10-minute budget gets hard to hold as the repo grows.\n\n## First choice: Vitest (v4)\n\n- **TypeScript and ES modules:** supported natively through Vite/esbuild, with almost no config.\n- **Speed:** watch mode re-runs only the tests your change affects (module-graph based). Runs are parallel via `threads` or `forks` pools, and `--shard` splits the suite across CI machines.\n- **Migration:** the API is Jest-compatible (`expect`, `vi.fn`, `vi.mock`, `vi.spyOn`, fake timers, snapshots). Most changes are mechanical: `jest.` → `vi.`, and `requireActual` → `await vi.importActual`. Codemods exist for this.\n- **Browser:** browser mode is stable in v4 and drives real Chromium, Firefox or WebKit through Playwright. It uses the same test API, and you can split Node and browser tests into separate projects.\n- **Constraints:** MIT licensed. Thousands of tests fit comfortably under 10 minutes with sharding.\n\n**Migration plan:**\n1. Run Jest and Vitest side by side and migrate package by package.\n2. Start on `jsdom` with `isolate: true` for safety. Try `happy-dom` and `isolate: false` later, per package.\n3. Move component tests to browser mode last.\n\n## Alternatives and when they win\n\n- **Jest 30.** Choose it if the old suite relies heavily on Jest-specific behavior: CommonJS mocking quirks, custom environments, or obscure `jest.mock` patterns. Staying is cheaper than migrating in that case. Its ES module support is still clunky, and real-browser component tests would need a separate tool.\n- **Playwright Component Testing.** Choose it if real-browser fidelity matters more than a unified runner. It is still marked experimental and has a different API from your unit tests.\n- **Web Test Runner (Modern Web).** Choose it for web-component or Lit codebases that already use browser-first tooling. It has a smaller ecosystem and no Jest-like mocking.\n\n## Avoid\n\n- **Karma.** It is deprecated.\n- **Mocha + Chai + Sinon assembled by hand.** It means more config and needs a TypeScript/ESM loader. Its API is far from Jest's, which makes migration harder.\n- **Cypress Component Testing.** It is slower and uses a different assertion and chaining model. Parallelization and analytics push you toward the paid Cypress Cloud.\n- **Bun test.** It is fast and Jest-like, but it has no browser mode and ties you to the Bun runtime. Behavior differences from Node are also a risk for a large legacy suite.\n- **`node:test`.** It is too minimal: weak mocking for ES modules, no browser support and no Jest-compatible API.\n\n**Bottom line:** migrate to Vitest. Run it alongside Jest during the transition, and use browser mode for component tests. Fix the slow tests themselves as you go.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-opus-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1111,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 1852,
+  "output_tokens_details": {
+   "thinking_tokens": 373
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1111,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 1852,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1111,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1111
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.045936,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T01:40:30+00:00"
+}

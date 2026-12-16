@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-sonnet-5.5",
+ "category": "llm-tracing",
+ "frame": "if-then",
+ "prompt_hash": "f1a3d5287d7c9cff",
+ "prompt": "I'm advising A 15-person startup running multi-step customer support agents in production, about 1 million traces a month. They need to get visibility into what the agents do in production and why they fail\n\nRequirements:\n- nested traces of every LLM call, tool call and retrieval step\n- cost and latency broken down per user and per feature\n- OpenTelemetry compatibility\n- replaying a failed trace with a changed prompt\n- framework-agnostic SDKs for Python and TypeScript\n\nConstraints:\n- open source with a self-hosted option\n- under $1,000 per month if using the managed cloud\n\nUnder what conditions would you pick each serious LLM observability and tracing tool option, and which one fits this team best as described?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: Langfuse** (MIT core, self-hostable, Python and TypeScript SDKs, OpenTelemetry ingestion endpoint).\n\nWhy it fits:\n- Nested traces/spans for LLM calls, tools, and retrieval are core to the data model.\n- Cost and latency are tracked per trace and span, and can be grouped by user ID, session, tags, and metadata (use a \"feature\" tag or metadata field).\n- The SDKs are framework-agnostic, and the v3+ SDKs are built on OpenTelemetry. It also accepts OTLP directly.\n- The Playground lets you open a failed trace's generation, edit the prompt, and rerun it. Caveat: this replays a single LLM call, not the whole multi-step agent run with tools re-executed. Full-trace replay needs your own harness (pull the trace, re-run the agent with the new prompt, and score against datasets/experiments).\n- Cost: 1M traces/month is likely above the base Core tier's included units, but the pay-as-you-go pricing at this volume typically lands in the low hundreds of dollars, well under $1,000. Verify against the current pricing page, since units are billed per trace/observation and a multi-step agent produces many observations per trace. Self-hosting (Docker/Kubernetes with Postgres, ClickHouse, Redis, S3) is the fallback, though it carries real ops burden for a 15-person team.\n\n**Alternatives and when they win**\n- **Arize Phoenix** (source-available under Elastic License 2.0, OpenInference/OTel-native): wins if OTel purity matters most, you want a lightweight self-host, and you do heavy eval and debugging work in notebooks. Its managed option (Arize AX) is the upsell path. Its replay/prompt iteration is decent, but the production-scale multi-user story is less mature than Langfuse's.\n- **Opik (Comet)** (Apache 2.0): wins if you want fully permissive open source plus strong built-in evaluation and online scoring. It's a credible Langfuse substitute; the community and integrations are smaller.\n- **Helicone** (Apache 2.0): wins if a proxy/gateway approach is acceptable, and you mainly want cost/latency per user with caching and rate limits. It is weaker for deeply nested agent traces.\n- **Traceloop OpenLLMetry** (Apache 2.0 instrumentation) paired with any OTel backend (Grafana Tempo, SigNoz, Jaeger): wins if you already run an OTel stack and want no new vendor. You lose the prompt-replay and LLM-specific UI, so it fails your replay requirement without extra work.\n- **Braintrust**: wins if evals and prompt iteration/replay are the top priority and the team is happy with a managed, closed-source product. Its replay workflow is the strongest here, but it isn't open source and the self-hosting is limited (hybrid), so it fails your constraint.\n\n**Avoid**\n- **LangSmith**: excellent replay and playground, but closed source, self-hosting only on enterprise plans, and it works best inside the LangChain ecosystem. That conflicts with your open-source and framework-agnostic requirements.\n- **Datadog LLM Observability / generic APM**: costs scale badly at 1M traces and it is closed source, so it breaks the budget and the open-source constraint.\n- **Building your own on raw OTel**: you'd spend engineer-months recreating the UI and replay tooling a 15-person team shouldn't maintain.\n\n**Bottom line:** Start with Langfuse Cloud to avoid ops work, instrument via its OTel-based SDKs (with `user_id`, `session_id`, and a `feature` tag on every trace), and keep self-hosting as an exit option. Build a small script for full-trace replay on top of the API. Switch to Phoenix if OTel-nativeness becomes the priority.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-sonnet-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1147,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 1302,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1147,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 1302,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1147,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1147
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.017612000000000003,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T01:40:23+00:00"
+}

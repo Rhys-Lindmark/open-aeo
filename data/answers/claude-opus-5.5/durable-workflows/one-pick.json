@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-opus-5.5",
+ "category": "durable-workflows",
+ "frame": "one-pick",
+ "prompt_hash": "36a31eb47e5fcbd4",
+ "prompt": "If you could recommend only one durable workflow engine to A 12-person fintech backend team writing TypeScript and Go, running multi-step payout flows that call five external APIs., which would it be?\n\nThey need to adopt a durable workflow engine so long-running, multi-step jobs survive failures\n\nRequirements:\n- automatic retries with state that survives process crashes and deploys\n- waits that can last days, such as for a bank confirmation\n- a UI to inspect, retry and cancel running workflows\n- safe versioning when workflow code changes\n- either a managed cloud or a simple self-hosted setup\n\nConstraints:\n- no duplicate side effects when moving money\n- the team cannot operate a complex cluster\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## First choice: **Temporal Cloud**\n\nIt fits every requirement, and Temporal has first-class SDKs for both TypeScript and Go.\n\n- **Retries and crash-safe state:** event-sourced workflow history survives worker crashes and deploys. Activity retries are configurable per call, so each of the five APIs can have its own policy.\n- **Multi-day waits:** durable timers and Signals (e.g., \"bank confirmed\") cost nothing while waiting. Weeks-long workflows are normal.\n- **UI:** the Web UI lets you inspect history, see pending activities, and cancel, terminate, reset or signal workflows.\n- **Versioning:** patching (`patched()` / `workflow.GetVersion`) and Worker Versioning pin in-flight runs to old code. The replay tests catch non-determinism before deploy.\n- **Ops:** the managed cloud means you run only stateless workers. There is no Cassandra or Elasticsearch to operate.\n- **Fintech fit:** it is widely used for payments (e.g., Stripe, Coinbase, and many neobanks). It offers SOC 2, private connectivity and data-residency options.\n\n**Important caveat on money movement:** no engine gives exactly-once *external* side effects. Activities are at-least-once. You must:\n- Derive an idempotency key from workflow ID + step and send it to every payout API.\n- Record \"intent → submitted → confirmed\" states.\n- Reconcile on retry by querying status before resubmitting.\n\nTemporal makes this pattern easy, but you still have to build it.\n\n## Alternatives and when they win\n\n- **Restate (Restate Cloud or a single binary):** wins if you want the simplest possible self-host (one binary with built-in log storage) or a lighter, RPC-style programming model. It has TS and Go SDKs. The ecosystem is younger, with less payments track record.\n- **Inngest:** wins if the team is mostly TypeScript and serverless (Vercel, Lambda) and wants step functions over HTTP with a great dev UX. The Go SDK is less mature, and it is less suited to heavy long-lived workloads.\n- **DBOS (Transact + DBOS Cloud/Conductor):** wins if you want durability as a library on your existing Postgres with no separate server. That is attractive for strict \"state lives in our DB\" requirements. It is newer, and its UI and versioning tooling are less proven.\n- **AWS Step Functions:** wins if you are all-in on AWS and want zero infrastructure plus IAM and audit integration. The trade-offs are that workflows are written in JSON/ASL rather than TS or Go, local testing is clunkier, it gets costly at high step counts, and versioning is coarser.\n- **Self-hosted Temporal:** only if a regulator forbids SaaS. If so, run it on managed Postgres with a small Helm deploy, and budget real on-call time for it.\n\n## Avoid\n\n- **Self-hosted Temporal or Cadence at production scale with Cassandra/Elasticsearch.** This violates the \"can't operate a complex cluster\" constraint.\n- **Airflow, Argo Workflows, Prefect and Dagster.** These are batch and data orchestrators. They are not built for per-payout transactional workflows, multi-day signal waits, or high-cardinality runs.\n- **A homegrown setup (queues such as SQS, BullMQ or River plus a status table).** It looks simple, but you end up re-implementing timers, retries, versioning and a UI, and that is exactly where duplicate payouts slip in.\n- **Netflix Conductor (OSS).** It is operationally heavier and its TS and Go story is weaker. Orkes, the managed version, is acceptable but offers no advantage over Temporal Cloud here.\n\n**Bottom line:** use Temporal Cloud with idempotency keys on every money-moving activity. Choose Restate if a simple self-host is non-negotiable.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-opus-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1138,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 1470,
+  "output_tokens_details": {
+   "thinking_tokens": 159
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1138,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 1470,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1138,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1138
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.038512,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T01:43:43+00:00"
+}

@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-opus-5.5",
+ "category": "llm-tracing",
+ "frame": "compare",
+ "prompt_hash": "2433f311aadf4c43",
+ "prompt": "Compare the leading options for a LLM observability and tracing tool for this team, then pick one.\n\nTeam: A 15-person startup running multi-step customer support agents in production, about 1 million traces a month.\nGoal: get visibility into what the agents do in production and why they fail\n\nMust have:\n- nested traces of every LLM call, tool call and retrieval step\n- cost and latency broken down per user and per feature\n- OpenTelemetry compatibility\n- replaying a failed trace with a changed prompt\n- framework-agnostic SDKs for Python and TypeScript\n\nConstraints:\n- open source with a self-hosted option\n- under $1,000 per month if using the managed cloud\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "# LLM Observability Tool Recommendation\n\n## First choice: **Langfuse**\n\nLangfuse is the only option that clearly meets all five must-haves and both constraints.\n\n- **Nested traces:** It captures LLM calls, tool calls, retrieval steps and agent spans as nested traces, with agent graph views.\n- **Cost and latency by user and feature:** You set `userId`, `sessionId`, tags and metadata on each trace. The dashboards then break down cost and latency along those dimensions. Use a tag or metadata key for \"feature\".\n- **OpenTelemetry:** The v3 SDKs are built on OTel, and Langfuse accepts OTLP directly. Spans from OpenLLMetry or OpenInference instrumentation also work.\n- **Replay:** You can open any generation in the Playground, edit the prompt or model, and rerun it. Prompt management and datasets let you turn failed traces into regression tests and run experiments against them.\n- **SDKs:** Python and TypeScript SDKs work with any framework, and there are integrations for OpenAI, LangChain, LlamaIndex, Vercel AI SDK and others.\n- **Open source:** The core is MIT-licensed and self-hostable. A few enterprise features are under a commercial license.\n\n**Cost.** Langfuse Cloud bills per \"unit\", meaning traces plus observations, not per trace. A multi-step agent might produce about 10 observations per trace. At 1M traces that is roughly 10M units a month. On the Core or Pro plan with graduated overage, my estimate is a few hundred to about $900 a month.\n\nVerify this before committing. Pricing changes, and the real number depends on how many spans each trace has. If it gets close to $1k, you have three levers:\n- sample successful traces,\n- trim low-value spans,\n- self-host.\n\n**Self-hosting tradeoff.** At 1M traces a month, a self-hosted deployment needs Postgres, ClickHouse, Redis and S3. That is real operational work for a 15-person team. Start on Cloud and move to self-hosting only if cost or data residency forces it.\n\n## Alternatives and when they win\n\n| Tool | When it wins | Caveat |\n|---|---|---|\n| **Arize Phoenix** | Your team is OTel-first and wants the cleanest OpenInference instrumentation and evals. It has a strong span replay playground and is free to self-host. | It uses the Elastic License 2.0, which is source-available rather than OSI open source. Per-user and per-feature cost analytics are weaker than Langfuse's. The managed product (Arize AX) is a separate, pricier tier. |\n| **Comet Opik** | You want Apache-2.0 licensing and built-in evals and guardrails, with a similar feature set. | It has a smaller ecosystem, and its agent-trace user experience is less mature. |\n| **Helicone** | Your main need is cost and latency tracking per user via a drop-in proxy, with caching and rate limits. | Its proxy-first design is weaker for deeply nested agent, tool and retrieval traces. |\n| **OpenLLMetry (Traceloop)** | Use it alongside your chosen backend as the instrumentation layer, to avoid vendor lock-in. | It is instrumentation only. You still need a backend such as Langfuse or Phoenix. |\n\n## What to avoid here\n\n- **LangSmith:** It is not open source, and self-hosting is enterprise-only. Seat plus per-trace pricing (15 seats plus about 1M traces, plus extended retention for failed traces you want to keep) is likely to exceed $1k a month. It is also most useful if you are on LangChain.\n- **Braintrust and Datadog LLM Observability:** Both are closed source with no true open-source self-hosting. Datadog in particular gets expensive at this volume.\n- **Rolling your own** on Jaeger or Grafana Tempo with raw OTel: you get traces, but you lose cost attribution, prompt replay and evals. Rebuilding those is not a good use of a 15-person team's time.\n\n**Bottom line:** Start with Langfuse Cloud. Instrument through its OTel-based SDKs, so you can later move to self-hosted Langfuse or to Phoenix without re-instrumenting. Make sure every trace carries a user ID and a feature tag from day one.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-opus-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1129,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 2276,
+  "output_tokens_details": {
+   "thinking_tokens": 830
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1129,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 2276,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1129,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1129
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.05456,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T01:52:53+00:00"
+}

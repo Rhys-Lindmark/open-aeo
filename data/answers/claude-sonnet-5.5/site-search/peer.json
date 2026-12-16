@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-sonnet-5.5",
+ "category": "site-search",
+ "frame": "peer",
+ "prompt_hash": "8469ab0ffc88ec84",
+ "prompt": "You've set up a search engine for a website or app for teams like this many times. What would you actually choose, from experience rather than marketing?\n\nThe team: A 25-person online marketplace for secondhand furniture with about 2 million listings.\nWhat they need: replace slow database queries with a dedicated search engine for listing search\n\nRequirements:\n- typo-tolerant search-as-you-type with responses under 50 ms\n- faceted filtering by price, location and category\n- synonyms and merchandising rules the business team can edit\n- hybrid keyword and semantic search\n- search analytics\n\nConstraints:\n- under $1,000 per month\n- an open source or self-hosted option is preferred\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: Elasticsearch/OpenSearch is the safe pick, but I'd choose Typesense for the most likely fit, or Meilisearch if the business team's editing needs dominate.** Let me commit: **Typesense, self-hosted.**\n\n**Why Typesense**\n- 2M listings is small. The index fits in RAM on a single 8–16 GB node, which is how Typesense gets consistent single-digit to ~20 ms typo-tolerant prefix queries.\n- Facets (price ranges, category, location), geo filtering and sorting are built in and fast.\n- Hybrid search is native: it stores embeddings next to the documents and combines keyword and vector ranking in one query. It can generate embeddings itself, or you can supply your own.\n- Synonyms and curation/override rules (pin, hide, boost) are first-class API objects.\n- Cost: a 3-node HA cluster on cloud VMs is roughly $150–400/month. Typesense Cloud is also viable inside the budget.\n\n**Gaps you'll need to fill**\n- There's no editing UI for the business team. Build a small internal admin page over the synonyms and overrides APIs (a few days of work).\n- Analytics are basic. Typesense has query-analytics rules that log popular and no-result queries, but for real dashboards, send search events to your warehouse or something like PostHog/Metabase.\n- Everything lives in RAM, so memory sizing matters as you add vectors.\n\n**Alternatives and when they win**\n- **Meilisearch**: Easier to start, good typo tolerance, and hybrid search is supported. Choose it if the team wants the simplest operations. It's weaker than Typesense on faceting and geo at scale and on predictable latency under heavy indexing.\n- **Elasticsearch or OpenSearch**: Wins if you expect complex ranking, heavy analytics, or a larger search team. It has the best hybrid and relevance tooling and Kibana/Dashboards for analytics. The cost is operational weight, JVM tuning, and 50 ms needing more care. For 25 people it's more than you need now. Managed OpenSearch is the easier route if you go this way.\n- **Algolia**: The best out-of-the-box UX, with a business-user dashboard for synonyms, rules and analytics, and it meets every requirement. It wins if you have no engineering time to spare. At 2M records plus search-as-you-type traffic, costs often exceed $1,000/month, and it isn't self-hosted.\n- **Vespa**: The most powerful hybrid ranking, but too much complexity for this team.\n\n**Avoid**\n- **Postgres full-text/pg_trgm/pgvector as the main engine**: It's fine as a stopgap, but typo-tolerant faceted search under 50 ms at this scale is the problem you're already trying to leave.\n- **Self-managed Elasticsearch without someone who has run it before**: Cluster management becomes a hidden cost.\n- **Pure vector databases** (Pinecone, Weaviate, Qdrant alone): They're weak at typo-tolerant keyword search and faceting, and the semantic layer matters less than good basic relevance in furniture search.\n\n**Practical advice**: Prototype with a 2M-listing sample in Typesense and Meilisearch for a week, and measure p95 latency under your real filter combinations before committing.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-sonnet-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1132,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 1114,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1132,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 1114,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1132,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1132
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.015672000000000002,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T01:43:25+00:00"
+}

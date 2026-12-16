@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-opus-5.5",
+ "category": "llm-tracing",
+ "frame": "tradeoffs",
+ "prompt_hash": "fe52e3c246c5bda5",
+ "prompt": "Walk me through the tradeoffs and risks first, then recommend a LLM observability and tracing tool.\n\nContext: A 15-person startup running multi-step customer support agents in production, about 1 million traces a month.\nGoal: get visibility into what the agents do in production and why they fail\n\nRequirements:\n- nested traces of every LLM call, tool call and retrieval step\n- cost and latency broken down per user and per feature\n- OpenTelemetry compatibility\n- replaying a failed trace with a changed prompt\n- framework-agnostic SDKs for Python and TypeScript\n\nConstraints:\n- open source with a self-hosted option\n- under $1,000 per month if using the managed cloud\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "# LLM Observability for Production Support Agents (~1M traces/month)\n\n## Tradeoffs and risks\n\n1. **The budget depends on spans, not traces.** A multi-step support agent emits about 10–30 spans per trace (LLM calls, tools, retrieval). That makes 1M traces roughly 10–30M billable events. Most managed tools price per span or \"unit,\" so the $1,000/month cap is tighter than it looks. Model your real span count before you commit. You will probably need sampling, such as keeping 100% of errors and 10–20% of successes.\n\n2. **\"Replay a failed trace\" usually means one LLM call.** Most tools let you open a failed generation in a playground, edit the prompt, and re-run it. None of them reliably re-execute a whole agent run with live tool calls. For that, you turn failed traces into a dataset and run experiments through your own agent code. Plan to build that harness yourself.\n\n3. **Self-hosting is not free.** Serious OSS backends (Langfuse v3, Opik, Phoenix at scale) run on ClickHouse, Postgres, Redis, and S3. At about 20M spans/month, expect roughly $200–600/month in infrastructure plus some ongoing ops time. That matters for a 15-person team.\n\n4. **OTel compatibility varies.** The GenAI semantic conventions are still evolving, and each vendor maps attributes differently. To limit lock-in, instrument with OTel-based libraries such as OpenLLMetry or OpenInference rather than vendor-only decorators.\n\n5. **Support transcripts contain PII.** You need masking at the SDK level, retention controls, and possibly a self-hosted deployment for compliance. This alone can decide self-hosted vs. cloud.\n\n6. **Per-user and per-feature cost is your job.** No tool infers these. You must attach `user_id` plus a feature tag or metadata to every trace. Decide that schema on day one.\n\n## First choice: Langfuse\n\n- **License and hosting:** The core is MIT-licensed, and the self-hosted version has full tracing. Note that it is now owned by ClickHouse.\n- **Requirements coverage:**\n  - Nested traces for LLM calls, tools, and retrieval\n  - Cost and latency dashboards filterable by user and by tags or metadata\n  - Native OTel endpoint\n  - Python and TypeScript SDKs that work without any particular framework\n  - A playground that opens a logged generation with a modified prompt\n  - Datasets and experiments for regression-testing fixes\n- **Cloud cost:** Pricing is per unit with volume discounts. At 10–20M units, you likely land somewhere around $600–1,500/month. Check the current price sheet against your real span counts. If cloud exceeds budget, self-host or sample.\n\n## Alternatives and when they win\n\n- **Arize Phoenix:** Best if evals and failure analysis matter most. It is OTel-native through OpenInference, has strong evaluators, and offers span replay in its playground. Self-hosting is free. Caveat: it uses the Elastic License 2.0, which is source-available rather than OSI open source, and the managed option, Arize AX, is a separate commercial product.\n- **Opik (Comet):** Apache-2.0, a solid agent-tracing UI, OTel ingestion, a playground, and evals. Its cloud pricing is often more generous at high volume. Choose it if Langfuse cloud quotes over budget and you don't want to self-host.\n- **Laminar:** Apache-2.0, OTel-native, and focused on agents. A good fit if you want something lightweight, but it is younger and has a smaller ecosystem.\n\n## What to avoid here\n\n- **LangSmith:** Strong product, but it is closed source, and self-hosting requires an enterprise contract. Per-trace and per-seat pricing at 1M traces also strains the budget. It fails your OSS requirement.\n- **Braintrust and Datadog LLM Observability:** Both are proprietary. Datadog in particular gets expensive at this span volume.\n- **Helicone, or any proxy-first tool, as your primary system:** These are good at capturing LLM requests and costs. They are weak at nested tool and retrieval spans for multi-step agents, which is your core need.\n- **Raw OTel into Jaeger or Grafana Tempo only:** It is cheap and open, but you get no token or cost accounting, no prompt playground, and no evals. You would rebuild Langfuse by hand.\n\n## Recommendation\n\nStart with **Langfuse**:\n\n1. Instrument through OTel (OpenLLMetry or Langfuse's OTel integration).\n2. Tag every trace with `user_id` and `feature`.\n3. Set error-biased sampling.\n4. Begin on the cloud tier to measure real unit volume.\n5. Move to self-hosted if the bill passes about $1,000/month.\n\nRun **Phoenix** in parallel for a week if eval depth is the deciding factor.\n\nPricing, licensing, and ownership details change often, so please verify them against current vendor pages before signing anything.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-opus-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1134,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 2827,
+  "output_tokens_details": {
+   "thinking_tokens": 1138
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1134,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 2827,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1134,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1134
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.06562,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T01:49:15+00:00"
+}

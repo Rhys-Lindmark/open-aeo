@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-opus-5.5",
+ "category": "transactional-email",
+ "frame": "if-then",
+ "prompt_hash": "cc802a20bc743c14",
+ "prompt": "I'm advising A 3-person bootstrapped B2B SaaS with a Node.js backend sending about 200,000 emails a month: password resets, receipts and notifications. They need to choose a service to send all transactional email through an API\n\nRequirements:\n- strong inbox deliverability, with a dedicated IP option as volume grows\n- templates that non-engineers can edit\n- webhooks for bounces, complaints and opens\n- a well-maintained TypeScript SDK and clear DKIM, SPF and DMARC setup\n\nConstraints:\n- under $100 per month at current volume\n- EU data residency available\n\nUnder what conditions would you pick each serious transactional email API option, and which one fits this team best as described?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "# Transactional email API for a 3-person B2B SaaS (200k emails/month, EU residency, under $100/month)\n\n**Bottom line:** Amazon SES in an EU region is the only option that clearly meets every hard constraint with money to spare. Its weak spot is template editing for non-engineers. If you won't spend engineering time on that, choose Mailgun (EU region) or MailerSend, but only after confirming a written quote under $100.\n\nPrices are from my knowledge as of mid-2026. ESPs change tiers often, so check current pricing pages before deciding.\n\n## First choice: Amazon SES (eu-central-1 or eu-west-1)\n\n- **Cost:** about $0.10 per 1,000 emails, so roughly $20/month at 200k. A dedicated IP costs about $25/month, or you can use managed dedicated IPs that warm up automatically as volume grows. You stay under $100 even with a dedicated IP.\n- **EU residency:** native, because you choose the region.\n- **Deliverability:** strong if you set up authentication properly: Easy DKIM, a custom MAIL FROM domain for SPF alignment, and DMARC. Virtual Deliverability Manager helps monitor it. Setup is well documented, though it involves more steps than with other providers.\n- **SDK:** `@aws-sdk/client-sesv2` (AWS SDK v3) is first-class TypeScript.\n- **Webhooks:** you build them. Configuration sets send bounce, complaint, delivery and open events to SNS or EventBridge, which then call your endpoint. Expect about a day of work.\n- **Gap:** SES templates are managed only through the API. To let non-engineers edit, keep templates in a simple editor and publish them to SES. Options:\n  - Unlayer or Stripo embedded in your admin panel.\n  - Templates stored in a CMS.\n  - React Email templates kept in the repo and edited through PRs, if the non-engineers are comfortable with that.\n- **Wins when:** cost and EU control matter most and one engineer can spend 1–2 days on setup.\n\n## Alternatives and when they win\n\n- **Mailgun (EU region):** the most complete package. It has an EU region, a visual template editor, built-in webhooks, `mailgun.js` with types, dedicated IPs on higher tiers, and good deliverability tooling. It wins if you want nothing to build. The risk is cost: at 200k/month you are likely to land at or above $100 once you include overage or a Scale-tier dedicated IP. Get a quote.\n- **MailerSend:** an EU company with the best drag-and-drop template builder for non-engineers in this group. It also has a good TypeScript SDK, webhooks, and dedicated IPs on higher plans. It wins if template editing by non-engineers is the top priority. Confirm where data is stored and the price at 200k. Its deliverability record is shorter than SES or Mailgun.\n- **Resend:** the best developer experience. It has an EU region, a strong TS SDK, React Email integration, and newer hosted templates. It wins if the team values developer experience and expects volume to stay near 100k. At 200k it is probably over budget (the Scale tier is about $90 for 100k).\n- **Brevo or Mailjet:** both French and EU-native, with good visual editors and low prices. They win if the hard requirements are EU hosting plus marketing-style template editing. Their transactional deliverability on shared IPs is more variable, and their APIs and SDKs are less polished.\n\n## Avoid\n\n- **Postmark:** it has the best transactional deliverability, but no EU data residency, and at 200k it costs well over $100. It fails both hard constraints.\n- **SendGrid (Twilio):** shared-pool reputation is inconsistent, support is weak for small accounts, and EU residency exists but is awkward to set up. It has no advantage over SES or Mailgun here.\n- **SparkPost (now Bird):** ownership changes and pricing and product churn make it a poor bet for a small team.\n\n## Two other recommendations\n\n- **Opens tracking:** Apple Mail Privacy Protection makes open rates unreliable. Turn open tracking off for password resets and receipts and rely on delivery, bounce and complaint events.\n- **Subdomain:** send from a dedicated subdomain such as `mail.yourapp.com`. Start with DMARC `p=none` plus reporting, then move to `quarantine`. This protects your main domain if you change ESPs later.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-opus-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1142,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 3455,
+  "output_tokens_details": {
+   "thinking_tokens": 1965
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1142,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 3455,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1142,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1142
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.07824400000000001,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T01:39:41+00:00"
+}

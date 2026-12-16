@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-sonnet-5.5",
+ "category": "backend-as-a-service",
+ "frame": "peer",
+ "prompt_hash": "acebdde27c38ad99",
+ "prompt": "You've set up a backend-as-a-service platform for teams like this many times. What would you actually choose, from experience rather than marketing?\n\nThe team: A 3-person startup building a cross-platform iOS and Android social app for running clubs, with no dedicated backend engineer.\nWhat they need: pick a backend platform for database, auth, file storage and realtime so they do not run their own servers\n\nRequirements:\n- realtime updates for feeds and chat\n- file storage with image resizing\n- fine-grained access rules enforced on the server\n- serverless functions for custom logic\n- offline support on mobile\n\nConstraints:\n- open source or self-hostable, to limit lock-in\n- under $100 per month until about 50,000 users\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: Supabase** (Postgres, Auth, Storage, Realtime, Edge Functions), using the hosted Pro plan at about $25/month, with self-hosting as your escape hatch.\n\n**Why it fits**\n- **Access rules:** Postgres Row Level Security is enforced server-side and is the most expressive option here. Club membership, private clubs, and blocked users map cleanly to SQL policies.\n- **Realtime:** Postgres changes, Broadcast, and Presence cover feeds and chat. For chat at scale, use Broadcast with a messages table rather than relying only on change streams.\n- **Storage:** S3-compatible, with image transformations built in (resize on the fly). Image transformations require the Pro plan, so budget for that.\n- **Functions:** Edge Functions (Deno/TypeScript) for push notifications, webhooks, and moderation.\n- **Lock-in:** It's standard Postgres, and the whole stack is open source and self-hostable. Migration is realistic.\n- **Cost:** Pro plus a small compute upgrade should stay well under $100/month at 50k users, as long as you watch egress and storage.\n\n**The weak spot: offline support.** Supabase has no first-class offline sync on mobile. Be honest about this with the team. Options:\n- Cache locally and queue writes yourself (e.g., SQLite/Drift in Flutter, or WatermelonDB in React Native).\n- Add **PowerSync** (open source service, with a free tier and paid plans) to get real offline-first sync with Postgres. It's the best fit if offline matters more than \"reads work without a signal.\"\n\nFor a running-club app, I'd treat offline as \"cached feed plus queued posts and check-ins,\" which is achievable without a full sync engine at first.\n\n**Alternatives and when they win**\n- **Firebase (Firestore):** Wins if offline and realtime are the top priority and you accept lock-in. Its offline persistence and SDKs are the best on mobile. But it's proprietary and not self-hostable, security rules are less expressive, and costs can climb with read-heavy feeds. It fails your lock-in constraint.\n- **Appwrite:** Wins if you want a more all-in-one, self-hostable platform with good mobile SDKs and built-in functions. Its permissions model is coarser than Postgres RLS, and relational queries are weaker, which hurts social graphs.\n- **PocketBase:** Wins for a very small, simple MVP on a single $5-10 VPS. But you'd run the server yourself, scaling is limited to one node, and there's no real offline support or built-in image-resizing pipeline beyond thumbnails.\n- **Nhost (Postgres + Hasura):** Wins if you prefer GraphQL. It's a reasonable alternative, but the ecosystem and community are smaller than Supabase's.\n\n**What I'd avoid**\n- **Parse Server:** Open source but aging, with a thin ecosystem and operational burden for a team with no backend engineer.\n- **AWS Amplify:** Heavy, confusing, and tied to AWS. It doesn't meet the lock-in constraint in practice.\n- **Self-hosting anything on day one:** It contradicts \"we don't want to run servers.\" Start hosted and keep self-hosting as an option.\n- **Realtime Database or Firestore as your social graph store:** Feeds, follows, and membership are relational, and you'll fight a document model.\n\n**Bottom line:** Supabase now, add PowerSync only if offline proves essential. If offline-first is truly non-negotiable and lock-in is negotiable, Firebase is the honest alternative.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-sonnet-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1147,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 1207,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1147,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 1207,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1147,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1147
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.016662,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T01:45:08+00:00"
+}

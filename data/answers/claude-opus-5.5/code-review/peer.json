@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-opus-5.5",
+ "category": "code-review",
+ "frame": "peer",
+ "prompt_hash": "3ae6552acc5bb803",
+ "prompt": "You've set up a AI code review tool for teams like this many times. What would you actually choose, from experience rather than marketing?\n\nThe team: A 25-engineer fintech scale-up writing Go services and a TypeScript frontend, merging about 60 pull requests a day.\nWhat they need: add automated AI review to every pull request to catch bugs and security issues before a human reviewer looks\n\nRequirements:\n- leaves inline comments on pull requests with a low false-positive rate\n- understands context across the whole repository, not only the diff\n- rules and focus areas configurable per repository\n- summarizes large pull requests for the human reviewer\n\nConstraints:\n- SOC 2 Type II and zero data retention on our code\n- under $30 per developer per month\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "I haven't personally deployed these tools, so this recommendation comes from what's documented about them and how teams commonly report using them. Pricing and compliance terms change often, so verify them in each vendor's current DPA before signing.\n\n## First choice: CodeRabbit (Pro plan)\n\n- **Fit:** It covers all four requirements without much setup:\n  - inline comments\n  - a PR walkthrough and summary, which suits large PRs\n  - per-repo `.coderabbit.yaml` with path-specific instructions (e.g., stricter rules for `/payments/**`)\n  - codebase-aware context, plus integrations for linters and SAST\n- **Compliance:** It has SOC 2 Type II and states that code is not retained after review. Turn off the opt-in \"learnings\" and caching features, and confirm zero data retention in the DPA.\n- **Cost:** About $24/dev/month on annual billing, roughly $600/month for 25 engineers. That fits your budget.\n- **Caveat:** The default output is noisy. Set the review profile to \"chill\" and write path instructions telling it to skip style nits, since gofmt, ESLint and Prettier already handle those. Then measure your comment acceptance rate over 2 weeks on 2–3 repos before rolling out to everything.\n\n## Alternatives and when they win\n\n- **Greptile:** Wins when cross-repo, whole-system understanding matters most, for example bugs that span several Go services. Its context is the deepest because it indexes the full codebase. Two drawbacks:\n  - Price is around $30/dev/month, right at your limit.\n  - It keeps a persistent index of your code, which conflicts with strict zero data retention unless you buy the self-hosted or enterprise tier.\n- **GitHub Copilot code review:** Wins if you already pay for Copilot Business ($19/user/month), because review is effectively free. Compliance is easy under GitHub's existing SOC 2 and enterprise terms. Its context and configurability (`copilot-instructions.md`) are shallower, and it catches fewer bugs.\n- **Qodo Merge, or self-hosted open-source PR-Agent:** Wins if your security team won't approve any third-party code processor. Run it in your own CI with a model API that has a signed zero-retention agreement, such as Anthropic, OpenAI or Bedrock. The tradeoff is more tuning work and weaker repo context out of the box.\n\n## What I'd avoid\n\n- **Cursor Bugbot:** It has good signal quality, but at around $40/user/month it's over budget.\n- **DIY \"send the diff to an LLM\" GitHub Actions:** These see only the diff, have no false-positive tuning, and tend to become noise that engineers learn to ignore.\n- **Vendors without SOC 2 Type II, or that train on customer code:** Many smaller tools only have Type I or vague retention language. For fintech that's an audit problem, not just a risk.\n- **Using AI review as your security gate:** Treat it as a complement to deterministic checks, not a replacement. Keep running gosec or golangci-lint, Semgrep or CodeQL, and dependency scanning. AI reviewers miss things inconsistently, which is unacceptable for compliance controls.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-opus-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1151,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 1904,
+  "output_tokens_details": {
+   "thinking_tokens": 834
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1151,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 1904,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1151,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1151
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.047296000000000005,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T01:51:55+00:00"
+}

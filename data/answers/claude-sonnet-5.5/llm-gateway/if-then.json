@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-sonnet-5.5",
+ "category": "llm-gateway",
+ "frame": "if-then",
+ "prompt_hash": "867e29ef6f10b01c",
+ "prompt": "I'm advising A 40-person AI platform team at a large insurance company, serving 15 internal apps that call several model providers. They need to put one gateway in front of every LLM call across the company\n\nRequirements:\n- a single API across many model providers\n- automatic fallbacks and load balancing\n- per-team budgets, rate limits and cost reporting\n- request logging with PII redaction\n- response caching\n\nConstraints:\n- self-hostable inside our own cloud network\n- no more than about 20 ms of added latency\n\nUnder what conditions would you pick each serious LLM gateway option, and which one fits this team best as described?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## First choice: LiteLLM Proxy (self-hosted, with the enterprise license)\n\nIt is the closest match to your requirements list:\n- It exposes an OpenAI-compatible API over 100+ providers.\n- It has fallbacks, retries, and load balancing across deployments.\n- Virtual keys, teams, per-team budgets, rate limits, and spend reporting are core features.\n- PII masking runs through its Presidio guardrail integration, and Redis caching is built in.\n- It deploys as a container in your own network.\n\n**Main risk:** it is Python, so latency is the weak point. Median overhead is usually a few ms, but tail latency under load depends on how you run it. Run multiple workers or replicas, keep Redis and Postgres off the hot path as much as possible, and run PII redaction in the request path only where required. Load-test at your real peak RPS and payload sizes before committing. If p99 overhead exceeds 20 ms, move to one of the alternatives below. Some governance features, such as SSO and audit logs, need the paid license.\n\n## Alternatives and when they win\n\n- **Kong AI Gateway:** Choose it if the company already runs Kong. It has low latency, mature auth, rate limiting, and ops tooling. The AI-specific pieces, such as PII sanitization and semantic cache, are largely enterprise-tier. Per-team cost reporting is weaker than LiteLLM's.\n- **Portkey (open-source gateway or enterprise self-hosted):** It wins if you want a more polished governance and observability UI, plus strong guardrails, and are willing to pay. Check which budget and governance features are in the self-hosted tier versus the hosted control plane.\n- **Bifrost (Maxim):** It is a Go gateway with very low claimed overhead, plus virtual keys, budgets, and caching. It wins if latency is the binding constraint, but it is younger and has fewer production references.\n- **Envoy AI Gateway:** It wins if your platform is already built on Envoy or Istio and Kubernetes. It has excellent performance and fits network policy well, but cost accounting and budget features are less complete, so you would build more yourself.\n- **TensorZero or Helicone gateway (Rust):** These have very low overhead and good observability. Neither is a full per-team budget and chargeback system.\n\n## Avoid\n\n- **Cloudflare AI Gateway and OpenRouter:** They are hosted-only, so they fail the self-hosting constraint. They would also send insurance data outside your network.\n- **A home-built gateway:** With 40 people and 15 apps, you would spend a year rebuilding budgets, provider adapters, and fallback logic that LiteLLM already has.\n- **Client-side SDK abstractions** (LangChain or LiteLLM as a library): They give no central enforcement of budgets, logging, or redaction.\n- **Cloud-vendor gateways** (Azure APIM, Bedrock-only routing): They lock you to one cloud's models and make multi-provider fallback awkward.\n\n## Design notes for insurance data\n\n- Redact PII before logs are written, not after.\n- Scope the response cache per team or key. A shared semantic cache can leak one team's data to another.\n- Run a one-week bake-off of LiteLLM against Kong or Bifrost, using your real traffic profile, and measure p99 added latency.\n\nI'm working from my own knowledge of these products, so verify current feature tiers and licensing with each vendor before you commit.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-sonnet-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1113,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 2101,
+  "output_tokens_details": {
+   "thinking_tokens": 954
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1113,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 2101,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1113,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1113
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.025466000000000003,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T01:39:48+00:00"
+}

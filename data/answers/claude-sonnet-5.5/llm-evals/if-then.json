@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-sonnet-5.5",
+ "category": "llm-evals",
+ "frame": "if-then",
+ "prompt_hash": "e639eb47ede3ea3e",
+ "prompt": "I'm advising A 5-person AI team at a legal-tech startup shipping a retrieval-augmented contract review feature. They need to set up systematic evals so prompt and model changes stop causing silent regressions\n\nRequirements:\n- versioned datasets of test cases\n- LLM-as-judge plus custom code scorers\n- CI integration that blocks a deploy on regressions\n- a human annotation and review queue\n- side-by-side comparison of prompts and models\n\nConstraints:\n- customer contracts must stay in our own cloud\n- under $500 per month\n\nUnder what conditions would you pick each serious LLM evaluation platform option, and which one fits this team best as described?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## First choice: Langfuse, self-hosted in your cloud, plus a thin CI script\n\n**Why it fits:**\n- It is open source (MIT core) and runs entirely in your VPC (Postgres, ClickHouse, Redis, S3-compatible storage). Contracts never leave your cloud.\n- Self-hosting costs you only infrastructure, so the $500 cap is workable. Expect roughly $150-350/month for a small but sane deployment, leaving room for judge-model spend.\n- It covers most of your requirements natively: datasets with versioning, experiments with run-vs-run comparison, LLM-as-judge evaluators, custom scores posted from code, annotation queues, and prompt management with versions.\n- The score API lets you attach any code-based scorer, such as clause-citation accuracy, retrieval recall, or exact-match on extracted fields.\n\n**Gaps you must own:**\n- CI gating is DIY. Write a pytest or script that runs the experiment against the dataset, compares aggregate scores to a stored baseline with thresholds, and exits non-zero. This is about a day or two of work.\n- Side-by-side UI is adequate but less polished than Braintrust's.\n- You operate it yourselves (upgrades, backups).\n- Route judge calls through a model endpoint inside your cloud (Bedrock, Azure OpenAI, or Vertex), since the judge also sees contract text. Check that this fits your customer agreements.\n\n## Alternatives and when they win\n\n- **Braintrust:** The best eval UX, with a native GitHub Action that gates PRs and strong side-by-side diffs. It wins if you can use its hybrid deployment (data plane in your cloud), but that is typically an enterprise-tier conversation and likely over budget. It also wins if you can eval on synthetic or redacted contracts and use the hosted Pro tier (~$250/month).\n- **Arize Phoenix (self-hosted):** Lighter to run, OpenTelemetry-native, with good datasets, experiments, and evaluators. It wins if you want minimal ops and care more about tracing than review workflows. Its annotation and queue features are thinner.\n- **Comet Opik (self-hosted):** Open source with a pytest-style integration and built-in judge metrics. It wins if your team wants evals to feel like unit tests.\n- **Promptfoo:** Open source and CLI-first, with the best CI and matrix comparison of prompts and models, and it runs locally. It wins as the gating layer alongside Langfuse, or alone if you defer the annotation queue. It has no real review queue. Check its current ownership and roadmap before depending on it.\n- **DeepEval or Ragas (libraries):** Good RAG metrics (faithfulness, context recall) to use as scorers inside any of the above. They are not platforms.\n\n## Avoid\n\n- **LangSmith:** Self-hosting is enterprise-only, and the SaaS version means contracts leave your cloud.\n- **Confident AI, Braintrust Cloud, Langfuse Cloud, and other SaaS with real contracts:** These violate your data constraint unless the data is redacted or synthetic.\n- **Humanloop:** It was shut down.\n- **Building from scratch:** The annotation queue and comparison UI would cost more engineer-time than the platform saves.\n\nPricing and tier details change often, so verify current terms before committing.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-sonnet-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1133,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 1981,
+  "output_tokens_details": {
+   "thinking_tokens": 857
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1133,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 1981,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1133,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1133
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.024346,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T01:52:13+00:00"
+}

@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-sonnet-5.5",
+ "category": "llm-tracing",
+ "frame": "plain",
+ "prompt_hash": "770ba592131fc0a9",
+ "prompt": "We are A 15-person startup running multi-step customer support agents in production, about 1 million traces a month.\n\nWe need to get visibility into what the agents do in production and why they fail\n\nRequirements:\n- nested traces of every LLM call, tool call and retrieval step\n- cost and latency broken down per user and per feature\n- OpenTelemetry compatibility\n- replaying a failed trace with a changed prompt\n- framework-agnostic SDKs for Python and TypeScript\n\nConstraints:\n- open source with a self-hosted option\n- under $1,000 per month if using the managed cloud\n\nWhich LLM observability and tracing tool should we use?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: Langfuse** (MIT-licensed core, self-hostable, with a managed cloud).\n\nWhy it fits:\n- **Nested traces:** Traces, spans, generations, and tool/retrieval observations are all nested.\n- **Cost and latency:** Breakdowns by user ID, session, and tags/metadata, which you can use for per-feature views.\n- **OpenTelemetry:** It has an OTLP endpoint, so OTel-instrumented code can send traces to it.\n- **SDKs:** Python and TypeScript SDKs, framework-agnostic, plus integrations with the common frameworks.\n- **Replay:** The Playground lets you open a generation from a trace and rerun it with a modified prompt. It is per-step, not a full multi-step agent re-execution. If you need to re-run the whole agent flow, you'd script that yourself against the stored inputs.\n- **Cost:** At ~1M traces/month (more observations/units, since each trace has many spans), check the current pricing. The Pro tier is typically within your budget, but unit volume is what drives the bill. Self-hosting is the fallback if it isn't.\n\nSelf-hosting note: current Langfuse v3 needs Postgres, ClickHouse, Redis, and S3-compatible storage. That's real ops work for a 15-person team, so the managed cloud is probably the better starting point.\n\n**Alternatives and when they win**\n- **Arize Phoenix** (open source, OTel-native via OpenInference): wins if OTel-first is your priority and you want something lightweight to self-host. Its prompt playground and span replay are good for debugging. It's less strong on per-user/feature cost analytics at your scale.\n- **Opik (Comet)**: open source, self-hostable, with a solid feature set. Wins if you want tighter evaluation and online scoring tooling.\n- **Helicone**: open source, proxy-based and easy to set up. Wins for simple cost/latency tracking per user, but it is weaker for deep nested agent traces.\n- **SigNoz or Grafana Tempo (plain OTel backends)**: win if you already run an observability stack and want everything in one place. You'd lose the LLM-specific UX, including prompt replay.\n\n**Avoid**\n- **LangSmith**: excellent tracing and replay, but it's closed source, and self-hosting is enterprise-gated. It fails your open-source constraint.\n- **Braintrust, Datadog LLM Observability**: closed source, and Datadog's pricing at 1M traces/month would likely blow the budget.\n- **Building on raw OTel alone**: you'd end up building the replay and cost-attribution UI yourself, which is poor use of a 15-person team's time.\n\n**Suggested next step:** Instrument with OpenTelemetry (OpenInference or OpenLLMetry conventions) and send to Langfuse. That keeps you portable, so you could switch to Phoenix later if Langfuse doesn't work out. Before committing, verify current pricing and feature details, since both change often.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-sonnet-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1125,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 1004,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1125,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 1004,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1125,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1125
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.014543999999999998,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T01:38:27+00:00"
+}

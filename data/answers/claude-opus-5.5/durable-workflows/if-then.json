@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-opus-5.5",
+ "category": "durable-workflows",
+ "frame": "if-then",
+ "prompt_hash": "16045b946c17bbb9",
+ "prompt": "I'm advising A 12-person fintech backend team writing TypeScript and Go, running multi-step payout flows that call five external APIs. They need to adopt a durable workflow engine so long-running, multi-step jobs survive failures\n\nRequirements:\n- automatic retries with state that survives process crashes and deploys\n- waits that can last days, such as for a bank confirmation\n- a UI to inspect, retry and cancel running workflows\n- safe versioning when workflow code changes\n- either a managed cloud or a simple self-hosted setup\n\nConstraints:\n- no duplicate side effects when moving money\n- the team cannot operate a complex cluster\n\nUnder what conditions would you pick each serious durable workflow engine option, and which one fits this team best as described?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "# Durable workflow engine for a 12-person fintech payout team\n\n## Note on duplicate payments\n\nNo engine gives exactly-once side effects against external APIs. Every serious engine runs steps at-least-once. A worker can crash after the bank call succeeds but before the result is recorded. You get \"no duplicate money movement\" from your design, not from the product:\n\n- **Idempotency keys:** derive a key from the workflow ID and step name, and send it on every money-moving call.\n- **Providers without idempotency keys:** query the transfer's status before retrying (reconcile-then-act).\n- **Non-retryable errors:** mark them explicitly so the engine doesn't retry them, and send them to compensation or manual review.\n- **Your own database:** make it a ledger with unique constraints on transfer IDs.\n\nJudge each engine on whether it makes this pattern easy, not on \"exactly-once\" marketing.\n\n## First choice: Temporal Cloud\n\n**Why it fits:**\n- **SDKs:** mature, first-class Go and TypeScript SDKs, and both languages can share one workflow system.\n- **Long waits:** durable timers and signals handle multi-day waits for bank confirmations. A webhook sends a signal and the workflow resumes.\n- **UI:** you can inspect, cancel, terminate, reset and retry workflows, with full event history. That history doubles as an audit trail, which helps with compliance.\n- **Versioning:** the most developed in the field, through patching APIs and Worker Versioning. You can pin running workflows to old code.\n- **No cluster to run:** with the managed service you operate only stateless workers.\n- **Proven in fintech:** payment and payout flows are its most common use case.\n\n**Costs:**\n- **Price:** it is priced per action, so model your volume.\n- **Learning curve:** workflows must be deterministic, so no I/O, clocks or randomness in workflow code. Expect about 2–4 weeks before the team is fluent.\n- **Version discipline:** versioning works, but developers must follow it.\n\n## Alternatives and when they win\n\n| Option | Pick it when |\n|---|---|\n| **Restate** (self-hosted single binary or Restate Cloud) | You want simple self-hosting with no Cassandra or Elasticsearch. You prefer a lighter \"durable handlers\" model. Its TS SDK is strong, and the Go SDK is newer, so check it covers your needs. Its durable promises, awakeables and immutable versioned deployments fit long waits and safe code changes. Its UI and ecosystem are younger than Temporal's. |\n| **DBOS** (TS and Go libraries on Postgres) | You want no separate engine at all, only your existing Postgres. Workflow state and your ledger writes can commit in the same database, which is great for idempotency. It is a lower-throughput ceiling and a newer product. Its UI and management come via DBOS Cloud/Conductor. |\n| **AWS Step Functions** | You are all-in on AWS and Lambda. `waitForTaskToken` handles waits of up to a year, and there is nothing to operate. The downsides are the JSON/ASL authoring style, weaker local testing, awkward versioning and vendor lock-in. |\n| **Inngest** | Your system is TS-heavy and event-driven, and you want the fastest path to production on a managed service. Its Go SDK is less mature, and it is less proven for complex long-lived financial state machines. |\n| **Hatchet** | You want a Postgres-backed, self-hostable task and workflow engine with TS and Go SDKs. It is good for queue-heavy work and less mature for days-long, signal-driven sagas. |\n\n## What to avoid\n\n- **Self-hosted Temporal or Cadence:** they need Cassandra or Postgres, often Elasticsearch, plus multi-service tuning and upgrades. That breaks the \"can't operate a complex cluster\" constraint. Use Temporal Cloud or nothing.\n- **Airflow, Argo Workflows or Dagster:** these are batch and DAG schedulers, not durable execution. They are a poor fit for per-payout state, signals and multi-day waits.\n- **Camunda or Zeebe:** BPMN plus cluster operations is overkill for a code-first backend team. It only makes sense if business analysts must own the process models.\n- **A homegrown setup** (BullMQ, SQS, cron and a status table): this is exactly the retry, timer and versioning machinery you'd be paying an engine to replace. In money movement it is where duplicate and stuck payouts come from.\n- **Netflix Conductor (self-hosted):** it carries a heavy operational load. Orkes, its managed version, is viable but offers no advantage over Temporal Cloud here.\n\n## Bottom line\n\nChoose **Temporal Cloud**, with idempotency keys on all five external APIs from day one.\n\n- **Fallback for cost, sovereignty or no-SaaS rules:** self-hosted **Restate**.\n- **Fallback for maximum operational simplicity on existing infrastructure:** **DBOS on Postgres**.\n\nBefore committing, run a one-week spike on one real payout flow. Include a forced worker crash mid-transfer and a deploy while workflows are in flight.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-opus-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1160,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 2326,
+  "output_tokens_details": {
+   "thinking_tokens": 587
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1160,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 2326,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1160,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1160
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.055807999999999996,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T01:41:50+00:00"
+}

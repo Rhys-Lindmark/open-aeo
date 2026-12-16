@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-opus-5.5",
+ "category": "error-monitoring",
+ "frame": "compare",
+ "prompt_hash": "014659b740ff1062",
+ "prompt": "Compare the leading options for a error monitoring tool for this team, then pick one.\n\nTeam: A 15-person e-commerce engineering team running a Python web backend, a React storefront and a mobile app.\nGoal: pick one error tracking tool across backend, frontend and mobile\n\nMust have:\n- readable stack traces with source maps on every platform\n- release tracking that flags regressions\n- alert routing to whoever is on call\n- session replay for frontend errors is a plus\n\nConstraints:\n- under $300 per month at about 2 million events a month\n- a self-hosted option if pricing changes\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "# Error Monitoring Recommendation: Sentry (Team plan)\n\n**Pricing caveat:** The prices below come from my training data and are not live quotes. Vendors change them often, so check each pricing calculator against your real error, replay, and transaction mix before you decide.\n\n## First choice: Sentry, Team plan, annual billing with reserved error volume\n\n- **Stack traces on every platform:** It has first-class SDKs for Python (Django, Flask, FastAPI), React, and mobile (React Native, iOS, Android). It uploads JS source maps, iOS dSYMs, and Android ProGuard/R8 mappings from CI through `sentry-cli` or the bundler plugins. No other option here covers all three platforms this well.\n- **Release tracking:** Releases are tied to commits. It shows \"Regressed\" and \"New in release\" issue states, crash-free session and user rates, and suspect commits.\n- **On-call routing:** Ownership rules and CODEOWNERS assign issues to teams. Alert rules route to PagerDuty, Opsgenie, Slack, or Teams, so whoever is on call gets paged.\n- **Session replay:** Built in and linked directly to frontend errors. It also works on mobile. The Team plan includes a small replay quota, and more costs extra.\n- **Self-hosting:** Free self-hosted Sentry exists and uses the same SDKs, so switching only means changing the DSN. The license is FSL, which converts to Apache 2.0 after two years.\n- **Budget:** At about 2M errors a month, expect roughly $250–400. That is borderline. To stay under $300:\n  - Reserve volume annually instead of paying as you go.\n  - Turn on inbound filters for browser extensions, legacy browsers, and known noise.\n  - Set rate limits per project.\n  - Keep `tracesSampleRate` and replay sampling low, with replay capturing on error only.\n\n  Most teams that send 2M raw events find a large share is noise they can drop.\n\n## Alternatives and when they win\n\n| Product | Wins when | Trade-off |\n|---|---|---|\n| **GlitchTip** (hosted or self-hosted) | The budget is hard-capped well under $300, or you want simple self-hosting from day one. It accepts Sentry SDKs. | No session replay. Release and regression features are thinner. Mobile symbolication is weaker. |\n| **Bugsnag / Insight Hub (SmartBear)** | Mobile stability is the top priority. Its stability scores and release health are excellent. | No real self-hosting (on-prem is enterprise only). No replay. Likely over budget at 2M events. |\n| **Rollbar** | Python is the main source of errors and you want strong regression and \"reactivated\" detection with simple grouping. | Weaker mobile. No self-hosting. Replay is newer and less mature. |\n| **PostHog** (error tracking + replay) | You also want product analytics and replay in a single tool. | Error tracking is younger, and mobile symbolication and release regression lag Sentry. Self-hosted is a hobby-scale option only. |\n\n## What to avoid\n\n- **Datadog or New Relic as the error tool:** Per-host and per-session RUM pricing goes well past $300 at this scale, and neither can be self-hosted. Use them only if you are already paying for them for APM.\n- **Firebase Crashlytics as the single tool:** It covers mobile only and has no backend or web support. It is fine as a free supplement.\n- **Highlight.io:** LaunchDarkly acquired it in 2025 and the standalone product is being folded in, so it is a risky long-term bet.\n- **Running self-hosted Sentry from day one:** It requires Kafka, ClickHouse, Redis, Postgres, many containers, and 16GB+ of RAM. Upkeep for a 15-person team usually costs more than the SaaS bill. Treat it as your exit option if pricing changes, not your default.\n\n**Bottom line:** Go with Sentry Team (annual) with aggressive filtering and sampling. If the quote still comes in over $300, GlitchTip is the fallback that keeps your Sentry SDKs in place. You give up replay and some mobile depth.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-opus-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1101,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 2392,
+  "output_tokens_details": {
+   "thinking_tokens": 993
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1101,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 2392,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1101,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1101
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.056656,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T01:40:48+00:00"
+}

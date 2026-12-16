@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-sonnet-5.5",
+ "category": "ci-cd",
+ "frame": "compare",
+ "prompt_hash": "94731005379ef328",
+ "prompt": "Compare the leading options for a CI/CD service for this team, then pick one.\n\nTeam: A 30-engineer company with a monorepo running about 400 builds a day, deploying containers to Kubernetes and shipping an iOS app.\nGoal: choose a CI/CD service to replace a slow self-managed build server\n\nMust have:\n- fast dependency and layer caching with high parallelism\n- macOS runners for the iOS builds\n- the option to add self-hosted runners\n- pipelines defined as code in the repo\n- short-lived cloud credentials over OIDC instead of stored secrets\n\nConstraints:\n- under $3,000 per month\n- SOC 2 compliant\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: GitHub Actions** (if the code is on GitHub), with larger hosted runners for Linux and GitHub-hosted macOS runners, plus self-hosted runners where needed.\n\nWhy it fits:\n- **Caching/parallelism:** actions/cache, Docker layer caching via BuildKit with the GHA cache backend, matrix builds, and larger Linux runners. Concurrency limits on Team/Enterprise plans are ample for 400 builds/day.\n- **macOS:** hosted Apple silicon runners (M-series), billed per minute at a higher multiplier.\n- **Self-hosted:** supported natively, including Actions Runner Controller for Kubernetes and your own Mac minis.\n- **Pipelines as code:** YAML in `.github/workflows`, with path filters for monorepo scoping.\n- **OIDC:** first-class support for AWS, GCP, Azure, and Vault, and for Kubernetes clusters via cloud IAM.\n- **SOC 2:** GitHub provides SOC 2 Type II reports (Team/Enterprise).\n- **Cost:** 30 seats on Team is roughly $120/month, and compute is usage-based. Typical spend for this profile is probably well under $3,000/month if you use path filters, caching, and Linux for everything except the iOS jobs. Verify against current pricing, as macOS minutes are the main variable.\n\n**Cost lever:** run the iOS builds on a few self-hosted Mac minis (or a Mac host service like MacStadium) if macOS minutes get expensive. Third-party runner services (e.g., Namespace, Depot, BuildJet, Blacksmith) can also cut Linux costs and speed up caching and builds, though check their macOS and SOC 2 status individually.\n\n**Alternatives and when they win:**\n- **Buildkite:** wins if you want the fastest, most controllable setup with your own autoscaled runners (Kubernetes, EC2 Mac). Strong for monorepos (dynamic pipelines), SOC 2 compliant, OIDC supported. Cost: you manage the compute and macOS hosts, so more ops work. Pick it if you outgrow hosted runners or are not on GitHub.\n- **CircleCI:** wins if you want a mature hosted platform with good caching, Docker layer caching, and macOS resource classes out of the box, and you're not tied to GitHub. Credit-based pricing can climb quickly with macOS and DLC at your volume, so model it first.\n- **Bitrise:** wins if iOS is the dominant workload. Excellent for mobile, but weaker as the general-purpose monorepo and Kubernetes deploy pipeline, so you'd likely run it alongside something else.\n- **GitLab CI:** wins if you'd consolidate on GitLab for source control too. Capable on all five requirements, but not worth migrating repos just for CI.\n\n**Avoid:**\n- **Keeping or rebuilding the self-managed server (e.g., Jenkins):** it's the problem you're escaping, with ongoing plugin, patching, and scaling burden, and SOC 2 evidence collection falls on you.\n- **Travis CI:** it has fallen behind on the feature set and ecosystem you need.\n- **Pure vendor-specific tools such as Xcode Cloud as the main CI:** fine for iOS, but it can't run your container and Kubernetes pipelines.\n- **Long-lived stored cloud keys in any of these:** use OIDC federation, which all the options above support.\n\n**Caveat:** I haven't verified current pricing or plan limits. Before committing, run a one-week trial with your real monorepo and estimate monthly macOS and Linux minutes to confirm the $3,000 ceiling. If you're not on GitHub, Buildkite becomes my pick.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-sonnet-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1133,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 1273,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1133,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 1273,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1133,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1133
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.017266,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T01:38:42+00:00"
+}

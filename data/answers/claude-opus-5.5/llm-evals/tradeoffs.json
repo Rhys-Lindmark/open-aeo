@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-opus-5.5",
+ "category": "llm-evals",
+ "frame": "tradeoffs",
+ "prompt_hash": "7e2ccdcda1cded03",
+ "prompt": "Walk me through the tradeoffs and risks first, then recommend a LLM evaluation platform.\n\nContext: A 5-person AI team at a legal-tech startup shipping a retrieval-augmented contract review feature.\nGoal: set up systematic evals so prompt and model changes stop causing silent regressions\n\nRequirements:\n- versioned datasets of test cases\n- LLM-as-judge plus custom code scorers\n- CI integration that blocks a deploy on regressions\n- a human annotation and review queue\n- side-by-side comparison of prompts and models\n\nConstraints:\n- customer contracts must stay in our own cloud\n- under $500 per month\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "# LLM Evaluation Platform for a Contract-Review RAG Team\n\n## Tradeoffs and risks\n\n**1. The real data boundary is wider than the eval tool.**\n\"Contracts stay in our cloud\" covers more than where traces are stored. It also covers:\n- the LLM-as-judge calls,\n- the embedding calls,\n- backups.\n\nIf your judge calls the public OpenAI or Anthropic APIs directly, contract text leaves your cloud regardless of where the eval platform runs. Route judges and the app through Bedrock, Azure OpenAI or Vertex inside your tenancy.\n\n**2. Self-hosting vs. SaaS.**\n- Strong SaaS eval tools (Braintrust, LangSmith, W&B Weave) offer in-VPC or hybrid deployment only on enterprise contracts, which are typically well above $500/month.\n- That constraint pushes you toward open-source self-hosting.\n- The cost of self-hosting is roughly 0.1–0.2 FTE of ops work for upgrades, backups, ClickHouse and Postgres care, and SSO.\n\n**3. Budget is mostly infra plus judge tokens, not licenses.**\n- A self-hosted stack is about $150–350/month on a small cloud footprint.\n- Running a 300-case suite with 2–3 judges on every PR can quietly cost more than the hosting.\n- Mitigations:\n  - Run a small \"smoke\" set on PRs.\n  - Run the full set nightly or before release.\n  - Cache outputs for unchanged prompts.\n\n**4. CI gating is fragile.**\nNondeterminism and judge noise produce flaky blocks. To reduce this:\n- Gate on aggregate thresholds and deltas against the baseline, not on single cases.\n- Pin the judge model version.\n- Use temperature 0 or multiple samples for borderline metrics.\n- Hard-fail only on deterministic code scorers, such as citation present, clause span exists in the source, or valid JSON schema.\n\n**5. Judge validity in a legal domain.**\n- An uncalibrated LLM judge creates false confidence. Have your lawyers or annotators label about 100 cases and measure judge-vs-human agreement before you trust any gate.\n- Score retrieval separately from generation (clause recall@k, citation faithfulness). Most RAG regressions are retrieval regressions.\n\n**6. Dataset hygiene.**\n- Real contracts in test sets need redaction or synthetic variants, access controls and retention rules.\n- Versioned datasets must not become an ungoverned copy of customer data.\n\n**7. Vendor durability.**\nThis category consolidates fast. Humanloop was shut down in 2025, and several tools have been acquired. Prefer open-source tools where you own the data and the schema.\n\n## Recommendation\n\n### First choice: self-hosted Langfuse\n\nDeploy it in your own AWS, GCP or Azure account, plus a thin CI script.\n\nHow it covers the requirements:\n- **Versioned datasets:** dataset items and dataset runs.\n- **LLM-as-judge:** managed evaluators, which you point at your in-cloud model endpoint.\n- **Custom code scorers:** run experiments via the SDK and push scores.\n- **Annotation queues:** human review is built in.\n- **Side-by-side comparison:** compare dataset runs across prompts and models, using prompt management and versions.\n- **CI:** a GitHub Actions job runs the experiment through the SDK, compares the scores to the main-branch baseline, and exits non-zero on regression. Langfuse supplies the data, and you write about 100 lines of gating logic.\n- **Cost:** $0 license (MIT core; most former enterprise features were open-sourced in 2025) plus about $150–350/month infra.\n\nBefore you commit, verify that the features you need are in the OSS tier of the current release.\n\n### Alternatives and when they win\n\n| Option | When it wins |\n|---|---|\n| **Langfuse + Promptfoo** (OSS, runs in CI) | When you want declarative, PR-native regression gating and prompt/model matrix comparisons with less custom code. Promptfoo handles CI and side-by-side comparison; Langfuse handles annotation and production traces. This is a very common pairing. |\n| **Arize Phoenix** (self-hosted, Elastic License 2.0) | When your team is OpenTelemetry-centric or wants stronger built-in RAG and retrieval eval tooling. It has comparable datasets, experiments and annotations. Its human-review workflow is less queue-oriented than Langfuse's. |\n| **DeepEval** (OSS, pytest-style) | As a scorer library inside CI: RAG faithfulness, contextual recall and similar metrics. Use it alongside either platform, not instead of one. |\n| **Braintrust** | Best-in-class eval UX and CI. It wins only if budget rises to enterprise levels for its hybrid in-VPC data plane, or if legal approves sending only redacted or synthetic data to SaaS. |\n\n### What to avoid\n\n- **SaaS-only tiers of LangSmith, Braintrust, W&B Weave or Confident AI.** They violate the data-residency constraint at this budget, and self-hosting them requires enterprise contracts.\n- **Humanloop.** It is discontinued.\n- **Building your own platform from scratch.** Annotation queues and comparison UIs are a time sink for a 5-person team.\n- **Gating CI on LLM-judge scores before calibrating against lawyer labels.** You'll either block good deploys or rubber-stamp bad ones.\n\n### Suggested rollout\n\n1. **Week 1:** Deploy Langfuse and route judges to an in-cloud model.\n2. **Week 2:** Build a golden set of about 150 cases from redacted contracts, tagged by clause type, plus deterministic scorers.\n3. **Week 3:** Have lawyers label the set, then calibrate the judge against those labels.\n4. **Week 4:** Turn on the CI gate on deltas, starting with a warning, then switch to blocking once it is stable for two weeks.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-opus-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1124,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 2918,
+  "output_tokens_details": {
+   "thinking_tokens": 876
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1124,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 2918,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1124,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1124
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.06736,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T01:41:13+00:00"
+}

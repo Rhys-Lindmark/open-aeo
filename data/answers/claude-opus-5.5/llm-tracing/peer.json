@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-opus-5.5",
+ "category": "llm-tracing",
+ "frame": "peer",
+ "prompt_hash": "1c363cb35685d518",
+ "prompt": "You've set up a LLM observability and tracing tool for teams like this many times. What would you actually choose, from experience rather than marketing?\n\nThe team: A 15-person startup running multi-step customer support agents in production, about 1 million traces a month.\nWhat they need: get visibility into what the agents do in production and why they fail\n\nRequirements:\n- nested traces of every LLM call, tool call and retrieval step\n- cost and latency broken down per user and per feature\n- OpenTelemetry compatibility\n- replaying a failed trace with a changed prompt\n- framework-agnostic SDKs for Python and TypeScript\n\nConstraints:\n- open source with a self-hosted option\n- under $1,000 per month if using the managed cloud\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "I haven't deployed these myself. This recommendation comes from what I know about the products and common feedback from teams. Check current pricing before you commit, because it changes often.\n\n## First choice: Langfuse\n\n- **License and hosting:** MIT core, self-hostable. Self-hosting needs Postgres, ClickHouse, Redis and S3.\n- **Requirements coverage:**\n  - Nested traces of LLM calls, tool calls and retrieval steps.\n  - Cost and latency per user via `userId`, and per feature via tags or metadata.\n  - The v3 SDKs are built on OpenTelemetry, and it accepts OTLP from any OTel instrumentation.\n  - Python and TypeScript SDKs that don't depend on a framework.\n  - \"Open in Playground\" lets you replay a failed generation with an edited prompt.\n- **Cost watch-out:** Cloud bills per unit, and every span or generation counts as a unit, not just each trace. At 1M traces with roughly 10 to 20 spans each, you're at 10M to 20M units. That lands around or above $1,000 a month. Your options:\n  - Sample successful traces at 10 to 20% and keep 100% of errors. This puts you comfortably under budget.\n  - Self-host. Expect roughly $300 to $600 a month in infrastructure plus some ops time. ClickHouse is the part that needs care.\n\n**Caveat that applies to every tool:** \"replay with a changed prompt\" usually means replaying one LLM call. Re-running a whole multi-step agent run means saving failed traces into a dataset and running your own agent code against it as an experiment. Langfuse supports this workflow, but you have to wire it up.\n\n## Alternatives and when they win\n\n- **Arize Phoenix:** Wins if OpenTelemetry fidelity matters most. It's built on OpenInference, has a strong span-replay playground, and is good for evals. The license is Elastic License v2, which is source-available rather than OSI open source. Its prompt management and per-user cost views are less polished than Langfuse's.\n- **Opik (Comet):** Wins if you want Apache-2.0, an easy self-host, and evals or online scoring built in. Its ecosystem is younger.\n- **Laminar:** Apache-2.0 and OTel-native, with good agent and browser-agent tracing. Choose it if its UI fits your team better. It's a smaller project.\n\n## What I'd avoid here\n\n- **LangSmith:** It isn't open source, and self-hosting is enterprise-only. Per-trace pricing plus seat fees at 1M traces a month will break $1,000 once you need retention beyond the short default.\n- **Datadog LLM Observability (or New Relic or similar):** It isn't open source and gets expensive at this volume. It's only worth it if you're already all-in on Datadog.\n- **Helicone as your primary tool:** It's proxy-based, so it captures LLM calls well. It's weak on nested tool and retrieval spans, which is exactly what agent debugging needs.\n- **Raw OTel into Jaeger or Grafana Tempo:** It's cheap and OTel-pure, but you get no token or cost rollups, no prompt view and no replay. You'd end up rebuilding Langfuse.\n\n## Practical setup\n\n1. Instrument with Langfuse's OTel-based SDKs, or OpenLLMetry/OpenInference exporting to Langfuse.\n2. Set `userId`, `sessionId` and a `feature` tag on every trace from day one.\n3. Sample successful traces and keep all failures.\n4. Start on Langfuse Cloud and move to self-hosting only if the bill or data residency forces it.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-opus-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1144,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 2251,
+  "output_tokens_details": {
+   "thinking_tokens": 1030
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1144,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 2251,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1144,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1144
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.05418,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T01:43:18+00:00"
+}

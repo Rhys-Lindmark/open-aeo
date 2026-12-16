@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-opus-5.5",
+ "category": "vector-databases",
+ "frame": "compare",
+ "prompt_hash": "1cd80dbc63a77306",
+ "prompt": "Compare the leading options for a vector database for this team, then pick one.\n\nTeam: A 20-person search and recommendations team at an e-commerce company with about 100 million product and review embeddings.\nGoal: choose a vector database for semantic search and recommendations in production\n\nMust have:\n- hybrid keyword and vector search\n- fast metadata filtering\n- p99 query latency under 100 ms\n- managed service with autoscaling\n- multi-tenancy for regional storefronts\n\nConstraints:\n- under $3,000 per month\n- no vendor lock-in on the index format if possible\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "# Vector database recommendation: 100M embeddings, hybrid search, under $3k/month\n\n## The budget is the hardest requirement\n\n100M vectors at 768 dimensions in float32 is about **300 GB** of raw vectors, before index overhead. Keeping all of that in RAM with HNSW on a managed cluster will usually cost well over $3k/month. To fit the budget you will need one or both of:\n\n- **Quantization:** scalar (int8) or binary, with full-precision vectors kept on disk for rescoring.\n- **A disk- or object-storage-backed index**, such as DiskANN or tiered storage.\n\nWhatever you pick, size it this way from the start. Vendor pricing changes often, so treat the cost notes below as directional. Get real quotes for your QPS and dimension count.\n\n## First choice: Zilliz Cloud (managed Milvus)\n\n- **Hybrid search:** native BM25 full-text plus dense vectors, combined with built-in RRF or weighted reranking (Milvus 2.5 and later).\n- **Filtering:** scalar indexes on metadata and filtering during the search itself, so p99 under 100 ms is realistic with a warm, sized cluster.\n- **Multi-tenancy:** partition keys or one collection per region fit regional storefronts well. Per-tenant access control is also available.\n- **Managed and autoscaling:** both serverless and dedicated tiers. The capacity-optimized compute units with DiskANN are what make 100M vectors fit near $3k.\n- **Lock-in:** Milvus is open source (Apache 2.0), so you can move to self-hosted Milvus if pricing or the vendor changes.\n\n## Alternatives and when they win\n\n| Product | Wins when |\n|---|---|\n| **Qdrant Cloud** | Filter-heavy queries matter most. Its filtering is excellent, binary/scalar quantization with on-disk originals is very cost-efficient, it is open source (Apache 2.0), and tenant partitioning by metadata works well. Weaker spot: autoscaling is less hands-off than serverless offerings, and hybrid search uses sparse vectors (e.g., BM25 or SPLADE) rather than a full-text engine. Pick it if your team can tolerate some capacity planning. |\n| **Weaviate Cloud** | First-class multi-tenancy and the most ergonomic built-in BM25 hybrid search are the priority. It is open source. Check the price at 100M vectors: storage-based pricing can exceed $3k unless you use compression (PQ, BQ, or RQ). |\n| **Vespa Cloud** | Ranking logic drives the business, e.g., learned ranking, multi-phase ranking, or blending signals in e-commerce results. It is the strongest hybrid search and ranking engine here and is open source. Downsides: a steep learning curve and heavier operations, even when managed. |\n| **turbopuffer** | Cost is the dominant concern and traffic is spread across many namespaces. Storage on S3 is very cheap, and it supports BM25 hybrid search, filtering, and namespaces. Two caveats: queries against cold namespaces can exceed 100 ms at p99, and the service is proprietary. |\n| **Elastic Cloud / OpenSearch** | You already run it for keyword search. It has the most mature BM25 and faceting, and adding kNN avoids running a second system. Costs and tail latency at 100M vectors need careful tuning. |\n\n## What to avoid\n\n- **Pinecone:** it does the job technically, with sparse-dense hybrid search, namespaces, and serverless scaling. But the index format is fully proprietary, which breaks your lock-in preference, and read-unit costs at production recommendation QPS can exceed the budget.\n- **pgvector (including managed Postgres):** combining filters and hybrid search on 100M vectors while holding p99 under 100 ms is painful, and there is no real autoscaling.\n- **Chroma or LanceDB Cloud:** less proven for a 100M-vector, latency-sensitive, multi-tenant production workload.\n- **DIY FAISS or self-managed clusters:** fails the managed-service requirement and costs engineer time.\n\n## Next step\n\nRun a 2-week proof of concept: Zilliz Cloud against Qdrant Cloud, using a 10M-vector slice of your data, real filter combinations, and peak QPS. Measure p99 latency with quantization turned on, then extrapolate cost to 100M.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-opus-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1100,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 2819,
+  "output_tokens_details": {
+   "thinking_tokens": 1324
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1100,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 2819,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1100,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1100
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.065188,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T01:50:30+00:00"
+}

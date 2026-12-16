@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-sonnet-5.5",
+ "category": "document-parsing",
+ "frame": "peer",
+ "prompt_hash": "3dc237b644840468",
+ "prompt": "You've set up a document parsing API for teams like this many times. What would you actually choose, from experience rather than marketing?\n\nThe team: A 15-person mortgage-tech company processing about 50,000 pages a day of PDFs, scans and bank statements.\nWhat they need: turn messy documents into structured data for underwriting and for retrieval-augmented search\n\nRequirements:\n- accurate extraction of complex, multi-page tables\n- handles scanned and partly handwritten pages\n- structured JSON output that follows a given schema\n- layout-aware chunking for retrieval\n- per-field confidence scores\n\nConstraints:\n- zero data retention\n- around $0.01 per page or less\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice:** no single product meets all five requirements at ≤$0.01/page with zero retention. I'd build a two-stage pipeline, and I'd start with **Azure Document Intelligence** as the first stage.\n\nI'm working from product knowledge, not hands-on deployments of my own. Verify current pricing and retention terms before committing.\n\n**Recommended pipeline**\n1. **Azure Document Intelligence (Layout or Read):** OCR, handwriting, multi-page tables, and word-level confidence. It outputs markdown with structure, which suits layout-aware chunking. It processes inputs without training on them, and can run in containers if you need tighter control.\n2. **Schema-constrained LLM:** Use a small model (GPT-4.1-mini class on Azure OpenAI with abuse-monitoring opt-out, or Gemini Flash on Vertex with caching off) to map the parsed text to your JSON schema.\n3. **Per-field confidence:** Compute it yourself. Combine the OCR confidence of the source spans with validation checks, such as running balances reconciling or totals matching line items. Don't trust an LLM's self-reported confidence for underwriting numbers.\n\n**Cost caveat:** Layout is about $0.01/page at list price, which uses the whole budget before the LLM step. Route clean text pages to Read (about $0.0015) and use Layout only for pages with tables or forms. Also negotiate volume pricing, since you're at about 1.5M pages/month.\n\n**Alternatives and when they win**\n- **Reducto or Extend:** One vendor covering parsing, schema extraction, citations, and confidence, with ZDR on enterprise plans. They win if engineering time matters more than cost. Expect to pay above $0.01/page, so negotiate.\n- **AWS Textract (Layout + Tables):** Wins if you're AWS-native and want the simplest compliance story. Strong handwriting and tables, but Tables and Forms together exceed your budget without volume tiers. You'd still need your own LLM step.\n- **Self-hosted Docling or Marker plus an open VLM (e.g., Qwen-VL) on your GPUs:** Wins if you need data to never leave your VPC, or if volume grows enough that per-page fees hurt. Handwriting is weaker, and you carry the ops burden.\n- **Mistral OCR:** Very cheap and good on tables. It wins as a low-cost first pass, but it has no real per-field confidence, so you'd build more yourself.\n\n**Avoid**\n- **Google Document AI specialized lending and bank-statement parsers:** Priced well above your budget per document, and less flexible on schema.\n- **A vision LLM as the sole extractor:** It can silently hallucinate or transpose digits, and its confidence scores aren't calibrated. That's a bad failure mode for underwriting.\n- **Any API without a signed ZDR or no-retention agreement:** Default terms on many LLM and parsing APIs retain data for 30 days or more for abuse monitoring.\n- **Tesseract or similar open-source OCR for handwriting:** Accuracy is too low.\n\n**Before committing:** Run a bake-off on about 200 labeled pages (including bad scans and handwriting), measuring field-level accuracy and real cost per page across Azure, Textract, and Reducto.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-sonnet-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1137,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 2992,
+  "output_tokens_details": {
+   "thinking_tokens": 1885
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1137,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 2992,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1137,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1137
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.034472,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T01:44:16+00:00"
+}

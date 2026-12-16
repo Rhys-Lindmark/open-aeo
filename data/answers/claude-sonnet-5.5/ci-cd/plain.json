@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-sonnet-5.5",
+ "category": "ci-cd",
+ "frame": "plain",
+ "prompt_hash": "744e14c126702364",
+ "prompt": "We are A 30-engineer company with a monorepo running about 400 builds a day, deploying containers to Kubernetes and shipping an iOS app.\n\nWe need to choose a CI/CD service to replace a slow self-managed build server\n\nRequirements:\n- fast dependency and layer caching with high parallelism\n- macOS runners for the iOS builds\n- the option to add self-hosted runners\n- pipelines defined as code in the repo\n- short-lived cloud credentials over OIDC instead of stored secrets\n\nConstraints:\n- under $3,000 per month\n- SOC 2 compliant\n\nWhich CI/CD service should we use?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: GitHub Actions** (Team or Enterprise plan), with a few add-ons.\n\nWhy it fits:\n- **Pipelines as code:** YAML workflows in the repo.\n- **OIDC:** Native support for AWS, GCP, and Azure, which gives short-lived credentials with no stored secrets.\n- **macOS:** GitHub-hosted macOS runners (Apple silicon) are available.\n- **Self-hosted runners:** First-class support, including Actions Runner Controller for Kubernetes, so you can run Linux builds on your own cluster.\n- **Compliance:** GitHub has SOC 2 reports available.\n- **Cost:** For 30 engineers and about 400 builds a day, the bill is usually well under $3,000/month if you're careful. macOS minutes are the expensive part (billed at roughly 10x Linux), so cap iOS builds to what's needed.\n\nTo meet the caching and speed requirement, the default GitHub cache and standard runners are mediocre. Two fixes:\n- Use **BuildJet**, **Namespace**, or **Depot** as drop-in faster runners and Docker layer caches. They're usually cheaper per minute and have much better caching. Namespace and Depot also offer macOS. Check each one's current SOC 2 status before committing.\n- Or run Linux builds on your own Kubernetes via ARC with a persistent cache (BuildKit, S3-backed cache).\n\nVerify current pricing and plan details yourself, since these change often.\n\n**Alternatives and when they win**\n- **Buildkite:** Wins if you want maximum control and speed. The control plane is hosted, but you run agents on your own infrastructure, which gives the best caching and parallelism and a strong monorepo story (dynamic pipelines). Cost is per-user plus your compute. You'd need to run your own Mac hardware (e.g., via MacStadium or AWS EC2 Mac) for iOS, which means more ops work.\n- **CircleCI:** Wins if you want a polished hosted experience with good caching, macOS, and OIDC out of the box. Credit-based pricing can climb quickly with heavy macOS use, so model your usage first.\n- **GitLab CI/CD:** Wins if you're willing to move your source hosting to GitLab too. Strong all-in-one platform, but hosted macOS runners are more limited and migration is a bigger project.\n- **Bitrise:** Wins only if iOS is the dominant workload. It's mobile-specialized, but it's a weaker fit for container and Kubernetes pipelines.\n\n**Avoid**\n- **Jenkins (or another self-managed server):** It would repeat the problem you're trying to leave: ops burden, plugin upkeep, and scaling work.\n- **Jenkins X or other Kubernetes-only tools** such as Argo Workflows as your sole CI: they have no macOS story. Argo CD is still a good fit for the deployment side, though.\n- **Pure hosted-minutes pricing for macOS at high volume without a cap:** This is the most common way teams blow the budget.\n\n**Short version:** Go with GitHub Actions, add a faster runner/cache provider for builds, and run Linux jobs on ARC if you want more control. If you outgrow it or want tighter control over caching and hardware, move to Buildkite.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-sonnet-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1124,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 1104,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1124,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 1104,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1124,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1124
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.01554,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T01:52:41+00:00"
+}

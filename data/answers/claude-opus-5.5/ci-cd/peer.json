@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-opus-5.5",
+ "category": "ci-cd",
+ "frame": "peer",
+ "prompt_hash": "52bd2c3fc8659457",
+ "prompt": "You've set up a CI/CD service for teams like this many times. What would you actually choose, from experience rather than marketing?\n\nThe team: A 30-engineer company with a monorepo running about 400 builds a day, deploying containers to Kubernetes and shipping an iOS app.\nWhat they need: choose a CI/CD service to replace a slow self-managed build server\n\nRequirements:\n- fast dependency and layer caching with high parallelism\n- macOS runners for the iOS builds\n- the option to add self-hosted runners\n- pipelines defined as code in the repo\n- short-lived cloud credentials over OIDC instead of stored secrets\n\nConstraints:\n- under $3,000 per month\n- SOC 2 compliant\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**Caveat:** I don't have personal experience. This is my judgment based on how these products are built, priced, and commonly reported to behave. Check current pricing before you commit, because prices changed in 2025–26.\n\n## First choice: GitHub Actions with Namespace runners\n\nThis assumes your code is on GitHub. Actions handles orchestration. Namespace supplies the compute.\n\n- **Pipelines as code:** workflows live as YAML in `.github/workflows`. The ecosystem is the largest available, and path filters plus reusable workflows handle a monorepo well.\n- **OIDC:** native and well documented for AWS, GCP, and Azure. You can drop stored cloud keys entirely.\n- **Speed:** Namespace runners are faster than stock GitHub-hosted ones. They add persistent cache volumes and remote Docker builders with layer caching that survives between builds. For a monorepo, that is the biggest win available. You switch by changing the `runs-on:` label.\n- **macOS:** Namespace offers Apple Silicon Mac runners, which are typically cheaper and faster than GitHub's own macOS runners.\n- **Self-hosted:** the Actions Runner Controller runs runners on your Kubernetes cluster for builds that need private network access.\n- **Compliance:** GitHub and Namespace are both SOC 2.\n- **Cost:** assume 400 builds a day at roughly 10 minutes on Linux, plus 20–30 iOS builds a day. That plausibly lands at about $1,500–2,500 a month, including GitHub Team at $4 per user.\n  - The swing factor is macOS minutes, so keep iOS builds lean and cache SPM/CocoaPods.\n  - Confirm GitHub's current per-minute charges for self-hosted runners in private repos before relying on them.\n\n**Close variants:** Blacksmith, Depot, or RunsOn as the runner layer. RunsOn launches runners in your own AWS account, which is cheapest at scale. Depot is excellent for Docker builds specifically.\n\n## Alternatives and when they win\n\n- **Buildkite:** best if you'd rather run compute in your own Kubernetes or AWS and want first-class monorepo dynamic pipelines at high parallelism. You need to run your own Macs, or use their hosted macOS. Per-seat pricing for 30 engineers fits the budget, but you carry more operational work.\n- **GitLab CI (Premium):** the choice if your code is already on GitLab. It covers OIDC, self-hosted runners, and SaaS macOS runners. Don't migrate source hosting just to get it.\n- **CircleCI:** solid caching, good macOS, OIDC, and SOC 2, with mature test splitting. The credit pricing, Docker layer caching charges, and macOS cost make it easy to exceed $3k. Model it carefully first.\n\n## What I'd avoid\n\n- **Jenkins or any other self-managed server:** that's the problem you're trying to leave.\n- **Stock GitHub-hosted macOS runners as your main iOS path:** they are the costliest line item and slower than the alternatives.\n- **Bitrise, Codemagic, or Xcode Cloud as the primary CI:** they cover iOS only, so you'd split pipelines across two systems. Xcode Cloud also lacks general OIDC and custom-runner flexibility. Bitrise is acceptable only as an iOS-only add-on if Mac capacity becomes the bottleneck.\n- **AWS CodeBuild/CodePipeline:** clunky for monorepos, with a weak developer experience. macOS requires reserved fleets that are expensive at small scale.\n- **Travis CI:** stagnant product, and a poor fit for this workload.\n- **Azure DevOps:** only worth it if you're already a Microsoft shop.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-opus-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1148,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 2225,
+  "output_tokens_details": {
+   "thinking_tokens": 952
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1148,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 2225,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1148,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1148
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.053692,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T01:54:16+00:00"
+}

@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-sonnet-5.5",
+ "category": "app-hosting",
+ "frame": "tradeoffs",
+ "prompt_hash": "1649fb8ab5b6cbe1",
+ "prompt": "Walk me through the tradeoffs and risks first, then recommend a web app hosting platform.\n\nContext: A 12-person digital agency shipping about 20 client web apps a year, mostly server-rendered React apps plus a few Python APIs.\nGoal: standardize on one place to deploy and run client apps\n\nRequirements:\n- deploys on git push with a preview URL for every pull request\n- supports server-side rendering, background workers and cron jobs\n- managed TLS for many custom domains\n- separate projects per client, with the option to hand billing over to the client\n- instant rollbacks\n\nConstraints:\n- predictable costs with no surprise bandwidth bills\n- under $500 per month across all clients\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## Tradeoffs and risks\n\n**1. Your requirements split the market.** Frontend-first platforms (Vercel, Netlify) are excellent at previews, SSR, and rollbacks, but they handle long-running workers and Python APIs poorly and bill on bandwidth. General PaaS options (Render, Heroku, Railway) cover workers and cron natively. Self-hosting is cheapest but moves ops onto your 12 people.\n\n**2. The budget is the tightest constraint.** Under $500 across clients is workable only if most apps run on small instances. Costs that sneak in:\n- **Per-seat fees:** Render charges per user per workspace. If every client gets its own workspace, seats multiply.\n- **Databases:** each app usually needs its own Postgres, often as much as the compute.\n- **Preview environments:** these are billed instances, so PR-heavy weeks cost more.\n- **Growth:** at 20 new apps a year, you may be running 40 or more within two years. Price for that, not today's count.\n\n**3. Bandwidth is the main surprise-bill risk.** Usage-metered egress is the classic agency horror story, such as a client's viral campaign or a hot-linked video. Mitigate it by putting Cloudflare (free tier) in front of everything and serving media from R2 or similar.\n\n**4. Billing handover varies a lot.** Per-client workspaces or teams (Render, Vercel) make handover clean. Single-account setups make it painful. Heroku's app transfer is also mature.\n\n**5. Lock-in is low for container or buildpack platforms.** Render, Railway, and Heroku all run standard Node and Python apps, so leaving is a Dockerfile away. This is much less true with Vercel-specific features.\n\nCaveat: I can't check live pricing, so verify the numbers below before committing.\n\n## Recommendation: Render\n\nIt's the best fit for all five requirements:\n- Git-push deploys and PR preview environments.\n- Native web services (Node SSR and Python), background workers, and cron jobs.\n- Managed TLS for custom domains.\n- A workspace per client, with the client able to take over billing.\n- One-click rollbacks to a previous deploy.\n- Fixed per-instance pricing, which is more predictable than usage-metered billing.\n\n**Setup to keep it under budget:**\n- Use small instances for most apps and upgrade only when needed.\n- Add only the people who work on a client to that client's workspace, to limit seat fees.\n- Put Cloudflare in front for caching and egress control.\n- Run a pilot with 3 real apps for a month and extrapolate before migrating everything.\n\n## Alternatives and when they win\n\n- **Heroku:** wins if client handover and mature tooling (Pipelines, Review Apps, app transfer) matter more than cost. It is the safest and most boring choice, but it is more expensive per app, so 20+ apps with workers will strain $500.\n- **Railway:** wins on developer experience and cheap small apps, with per-PR environments. It loses on predictability because billing is usage-based, though hard spend limits help.\n- **Coolify or Dokploy on Hetzner:** wins on cost by a wide margin (likely under $100/month) and gives previews, cron, and workers. It loses on risk: you own patching, backups, uptime, and on-call for client sites. Choose it only if someone on the team genuinely wants that job.\n- **Fly.io:** wins for global or latency-sensitive apps. It needs more DIY (CI-driven previews), so it's poor for standardizing a 12-person team.\n\n## What I'd avoid\n\n- **Vercel or Netlify as the single platform:** no real worker model, Python APIs are awkward, and bandwidth and seat overages conflict with your \"no surprise bills\" constraint. Fine for a pure-frontend client, not as your standard.\n- **DigitalOcean App Platform:** the pricing is predictable, but it lacks first-class PR preview environments, so you'd miss a core requirement.\n- **AWS (Amplify, ECS, Beanstalk):** too much configuration and billing complexity for 12 people with no dedicated ops, and egress costs are the surprise-bill risk you're trying to avoid.\n- **Cloudflare Workers/Pages as the primary host:** great edge platform, but Python APIs and traditional Node SSR with workers don't fit well.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-sonnet-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1141,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 2911,
+  "output_tokens_details": {
+   "thinking_tokens": 1466
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1141,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 2911,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1141,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1141
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.033678,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T01:41:59+00:00"
+}

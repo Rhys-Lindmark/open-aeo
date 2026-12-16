@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-sonnet-5.5",
+ "category": "document-parsing",
+ "frame": "if-then",
+ "prompt_hash": "f3285b2ec7040991",
+ "prompt": "I'm advising A 15-person mortgage-tech company processing about 50,000 pages a day of PDFs, scans and bank statements. They need to turn messy documents into structured data for underwriting and for retrieval-augmented search\n\nRequirements:\n- accurate extraction of complex, multi-page tables\n- handles scanned and partly handwritten pages\n- structured JSON output that follows a given schema\n- layout-aware chunking for retrieval\n- per-field confidence scores\n\nConstraints:\n- zero data retention\n- around $0.01 per page or less\n\nUnder what conditions would you pick each serious document parsing API option, and which one fits this team best as described?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: Azure Document Intelligence (Layout, plus prebuilt bank statement and mortgage models where they apply), paired with a zero-retention LLM for schema-bound JSON.**\n\nNo single product I know of meets all five requirements at ≤$0.01/page. Azure comes closest to the OCR, table, and confidence parts:\n- **Layout:** about $0.01/page at list price, with volume tiers likely lower at ~1.5M pages/month.\n- **Handwriting and tables:** it handles handwriting and multi-page table merging.\n- **Chunking:** it outputs markdown with structure, which suits layout-aware chunking.\n- **Confidence:** it gives word- and field-level confidence.\n- **Retention:** documents are processed without being stored.\n\nFor schema-following JSON, send Azure's markdown, tables, and confidences to Gemini Flash (via Vertex) or Claude (via Bedrock or Vertex) with ZDR and structured output. A Flash-class model costs a fraction of a cent per page. Derive field confidence from OCR confidence, plus validation checks (totals reconcile, balances roll forward) and a second-pass agreement check. Don't use the LLM's self-reported confidence.\n\nAzure's custom extraction models cost about $0.03/page, so use them only on high-value document types.\n\n**Alternatives and when they win**\n- **Reducto:** the best single-vendor fit functionally (tables, handwriting, schema extraction, citations, ZDR). It wins if you can negotiate volume pricing near budget, or if engineering time matters more than cost. List pricing is above $0.01.\n- **Google Document AI** (Layout Parser, Enterprise OCR): wins if you're already on GCP. It is similar in price and quality, and the OCR-only tier is very cheap if the LLM does the rest.\n- **Self-hosted Docling or Marker with an open VLM (olmOCR, PaddleOCR-VL):** wins if retention rules turn out to be stricter than vendor ZDR terms, or if volume grows 5–10×. It trades API fees for GPU and ops work, and handwriting and table quality need benchmarking.\n- **LlamaParse:** wins for cheap, RAG-oriented parsing, but confirm ZDR terms and confidence support.\n- **Mistral OCR:** wins on price (~$0.001–0.003/page) and has good table markdown. It lacks calibrated per-field confidence, so you'd have to build that yourself.\n\n**Avoid**\n- **AWS Textract with Tables + Forms:** about $0.065/page at list, far over budget. Tables alone can fit after volume discounts, but it has no schema-JSON or chunking. It's fine if you're AWS-committed and use it only as the OCR layer.\n- **LLM-only pipelines on raw PDFs:** multi-page tables drift, and you get no trustworthy confidence.\n- **Any vendor without a written ZDR agreement** (including default-config LLM APIs): ask for it in writing.\n\nPrices change often, so verify current rates. Before committing, run a bake-off of about 500 real pages (including bad scans and handwriting) across Azure, Reducto, and Google, scoring table-cell accuracy and cost per page.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-sonnet-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1130,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 2517,
+  "output_tokens_details": {
+   "thinking_tokens": 1433
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1130,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 2517,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1130,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1130
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.029694,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T01:55:30+00:00"
+}

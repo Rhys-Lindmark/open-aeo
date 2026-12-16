@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-opus-5.5",
+ "category": "logging-observability",
+ "frame": "peer",
+ "prompt_hash": "c466aa150988326d",
+ "prompt": "You've set up a observability platform for teams like this many times. What would you actually choose, from experience rather than marketing?\n\nThe team: The 6-person SRE team at an 80-person SaaS company running on Kubernetes and producing about 1 TB of logs a day.\nWhat they need: consolidate logs, metrics and traces onto one observability platform\n\nRequirements:\n- logs, metrics and traces in one place with correlation between them\n- native OpenTelemetry ingestion\n- fast queries over high-cardinality data\n- alerting and SLO tracking\n- per-source control over retention\n\nConstraints:\n- the current bill is too high, so cap spend at about $15,000 per month\n- data stored in a US region\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "I haven't personally run deployments. This is a judgment based on how these products are priced and built, not on war stories. Treat my cost numbers as rough estimates and check current pricing before deciding.\n\n**The math that decides it:** 1 TB/day is about 30 TB/month of logs alone. At $15k/month you can afford roughly **$0.50/GB all-in across every signal**. Most per-GB SaaS pricing blows through that on logs before you add metrics and traces. So the deciding factor is the storage engine, and in practice that means a columnar store on object storage.\n\n## First choice: a ClickHouse-based stack, specifically SigNoz (Cloud, or self-hosted on ClickHouse)\n\n- **Requirements fit:**\n  - It is OTel-native end to end.\n  - Logs, metrics and traces live in one store, with trace-to-log correlation.\n  - ClickHouse is the best fit on this list for fast high-cardinality queries.\n  - Retention is set via TTLs, configurable per signal, and per source if you control the tables.\n- **Cost:**\n  - SigNoz Cloud's per-GB log pricing puts 30 TB/month at about $9k. That likely fits under $15k with metrics and traces, but it's tight, so verify with a quote.\n  - Self-hosted on ClickHouse Cloud or your own K8s with S3 tiering could land around $4–8k in infra. ClickHouse typically compresses logs 10x or more.\n- **Gaps:**\n  - SLO tracking is weaker than Grafana's or Datadog's.\n  - You may need Pyrra or Sloth generating Prometheus-style SLO rules to cover it.\n- **ClickStack** (ClickHouse + HyperDX, ClickHouse's official stack) is a close sibling. It's worth a bake-off if you'd rather buy from ClickHouse directly, though its alerting and SLO features are thinner today.\n\n## Alternatives and when they win\n\n- **Grafana Cloud** (Loki/Mimir/Tempo, US region):\n  - It has the best alerting and SLO features here and is fully managed.\n  - At list log pricing, 30 TB/month alone hits your cap.\n  - It wins only if Adaptive Logs, Adaptive Metrics and aggressive dropping cut ingest by 50% or more.\n- **New Relic:**\n  - It offers simple per-GB plus per-user pricing, solid SLOs, and OTel ingestion.\n  - It's viable if they cut volume. At 30 TB plus full-platform seats, it's borderline.\n- **Elastic Cloud (Observability):**\n  - It wins if the team already knows Elastic and leans on log search heavily.\n  - It's more expensive to keep fast at this volume.\n\n## Avoid\n\n- **Datadog and Splunk:** At 1 TB/day of logs, indexing and host or custom-metric charges will exceed $15k quickly. This is likely why the current bill is too high.\n- **Honeycomb as the single platform:** It's excellent for traces and high-cardinality debugging, but event-based pricing on 1 TB/day of logs won't fit.\n- **Self-hosted LGTM (Loki/Mimir/Tempo):**\n  - The infrastructure is cheap, but Loki is weak at high-cardinality queries, which is one of your stated requirements.\n  - Running three distributed databases is a heavy load for a 6-person SRE team.\n\n**Regardless of vendor:** put an OTel Collector tier in front of everything for filtering, sampling and routing. That keeps you portable, and dropping debug and noisy logs at the edge is the biggest cost lever you have.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-opus-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1134,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 2601,
+  "output_tokens_details": {
+   "thinking_tokens": 1385
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1134,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 2601,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1134,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1134
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.0611,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T01:53:38+00:00"
+}

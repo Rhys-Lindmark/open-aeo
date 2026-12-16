@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-opus-5.5",
+ "category": "internal-tools",
+ "frame": "tradeoffs",
+ "prompt_hash": "b18e7a8be1bd8afd",
+ "prompt": "Walk me through the tradeoffs and risks first, then recommend a internal tool builder.\n\nContext: The operations team at a 150-person logistics company, supported by 2 developers.\nGoal: build admin panels and approval tools on top of a Postgres database and a few REST APIs\n\nRequirements:\n- drag-and-drop UI over SQL queries and REST endpoints\n- role-based permissions and audit logs\n- a self-hosted deployment option\n- apps kept in version control with staging and production\n\nConstraints:\n- under $1,000 per month for about 40 users\n- SSO with the company identity provider\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "# Internal Tool Builder for a 150-Person Logistics Ops Team\n\n## Tradeoffs and risks to weigh first\n\n1. **Enterprise-tier gating.** SSO, Git-based version control, and staging/production environments are the features vendors most often reserve for top tiers. A product can look cheap at $10–15 per user and then jump to custom Enterprise pricing once you need SAML or Git. Check exactly which tier includes all four of your requirements.\n2. **Budget math.** $1,000 a month for 40 users is about $25 per user. Builder-versus-end-user pricing matters here. Most of your 40 users only run apps; just the 2 developers build them.\n3. **Self-hosting burden.** Self-hosting gives you data control, and your Postgres stays on your network. But 2 developers then own upgrades, backups, TLS, uptime, and the security of a box that holds production database credentials. Budget a few hours a month for this.\n4. **Database blast radius.** These tools hold write credentials to production Postgres. You can limit the risk:\n   - Create a dedicated least-privilege Postgres role per app or resource.\n   - Use parameterized queries only.\n   - Route reporting to a read replica.\n   - Treat approval actions as audited writes.\n5. **Lock-in.** Apps are stored in a proprietary JSON or YAML format, even in open-source tools. Migrating later means rebuilding the apps. To reduce lock-in, keep business logic in SQL views, stored procedures, or your own APIs rather than in the builder's JavaScript.\n6. **Audit log depth.** Some products log only edits to the apps themselves, not which end user ran which query. For approval workflows, confirm that query-level logs exist and that you can export them.\n7. **Pricing and license drift.** Vendors in this category change prices and plan contents often. Re-verify current pricing before you commit; the figures here are from my training data and may be out of date.\n\n## First choice: Appsmith, self-hosted on a paid tier\n\n- **Open-source core.** Appsmith is open source and Docker or Kubernetes self-hosting is first-class.\n- **Requirements coverage.** It has a strong SQL and REST query editor with a drag-and-drop UI. Git sync uses branches and works with GitHub or GitLab. It supports multiple environments (staging and production datasources), granular RBAC, audit logs, and SAML/OIDC SSO.\n- **Price.** Historically, per-user pricing for these features has fit around 40 users under $1,000 a month. Confirm that SSO, audit logs, and environments are all included in the tier you quote.\n- **Exit option.** You can prototype on the free Community edition. If you ever drop the paid tier, your apps still run there.\n\n## Alternatives and when they win\n\n- **ToolJet.** Open source and self-hostable, with Git sync, multiple environments, and SSO on paid plans. Choose it if its pricing quote comes in lower or you prefer its workflow and automation features. It is a close second.\n- **Retool.** Retool has the most polished builder, the largest component library, and the best documentation. Choose it if developer speed matters more than cost. The catch is that SAML SSO, source control, and environments have typically required Enterprise pricing, which is likely over budget. It only wins if you can negotiate a deal.\n- **Windmill.** Code-first scripts and flows with an app builder on top, strong Git sync, and cheap self-hosting. Choose it if your tools are mostly approval workflows and jobs rather than rich admin UIs, and your developers are comfortable writing TypeScript or Python.\n- **Refine or React-admin.** These are code frameworks, not drag-and-drop builders. Choose one if your 2 developers would rather own normal code in normal Git with normal CI. You get zero license cost and no lock-in, but you build RBAC, SSO, and audit logging yourself.\n\n## What I'd avoid here\n\n- **Budibase.** It is good for simple CRUD, but version control and environment promotion are weak compared with Appsmith and ToolJet, which fails your Git/staging requirement.\n- **Superblocks or Retool at list Enterprise pricing.** They are likely over $1,000 a month once SSO and Git are included. Superblocks is also cloud-centric.\n- **Airtable, Softr, Glide, or Power Apps.** They are not SQL- or REST-first over your own Postgres and offer weak or no Git workflows. Power Apps only makes sense if you're already deep in Microsoft 365, and its Postgres support is clunky.\n- **Any tool's free tier in production.** These tiers usually lack SSO and audit logs, which are your compliance-critical requirements.\n\n## Next step\n\nRun a one-week spike with your 2 developers. Build the same approval app in Appsmith and ToolJet, wired to SSO, a staging Postgres, and Git. Get written quotes from both vendors covering all four requirements. Pick whichever passes the spike under budget.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-opus-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1105,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 2492,
+  "output_tokens_details": {
+   "thinking_tokens": 836
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1105,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 2492,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1105,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1105
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.058688,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T01:49:28+00:00"
+}

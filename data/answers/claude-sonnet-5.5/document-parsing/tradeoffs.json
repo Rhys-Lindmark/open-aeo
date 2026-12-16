@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-sonnet-5.5",
+ "category": "document-parsing",
+ "frame": "tradeoffs",
+ "prompt_hash": "0ac4d7c0c4ba18b1",
+ "prompt": "Walk me through the tradeoffs and risks first, then recommend a document parsing API.\n\nContext: A 15-person mortgage-tech company processing about 50,000 pages a day of PDFs, scans and bank statements.\nGoal: turn messy documents into structured data for underwriting and for retrieval-augmented search\n\nRequirements:\n- accurate extraction of complex, multi-page tables\n- handles scanned and partly handwritten pages\n- structured JSON output that follows a given schema\n- layout-aware chunking for retrieval\n- per-field confidence scores\n\nConstraints:\n- zero data retention\n- around $0.01 per page or less\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## Tradeoffs and risks\n\n**No product cleanly meets all five requirements at ≤$0.01/page.** The tension is between two kinds of tools:\n- **Classic OCR/layout engines** (Textract, Azure, Google) are cheap and have real per-word confidence and zero-retention defaults. They are weaker on multi-page tables and don't follow your schema.\n- **LLM/VLM-based parsers** (Reducto, LlamaParse, Mistral OCR, raw Claude/Gemini) handle messy tables and schemas better. They cost more, and their \"confidence\" is often heuristic rather than calibrated.\n\n**Main risks:**\n1. **Silent table errors.** Multi-page tables fail by dropping header context, splitting or merging rows, or misaligning columns. Nothing flags it. Bank statements are especially prone to this.\n2. **Confidence scores for underwriting.** Scores from LLM-based systems are usually poorly calibrated. Calibrate them against your own labeled data and add checks (running balances that sum, totals that reconcile) rather than trusting vendor scores alone.\n3. **Handwriting.** Accuracy varies a lot by vendor and is the most likely to need human review.\n4. **Zero retention is a contract matter.** Get it in writing, including for any downstream LLM subprocessors. Also confirm SOC 2 and GLBA fit.\n5. **Price.** List prices often exclude schema extraction, which is billed at 2-3x parse cost. At about 1.5M pages/month, you should negotiate volume pricing. I can't verify current pricing, so get quotes.\n6. **Throughput and lock-in.** About 35 pages/min on average means peaks can hit rate limits. Store raw parser output so you can switch vendors.\n\n## Recommendation\n\n**First choice: Reducto**, conditional on a bake-off and a quote. It is purpose-built for complex tables and scans, supports schema-based extraction with citations and confidence, produces layout-aware chunks for RAG, and offers zero data retention on enterprise plans. Its list price may exceed $0.01/page for extraction, so the deal hinges on a volume quote at or below your budget. Test about 500 of your own worst pages, including handwriting and multi-page statements, before committing.\n\n**Alternatives and when they win:**\n- **Azure Document Intelligence** (Layout/prebuilt at about $0.01/page) wins on price certainty and compliance. It has prebuilt bank statement and US mortgage form models (1003, 1008, closing disclosure), per-field confidence, handwriting support, and no document retention after processing. It wins if you're on Azure or Reducto's price doesn't work. Its schema-following and multi-page tables are weaker, so you may need a cheap LLM pass on top.\n- **Google Document AI** wins if its lending/bank statement processors beat the others on your samples. Watch the per-page cost of specialized processors.\n- **AWS Textract** wins if you're AWS-native and only need cheap OCR plus tables for simple documents. Forms and queries push cost past budget, and there is no schema output.\n- **Self-hosted Docling or Marker plus a VLM** wins at your volume if cost or data control becomes decisive. It adds engineering and GPU ops burden for a 15-person team.\n\n**Avoid:**\n- **A raw LLM (Claude, Gemini) as the only parser.** It has no trustworthy per-field confidence and can silently hallucinate numbers. Use one only as a second pass with validation.\n- **Mistral OCR as the sole solution.** It is very cheap but has no per-field confidence or schema/layout pipeline, so you would build the rest yourself.\n- **Hyperscience and Instabase.** They are strong in mortgage but are enterprise-priced and heavy for your size and budget.\n- **Hosted Unstructured for table-heavy underwriting.** Its table fidelity is generally weaker for this use.\n\n**Suggested setup:** run the Reducto vs. Azure bake-off on labeled pages. Add arithmetic validation on extracted tables. Route low-confidence or failed-check fields to human review.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-sonnet-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1126,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 3647,
+  "output_tokens_details": {
+   "thinking_tokens": 2262
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1126,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 3647,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1126,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1126
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.040978,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T01:42:28+00:00"
+}

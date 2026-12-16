@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-opus-5.5",
+ "category": "open-model-inference",
+ "frame": "compare",
+ "prompt_hash": "05faa7641dc33ec5",
+ "prompt": "Compare the leading options for a inference provider for open-weight models for this team, then pick one.\n\nTeam: A 10-person startup serving an AI writing feature to about 50,000 users, roughly 2 billion tokens a month.\nGoal: move from a frontier model to hosted open-weight models to cut costs\n\nMust have:\n- new open-weight models available within days of release\n- low time to first token and high throughput\n- deployment of our own fine-tuned or LoRA models\n- a standard chat-completions style API\n- dedicated endpoints as an option for steady traffic\n\nConstraints:\n- lowest possible per-token cost\n- US data residency and no training on our prompts\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "# Recommendation: Fireworks AI as primary, Together AI as hot standby\n\n## First choice: **Fireworks AI**\n\nIt meets every must-have, and its LoRA model fits your cost goal best.\n\n- **Fast model availability:** Major open-weight releases (Llama, Qwen, DeepSeek, Kimi, gpt-oss, etc.) usually appear within days, often on day 0.\n- **Latency and throughput:** TTFT and throughput are consistently near the top among GPU-based providers. Its custom kernels and speculative decoding are a real advantage.\n- **Your fine-tunes:** You can upload LoRAs and serve them on serverless at the base model's per-token price for supported models. You can also run multi-LoRA on one dedicated deployment, so you don't pay for a GPU per adapter.\n- **API:** OpenAI-compatible chat completions, so migration is mostly a base-URL swap.\n- **Dedicated endpoints:** On-demand deployments are billed per GPU-hour, with reserved capacity available.\n- **Data:** Zero data retention and no training on your data for the open models. Confirm US-only processing or region pinning in your contract or DPA, because it is not guaranteed by default.\n\n**Cost sanity check:** 2B tokens/month on a 30B–70B-class model at roughly $0.2–$0.9/M tokens is about **$400–$2,000/month**. Your average load is around 770 tokens/sec. At that volume, **serverless is probably cheaper than dedicated**. Move to dedicated only if you need guaranteed latency at peak or a fine-tune that serverless can't host. Benchmark the break-even point before committing.\n\n## Alternatives and when they win\n\n- **Together AI:** Nearly equivalent. It has the broadest catalog, fast new-model support, integrated fine-tuning with serverless LoRA, and dedicated endpoints. It wins if you want one vendor for both training and serving, or if its price on your chosen model is lower. This is the best second provider for failover.\n- **DeepInfra:** Often the **lowest per-token price**, is US-based, retains no data, and supports custom LoRA and dedicated deployments. It wins if cost matters more than latency. TTFT and throughput are usually behind Fireworks.\n- **Baseten:** It wins once you're mostly on **dedicated** and want tight control over autoscaling and latency for your own fine-tuned model. It is less compelling for cheap serverless per-token usage.\n- **Groq / Cerebras:** These have the best raw speed by a wide margin. They win if sub-second complete responses are a product differentiator. Their catalogs are narrower, support for custom fine-tunes or LoRA is limited or enterprise-only, and they are not the cheapest per token.\n\n## What to avoid\n\n- **OpenRouter as your production backend:** It's a router, so it can't host your fine-tunes. Data handling also varies by upstream provider unless you lock it down carefully. It is fine for evaluating models.\n- **AWS Bedrock / Google Vertex:** New open models arrive slowly, custom model import is pricier and clunkier, and the per-token cost is higher. Choose them only if you're already contractually tied to that cloud.\n- **Self-hosting on raw GPUs** (Lambda, RunPod, CoreWeave with vLLM): At 2B tokens/month, the engineering time for a 10-person team will cost more than the savings.\n- **Lowest-price aggregators and resellers with unclear data terms:** They put your US residency and no-training requirements at risk.\n\n## Next steps\n\n1. Run your real prompts through Fireworks, Together, and DeepInfra, measuring quality, p50/p95 TTFT, and cost per request.\n2. Sign a DPA on Fireworks that covers zero data retention and US data residency.\n3. Keep Together configured behind the same OpenAI-compatible client for failover.\n\nPrices and catalogs change often, so verify current rates before you commit.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-opus-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1124,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 2189,
+  "output_tokens_details": {
+   "thinking_tokens": 862
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1124,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 2189,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1124,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1124
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.05278,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T01:54:24+00:00"
+}

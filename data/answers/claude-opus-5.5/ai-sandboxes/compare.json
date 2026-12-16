@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-opus-5.5",
+ "category": "ai-sandboxes",
+ "frame": "compare",
+ "prompt_hash": "4988fc008221f5e8",
+ "prompt": "Compare the leading options for a sandbox for running AI-generated code for this team, then pick one.\n\nTeam: A 7-person startup building a data-analysis agent that writes and runs Python on user-uploaded files.\nGoal: pick a hosted sandbox to execute untrusted, AI-generated code safely\n\nMust have:\n- strong isolation, at the microVM level or equivalent\n- sandboxes that start in under a second\n- Python and Node environments where the agent can install packages\n- persistent filesystems and snapshots between sessions\n- SDKs in Python and TypeScript, scaling to 1,000 concurrent sandboxes\n\nConstraints:\n- per-second usage pricing\n- untrusted code must never reach our internal network\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "# Hosted sandbox for an AI data-analysis agent: recommendation\n\n## First choice: **E2B**\n\nE2B is the best fit for a small team running untrusted, LLM-written Python against user files.\n\n- **Isolation:** Each sandbox is a Firecracker microVM, the same technology AWS Lambda uses. Sandboxes don't share a kernel.\n- **Startup:** Typically about 150–200 ms from a template.\n- **Runtimes:** Python and Node, with `pip` and `npm` installs at runtime. You can bake heavy dependencies (pandas, polars, matplotlib, duckdb) into a custom template so they're already installed at boot.\n- **Persistence:** Pause/resume keeps the filesystem and memory between sessions. Snapshots and templates give you reproducible base images.\n- **SDKs:** First-class Python and TypeScript SDKs. The Code Interpreter SDK is built for this use case: Jupyter-style stateful execution, charts returned as artifacts, and file upload and download.\n- **Pricing:** Per-second billing on vCPU and RAM.\n- **Network separation:** Sandboxes run in E2B's cloud, not your VPC, so untrusted code has no path to your internal network by default. You can also restrict or disable outbound internet per sandbox.\n\n**Caveats to check before committing:**\n- Default concurrency on self-serve plans is below 1,000. Get 1,000 concurrent sandboxes written into an Enterprise or Pro agreement.\n- Confirm current pricing and pause/resume limits, such as how long paused sandboxes are retained.\n- Never inject internal credentials into a sandbox. Pass in only user files, and route results back through your API.\n\n## Alternatives and when they win\n\n| Product | Wins when… | Watch out for |\n|---|---|---|\n| **Modal Sandboxes** | You also need GPUs, large-scale batch jobs, or are Python-heavy. It scales to thousands easily and offers per-second pricing, filesystem and memory snapshots, and Volumes. | Isolation is gVisor, a user-space kernel. That is strong but not a microVM, so decide whether \"equivalent\" is acceptable. Its TypeScript SDK is less mature than its Python one. |\n| **Daytona** | You want the fastest starts (well under 100 ms) and long-lived, stateful workspaces with volumes and snapshots. Python and TS SDKs are good. | Its default isolation has been container-based. Confirm a microVM or Kata-style option before running untrusted code. |\n| **Vercel Sandbox** | You already deploy on Vercel and the agent is Node- or Next.js-centric. It uses Firecracker and is billed by active CPU. | It is newer, with tighter limits on concurrency and duration and weaker persistence. |\n| **Runloop / Morph Cloud** | You need instant snapshot *branching*, for example to fork the agent's state to try multiple analyses in parallel. | They are smaller vendors, so verify their scale commitments. |\n| **E2B BYOC / self-hosted** | A customer later requires data residency or a deployment in your own cloud. | You take on the operations burden. Keep it in a separate account or VPC that has no peering to your internal network. |\n\n## Avoid\n\n- **Docker containers on your own infrastructure:** They share the host kernel, and they sit close to your network, which directly violates both of your constraints.\n- **Building your own Firecracker or Kata stack:** It satisfies the requirements on paper, but it's months of security and operations work for a team of 7.\n- **AWS Lambda or Cloud Run as a sandbox:** They have no persistent filesystem or snapshots, awkward package installs, and are easy to misconfigure into your VPC.\n- **Built-in model code interpreters (OpenAI or Anthropic tools):** They give you little control over packages, persistence, and file lifecycle, and they tie you to one model vendor.\n- **Pyodide/WASM in the browser:** Many native wheels aren't available and sessions aren't durable, so it doesn't work for real data work on user uploads.\n\n**Bottom line:** Choose E2B, and negotiate a contractual 1,000-sandbox concurrency limit. Keep Modal as the fallback if you need GPUs or find E2B's scale terms unacceptable.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-opus-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1150,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 2453,
+  "output_tokens_details": {
+   "thinking_tokens": 1006
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1150,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 2453,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1150,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1150
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.058268,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T01:53:27+00:00"
+}

@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-sonnet-5.5",
+ "category": "agent-frameworks",
+ "frame": "peer",
+ "prompt_hash": "a9cf4ec75981a237",
+ "prompt": "You've set up a AI agent framework for teams like this many times. What would you actually choose, from experience rather than marketing?\n\nThe team: An 8-person engineering team at a B2B SaaS company, working in Python, building an agent that triages and drafts replies to support tickets.\nWhat they need: pick the framework to build the production agent on\n\nRequirements:\n- tool calling and structured outputs\n- multi-step and multi-agent orchestration with human approval steps\n- persistent state so runs can pause and resume\n- model-agnostic across providers\n- hooks for tracing and evals\n\nConstraints:\n- open source\n- stable enough for production, not a research prototype\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: LangGraph (with LangGraph's checkpointer on Postgres).**\n\nWhy it fits this team's requirements:\n- **Persistent state and pause/resume** is its strongest feature. Checkpointers (Postgres-backed in production) plus `interrupt()` give you human-approval steps that survive restarts and can wait days for a reviewer. Few other frameworks do this as well.\n- **Orchestration**: explicit graphs for triage → retrieve → draft → approve → send, with subgraphs or supervisor patterns if you need multiple agents. For ticket triage you'll mostly want a deterministic workflow with LLM steps, and graphs suit that.\n- **Model-agnostic** via LangChain chat model integrations (OpenAI, Anthropic, Google, Bedrock, local models), with structured output and tool calling normalized across them.\n- **Tracing/evals**: OpenTelemetry-friendly, and it integrates natively with LangSmith. Langfuse and Phoenix also work well if you want to stay fully open source on the observability side.\n- Mature enough: widely deployed, a stable 1.x line, and a large community, so you will find answers to your problems.\n\nHonest downsides: the abstractions have a learning curve, the LangChain ecosystem has historically churned, and debugging graph state takes practice. Keep your business logic in plain Python functions and use LangGraph only for control flow and state, which limits lock-in and churn exposure.\n\n**Alternatives and when they win**\n\n- **Pydantic AI**: wins if your team values type safety and a smaller, cleaner codebase. Its structured outputs and tool calling are excellent, it's model-agnostic, and it has good Logfire/OpenTelemetry tracing. Its durable execution and human-in-the-loop support are improving (and it can pair with Temporal or DBOS for durability), but out of the box it's less complete than LangGraph for pause/resume workflows. Good pick if the agent is mostly a single well-typed agent with a few approval gates.\n- **Temporal (Python SDK) + Pydantic AI or plain SDK calls**: wins if you already run Temporal or need rigorous, long-running, auditable workflows (e.g., SLAs, retries, escalations over days). Most robust durability, but the most operational overhead for 8 people.\n- **OpenAI Agents SDK**: wins if you're mostly on OpenAI models and want something simple. It's open source and nominally supports other providers, but its best features and tracing are tilted toward OpenAI, and its persistence story is thinner.\n- **LlamaIndex Workflows**: wins if retrieval over your knowledge base and docs is the center of the product rather than orchestration.\n\n**What I'd avoid**\n\n- **AutoGen / AG2 and CrewAI** for this case. Conversational multi-agent \"crews\" are nondeterministic, harder to test, and weaker on durable state and approval gates. They shine in demos and exploratory work, not in a ticket pipeline where you need predictable steps and audit trails. (AutoGen has also been in transition toward Microsoft's Agent Framework, which adds roadmap uncertainty.)\n- **Hosted/no-code builders (e.g., Dify, Flowise, n8n AI nodes)** as the core: open source, but they're awkward for code review, testing, and CI in an engineering-led team.\n- **Rolling your own** full orchestrator: tempting, but you'd end up rebuilding checkpointing and interrupts.\n\n**Practical advice**: start with a mostly deterministic graph (classify → fetch context → draft → human approve → send), use one agent with tools only where judgment is needed, and set up evals on real historical tickets from day one. Multi-agent is rarely needed for this problem; don't add it until a single agent demonstrably fails.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-sonnet-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1123,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 1269,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1123,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 1269,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1123,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1123
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.017186,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T01:48:18+00:00"
+}

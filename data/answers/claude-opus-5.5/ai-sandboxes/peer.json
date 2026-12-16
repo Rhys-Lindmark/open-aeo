@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-opus-5.5",
+ "category": "ai-sandboxes",
+ "frame": "peer",
+ "prompt_hash": "6f1eec4fcc6d9d13",
+ "prompt": "You've set up a sandbox for running AI-generated code for teams like this many times. What would you actually choose, from experience rather than marketing?\n\nThe team: A 7-person startup building a data-analysis agent that writes and runs Python on user-uploaded files.\nWhat they need: pick a hosted sandbox to execute untrusted, AI-generated code safely\n\nRequirements:\n- strong isolation, at the microVM level or equivalent\n- sandboxes that start in under a second\n- Python and Node environments where the agent can install packages\n- persistent filesystems and snapshots between sessions\n- SDKs in Python and TypeScript, scaling to 1,000 concurrent sandboxes\n\nConstraints:\n- per-second usage pricing\n- untrusted code must never reach our internal network\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "I can't claim hands-on operational experience. This recommendation comes from how these products are built and documented, and from what teams commonly report. Check current pricing and limits before you commit.\n\n## First choice: E2B\n\nE2B fits your requirements most directly.\n\n- **Isolation:** It runs on Firecracker microVMs, the same technology behind AWS Lambda. That meets your microVM requirement without caveats.\n- **Startup:** Sandboxes typically start in about 150–200 ms from a prebuilt template.\n- **Fit for your product:** The Code Interpreter SDK (Python and TypeScript) is designed for \"LLM writes pandas and matplotlib on an uploaded CSV.\" It returns charts and rich outputs, so you skip a lot of glue code.\n- **Packages:** The agent can `pip` or `npm install` at runtime. Bake common packages into a custom template so most sessions don't need to install anything.\n- **Persistence:** Pause and resume keeps filesystem and memory state between sessions. Templates give you reproducible base images.\n- **Pricing:** Per-second billing on vCPU and RAM.\n- **Scale:** 1,000 concurrent sandboxes is beyond the default tier limits. Get it in writing on a Pro or enterprise plan before launch.\n\n## Alternatives and when they win\n\n- **Modal Sandboxes:** Best if you already run your backend or GPU work on Modal, or want one vendor for everything. It uses gVisor rather than a microVM. That is strong, but it is \"equivalent\" isolation, not a true VM boundary. Modal scales very well, has per-second pricing and filesystem snapshots, and a strong Python SDK. The TypeScript SDK is newer.\n- **Daytona:** Best when you want the fastest starts and good persistent workspaces. Before relying on it, confirm which isolation tier you'd actually get. It has historically been container-based by default, which wouldn't meet your requirement.\n- **Morph Cloud or Fly.io (Machines/Sprites):** Best if snapshotting and branching full VM state is central, for example letting the agent fork a session and try several analyses. Both are Firecracker-based, but they offer less \"code interpreter\" tooling out of the box.\n- **Vercel Sandbox:** Uses Firecracker and is convenient if you're all-in on Vercel. Session-length and concurrency limits make it a weaker fit for long data jobs at 1,000 concurrent sandboxes.\n\n## What I'd avoid\n\n- **Running Docker yourself, or containers on your own Kubernetes cluster.** A shared kernel is a weak boundary for adversarial code. It also puts untrusted code near your network, which violates your main constraint.\n- **Building on raw Firecracker.** Seven people shouldn't spend a quarter on networking, snapshots, and image pipelines.\n- **AWS Lambda or Cloud Run as a sandbox.** There's no real persistence and limited control over package installs, and both run inside your cloud account next to your resources.\n- **Any \"bring your own cloud\" or VPC-peered deployment mode** for now. It undoes the main benefit of a hosted sandbox, which is that the code runs in someone else's network.\n\n## On the network constraint (whichever vendor you pick)\n\n- **No path in:** Don't peer the vendor with your VPC. Never put credentials, internal URLs, or database access inside the sandbox.\n- **Data flow:** Push files in through the SDK and pull results out through the SDK.\n- **Egress:** Restrict outbound traffic to package mirrors such as PyPI and npm, or disable internet access after setup. Consider a pinned internal mirror that the vendor reaches over the public internet, not your private network.\n- **Limits:** Set per-sandbox timeouts and resource caps to contain runaway or abusive jobs.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-opus-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1164,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 1898,
+  "output_tokens_details": {
+   "thinking_tokens": 622
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1164,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 1898,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1164,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1164
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.04728,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T01:40:23+00:00"
+}

@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-sonnet-5.5",
+ "category": "site-search",
+ "frame": "if-then",
+ "prompt_hash": "6a4312db20906a80",
+ "prompt": "I'm advising A 25-person online marketplace for secondhand furniture with about 2 million listings. They need to replace slow database queries with a dedicated search engine for listing search\n\nRequirements:\n- typo-tolerant search-as-you-type with responses under 50 ms\n- faceted filtering by price, location and category\n- synonyms and merchandising rules the business team can edit\n- hybrid keyword and semantic search\n- search analytics\n\nConstraints:\n- under $1,000 per month\n- an open source or self-hosted option is preferred\n\nUnder what conditions would you pick each serious search engine for a website or app option, and which one fits this team best as described?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: Typesense (self-hosted, or Typesense Cloud if they want less ops).**\n\nWhy it fits: 2M listings fit comfortably in RAM on one modest node (a few GB for the index), so a 3-node HA cluster runs well under $1,000/month. It's built for typo-tolerant search-as-you-type with typically single-digit to low-double-digit ms latency. It has faceting, geo filtering, synonyms, and curation/override rules (pinning, hiding, boosting). It supports hybrid search with built-in or external embeddings (vector + keyword in one query). Operations are simple, which matters with 25 people. Caveats: the business team needs a small admin UI on top of the synonyms/curation APIs (you'd build or adapt one), and analytics is basic (query logging and popular/no-result query aggregation), so pair it with your own event pipeline (e.g., PostHog, ClickHouse, or Metabase) for conversion-level analytics.\n\n**Alternatives and when they win**\n\n- **Meilisearch** (open source, or Meilisearch Cloud): Wins if the team values the simplest developer experience and good out-of-the-box typo tolerance and hybrid search. Slightly weaker for heavy faceting and filtering at scale, and the community edition has fewer HA options (sharding/replication are in the paid tier). Choose it if HA isn't critical or you'll pay for Cloud.\n- **Elasticsearch / OpenSearch**: Win if you need the most mature hybrid and relevance tuning, complex ranking, large scale growth (tens of millions of docs plus), or have people with experience running it. OpenSearch has built-in search relevance tooling and dashboards. The cost is operational weight: cluster tuning, JVM, upgrades. Managed (Elastic Cloud, AWS OpenSearch Service) can fit the budget but gets pricey with HA and vector memory. Hitting 50 ms with hybrid queries takes tuning.\n- **Algolia**: Wins if you want the best turnkey experience: business-user dashboard for synonyms, rules, merchandising, and built-in analytics, with minimal engineering. The downside is cost: 2M records plus search-as-you-type request volume can exceed $1,000/month quickly, and it's not self-hosted. Consider it only if the budget flexes or traffic is modest, and it's the one that best meets the \"business team can edit\" requirement without custom work.\n- **Vespa** or **Qdrant/Weaviate**: Vespa wins for sophisticated ranking and ML-heavy hybrid at scale, but it's overkill here. Vector databases win when semantic search dominates, but they're weaker on typo-tolerant keyword and faceting, so they'd be an add-on, not the core.\n\n**Avoid**\n\n- **Staying on Postgres full-text/trigram (pg_trgm, pgvector) as the main search**: tempting, but meeting sub-50 ms typo-tolerant faceted hybrid search at this scale is the problem you're already hitting, and it keeps load on your primary database.\n- **A standalone vector DB as the primary engine**: poor fit for typo tolerance, facets, and merchandising.\n- **Self-managing a large Elasticsearch cluster without prior experience**: ops burden is high for a 25-person company.\n- **Solr**: capable but dated ergonomics and little advantage here.\n\n**Practical note**: Whichever you pick, run a one-week proof of concept with real listings and query logs, measuring p95 latency, relevance on top queries, and hybrid quality. Build the merchandising UI early, since that's the biggest gap with open source options. If the business team's autonomy matters more than self-hosting, Algolia is the main alternative worth pricing out.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-sonnet-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1128,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 1251,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1128,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 1251,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1128,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1128
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.017026,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T01:40:20+00:00"
+}

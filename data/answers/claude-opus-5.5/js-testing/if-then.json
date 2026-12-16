@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-opus-5.5",
+ "category": "js-testing",
+ "frame": "if-then",
+ "prompt_hash": "5a613d971a81f860",
+ "prompt": "I'm advising An 8-person frontend team with a TypeScript monorepo and about 3,000 slow legacy unit tests. They need to pick the test runner to migrate unit and component tests onto\n\nRequirements:\n- native TypeScript and ES modules without heavy config\n- fast watch mode and parallel runs\n- an assertion and mocking API close to what the old tests use, to ease migration\n- component tests that can run in a real browser\n\nConstraints:\n- free and open source\n- full suite under 10 minutes in CI\n\nUnder what conditions would you pick each serious JavaScript test runner option, and which one fits this team best as described?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "# Recommendation: **Vitest** (with Browser Mode via the Playwright provider)\n\nI'm assuming the legacy tests use Jest or Jasmine-style APIs (`describe/it/expect`, `jest.fn`). If they're Mocha + Chai + Sinon, see the alternatives.\n\n## Why Vitest fits\n\n- **TS and ESM:** Native through Vite/esbuild. No `ts-jest`, Babel or `transformIgnorePatterns` work.\n- **Speed:** Watch mode is driven by the module graph, so it re-runs only affected tests. Runs are parallel across workers, and `--shard` splits the suite across CI machines.\n- **Migration:** `expect`, `vi.fn`, `vi.mock`, snapshots and fake timers mirror Jest closely. Most files need only a find-and-replace from `jest.` to `vi.`, or none if you enable `globals: true`. Chai-style assertions are also built in.\n- **Real browser:** Vitest Browser Mode runs component tests in Chromium, Firefox or WebKit through Playwright, using the same runner and config as the unit tests.\n- **Monorepo:** `projects` (formerly workspace) config gives you one runner across packages.\n- **License and CI time:** MIT. Sharding plus a mix of node and happy-dom environments should keep 3,000 tests well under 10 minutes.\n\n**Migration tips:**\n- Run Jest and Vitest side by side and move one package at a time.\n- Keep pure logic tests in `node` or `happy-dom`. Send only true component tests to browser mode, which is slower.\n- Watch for `vi.mock` hoisting and ESM mocking differences. Most migration friction comes from these.\n\n## Alternatives and when they win\n\n| Option | Pick it when |\n|---|---|\n| **Jest 30** | Tests rely heavily on Jest-specific internals such as custom environments, `jest.requireActual` patterns or complex module mocking, and churn must be minimal. Also the right choice for React Native. Its ESM support is still awkward, and it has no real-browser mode, so you'd add Playwright CT separately. |\n| **Playwright Component Testing** | Browser fidelity and cross-browser coverage matter more than having one runner. It is a good complement for components, but it is still marked experimental and is not a unit-test runner. |\n| **Web Test Runner (@web/test-runner)** | You want everything to run in real browsers, the codebase is close to standards (Lit or web components), and the legacy tests are Mocha/Chai-style. |\n| **Mocha + Chai + Sinon** | The legacy tests already use them and you want almost zero rewrite. You'll have to assemble TS/ESM support, watch mode and the browser story yourself. |\n| **Bun test** | Raw speed is the priority and you're willing to adopt the Bun runtime. Its API is Jest-compatible, but it has no real-browser component testing. |\n| **node:test** | The packages are small, library-only and run on Node, and you want no dependencies. Its mocking and assertion APIs are far from Jest's. |\n\n## Avoid\n\n- **Karma:** Deprecated, with no new features. Migrating onto it is a dead end.\n- **Jasmine standalone:** Low momentum and weak TS/ESM ergonomics. Vitest supports Jasmine-style tests better anyway.\n- **Cypress Component Testing as the primary runner:** It is heavier and slower to run at scale, its mocking API differs from Jest's, and useful parallelization pushes you toward paid Cypress Cloud, which conflicts with your constraints. It is fine if the team already uses Cypress for E2E.\n- **Bun test or node:test as the sole runner:** Both fail the real-browser requirement.\n\n**Bottom line:** Use Vitest. Use node or happy-dom environments for most tests, Browser Mode with Playwright for real component tests, and shard in CI. Fall back to Jest plus Playwright CT only if a spike on one representative package shows Jest-specific mocking that is too costly to port.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-opus-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1115,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 1595,
+  "output_tokens_details": {
+   "thinking_tokens": 230
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1115,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 1595,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1115,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1115
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.040828,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T01:42:48+00:00"
+}

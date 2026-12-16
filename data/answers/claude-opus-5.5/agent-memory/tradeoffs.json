@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-opus-5.5",
+ "category": "agent-memory",
+ "frame": "tradeoffs",
+ "prompt_hash": "53a06eb707a4c11c",
+ "prompt": "Walk me through the tradeoffs and risks first, then recommend a memory layer for AI agents.\n\nContext: A 3-person startup building an AI tutor app for high school students.\nGoal: give the tutor long-term memory of each student across sessions\n\nRequirements:\n- stores facts, preferences and progress across sessions\n- automatic extraction, updating and forgetting of memories\n- low-latency retrieval during a live conversation\n- strict per-user isolation and full deletion on request\n- works with any underlying model\n\nConstraints:\n- under $200 per month at 20,000 users\n- GDPR and student-privacy compliant\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "# Memory Layer for an AI Tutor (3 people, 20k students, under $200/mo)\n\n## Tradeoffs and risks\n\n**1. Most of your cost is the extraction LLM, not storage.**\nAutomatic extraction means an LLM call after every session. A rough estimate:\n- 20k users × about 10 sessions/month × about 3k tokens ≈ 600M tokens/month.\n- On a small model (GPT-4.1-nano, Gemini Flash-Lite, Claude Haiku class), that is roughly $50–150.\n- Storage and retrieval in Postgres with pgvector cost about $25–50.\n\nThe budget works if you self-host and run extraction on a cheap model, in batches, asynchronously. Managed memory SaaS at this volume will likely go over $200. Mem0's managed Pro tier was about $249/mo when I last saw it, so verify current pricing.\n\n**2. Latency.**\nNever put an LLM call in the retrieval path.\n- **Retrieval:** embedding plus vector search, about 20–80 ms.\n- **Extraction and updates:** run them in a background job after the turn or session.\n- **Graph memory** (Zep, Graphiti, Cognee) costs more per write and adds operational burden.\n\n**3. Privacy is the biggest risk.** Your users are minors.\n- **Laws:** GDPR Art. 8 (child consent age is 13–16 depending on country), COPPA if anyone is under 13, and FERPA plus state laws (SOPIPA, NY Ed Law 2-d) if you sell to schools.\n- **Sensitive inferences:** Memory extraction will happily store things like \"has ADHD,\" \"parents divorcing,\" or \"anxious about weight.\" That is special-category data under GDPR Art. 9. You need an allowlist of memory categories and a filter that drops sensitive inferences before they are written.\n- **Subprocessors:** Every subprocessor needs a DPA and EU data residency. That includes the memory vendor, the LLM provider (require zero data retention), and the database host. Each extra SaaS adds compliance surface.\n- **Deletion:** Full deletion means removing data from vectors, any graph, raw transcripts, backups (document your backup expiry window), and the LLM provider's logs. Design for this from day one.\n\n**4. Isolation.**\nA `user_id` filter in application code is one bug away from a cross-student leak. Enforce isolation in the database, for example with Postgres row-level security.\n\n**5. \"Forgetting\" is weak in every product.**\nMost tools can update or delete contradicted facts. Decay and TTL policies are something you'll write yourself.\n\n**6. Progress tracking doesn't belong in a fuzzy memory layer.**\nMastery of quadratics or a list of completed units should live in normal relational tables. LLM-extracted memory is lossy and non-deterministic.\n\n## Recommendation\n\n**First choice: self-hosted Mem0 (open source, Apache-2.0) on Postgres + pgvector in an EU region**, for example Supabase EU, Neon EU, or a Hetzner box.\n\n- **Model-agnostic:** any LLM or embedding provider works.\n- **Extraction and updates are built in:** it decides between add, update, delete, or no-op for each fact.\n- **Fast retrieval:** a single vector query.\n- **Data stays in your database.** Add row-level security, a deletion endpoint that wipes every store, a category allowlist, and a nightly decay job.\n- **Split the memory:** Mem0 holds facts and preferences, and your own schema holds progress.\n- **Cost:** about $75–175/mo.\n\n## Alternatives and when they win\n\n- **Mem0 Platform (managed):** Choose it if nobody on the team can run infrastructure. Check its EU residency, DPA, and pricing at your volume. It will probably exceed budget.\n- **Zep / Graphiti (self-hosted Graphiti, or Zep Cloud):** Better when you need time-aware facts, like \"struggled with fractions in Sept, mastered by Nov.\" Graphs model that well. Expect higher LLM cost per write and a Neo4j or FalkorDB instance to run.\n- **Letta:** A good fit if you want stateful agents that manage their own memory blocks. It's a whole agent runtime, though, which means more lock-in to its architecture than a memory library.\n- **LangMem:** Choose it if you're already on LangGraph. It's thinner, so you build more yourself.\n- **DIY (pgvector plus one extraction prompt):** Very viable at your size, perhaps 300 lines of code, with full control. Pick this if Mem0's abstractions get in your way.\n\n## Avoid\n\n- **Model-vendor native memory** (ChatGPT memory, OpenAI conversation state as long-term memory). It breaks \"works with any model,\" and per-user deletion and residency are out of your control.\n- **Managed memory startups without EU hosting, a DPA, and student-privacy commitments.** Some newer ones, such as Supermemory, are fine products but need vetting first. Student data plus an unvetted subprocessor is your biggest legal risk.\n- **Graph-first stacks (Cognee, Zep Cloud) as your v1.** The extra ops and LLM spend aren't justified for a 3-person team on $200.\n- **Keeping raw transcripts indefinitely \"for later extraction.\"** It maximizes breach and deletion liability. Extract the memories, then expire transcripts after a short window.\n- **Unfiltered automatic extraction on minors.** Always gate what is allowed to become a memory.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-opus-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1115,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 3282,
+  "output_tokens_details": {
+   "thinking_tokens": 1421
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1115,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 3282,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1115,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1115
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.074568,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T01:39:31+00:00"
+}

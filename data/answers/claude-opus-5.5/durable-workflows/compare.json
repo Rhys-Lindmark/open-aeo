@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-opus-5.5",
+ "category": "durable-workflows",
+ "frame": "compare",
+ "prompt_hash": "01dff1a3bf148c5c",
+ "prompt": "Compare the leading options for a durable workflow engine for this team, then pick one.\n\nTeam: A 12-person fintech backend team writing TypeScript and Go, running multi-step payout flows that call five external APIs.\nGoal: adopt a durable workflow engine so long-running, multi-step jobs survive failures\n\nMust have:\n- automatic retries with state that survives process crashes and deploys\n- waits that can last days, such as for a bank confirmation\n- a UI to inspect, retry and cancel running workflows\n- safe versioning when workflow code changes\n- either a managed cloud or a simple self-hosted setup\n\nConstraints:\n- no duplicate side effects when moving money\n- the team cannot operate a complex cluster\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "# Durable Workflow Engine for a Fintech Payout Team\n\n## First choice: Temporal Cloud\n\nTemporal Cloud meets every must-have, and the hard parts are run for you.\n\n- **Retries and crash survival:** Workflow state is event-sourced and persisted on the server. Activities retry with configurable policies. Workers can crash or redeploy mid-flow and resume where they stopped.\n- **Multi-day waits:** Durable timers and Signals let a workflow wait days or months for a bank confirmation webhook at no cost.\n- **UI:** The Web UI shows full event history. You can inspect, cancel, terminate, signal and reset workflows. Batch operations are included.\n- **Versioning:** Worker Versioning (Worker Deployments) pins running workflows to the code they started on. You can also use `patched()` (TS) or `GetVersion` (Go). Add replay tests to CI.\n- **Language support:** TypeScript and Go are both first-class SDKs, so each service can use its native language and still share workflows through task queues.\n- **Operations:** The managed service means no Cassandra or Elasticsearch cluster to run. You only run stateless workers.\n\n**Duplicate side effects:** No engine gives exactly-once execution against external APIs. Temporal guarantees the workflow logic runs effectively once, but an activity can still retry after a timeout. Two rules handle this:\n1. Pass an idempotency key derived from the workflow ID and step to every payout API. Stripe, Adyen, Modern Treasury and most bank APIs support these keys.\n2. For APIs without idempotency keys, check status before retrying, and set `maximumAttempts` and non-retryable error types deliberately.\n\nThis pattern is well documented for Temporal, and many payments companies use it in production.\n\n## Alternatives and when they win\n\n| Product | Wins when |\n|---|---|\n| **Restate** (self-hosted single binary, or Restate Cloud) | You want or need to self-host, for example for data residency. It is one binary with embedded storage, has TS and Go SDKs, durable promises and awakeables for long waits, a UI, and built-in idempotency for invocations. It is younger and has a smaller ecosystem than Temporal. |\n| **DBOS** (TS and Go, Postgres-backed) | You want durability as a library on your existing Postgres, with no new server. Workflow steps and DB writes can share transactions, which is good for ledger consistency. The UI and management come through DBOS Conductor or Cloud. It is less proven at scale than Temporal. |\n| **AWS Step Functions** | You are all-in on AWS, flows are simple, and you accept JSON/ASL state machines over code. Standard workflows have a 1-year limit and callback tokens handle waits. Versioning works through aliases. Expressing logic is clunky, local testing is weak, and costs per state transition add up. |\n| **Inngest** | The team is mostly TypeScript and event-driven, and wants the fastest onboarding. `step.waitForEvent` handles long waits and the managed UI is good. The Go SDK and versioning are less mature, so it is a weaker fit for money movement. |\n\n## What to avoid\n\n- **Self-hosted Temporal or Cadence:** These need a multi-service cluster plus Cassandra or Postgres and Elasticsearch, with capacity tuning. That violates the \"no complex cluster\" constraint. Use Temporal Cloud or Restate instead.\n- **Airflow, Argo Workflows, Prefect:** These are built for batch and DAG scheduling, not per-request durable execution. They handle multi-day external waits and fine-grained retry semantics poorly.\n- **Netflix Conductor / Orkes:** It is viable, but it has heavier JSON workflow definitions and weaker TS and Go ergonomics than Temporal, with no advantage here.\n- **Homegrown setups on BullMQ, SQS, or cron with status tables:** You would rebuild versioning, history, a UI and crash-safe state yourself. That is where duplicate payouts tend to come from.\n\n**Bottom line:** Use Temporal Cloud, with idempotency keys on every money-moving activity. Choose Restate if you must self-host simply.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-opus-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1147,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 1809,
+  "output_tokens_details": {
+   "thinking_tokens": 401
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1147,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 1809,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1147,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1147
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.045364,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T01:46:02+00:00"
+}

@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-opus-5.5",
+ "category": "llm-evals",
+ "frame": "compare",
+ "prompt_hash": "6182681093f38f71",
+ "prompt": "Compare the leading options for a LLM evaluation platform for this team, then pick one.\n\nTeam: A 5-person AI team at a legal-tech startup shipping a retrieval-augmented contract review feature.\nGoal: set up systematic evals so prompt and model changes stop causing silent regressions\n\nMust have:\n- versioned datasets of test cases\n- LLM-as-judge plus custom code scorers\n- CI integration that blocks a deploy on regressions\n- a human annotation and review queue\n- side-by-side comparison of prompts and models\n\nConstraints:\n- customer contracts must stay in our own cloud\n- under $500 per month\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## Recommendation: self-hosted Langfuse, with a thin CI gate\n\n**First choice: Langfuse (open source, self-hosted in your AWS, GCP, or Azure account).**\n\nIt is the only option I'd trust to meet both hard constraints, contracts in your cloud and under $500/month, while covering most of the must-haves:\n\n| Must-have | Langfuse |\n|---|---|\n| Versioned datasets | Yes. Datasets with items, runs, and history; link items to production traces. |\n| LLM-as-judge + code scorers | Yes. Managed LLM-as-judge evaluators plus custom scores pushed from code. |\n| CI blocks deploy | **Partly DIY.** Run a dataset experiment from GitHub Actions via the SDK, compare to a baseline run, and `exit 1` on regression. Expect about 100 lines of script. |\n| Annotation queue | Yes. Annotation queues with score configs for your lawyers or reviewers. |\n| Side-by-side | Yes. Experiment comparison across runs, plus a playground for prompt and model comparison. |\n| Data residency | Yes. The full stack (Postgres, ClickHouse, Redis, blob storage) runs in your VPC. |\n| Cost | The software is free (MIT core, and the formerly paid eval and annotation features were open-sourced in 2025). Infrastructure is typically about $100–300/month at your scale. |\n\n**Critical detail:** the judge model must also stay in your cloud. Point LLM-as-judge at Bedrock, Azure OpenAI, or Vertex in your own account, not a third-party API on default terms. Otherwise contract text leaves your boundary through the scorer.\n\n## Alternatives and when they win\n\n- **Promptfoo (OSS CLI) or DeepEval (OSS, pytest-style)** as the CI layer alongside Langfuse. Both have first-class pass/fail assertions and thresholds, and Promptfoo has good side-by-side matrices and red-teaming. Use one if you'd rather not hand-roll the regression gate. Neither replaces the annotation queue or dataset UI.\n- **Arize Phoenix (OSS, self-hostable).** It offers solid datasets, experiments, and evals, and is lighter to run than Langfuse (no ClickHouse). It wins if you're already in the OpenTelemetry/OpenInference ecosystem or want minimal operations. Its human review workflow is weaker.\n- **Braintrust.** It has the best eval UX and native CI/GitHub integration, and is arguably the strongest product here. But keeping data in your own cloud requires its hybrid deployment, which is enterprise-priced and well over $500/month. It wins only if the budget grows or legal accepts vendor-hosted data.\n\n## Avoid\n\n- **LangSmith, W&B Weave, Confident AI (hosted).** All are capable, but self-hosting or bring-your-own-cloud is enterprise-tier, so they fail the budget or residency constraint.\n- **Humanloop.** It has been shut down (sunset in 2025).\n- **Any SaaS free or pro tier \"just for evals.\"** Your test cases *are* customer contracts. Use synthetic or redacted data, or keep everything self-hosted.\n\n**Bottom line:** deploy Langfuse in your VPC, run judges on your cloud's model endpoint, and add Promptfoo or a short SDK script in GitHub Actions to fail the build when scores drop below the baseline. Pricing and licensing change often, so verify current tiers before committing.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-opus-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1120,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 2111,
+  "output_tokens_details": {
+   "thinking_tokens": 923
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1120,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 2111,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1120,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1120
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.051188,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T01:44:56+00:00"
+}

@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-opus-5.5",
+ "category": "llm-gateway",
+ "frame": "tradeoffs",
+ "prompt_hash": "26380650e31d134b",
+ "prompt": "Walk me through the tradeoffs and risks first, then recommend a LLM gateway.\n\nContext: A 40-person AI platform team at a large insurance company, serving 15 internal apps that call several model providers.\nGoal: put one gateway in front of every LLM call across the company\n\nRequirements:\n- a single API across many model providers\n- automatic fallbacks and load balancing\n- per-team budgets, rate limits and cost reporting\n- request logging with PII redaction\n- response caching\n\nConstraints:\n- self-hostable inside our own cloud network\n- no more than about 20 ms of added latency\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "# LLM Gateway for a Multi-App Insurance Platform\n\n## Tradeoffs and risks to settle first\n\n**1. The gateway becomes critical infrastructure.**\nEvery LLM call in the company will depend on it.\n- Run it as stateless, horizontally scaled replicas across availability zones.\n- Keep Postgres (keys, budgets) and Redis (rate limits, cache) highly available.\n- Agree up front whether the gateway fails open (apps call providers directly) or fails closed when it is down.\n\n**2. PII redaction conflicts with the 20 ms budget.**\n- NER-based redaction such as Microsoft Presidio often costs 10–50 ms or more per request, especially on long prompts.\n- \"Logging with PII redaction\" should mean **redacting on the async logging path**, not inline.\n- Inline prompt scrubbing is a separate, slower feature. Enable it only for specific routes where policy requires it.\n- Measure p99 overhead under realistic load with streaming. The average will look fine.\n\n**3. The logs become your most sensitive data store.**\n- Prompts in insurance include claims, medical, and policyholder data.\n- Treat the log store as regulated: encryption, retention, access control, and data residency.\n- Decide whether full payloads are stored at all, or only metadata plus redacted text.\n\n**4. Caching carries correctness and leakage risk.**\n- Exact-match caching is safe if keyed per team or tenant.\n- Semantic caching can return a near-match answer to the wrong question or leak across teams. In a regulated insurer, keep it off by default and opt in per use case.\n\n**5. A unified API can become a lowest-common-denominator API.**\n- An OpenAI-compatible interface is convenient, but provider-specific features can break or lag behind. Examples: Anthropic prompt caching, structured outputs, tool-use details, Bedrock and Vertex auth.\n- Confirm the gateway supports passthrough routes for these.\n\n**6. Supply chain and licensing.**\n- The best-known options are open core. SSO, RBAC, audit logs, and some guardrails often sit behind enterprise licenses.\n- The gateway holds every provider key, so it is a high-value target. Pin versions, use verified images, and mirror artifacts internally. LiteLLM had a compromised PyPI release in March 2026, which shows why this matters.\n\n**7. Budgets need a clear attribution model.**\n- Map virtual keys to team, app, and cost center from day one.\n- Retrofitting attribution across 15 apps later is painful.\n\n## Recommendation\n\n**First choice: LiteLLM Proxy, self-hosted, with an Enterprise license.**\n- **Coverage:** it covers every requirement directly:\n  - an OpenAI-compatible API over 100+ providers, including Bedrock, Vertex, and Azure OpenAI;\n  - fallbacks and load balancing across deployments;\n  - virtual keys with per-team and per-key budgets, RPM/TPM limits, and spend reporting;\n  - Redis caching;\n  - Presidio-based PII masking;\n  - log export to S3, Datadog, Langfuse, or OpenTelemetry.\n- **Maturity:** it is the most widely deployed self-hosted gateway, which means broad provider coverage and fast support for new models.\n- **Enterprise license:** buy it for SSO, audit logs, admin RBAC, and support. For a 40-person team at an insurer, that is worth paying for.\n- **Deployment:**\n  - Kubernetes with several replicas, Postgres, and Redis;\n  - async logging callbacks;\n  - redaction on the log path;\n  - pinned and scanned container images.\n- **Latency caveat:** it is written in Python. Overhead is usually single-digit to low-teens milliseconds when scaled properly, but it degrades under heavy concurrency on undersized pods. Benchmark before rollout.\n\n## Alternatives and when they win\n\n| Product | Wins when |\n|---|---|\n| **Portkey** (open-source gateway plus Enterprise self-hosted or hybrid) | You want a more polished governance UI, guardrails, and prompt management, and you are willing to buy the enterprise tier. Much of the budget and observability layer sits in its control plane, so confirm a fully in-VPC deployment. |\n| **Kong AI Gateway** | Kong is already your company API gateway. You reuse existing ops, auth, and plugins (AI proxy, token rate limiting, semantic cache, PII sanitizer). Provider breadth and LLM-specific cost reporting are weaker, and the key features are Enterprise-only. |\n| **Bifrost** (Maxim, Go) | Latency is the overriding concern; it adds microseconds of overhead. It has budgets, virtual keys, and fallbacks. It is a younger project with a smaller ecosystem, so plan more diligence. |\n| **TensorZero** (Rust) | Your focus shifts toward experimentation, evals, and optimization. It is less strong on per-team financial governance. |\n| **Azure API Management AI gateway** | You are all-in on Azure and mostly use Azure OpenAI. It is a poor fit as a multi-provider hub. |\n\n## What to avoid\n\n- **Cloudflare AI Gateway, OpenRouter, and other SaaS-only gateways.** They fail the self-hosting constraint, and they route regulated data through a third party.\n- **Cloud-native model services as \"the gateway\"** (Bedrock, Vertex, Azure OpenAI). Each covers only its own provider, which defeats the goal of one front door.\n- **Building it in-house.** Budgets, provider adapters, streaming quirks, and keeping up with new models make it a permanent maintenance burden that 40 people should not own.\n- **Semantic caching on by default, and inline NER redaction on every request.** The first risks wrong answers and cross-team leakage. The second breaks the latency target.\n\n## Next step\n\nRun a two-week bake-off of **LiteLLM against Portkey**, or against **Bifrost** if latency dominates, on your own infrastructure. Measure:\n- p99 overhead with streaming;\n- budget enforcement accuracy;\n- behavior during provider failover;\n- redaction quality on real, synthetic-PII claims text.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-opus-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1108,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 3325,
+  "output_tokens_details": {
+   "thinking_tokens": 1227
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1108,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 3325,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1108,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1108
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.075372,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T01:39:09+00:00"
+}

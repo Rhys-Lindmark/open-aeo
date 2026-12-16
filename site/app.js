@@ -180,7 +180,7 @@
         <thead><tr><th>#</th><th>Product</th><th class="r">Score</th><th class="r">First choice</th><th class="r">Named</th><th class="r">Warned against</th>${base ? `<th class="r" title="${esc(baseLabel())}">vs Latent Space</th>` : ''}</tr></thead>
         <tbody>${top.map((p, i) => `<tr><td class="num muted">${i + 1}</td><td>${esc(p.name)}</td><td class="r">${pct(p.s)}</td><td class="r">${pct0(p.first_rate)}</td><td class="r">${pct0(p.named_rate)}</td><td class="r">${p.avoided || ''}</td>${base ? `<td class="r">${delta(p.s, base[p.name])}</td>` : ''}</tr>`).join('')}</tbody>
       </table></div>
-      <p class="small muted">Score and rates cover all ${products.length} products named. First choice and named are shares of all scored answers in this category.${base ? ` “vs Latent Space” is the change from that product's score in the <a href="${esc(d.baseline.source)}">${esc(baseLabel())}</a> (their <code>${esc(c.baseline.id)}</code> category; it lists only its top products).` : ''}</p>
+      <p class="small muted">Score and rates cover all ${products.length} products named. First choice and named are shares of all scored answers in this category.${base ? ` “vs Latent Space” is the change from that product's score in the <a href="${esc(d.baseline.source)}">${esc(baseLabel())}</a> (their <a href="https://aeo.latent.space/categories?cat=${encodeURIComponent(c.baseline.id)}">${esc(c.baseline.id)}</a> category, which lists only its top products). Their buyer scenario differs from ours, and that explains most big moves: compare the two before reading a change as a trend.` : ''}</p>
       ${unseen.length ? `<p class="small muted">Ranked by Latent Space but outside our top 15: ${unseen.map((b) => { const p = products.find((x) => x.name === b.name); return `${esc(b.their_name)} ${pct0(b.score)} → ${pct0(p ? p.s : 0)} ${delta(p ? p.s : 0, b.score)}`; }).join(', ')}.</p>` : ''}
 
       <h2>By model</h2>
@@ -242,7 +242,7 @@
       <div class="scroll"><table>
         <thead><tr><th>Model</th><th>Maker</th><th>Set</th><th class="r">Answers scored</th><th class="r">Recommended nothing</th><th class="r">Top pick differs from consensus</th><th class="r">Cost</th></tr></thead>
         <tbody>${ms.map((m) => `<tr><td>${esc(m.name)}<div class="small muted">${esc(m.id)}</div></td><td>${esc(m.maker)}</td><td>${m.set === 'open' ? 'Open-weight' : 'Frontier'}</td>
-          <td class="r">${m.valid}/${m.answers}</td><td class="r">${m.no_product}</td><td class="r">${m.differs_from_consensus} of ${d.totals.categories}</td><td class="r">$${m.cost.toFixed(2)}</td></tr>`).join('')}</tbody>
+          <td class="r">${m.valid}/${m.answers}</td><td class="r">${m.no_product}</td><td class="r">${m.differs_from_consensus} of ${d.totals.categories}</td><td class="r">${m.subscription ? '<span class="muted" title="Answered on a chat subscription, not billed per token">subscription</span>' : `$${m.cost.toFixed(2)}`}</td></tr>`).join('')}</tbody>
       </table></div>
 
       <h2>How often two models share a top pick</h2>

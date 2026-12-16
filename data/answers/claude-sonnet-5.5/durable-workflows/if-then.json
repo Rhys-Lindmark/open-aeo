@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-sonnet-5.5",
+ "category": "durable-workflows",
+ "frame": "if-then",
+ "prompt_hash": "16045b946c17bbb9",
+ "prompt": "I'm advising A 12-person fintech backend team writing TypeScript and Go, running multi-step payout flows that call five external APIs. They need to adopt a durable workflow engine so long-running, multi-step jobs survive failures\n\nRequirements:\n- automatic retries with state that survives process crashes and deploys\n- waits that can last days, such as for a bank confirmation\n- a UI to inspect, retry and cancel running workflows\n- safe versioning when workflow code changes\n- either a managed cloud or a simple self-hosted setup\n\nConstraints:\n- no duplicate side effects when moving money\n- the team cannot operate a complex cluster\n\nUnder what conditions would you pick each serious durable workflow engine option, and which one fits this team best as described?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: Temporal Cloud.** It's the best fit for this team.\n\n**Why:** Temporal has first-class SDKs for both TypeScript and Go, which matters since the team uses both. It provides durable state that survives crashes and deploys, automatic retries, timers and signals that can wait days (e.g., a bank confirmation), and a UI for inspecting, retrying, cancelling and resetting workflows. Versioning is mature: Worker Versioning and the `patch`/`GetVersion` APIs let in-flight workflows finish on old code. Temporal Cloud removes the cluster-operation burden, which is the team's main constraint. You still run your own workers, but those are just ordinary stateless services.\n\n**Duplicate side effects:** No engine gives exactly-once for external calls. Activities are at-least-once, so the team must pass idempotency keys to each of the five APIs (derive them from workflow ID + activity ID or a payout ID), and design for the case where an activity succeeds but the ack is lost. Temporal makes this tractable but doesn't remove the need.\n\n**Alternatives and when they win:**\n- **Restate** (Cloud or single-binary self-host): wins if you want a much simpler self-hosted footprint, low latency, and a lightweight programming model. Supports TypeScript and Go. Smaller ecosystem and a younger product, with less proven tooling for versioning and ops at scale.\n- **Inngest** (managed or self-host): wins if the team is TypeScript-heavy and wants serverless-style step functions with minimal infrastructure. Go support is less mature, and it's less of a fit for heavy payment orchestration.\n- **DBOS** (Postgres-backed library, with DBOS Cloud): wins if you want no separate server at all, just durable execution checkpointed in your existing Postgres. It has TypeScript and Go SDKs. Attractive for simplicity and transactional guarantees with your own database; the UI and long-term versioning story are lighter than Temporal's.\n- **Self-hosted Temporal:** wins only if data residency or cost rules out Cloud and you have someone who can run it. With Postgres or MySQL and a small deployment it's feasible, but it's the thing this team said it can't afford.\n- **Cadence:** only if you're already on it. Temporal has overtaken it.\n\n**Avoid:**\n- **Airflow/Prefect/Dagster:** these are data-pipeline schedulers, not designed for per-payment, event-driven, long-waiting workflows.\n- **AWS Step Functions** (as the main choice): fine for AWS-only shops, but it's JSON-state-machine authoring, not TypeScript/Go code, with awkward versioning and hard-to-test logic. It's a reasonable fallback only if the team is deeply AWS-native.\n- **Homegrown queue + DB state machines (SQS/Sidekiq-style, outbox hand-rolling):** you'd rebuild retries, timers, visibility and versioning, and money-moving bugs live in exactly those gaps.\n- **Camunda/Zeebe:** BPMN-oriented and operationally heavier than this team needs.\n\n**Bottom line:** Pick Temporal Cloud, enforce idempotency keys on every external call, and run a short proof of concept on one payout flow, including a deploy with in-flight workflows, before committing. If cost or vendor concerns block that, DBOS (if they're Postgres-centric) or Restate are the next options to evaluate.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-sonnet-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1159,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 1159,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1159,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 1159,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1159,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1159
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.01623,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T01:45:04+00:00"
+}

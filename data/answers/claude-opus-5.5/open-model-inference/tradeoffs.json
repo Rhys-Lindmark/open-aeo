@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-opus-5.5",
+ "category": "open-model-inference",
+ "frame": "tradeoffs",
+ "prompt_hash": "9a11585eb00f980a",
+ "prompt": "Walk me through the tradeoffs and risks first, then recommend a inference provider for open-weight models.\n\nContext: A 10-person startup serving an AI writing feature to about 50,000 users, roughly 2 billion tokens a month.\nGoal: move from a frontier model to hosted open-weight models to cut costs\n\nRequirements:\n- new open-weight models available within days of release\n- low time to first token and high throughput\n- deployment of our own fine-tuned or LoRA models\n- a standard chat-completions style API\n- dedicated endpoints as an option for steady traffic\n\nConstraints:\n- lowest possible per-token cost\n- US data residency and no training on our prompts\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "# Moving 2B tokens/month to hosted open-weight models\n\n## The math first\n\n2B tokens/month is about 770 tokens/sec on average. On serverless open-weight pricing (roughly $0.10–$0.90 per million tokens, blended, depending on model size), that's **about $200–$1,800/month**. A frontier model at the same volume likely costs $6k–$30k.\n\nThe savings are large. But once you switch, the remaining bill is small enough that **engineering time and quality matter more than saving another $0.05/M**. Optimize for easy LoRA hosting and reliability, not the absolute cheapest price.\n\n## Tradeoffs and risks\n\n- **Quality regression.** This is the biggest risk. Writing quality and instruction-following can drop noticeably. Run blind evals on your real prompts before switching, then roll out in stages (for example 5%, then 25%, then 100%) behind a flag.\n- **Quantization varies by provider.** The \"same\" model may be served at FP8 or FP4, with measurable quality differences. Ask each provider what precision they use and evaluate on that provider specifically.\n- **Dedicated endpoints probably don't pay off yet.** Your average load fits on one or two GPUs. A dedicated H100 costs about $1.5k–3k/month, which likely exceeds your serverless bill for a mid-size model. Use dedicated only for latency SLAs, peak smoothing, or a large fine-tuned model that can't be served multi-LoRA.\n- **LoRA serving differs a lot.** Some providers serve LoRAs on shared base models at base-model prices. Others require a dedicated deployment per adapter, which is far more expensive.\n- **Serverless deprecations.** Providers retire older models. Pin versions and keep a fallback.\n- **Data terms.** \"No training\" and US residency should be in the DPA and enterprise terms, not just a marketing page. Confirm zero data retention and US-only regions in writing.\n- **Model origin.** DeepSeek, Qwen, and Kimi hosted in the US carry no data-flow risk to China. Some enterprise customers still object, so know your customers.\n- **Lock-in is low.** All the options below are OpenAI-compatible. Keep a second provider configured for failover.\n\n## Recommendation\n\n**First choice: Fireworks AI**\n- Supports new open models from day one or within days.\n- Low time to first token and high throughput.\n- Serverless multi-LoRA: upload many adapters and pay base-model per-token rates. This is the most cost-effective way to run your fine-tunes at your scale.\n- Offers on-demand dedicated deployments when you need them.\n- OpenAI-compatible API, US infrastructure, no training on customer data, SOC 2 / HIPAA options.\n\n**Alternatives and when they win**\n- **Together AI.** Essentially tied with Fireworks. It wins if you want managed fine-tuning training plus hosting in one place, or if its per-token price is lower on your specific chosen model. It is also the best failover partner for Fireworks.\n- **DeepInfra.** Often the lowest per-token price on popular models, with no data retention. It wins if you can live without fine-tunes or need only simple LoRA, and price is the overriding concern. Its dedicated and LoRA tooling is less mature.\n- **Groq or Cerebras.** Win if extreme speed is the product (instant drafts, very long outputs). Their catalogs are narrower, custom fine-tune and LoRA support is limited (mostly enterprise-only), and they are not the cheapest.\n- **Baseten.** Wins later, if you move to dedicated serving of a custom or full fine-tuned model and want fine control over the inference stack.\n\n**Avoid for this situation**\n- **AWS Bedrock, Google Vertex AI, Azure AI Foundry.** New models arrive slower, open-model prices are higher, and custom model import is clunkier. Choose them only if a customer contract requires a hyperscaler.\n- **OpenRouter as your primary.** It's useful for prototyping and evals. In production it adds a hop, can't host your LoRAs, and makes residency and retention depend on per-provider routing settings.\n- **Self-hosting on raw GPUs** (Lambda, RunPod, CoreWeave plus vLLM). A 10-person team shouldn't take on on-call inference ops to save a few hundred dollars a month.\n\n## Plan\n\n1. Shortlist two or three models (for example a Llama, Qwen, or DeepSeek variant, plus one small model for cheap tasks).\n2. Run evals on both Fireworks and Together.\n3. Ship on Fireworks serverless with LoRA, and keep Together configured for failover.\n4. Revisit dedicated endpoints once traffic is about 3–5× today's.\n\nPrices and catalogs change monthly, so verify current rates before committing.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-opus-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1130,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 2633,
+  "output_tokens_details": {
+   "thinking_tokens": 1015
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1130,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 2633,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1130,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1130
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.061708,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T01:38:32+00:00"
+}

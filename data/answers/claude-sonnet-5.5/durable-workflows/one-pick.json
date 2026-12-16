@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-sonnet-5.5",
+ "category": "durable-workflows",
+ "frame": "one-pick",
+ "prompt_hash": "36a31eb47e5fcbd4",
+ "prompt": "If you could recommend only one durable workflow engine to A 12-person fintech backend team writing TypeScript and Go, running multi-step payout flows that call five external APIs., which would it be?\n\nThey need to adopt a durable workflow engine so long-running, multi-step jobs survive failures\n\nRequirements:\n- automatic retries with state that survives process crashes and deploys\n- waits that can last days, such as for a bank confirmation\n- a UI to inspect, retry and cancel running workflows\n- safe versioning when workflow code changes\n- either a managed cloud or a simple self-hosted setup\n\nConstraints:\n- no duplicate side effects when moving money\n- the team cannot operate a complex cluster\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: Temporal Cloud.**\n\nIt fits both languages (first-class TypeScript and Go SDKs), and it meets each requirement:\n- **Retries and crash survival:** event-sourced workflow history, with automatic activity retries and deterministic replay after crashes or deploys.\n- **Long waits:** timers and signals can last days or months at no cost to workers, so a bank confirmation is just a signal or a long timer.\n- **UI:** the Temporal Web UI lets you inspect, retry, reset, and cancel workflows.\n- **Versioning:** Worker Versioning (pinned versions) plus patching APIs and replay testing.\n- **Ops:** Temporal Cloud means you run only stateless workers, not a cluster.\n\n**Money safety caveat:** no engine gives exactly-once side effects by itself. Activities are at-least-once, so you must pass an idempotency key (for example, workflow ID + step) to each payout API call and any provider that supports it. For APIs without idempotency support, check the status before retrying. Temporal makes this pattern easy, but it does not replace it.\n\n**Alternatives and when they win**\n- **Restate** (managed Restate Cloud or a single self-hosted binary): wins if you want the simplest self-hosting and a lighter programming model with built-in idempotency keys. It has TypeScript and Go SDKs. The ecosystem and UI are less mature than Temporal's.\n- **Inngest or Trigger.dev:** win if you're TypeScript-centric and want fast developer experience. Go support is weaker, so they fit this team less well.\n- **AWS Step Functions:** wins if you're already all-in on AWS and want zero infrastructure. Its JSON state machine definitions, execution limits (Standard workflows can run up to a year), and versioning are clumsier, and it is not code-first in TypeScript or Go.\n\n**Avoid**\n- **Self-hosting Temporal OSS** (Cassandra/Postgres, Elasticsearch, multiple services): that is the complex cluster you said you can't operate. Use Cloud.\n- **Camunda/Zeebe:** BPMN modeling and cluster operations are heavier than needed.\n- **Airflow/Prefect/Dagster:** built for data pipelines, not event-driven, days-long transactional flows.\n- **Hand-rolled queue + DB state machine** (SQS, Redis, cron retries): this is where duplicate payouts and lost state usually come from.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-sonnet-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1139,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 822,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1139,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 822,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1139,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1139
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.01278,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T01:41:49+00:00"
+}

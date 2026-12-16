@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-opus-5.5",
+ "category": "agent-memory",
+ "frame": "one-pick",
+ "prompt_hash": "2565456ade82ce73",
+ "prompt": "If you could recommend only one memory layer for AI agents to A 3-person startup building an AI tutor app for high school students., which would it be?\n\nThey need to give the tutor long-term memory of each student across sessions\n\nRequirements:\n- stores facts, preferences and progress across sessions\n- automatic extraction, updating and forgetting of memories\n- low-latency retrieval during a live conversation\n- strict per-user isolation and full deletion on request\n- works with any underlying model\n\nConstraints:\n- under $200 per month at 20,000 users\n- GDPR and student-privacy compliant\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "# Recommendation: self-hosted Mem0 (open source)\n\n**First choice: Mem0 OSS, self-hosted in an EU region on Postgres + pgvector.**\n\nIt meets each requirement:\n- **Memory types:** It is built for facts, preferences and progress.\n- **Automatic management:** An LLM extracts memories and decides whether to add, update or delete each one.\n- **Per-user isolation:** Every memory is scoped by `user_id`.\n- **Deletion:** `delete_all(user_id=...)` removes a student's memories.\n- **Model choice:** It works with any LLM or embedding provider.\n\n**Cost:**\n- **Infrastructure:** A managed Postgres with pgvector (Supabase, Neon or RDS in the EU) runs about $25–75/month at 20k users.\n- **Extraction:** The main cost is LLM calls for extraction. Use a cheap model such as Gemini Flash, GPT-4.1-mini or Claude Haiku. Run extraction asynchronously after each turn or session, not inline.\n- **Total:** Roughly 200k extractions per month should land around $50–120, so the total stays under $200. Check this against your actual session volume.\n- **Hosted option:** Mem0's hosted Pro tier is likely over budget at this scale. Verify current pricing before deciding.\n\n**Latency:** Retrieval is a single vector query, so it takes tens of milliseconds. Writes happen off the hot path.\n\n**Compliance work you still own:**\n- Sign a DPA with your LLM provider that includes zero data retention and no training on your data.\n- Hard-delete across all stores: the vector database, any raw transcripts and backups (with a retention window).\n- Add per-student TTL or decay rules.\n- If schools are your customers, cover FERPA and US state student-privacy laws such as SOPIPA.\n- If any users are under 13, COPPA applies.\n\n## Alternatives and when they win\n\n- **Zep / Graphiti** (temporal knowledge graph; Graphiti is the open-source core): Better when tracking how a student changes over time matters, for example \"struggled with quadratics in March, mastered them in May.\" Its time-aware facts are stronger than Mem0's. The costs are more operational work (Neo4j or FalkorDB) and more LLM calls. Zep Cloud is probably over budget.\n- **Letta (formerly MemGPT):** Better if you want the agent itself to manage its memory and you're willing to adopt its runtime. That means more lock-in and is more than you need here.\n- **LangMem:** Better if you're already on LangGraph.\n- **DIY with Postgres + pgvector, a \"student profile\" JSON row and one extraction prompt:** Honestly viable for 3 people. You get maximum control over deletion and auditing. You give up Mem0's update and deduplication logic, which you'd have to write yourself.\n\n## What to avoid\n\n- **Model-vendor memory** (ChatGPT memory, OpenAI Assistants/Responses stored state): It breaks the \"any model\" requirement, gives you weak control over deletion and auditing, and stores minors' data in a third party's system.\n- **Hosted memory SaaS without an EU region, a DPA and a contractual no-training clause:** This is a non-starter for children's data under GDPR.\n- **A bare vector database (Pinecone, Weaviate) with no extraction layer:** It doesn't handle updating or forgetting, so contradictory memories pile up.\n- **Storing raw transcripts indefinitely \"just in case\":** It goes against GDPR data minimisation and makes deletion requests much harder to fulfil. Store extracted memories and expire transcripts quickly.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-opus-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1098,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 1819,
+  "output_tokens_details": {
+   "thinking_tokens": 596
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1098,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 1819,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1098,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1098
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.045172000000000004,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T01:55:22+00:00"
+}

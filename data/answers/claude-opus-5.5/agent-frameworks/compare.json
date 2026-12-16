@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-opus-5.5",
+ "category": "agent-frameworks",
+ "frame": "compare",
+ "prompt_hash": "1a9fbc4d62ae21f8",
+ "prompt": "Compare the leading options for a AI agent framework for this team, then pick one.\n\nTeam: An 8-person engineering team at a B2B SaaS company, working in Python, building an agent that triages and drafts replies to support tickets.\nGoal: pick the framework to build the production agent on\n\nMust have:\n- tool calling and structured outputs\n- multi-step and multi-agent orchestration with human approval steps\n- persistent state so runs can pause and resume\n- model-agnostic across providers\n- hooks for tracing and evals\n\nConstraints:\n- open source\n- stable enough for production, not a research prototype\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "# AI Agent Framework for a Python Support-Ticket Agent\n\n## First choice: LangGraph (MIT, Python)\n\nIt covers every must-have directly, and the support it gives is mature:\n\n- **Tool calling and structured outputs:** Works with any LangChain chat model through `with_structured_output` and Pydantic schemas.\n- **Multi-step and multi-agent orchestration:** You build an explicit graph of nodes and edges. It supports supervisor and swarm patterns and subgraphs.\n- **Human approval:** `interrupt()` pauses a run and `Command(resume=...)` continues it. This maps well to \"agent drafts a reply, then a support lead approves or edits it.\"\n- **Persistent state:** Checkpointers for Postgres, SQLite, and Redis let runs pause for hours or days and resume, with replay and time-travel.\n- **Model-agnostic:** Works with OpenAI, Anthropic, Gemini, Bedrock, Azure, and local models.\n- **Tracing and evals:** Supports callbacks and OpenTelemetry. It integrates with LangSmith, and also with open-source tools such as Langfuse, Arize Phoenix, and OpenLLMetry.\n- **Production track record:** It has reached 1.0, has broad adoption, and has a large hiring and knowledge pool.\n\nCaveats:\n\n- The graph style is more verbose than lighter SDKs.\n- LangChain abstractions can leak in. Use only the parts you need.\n- LangGraph Platform/Server is a paid hosting option, not a requirement. Self-hosting with the Postgres checkpointer works fine.\n\n## Alternatives worth considering\n\n**Pydantic AI (MIT)**\n- Choose it if your team values type safety, clean Python, and minimal abstraction.\n- It has excellent structured outputs and tools, is model-agnostic, and has native OpenTelemetry/Logfire support plus `pydantic-evals`.\n- It wins for a mostly single-agent pipeline with a few approval gates. Pair it with its durable-execution integrations (Temporal, DBOS) for pause and resume.\n- It is less turnkey than LangGraph for complex multi-agent graphs with checkpointed human-in-the-loop.\n\n**Temporal plus a thin agent layer (Pydantic AI or OpenAI Agents SDK)**\n- Choose it if durability, retries, and long-running human approvals are your hardest problem, or if you already run Temporal.\n- It gives the strongest pause/resume guarantees.\n- It adds operational weight that an 8-person team may not want.\n\n**OpenAI Agents SDK (MIT)**\n- It is simple, with good handoffs, guardrails, and built-in tracing.\n- It supports non-OpenAI models through LiteLLM.\n- It wins if you lean toward OpenAI and want the fastest path to a working prototype.\n- Persistent pause/resume for human approval is thinner than LangGraph's unless you add Temporal.\n\n**Microsoft Agent Framework (MIT)**\n- This is the successor to AutoGen and Semantic Kernel. It has graph workflows, checkpointing, human-in-the-loop, and OpenTelemetry.\n- It wins if you are an Azure/.NET-heavy shop.\n- It is newer, so check how mature its Python side is before committing.\n\n**LlamaIndex Workflows**\n- Choose it if ticket triage relies heavily on RAG over your knowledge base and docs.\n\n## Avoid\n\n- **AutoGen (classic):** It is in maintenance mode and folded into Microsoft Agent Framework, so don't start new production work on it.\n- **CrewAI:** It is quick for role-based demos, but its opinionated abstractions give less control over state, checkpointing, and approval flows. Teams often outgrow it.\n- **Research-oriented frameworks (MetaGPT, CAMEL, OpenAI Swarm):** They are prototypes or educational projects and are not built for production durability.\n- **smolagents:** It is good for code-executing agents, but it is lightweight on persistence and human-in-the-loop. Running generated code also adds security surface you don't need for ticket drafting.\n- **Writing your own from scratch:** It is tempting, but you would rebuild checkpointing, interrupts, and tracing. Use LangGraph, or Pydantic AI with Temporal, instead.\n\n## Bottom line\n\nBuild on **LangGraph** with a Postgres checkpointer, Pydantic schemas for triage and draft outputs, and `interrupt()` for the approval step. Use **Langfuse** or **Phoenix** for open-source tracing and evals. If the team finds LangGraph too heavy after a spike, **Pydantic AI with Temporal** is the strongest fallback.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-opus-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1110,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 1839,
+  "output_tokens_details": {
+   "thinking_tokens": 241
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1110,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 1839,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1110,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1110
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.045668,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T01:42:59+00:00"
+}

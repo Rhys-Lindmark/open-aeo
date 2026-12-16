@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-opus-5.5",
+ "category": "js-testing",
+ "frame": "plain",
+ "prompt_hash": "c2c081147cace758",
+ "prompt": "We are An 8-person frontend team with a TypeScript monorepo and about 3,000 slow legacy unit tests.\n\nWe need to pick the test runner to migrate unit and component tests onto\n\nRequirements:\n- native TypeScript and ES modules without heavy config\n- fast watch mode and parallel runs\n- an assertion and mocking API close to what the old tests use, to ease migration\n- component tests that can run in a real browser\n\nConstraints:\n- free and open source\n- full suite under 10 minutes in CI\n\nWhich JavaScript test runner should we use?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## First choice: **Vitest**, with **Vitest Browser Mode** for component tests\n\nVitest meets every requirement with one tool:\n\n- **TypeScript and ESM natively.** It uses Vite/esbuild transforms, so you don't need ts-jest, Babel, or `transformIgnorePatterns` workarounds. It can reuse an existing Vite config.\n- **Speed.** Watch mode only re-runs tests affected by a change, using the module graph. Workers run in parallel by default, `--shard` splits CI jobs, and `projects` support suits a monorepo.\n- **Easy migration.** The API is Jest-compatible (`describe`/`it`/`expect`, `vi.fn`, `vi.mock`, `vi.spyOn`, snapshots). Most migrations are a find-and-replace of `jest.` to `vi.` plus a few fixes for module-mock hoisting and timers. It also bundles Chai-style assertions, which helps if your legacy tests use Mocha/Chai/Sinon.\n- **Real browser.** Browser Mode runs component tests in real Chromium, Firefox, or WebKit through the Playwright provider. Unit tests stay in Node or jsdom/happy-dom.\n- **Cost.** It is MIT licensed. 3,000 unit tests should run in well under 10 minutes, especially with sharding.\n\nPractical tips:\n- Run pure logic tests in the `node` environment, DOM-light tests in `happy-dom`, and real interaction tests in Browser Mode.\n- Run your slowest packages first to confirm the timing budget.\n\n## Alternatives and when they win\n\n- **Jest 30** wins if the legacy suite leans heavily on Jest-specific behavior (custom environments, odd `moduleNameMapper` setups, deep `jest.mock` patterns) and you want the smallest change. Its ESM and TypeScript support still needs more configuration, and it has no real-browser mode.\n- **Playwright Component Testing** wins if component tests are mostly visual or interaction-heavy and you already use Playwright for E2E. It's still marked experimental, and its API differs from Jest. Many teams pair it with Vitest for unit tests.\n- **Web Test Runner (@web/test-runner)** wins if you are on Lit or Web Components and want everything to run in a real browser. It is less Jest-like and has a smaller ecosystem.\n- **Bun test** wins on raw speed if you're willing to adopt the Bun runtime. Its Jest compatibility is incomplete and it has no browser mode, so it's riskier for a migration of this size.\n\n## Avoid\n\n- **Karma.** It is deprecated, and Angular has moved away from it.\n- **Mocha + Chai + Sinon assembled by hand.** It works, but you'd be rebuilding TypeScript/ESM support, mocking, and watch mode yourself, all of which Vitest provides.\n- **Jasmine.** It is dated, with weak ESM/TypeScript ergonomics and a small ecosystem.\n- **Cypress Component Testing as the main runner.** It's slow for thousands of tests, its API differs from Jest, and easy CI parallelization is tied to the paid Cypress Cloud.\n- **`node:test`.** It is fine for small libraries, but it lacks the mocking and component testing support you need for this migration.\n\n**Bottom line:** migrate to Vitest. Use Node/happy-dom for most tests and Browser Mode (Playwright) for components that need a real browser.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-opus-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1091,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 1396,
+  "output_tokens_details": {
+   "thinking_tokens": 222
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1091,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 1396,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1091,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1091
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.036656,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T01:54:13+00:00"
+}

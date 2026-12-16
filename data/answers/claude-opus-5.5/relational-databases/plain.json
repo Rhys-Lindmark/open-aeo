@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-opus-5.5",
+ "category": "relational-databases",
+ "frame": "plain",
+ "prompt_hash": "f51f91b97bf65ffd",
+ "prompt": "We are A 10-person team building a multi-tenant logistics SaaS in Go, expecting to reach about 5 TB of data within three years.\n\nWe need to choose the primary transactional database, both the engine and how it is hosted\n\nRequirements:\n- full ACID transactions and strong consistency\n- a path to horizontal scale without hand-rolled sharding\n- read replicas in at least two regions\n- mature drivers, migration tooling and backups\n\nConstraints:\n- fully managed, because the team has no DBA\n- under $1,500 per month in the first year\n\nWhich relational database should we use?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "# Recommendation: Amazon Aurora PostgreSQL\n\n**First choice: Amazon Aurora PostgreSQL (provisioned, I/O-Optimized), with Aurora Global Database for the second region.**\n\n5 TB is well within a single Aurora writer, which supports up to 128 TiB. You probably won't need write sharding for years, so don't pay the distributed-SQL cost now. Aurora covers the requirements as follows:\n\n- **ACID and consistency:** Full ACID and strong consistency on the writer.\n- **Multi-region reads:** Global Database gives you replicas in a second region with about 1 second of lag, plus managed cross-region failover.\n- **Scale-out path:** Aurora PostgreSQL Limitless Database adds managed horizontal sharding on tenant_id without hand-rolled routing.\n  - It has a high minimum cost and some feature gaps.\n  - Check whether it works with Global Database before you rely on both together.\n- **Tooling:** It is the most mature option here: pgx, Atlas/goose/golang-migrate, PITR, snapshots, and cross-region backup copy.\n- **Rough cost:** A writer, an in-region reader and a second-region reader on r7g.large/xlarge, plus 1–2 TB of storage, comes to roughly $700–1,300 per month. Verify this with the AWS calculator.\n\n**Do this now, whatever you choose:** put `tenant_id` first in every primary key and index, and avoid cross-tenant joins. That keeps any future move to Limitless, Citus or CockroachDB cheap.\n\n## Alternatives and when they win\n\n- **CockroachDB Cloud (Advanced):** Best if you need multi-region *writes*, per-tenant data residency (regional-by-row), or truly native scale-out from day one. It is written in Go and uses the Postgres wire protocol, so pgx works. A real multi-region cluster is likely to strain or exceed $1,500 per month in year one. It also uses serializable isolation, so your code must handle transaction retries.\n- **Google Cloud Spanner (PostgreSQL dialect):** Best if you are on GCP. Small granular instances (100 processing units) are cheap, scaling is seamless, consistency is external, and the Go client is first-class. Watch for gaps in Postgres compatibility, Spanner-specific schema design, lock-in, and the cost of multi-region configurations.\n- **PlanetScale (Vitess/MySQL):** Best if you are fine with MySQL. Vitess is the most battle-tested managed sharding available, and the schema-change workflow is excellent. PlanetScale's Postgres offering is newer, and its sharding story is less proven.\n- **Azure Database for PostgreSQL elastic clusters (Citus):** Best if you are Azure-committed. Citus fits multi-tenant sharding on tenant_id naturally.\n\n## Avoid\n\n- **Self-hosted Postgres, CockroachDB or YugabyteDB on VMs or Kubernetes:** You have no DBA.\n- **Aurora DSQL as your primary database:** It is distributed and scales well, but it has meaningful Postgres limitations (no foreign keys, optimistic concurrency, transaction size limits, no extensions). That is risky for a relational logistics schema.\n- **Neon and Supabase:** They are good products, but each is single-writer Postgres with no managed sharding path and weaker multi-region replica support. You would outgrow the scale-out requirement.\n- **Azure Cosmos DB for PostgreSQL:** Microsoft is steering new projects to elastic clusters instead.\n- **DynamoDB, MongoDB and other non-relational stores:** They are the wrong fit for ACID-heavy relational logistics data.\n- **Distributed SQL on day one if the budget is the binding constraint:** You would pay for scale you won't need until year 2–3.\n\nPrices and feature limits change, so confirm the current Limitless and Global Database compatibility and your regional pricing before you commit.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-opus-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1102,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 3294,
+  "output_tokens_details": {
+   "thinking_tokens": 1949
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1102,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 3294,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1102,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1102
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.07470399999999999,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T01:41:57+00:00"
+}

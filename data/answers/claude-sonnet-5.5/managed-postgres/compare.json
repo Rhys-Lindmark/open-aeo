@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-sonnet-5.5",
+ "category": "managed-postgres",
+ "frame": "compare",
+ "prompt_hash": "b7380757c8f58097",
+ "prompt": "Compare the leading options for a managed Postgres provider for this team, then pick one.\n\nTeam: A 2-person indie team whose side project, a booking tool for fitness studios, just reached 300 paying customers.\nGoal: move to a hosted Postgres database they will not have to babysit\n\nMust have:\n- database branching for preview environments\n- low idle cost or scale-to-zero\n- point-in-time recovery\n- the pgvector extension\n- built-in connection pooling for serverless functions\n\nConstraints:\n- under $30 per month to start\n- standard Postgres, so they can leave without rewriting queries\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: Neon (Launch plan, usage-based, typically ~$5–20/mo at this scale).**\n\nIt is the only option that meets every must-have natively: instant copy-on-write branching (built for preview environments, with a Vercel/GitHub integration), scale-to-zero compute, point-in-time recovery (history window is plan-dependent, so check the current limit), pgvector, and a built-in PgBouncer pooled connection string. It is plain Postgres, so exit is a `pg_dump` away. Caveat: scale-to-zero means a cold start of a few hundred ms after idle. For a booking tool, you can disable suspend on the production compute for a small cost increase, and keep it enabled on branches.\n\n**Alternatives and when they win**\n\n- **Supabase (Pro, $25/mo base):** Wins if you also want auth, storage, and realtime from one vendor. Branching, pgvector, and pooling (Supavisor) are included. It does not scale to zero on paid plans, and PITR is a paid add-on, so you will likely exceed $30. Good value if you'd otherwise buy those other services.\n- **PlanetScale Postgres:** Wins if you expect heavy growth and want strong performance and support. It has branching and pooling, but the entry price is higher and it doesn't scale to zero, so it's a poor fit for the budget right now.\n- **Crunchy Bridge / AWS RDS or Aurora Serverless v2:** Win on maturity and operational depth, but they lack easy preview branching and cost more at idle (Aurora's scale-to-zero has caveats and cold starts). This is more than a 2-person team needs.\n- **Xata:** Worth a look if branching and copy-on-write are your top priority and you like its workflow. Verify current pricing, PITR, and pooling coverage, since its offering has shifted.\n\n**Avoid**\n\n- **Heroku Postgres:** No branching, no scale-to-zero, and expensive for what it gives you.\n- **Self-managed Postgres on a VPS (or Fly/Railway containers):** Cheap, but it's exactly the babysitting you want to escape, with backups, upgrades, and PITR on you.\n- **Proprietary-API databases (Firebase/Firestore, Convex, and similar):** Fail the \"standard Postgres, can leave\" constraint.\n\n**Note:** Pricing and plan limits for these products change often and my figures are approximate, so confirm current Neon Launch pricing and PITR window before committing. Run a quick test of cold-start latency against your booking flow first.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-sonnet-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1108,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 847,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1108,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 847,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1108,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1108
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.012906,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T01:39:41+00:00"
+}

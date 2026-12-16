@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-sonnet-5.5",
+ "category": "llm-tracing",
+ "frame": "tradeoffs",
+ "prompt_hash": "fe52e3c246c5bda5",
+ "prompt": "Walk me through the tradeoffs and risks first, then recommend a LLM observability and tracing tool.\n\nContext: A 15-person startup running multi-step customer support agents in production, about 1 million traces a month.\nGoal: get visibility into what the agents do in production and why they fail\n\nRequirements:\n- nested traces of every LLM call, tool call and retrieval step\n- cost and latency broken down per user and per feature\n- OpenTelemetry compatibility\n- replaying a failed trace with a changed prompt\n- framework-agnostic SDKs for Python and TypeScript\n\nConstraints:\n- open source with a self-hosted option\n- under $1,000 per month if using the managed cloud\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## Tradeoffs and risks\n\n**1. \"Replay with a changed prompt\" is the weakest requirement across the whole market.**\nMost tools replay a *single LLM call* from a trace in a playground with an edited prompt. None I know of re-executes a full multi-step agent run, with tool calls and retrieval, from a captured trace. If you need that, you will build a thin harness yourself: capture inputs and tool outputs, then re-run the agent against recorded tool results. Pick a tool that makes that data easy to export.\n\n**2. Cost at 1M traces is driven by span count, not traces.**\nAgent traces often have 10-30 observations each, so 1M traces is roughly 10-30M billable units on usage-priced clouds. Check this against each vendor's current pricing page before committing, because I can't verify live prices.\n\n**3. Self-hosting trades money for ops.**\nLangfuse v3 needs Postgres, ClickHouse, Redis and S3-compatible storage. That is manageable at your volume but is real on-call burden for 15 people.\n\n**4. \"Open source\" varies.**\nLicenses range from MIT/Apache to source-available (Phoenix uses Elastic License 2.0). Check this against your constraint.\n\n**5. Data sensitivity.**\nSupport traces contain customer PII. Plan masking at the SDK level whichever you choose, and note that self-hosting makes this easier.\n\n**6. Vendor churn.**\nThis space has had acquisitions (e.g. Langfuse joining ClickHouse). Langfuse says it stays open source, but favor tools that ingest standard OTel so you can switch.\n\n## Recommendation: Langfuse\n\n- It is MIT-licensed at its core and self-hostable, with a managed cloud.\n- It has nested traces covering generations, tools and retrievals.\n- It supports `userId`, session, tags and metadata, so cost and latency can be broken down per user and per feature.\n- It has an OTLP endpoint, plus Python and TypeScript SDKs built on OpenTelemetry.\n- Its playground opens from a trace's LLM call with an editable prompt. This is single-call replay, not full-run replay.\n\n**Plan:** Start on Langfuse Cloud (Pro tier) and estimate your units from a sample of real traces. If the projected bill approaches $1,000, self-host. Instrument with OpenTelemetry/OpenLLMetry or OpenInference conventions where possible to keep the exit cost low.\n\n## Alternatives and when they win\n\n- **Arize Phoenix:** Best if you want OpenTelemetry-first purity (OpenInference) and strong eval/experiment workflows, and you can accept ELv2. It is easy to self-host, with a lighter footprint than Langfuse.\n- **Comet Opik (Apache 2.0):** A reasonable pick if you want a permissive license and an evals-focused UI. Its ecosystem is smaller.\n- **Braintrust:** Wins on evals, and on turning failed traces into regression tests and iterating on prompts. It is not open source, and self-hosting is enterprise-oriented, so it fails your constraints unless you relax them.\n- **LangSmith:** Wins if you are already on LangChain/LangGraph. It is not open source, and self-hosting is enterprise-only, which conflicts with your framework-agnostic and open-source requirements.\n- **SigNoz or Grafana Tempo (OTel backends):** Win if you already run an OTel stack and want LLM traces alongside infrastructure telemetry. They lack prompt replay and LLM-specific cost views, so you would build those.\n\n## What I'd avoid\n\n- **Datadog LLM Observability:** Not open source, and costs at 1M traces with nested spans will likely blow your budget.\n- **Proxy/gateway-only tools such as Helicone:** They see LLM calls but not tool calls, retrieval or agent structure. I also believe its development status changed after an acquisition, so verify its roadmap before relying on it.\n- **Raw Jaeger/Tempo alone:** It gives you traces but no prompt rendering, cost attribution or replay, so you would end up building the product yourself.\n- **Building in-house first:** At your size, that time is better spent on the replay harness, which no vendor fully provides.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-sonnet-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1141,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 2459,
+  "output_tokens_details": {
+   "thinking_tokens": 1040
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1141,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 2459,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1141,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1141
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.029157999999999996,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T01:40:55+00:00"
+}

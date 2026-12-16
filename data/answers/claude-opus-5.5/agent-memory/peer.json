@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-opus-5.5",
+ "category": "agent-memory",
+ "frame": "peer",
+ "prompt_hash": "1de48dcd64cda443",
+ "prompt": "You've set up a memory layer for AI agents for teams like this many times. What would you actually choose, from experience rather than marketing?\n\nThe team: A 3-person startup building an AI tutor app for high school students.\nWhat they need: give the tutor long-term memory of each student across sessions\n\nRequirements:\n- stores facts, preferences and progress across sessions\n- automatic extraction, updating and forgetting of memories\n- low-latency retrieval during a live conversation\n- strict per-user isolation and full deletion on request\n- works with any underlying model\n\nConstraints:\n- under $200 per month at 20,000 users\n- GDPR and student-privacy compliant\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**Note:** I haven't personally deployed these. This is a synthesis of how these tools are built, priced and commonly reported to behave. Verify current pricing before committing, since it changes often.\n\n## First choice: self-hosted Mem0 (open source) on Postgres + pgvector in an EU region\n\n- **Why:** It is the most mature open-source option for automatic extraction and updating. Each new fact is compared against existing memories and marked ADD, UPDATE, DELETE or NOOP. It works with any LLM and any embedding model, and the API is simple (`add`, `search`, `delete_all(user_id)`).\n- **Cost at 20k users:** Plausibly $60–150/month.\n  - A managed Postgres instance in the EU (Supabase, Neon or similar) runs about $25–60.\n  - The rest is the LLM used for extraction. Use a cheap model such as Gemini Flash-Lite, GPT-4.1-mini/nano or Claude Haiku.\n  - The main cost lever is when you extract. Run it once at the end of each session, not on every message.\n- **Latency:** Retrieval is a filtered vector search, typically tens of milliseconds. Fetch memories when the session starts and keep extraction asynchronous and out of the live path.\n\n**Gaps you'll have to fill yourself:**\n\n1. **Forgetting.** Mem0 handles contradictions, not decay. Add expiry dates or periodic cleanup jobs for stale preferences.\n2. **Isolation.** Per-user scoping is just a `user_id` filter in your application code. Back it with Postgres row-level security.\n3. **Deletion.** `delete_all` does not clear Mem0's history/audit table. Purge that as well, along with logs, backups (within your retention window) and LLM-provider data.\n   - Use zero-data-retention or EU-hosted model endpoints.\n   - Sign DPAs with every processor.\n4. **Progress tracking.** Keep structured progress (skills mastered, scores, curriculum position) in your own relational tables, not in the memory layer. Use Mem0 only for loosely structured facts and preferences, such as \"learns better with sports examples\" or \"anxious about calculus.\"\n\n## Alternatives and when they win\n\n- **Zep / Graphiti (self-hosted Graphiti on Neo4j or FalkorDB):** Wins if *how things change over time* matters, for example \"struggled with fractions in Sept, solid by Nov.\" It tracks when each fact was valid. The cost is more operational work and slower writes. Zep Cloud is likely over budget at 20k users.\n- **Mem0 Platform (managed):** Wins if you'd rather pay than operate it, and you get SOC 2 attestation and a DPA. The Pro tier was about $249/month last I saw, which is just over budget.\n- **Letta:** Wins if you want the agent itself to edit its own memory blocks. It's a full agent runtime, though, so you take on more lock-in than a memory library brings.\n- **Build it yourself (Postgres + pgvector + one extraction prompt):** A fair option for a 3-person team. It's about 300 lines of code, gives you full control over deletion and compliance, and the extraction quality gap versus Mem0 is small.\n\n## What I'd avoid\n\n- **OpenAI's built-in memory or threads:** It's tied to one model provider, gives you little control over deletion, and makes EU data residency harder.\n- **LangMem:** It's tightly coupled to LangGraph, which matters only if you're already using LangGraph.\n- **A bare vector database (Pinecone and similar) with no extraction step:** Stuffing raw transcripts into it isn't memory, it's search. It also spreads minors' personal data everywhere, which makes deletion and GDPR data-minimization harder.\n- **Any SaaS priced per memory or per API call without an EU region and a DPA:** At 20k minors, both the cost and the compliance exposure scale badly.\n- **Running a heavy graph-database stack on day one:** It's too much operational work for 3 people unless the temporal reasoning described above is central to the product.\n\n## Compliance must-dos regardless of tool\n\n- **Parental consent:** GDPR Art. 8 sets the age of digital consent at 13–16 depending on the country, so many of your users will need parental consent. COPPA also applies to any users under 13.\n- **School contracts:** If you sell to schools, FERPA and US state student-privacy laws apply.\n- **Data handling:** Collect only what you need, keep memories out of model training, and maintain a documented deletion process that you have actually tested.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-opus-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1122,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 2673,
+  "output_tokens_details": {
+   "thinking_tokens": 1149
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1122,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 2673,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1122,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1122
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.062444,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T01:41:28+00:00"
+}

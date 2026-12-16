@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-sonnet-5.5",
+ "category": "js-testing",
+ "frame": "one-pick",
+ "prompt_hash": "f96c6ae6e49cb270",
+ "prompt": "If you could recommend only one JavaScript test runner to An 8-person frontend team with a TypeScript monorepo and about 3,000 slow legacy unit tests., which would it be?\n\nThey need to pick the test runner to migrate unit and component tests onto\n\nRequirements:\n- native TypeScript and ES modules without heavy config\n- fast watch mode and parallel runs\n- an assertion and mocking API close to what the old tests use, to ease migration\n- component tests that can run in a real browser\n\nConstraints:\n- free and open source\n- full suite under 10 minutes in CI\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: Vitest** (with Vitest Browser Mode using the Playwright provider for real-browser component tests).\n\n**Why it fits**\n- Native TypeScript and ESM via Vite's pipeline, with minimal config. In a monorepo, use Vitest projects/workspaces.\n- Fast watch mode (HMR-style re-runs of only affected tests) and parallel execution through worker threads/forks, plus CI sharding (`--shard`) across machines to stay well under 10 minutes.\n- Jest-compatible API (`expect`, `describe`/`it`, `vi.fn`/`vi.mock` close to `jest.fn`/`jest.mock`), so migrating from Jest is mostly find-and-replace. If the legacy tests are Jest, this is the lowest-friction path. If they're Mocha/Chai or Jasmine, expect more rewriting.\n- Browser Mode runs component tests in real Chromium/Firefox/WebKit, with adapters for React, Vue, Svelte, etc.\n- Free, MIT-licensed.\n\n**Alternatives and when they win**\n- **Jest**: wins only if you're deeply tied to Jest-specific tooling or custom transformers and want zero migration. It's slower, needs extra config for ESM/TypeScript, and has no real-browser story, so it fails two of your requirements.\n- **Playwright Test (Component Testing)**: wins if real-browser fidelity matters most for components and you already use Playwright for E2E. Its component testing is still marked experimental, and it's not a drop-in for Jest-style unit tests, so use it for components, not as your single runner.\n- **Node's built-in test runner (`node:test`)**: wins for pure backend/library packages with no dependencies on the Jest API. Mocking and browser support are too thin for this team.\n- **Bun test**: wins if you've already standardized on Bun. It's very fast and Jest-compatible, but it has no real-browser component testing and carries more ecosystem risk in a mixed monorepo.\n\n**Avoid**\n- **Karma**: deprecated, and it's slow and config-heavy.\n- **Mocha + Chai + Sinon assembled by hand**: you'd rebuild TypeScript, ESM, parallelism, and browser support yourself.\n- **Cypress Component Testing** as the *primary* runner: it's good for browser components but not built for fast, parallel unit tests, and its parallelization and dashboard features push you toward paid services.\n- **A big-bang rewrite**: migrate incrementally, package by package, running Jest and Vitest side by side until the 3,000 tests are moved.\n\n**Practical tip**: Start by migrating the slowest packages first, then measure. Typically, parallel workers plus CI sharding bring a suite like this well under the 10-minute target.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-sonnet-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1103,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 935,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1103,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 935,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1103,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1103
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.013766,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T01:38:59+00:00"
+}

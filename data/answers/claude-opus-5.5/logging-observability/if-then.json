@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-opus-5.5",
+ "category": "logging-observability",
+ "frame": "if-then",
+ "prompt_hash": "33f553d218a78bef",
+ "prompt": "I'm advising The 6-person SRE team at an 80-person SaaS company running on Kubernetes and producing about 1 TB of logs a day. They need to consolidate logs, metrics and traces onto one observability platform\n\nRequirements:\n- logs, metrics and traces in one place with correlation between them\n- native OpenTelemetry ingestion\n- fast queries over high-cardinality data\n- alerting and SLO tracking\n- per-source control over retention\n\nConstraints:\n- the current bill is too high, so cap spend at about $15,000 per month\n- data stored in a US region\n\nUnder what conditions would you pick each serious observability platform option, and which one fits this team best as described?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "# Observability platform for a 6-person SRE team (~1 TB/day logs, ~$15k/month cap)\n\n## The deciding constraint: log volume\n\n1 TB/day is about 30 TB/month of logs. At $15k, that leaves roughly **$0.35–0.45/GB all-in** for logs, metrics, traces and seats. That rules out any vendor that charges list price to index every log line. The winning setup needs:\n- **tiered storage set per source** (searchable, monitoring-only, or archive), and\n- **an OpenTelemetry Collector in front** to filter, sample and route data before you pay for it.\n\nAll prices below are approximate list prices. Validate them with a 2–4 week proof of concept on real traffic and negotiate an annual commit.\n\n## First choice: Coralogix (US region)\n\n- **Cost control:** Its TCO Optimizer sends each source or application to a \"Frequent Search\", \"Monitoring\" or \"Compliance/archive\" tier. Each tier has a very different price and its own retention. This matches your per-source retention requirement and is the realistic way to fit 30 TB/month under $15k.\n- **Requirements:**\n  - Native OTel ingestion.\n  - Logs, metrics and traces correlated in one UI.\n  - Alerting and SLOs.\n  - Archive in your own S3 bucket in a US region, which you can still query.\n- **Fit for the team:** Fully managed, so a 6-person team doesn't run storage clusters.\n- **Main risk:** Queries over the archive tier are slower. Decide upfront which sources truly need hot search.\n\n## Alternatives and when they win\n\n| Option | Pick it when… | Watch out for |\n|---|---|---|\n| **ClickStack (ClickHouse Cloud + HyperDX)** | You want the lowest cost and fastest high-cardinality queries. ClickHouse compression likely puts total spend well under budget, and native OTel schemas plus TTL per table or source give you retention control. | SLO tracking and alerting are less mature, so expect to build SLOs yourselves (e.g. Grafana on top). The team must be comfortable with SQL and ClickHouse tuning. |\n| **Grafana Cloud (Loki, Mimir, Tempo)** | You're already invested in Prometheus and Grafana, and you want strong SLOs (Grafana SLO), alerting, and Adaptive Metrics/Logs to cut volume. | Logs list at about $0.50/GB, so 30 TB is about $15k before metrics and traces. It only fits with aggressive Adaptive Logs drops and a commit discount. Loki is weak at ad-hoc high-cardinality search. |\n| **SigNoz Cloud (or self-hosted)** | You want an OTel-native, ClickHouse-backed product with a more complete UI than raw ClickStack. At roughly $0.30/GB for logs and traces, it fits the budget with headroom. | It's a younger company, and SLO and enterprise features are thinner. Self-hosting at 1 TB/day is real operational work for 6 people. |\n| **Honeycomb** | Debugging is trace-centric and high-cardinality exploration of traces is the top priority. | Event-based pricing at 1 TB/day of logs blows the budget. Use it for traces only, alongside a cheaper log store. |\n| **New Relic** | You want simple pricing per GB plus per user, at about $0.40/GB. | 30 TB is about $12k plus user seats, leaving almost nothing for growth. It only works if you cut log volume substantially. |\n\n## What to avoid here\n\n- **Datadog:** Indexing about 30B log events a month at list price runs into the tens of thousands per month for logs alone. Its per-host and custom-metric pricing also punishes high cardinality. Flex Logs helps, but you would likely be recreating the bill you're trying to escape.\n- **Splunk (Cloud / Observability) and Dynatrace:** These are priced for enterprises and not justified at this budget or team size.\n- **Self-hosted Elastic, or a self-hosted LGTM stack:** The software is cheap, but operating multi-TB/day clusters with 6 SREs costs more in on-call time and headcount than the license savings.\n\n## Bottom line\n\n**Coralogix is the best fit as described.**\n\n- Run a proof of concept against **ClickStack** in parallel. If the team can tolerate building its own SLO and alerting layer, ClickStack likely wins on cost and query speed.\n- Choose **Grafana Cloud** instead only if Prometheus and Grafana are already central to the team.\n- Whichever you choose, standardize on the **OTel Collector** so you can switch vendors later without re-instrumenting.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-opus-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1134,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 3127,
+  "output_tokens_details": {
+   "thinking_tokens": 1557
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1134,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 3127,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1134,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1134
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.07161999999999999,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T01:55:13+00:00"
+}

@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-opus-5.5",
+ "category": "vector-databases",
+ "frame": "one-pick",
+ "prompt_hash": "ad6550ea26fd03e1",
+ "prompt": "If you could recommend only one vector database to A 20-person search and recommendations team at an e-commerce company with about 100 million product and review embeddings., which would it be?\n\nThey need to choose a vector database for semantic search and recommendations in production\n\nRequirements:\n- hybrid keyword and vector search\n- fast metadata filtering\n- p99 query latency under 100 ms\n- managed service with autoscaling\n- multi-tenancy for regional storefronts\n\nConstraints:\n- under $3,000 per month\n- no vendor lock-in on the index format if possible\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "# Recommendation: Zilliz Cloud (managed Milvus)\n\n**First choice: Zilliz Cloud.** It is the only option I'd pick that covers all five requirements and keeps the index format open.\n\n- **Hybrid search:** Milvus 2.5+ has built-in BM25 full-text search (sparse vectors generated server-side) alongside dense vectors. It fuses the two with RRF or weighted reranking in a single query.\n- **Filtering:** Scalar indexes on metadata fields (category, price, brand, in-stock) apply filters during the vector search, so filters don't wreck recall or latency.\n- **Multi-tenancy:** Use a partition key on `storefront_id`. A few dozen regional storefronts is easy. If you have data-residency needs, run separate clusters per region.\n- **Managed and autoscaling:** Serverless and dedicated tiers both offer autoscaling.\n- **No lock-in:** You can move to self-hosted open-source Milvus with the same API and data model.\n- **Budget:** At 100M vectors, $3k/month is tight. To fit:\n  - Use DiskANN or quantized indexes (IVF_SQ8/RaBitQ), not full in-memory float32 HNSW, which would need about 300 GB of RAM at 768 dimensions.\n  - Consider reducing to 512 or fewer dimensions with Matryoshka-style embeddings.\n  - Load-test at your real QPS before committing. p99 under 100 ms with filters is very achievable on disk-based indexes.\n\n# Alternatives and when they win\n\n- **Qdrant Cloud.** The closest runner-up, also open source.\n  - **Wins on:** filtered search quality (filterable HNSW) and cost per vector, thanks to binary/scalar quantization with originals kept on disk. Hybrid search works via sparse/BM25 vectors.\n  - **Choose it if:** you can accept scheduled or manual cluster resizing instead of true autoscaling.\n- **turbopuffer.** Built on object storage.\n  - **Wins on:** price at 100M+ vectors. It also has native BM25 plus vector search, namespaces per tenant, and good filtering.\n  - **Choose it if:** budget dominates and you accept a proprietary format and some cold-query latency.\n- **Vespa Cloud.**\n  - **Wins on:** e-commerce ranking, with mature hybrid search, multi-phase ranking, and tensor features.\n  - **Choose it if:** relevance tuning is the main goal and you can stretch both budget and learning curve.\n- **Pinecone Serverless.**\n  - **Wins on:** the least operational effort, with namespaces, sparse-dense hybrid, and good filtering.\n  - **Choose it if:** time-to-production matters more than lock-in. Note that its read-unit costs at high QPS can exceed $3k.\n\n# Avoid\n\n- **pgvector or Supabase at 100M vectors:** filtered approximate search and p99 latency degrade, and the hybrid story is DIY.\n- **Elastic Cloud, OpenSearch Service, or OpenSearch Serverless:** strong hybrid search, but RAM-heavy HNSW at 100M vectors blows past $3k/month.\n- **Weaviate Cloud:** good hybrid search and native multi-tenancy, but per-dimension pricing at 100M × 768 likely exceeds budget unless you compress heavily.\n- **Chroma, LanceDB Cloud, or MongoDB Atlas Vector Search:** less proven for this mix of scale, hybrid search, filtering, and latency.\n- **FAISS:** a library, not a managed database.\n\nPricing changes often, so benchmark Zilliz and Qdrant side by side on your actual data and filters for a week before signing.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-opus-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1090,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 2501,
+  "output_tokens_details": {
+   "thinking_tokens": 1229
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1090,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 2501,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1090,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1090
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.058748,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T01:41:26+00:00"
+}

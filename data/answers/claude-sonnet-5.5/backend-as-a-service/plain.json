@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-sonnet-5.5",
+ "category": "backend-as-a-service",
+ "frame": "plain",
+ "prompt_hash": "12d0253f69580f64",
+ "prompt": "We are A 3-person startup building a cross-platform iOS and Android social app for running clubs, with no dedicated backend engineer.\n\nWe need to pick a backend platform for database, auth, file storage and realtime so they do not run their own servers\n\nRequirements:\n- realtime updates for feeds and chat\n- file storage with image resizing\n- fine-grained access rules enforced on the server\n- serverless functions for custom logic\n- offline support on mobile\n\nConstraints:\n- open source or self-hostable, to limit lock-in\n- under $100 per month until about 50,000 users\n\nWhich backend-as-a-service platform should we use?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: Supabase** (Postgres, Auth, Storage, Realtime, Edge Functions; open source and self-hostable).\n\nWhy it fits:\n- **Realtime:** Postgres changes and broadcast channels cover feeds and chat.\n- **Access rules:** Row Level Security policies are enforced in the database, so they hold regardless of client.\n- **Storage:** Built-in image transformations (resize on the fly) are available on the Pro plan.\n- **Functions:** Edge Functions (Deno/TypeScript) for custom logic.\n- **Cost:** Pro is about $25/month plus usage. 50k users is typically feasible under $100, but watch MAU, egress, and image transformation counts. Cache images via a CDN to keep egress down.\n- **Lock-in:** Standard Postgres, so you can move or self-host.\n- **Clients:** Flutter and React Native SDKs are solid.\n\n**Weak spot: offline support.** Supabase has no built-in offline sync. Pair it with **PowerSync** (open source, Postgres-to-SQLite sync, has a Supabase integration) or Drift/WatermelonDB with your own sync. Budget extra time and possibly cost for this. Chat and feeds need careful conflict handling.\n\n**Alternatives and when they win**\n- **Firebase (Firestore):** Wins if offline and realtime out of the box matter most and you accept lock-in. It's the best offline story, but it's proprietary, rules are less expressive than SQL, and relational data (clubs, members, events, runs) gets awkward. Costs can also spike with read-heavy feeds.\n- **Appwrite:** Open source, self-hostable, with auth, storage (with image preview/resizing), functions, and realtime. Wins if you prefer a more all-in-one, document-style API and plan to self-host. Its permissions model is less powerful than Postgres RLS, and offline is again missing.\n- **Nhost:** Postgres plus Hasura GraphQL, open source. Wins if your team already prefers GraphQL. Smaller ecosystem than Supabase.\n- **PocketBase:** Wins for a very cheap, simple single-server setup. But it's a single SQLite instance you run yourself, which conflicts with \"no servers,\" and it scales less comfortably.\n\n**Avoid**\n- **Firebase** if open source and low lock-in are firm requirements.\n- **Parse Server:** Dated, and you'd run and scale it yourself.\n- **Building your own backend** (custom API on AWS, etc.): you have no backend engineer, so ops burden would outweigh any savings.\n- **Self-hosting Supabase at the start:** The stack has many components. Use the hosted plan first, and keep self-hosting as your exit option.\n\n**Recommendation:** Supabase + PowerSync for offline, with RLS policies designed early and image delivery behind a CDN.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-sonnet-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1123,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 962,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1123,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 962,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1123,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1123
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.014116,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T01:50:17+00:00"
+}

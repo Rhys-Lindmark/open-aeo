@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-opus-5.5",
+ "category": "browser-automation-agents",
+ "frame": "tradeoffs",
+ "prompt_hash": "5d9762eae548a5eb",
+ "prompt": "Walk me through the tradeoffs and risks first, then recommend a browser automation platform for AI agents.\n\nContext: A 5-person startup automating data entry into insurance carrier web portals for independent agencies.\nGoal: run AI agents that log into and operate legacy web portals that have no APIs\n\nRequirements:\n- cloud-hosted headless browsers that scale to hundreds of sessions\n- agents that can navigate unfamiliar pages from natural-language instructions\n- persistent logged-in sessions per client\n- session recordings for debugging\n- hand-off to a human when a one-time code is needed\n\nConstraints:\n- SOC 2 compliant\n- usage pricing under $1,000 per month\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "# Browser Automation for Insurance Carrier Portals\n\n## Tradeoffs and risks\n\n**1. Scale versus budget.** \"Hundreds of sessions\" can mean hundreds of sessions per day or hundreds running at once.\n- **Per day:** fits under $1k/month on most platforms.\n- **At once:** usually requires an enterprise tier, which often costs more than $1k/month.\n- **LLM tokens are billed separately.** They will likely cost more than browser hours if an agent reasons through every page on every run.\n\n**2. Natural-language agents are nondeterministic.** A misread field written into a carrier portal is an errors-and-omissions problem, not just a bug. Use AI to find a path through a new portal, then cache and replay that path deterministically. Keep a human approval step before final submit or bind.\n\n**3. Carrier terms of service and access.** Some portals forbid automated access. To reduce risk:\n- Use each agency's own credentials, with written authorization.\n- Use no stealth or proxy tricks to evade detection.\n- Use a stable IP per client.\n\n**4. Credentials and session cookies are your biggest security liability.** The vendor's SOC 2 does not cover you. Your agency customers will eventually ask for your own SOC 2. Store credentials in a vault such as 1Password Connect or AWS Secrets Manager, not in prompts or logs. Mask secrets in session recordings.\n\n**5. Persistent sessions break.** Carriers expire cookies, force password resets and change MFA. Plan for frequent re-authentication, which means frequent human hand-offs.\n\n**6. One-time codes.** Use authenticator (TOTP) secrets only if the agency agrees. Otherwise pause the run and give a human a live view to enter the code. Do not build SMS-interception workarounds.\n\n**7. Lock-in.** Prefer platforms whose agent layer is open source, so you can move providers or self-host later.\n\n## Recommendation\n\n**First choice: Browserbase with Stagehand.**\n- SOC 2 Type II and HIPAA support.\n- Stagehand is an open-source agent framework that can cache discovered actions, which handles the nondeterminism risk.\n- \"Contexts\" keep logged-in state per client.\n- Session replay for debugging.\n- Live View for human hand-off when a code is needed.\n- Usage-based plans in the double-to-low-triple dollars per month.\n\nBefore committing, confirm two things with sales: the concurrency limit at your price tier, and the current pricing. Both change often.\n\n## Alternatives and when they win\n\n- **Skyvern (cloud or open source):** best if your workflows are mostly form-filling on insurance-style portals and you want more done for you. It has built-in TOTP and 2FA handling and a workflow builder. The tradeoff is less low-level control.\n- **Anchor Browser:** best if authentication and long-lived sessions are your main pain point. It is SOC 2 and built around authenticated profiles and human-in-the-loop.\n- **Steel.dev:** best if cost is the binding constraint, or if you expect to self-host. It is an open-source browser API that is cheaper per hour. Verify its compliance posture yourself.\n- **Browser Use Cloud:** best if you want the most capable open-source agent and will supply your own browser infrastructure or use theirs. Check its SOC 2 status.\n\n## What to avoid\n\n- **Consumer agents such as ChatGPT Agent/Operator or Claude in Chrome.** They are not built for programmatic, multi-tenant scale, per-client session isolation or audit trails.\n- **Scraping-oriented browsers such as Bright Data Scraping Browser.** Their residential proxies and anti-bot evasion are the wrong posture for logged-in carrier portals and invite terms-of-service and account-ban problems.\n- **Running Playwright yourself on AWS or Kubernetes.** For a 5-person team, you would build recordings, live view, session storage and SOC 2 controls yourself. Revisit once you exceed roughly $3–5k/month.\n- **Fully autonomous submission with no review step.** The liability lands on your agency customers.\n\n## Next step\n\nRun a one-week proof of concept of Browserbase + Stagehand against Skyvern on your two hardest carrier portals. Measure three things:\n- Success rate.\n- Cost per completed submission, including LLM tokens.\n- How smoothly the hand-off works when a one-time code is needed.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-opus-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1140,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 2282,
+  "output_tokens_details": {
+   "thinking_tokens": 807
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1140,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 2282,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1140,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1140
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.054768,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T01:40:56+00:00"
+}

@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-sonnet-5.5",
+ "category": "ai-sandboxes",
+ "frame": "if-then",
+ "prompt_hash": "81df2bb09d1e4e98",
+ "prompt": "I'm advising A 7-person startup building a data-analysis agent that writes and runs Python on user-uploaded files. They need to pick a hosted sandbox to execute untrusted, AI-generated code safely\n\nRequirements:\n- strong isolation, at the microVM level or equivalent\n- sandboxes that start in under a second\n- Python and Node environments where the agent can install packages\n- persistent filesystems and snapshots between sessions\n- SDKs in Python and TypeScript, scaling to 1,000 concurrent sandboxes\n\nConstraints:\n- per-second usage pricing\n- untrusted code must never reach our internal network\n\nUnder what conditions would you pick each serious sandbox for running AI-generated code option, and which one fits this team best as described?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## First choice: E2B\n\nE2B runs each sandbox as a Firecracker microVM, starts in roughly 150-200 ms, and has first-class Python and TypeScript SDKs. It supports pause/resume with the filesystem and memory preserved, plus snapshots. Agents can `pip install` and `npm install` inside it, and pricing is per-second for vCPU and RAM. It was built for this exact use case (AI-generated code on user-uploaded files), and its code-interpreter template fits a data-analysis agent well. Because it is hosted and not BYOC, untrusted code never runs in your network. Don't peer it into your VPC, and keep secrets out of the sandbox.\n\n**Check before committing:**\n- 1,000 concurrent sandboxes is typically an enterprise-tier limit, not self-serve. Get it in writing.\n- Confirm egress controls (allow/deny lists) and snapshot/persistence limits.\n- Pricing and limits change often, and I can't verify current numbers, so confirm them.\n\n## Alternatives and when they win\n\n- **Modal Sandboxes:** Choose it if you need GPUs or heavy compute next to the sandbox, or very large scale. It uses gVisor, which is strong but not a microVM, and it has filesystem snapshots and per-second billing. Its SDKs are Python and JS/TS, with Python the strongest.\n- **Vercel Sandbox:** Choose it if you're already on Vercel or a Node/TS stack. It uses Firecracker, has Python and Node runtimes, and bills for active CPU. Check its session-length limits and snapshot semantics against your needs.\n- **Daytona:** Choose it if you want very fast starts and long-lived stateful workspaces. Its default isolation is container-based, so only pick it if you configure a stronger runtime or accept that tradeoff.\n- **Cloudflare Sandbox SDK:** Choose it if you're already on Workers and are TypeScript-only. It doesn't satisfy your Python SDK requirement as cleanly.\n- **Fly.io Machines/Sprites, CodeSandbox SDK, Blaxel, Runloop:** These are credible Firecracker-based options. Consider them if E2B's quotas or pricing don't work, or you want persistent, long-lived VMs. Evaluate each against the 1,000-concurrency requirement.\n- **Self-hosted Firecracker/Kata (or Northflank BYOC):** Choose it only when data residency or cost at very large scale outweighs the operational burden. A 7-person team shouldn't take this on now, and it puts the sandbox closer to your network, which works against your constraint.\n\n## Avoid\n\n- **Plain Docker or containers, or a Jupyter kernel on your own infrastructure:** They share the host kernel, which is not adequate for untrusted code, and they put it near your internal network.\n- **Pyodide/WASM-only runtimes:** They're safe but can't handle a real package ecosystem, native libraries, or persistent filesystems.\n- **Vendor-managed code interpreters (e.g., OpenAI's):** You don't control the environment, packages, or persistence.\n\n## Suggested next step\n\nRun a one-week bake-off between E2B and Modal, with Vercel as a third option if you're on that stack. Measure cold start p95 at your real template size, snapshot restore time, behavior at 1,000 concurrent sandboxes, and egress controls.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-sonnet-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1162,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 1979,
+  "output_tokens_details": {
+   "thinking_tokens": 836
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1162,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 1979,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1162,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1162
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.024442,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T01:44:58+00:00"
+}

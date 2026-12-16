@@ -629,7 +629,8 @@ def cmd_score(args) -> int:
     summary_cats = []
     pair_same = defaultdict(int)
     pair_total = defaultdict(int)
-    model_totals = {m: {"answers": 0, "valid": 0, "cost": 0.0, "no_product": 0} for m in used_models}
+    model_totals = {m: {"answers": 0, "valid": 0, "cost": 0.0, "no_product": 0, "subscription": False}
+                    for m in used_models}
 
     for c in cats:
         crow = [r for r in rows if r[0] == c["slug"]]
@@ -646,6 +647,7 @@ def cmd_score(args) -> int:
             mt = model_totals[mid]
             mt["answers"] += 1
             mt["cost"] += float((a.get("usage") or {}).get("cost") or 0)
+            mt["subscription"] |= (a.get("usage") or {}).get("billing") == "subscription"
             ok = bool(ex and ex["valid"])
             points: dict[str, float] = {}
             if ok:

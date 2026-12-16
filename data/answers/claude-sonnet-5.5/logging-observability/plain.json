@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-sonnet-5.5",
+ "category": "logging-observability",
+ "frame": "plain",
+ "prompt_hash": "b93edfe1ac2d2965",
+ "prompt": "We are The 6-person SRE team at an 80-person SaaS company running on Kubernetes and producing about 1 TB of logs a day.\n\nWe need to consolidate logs, metrics and traces onto one observability platform\n\nRequirements:\n- logs, metrics and traces in one place with correlation between them\n- native OpenTelemetry ingestion\n- fast queries over high-cardinality data\n- alerting and SLO tracking\n- per-source control over retention\n\nConstraints:\n- the current bill is too high, so cap spend at about $15,000 per month\n- data stored in a US region\n\nWhich observability platform should we use?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: ClickHouse-based ClickStack (HyperDX), via ClickHouse Cloud in a US region.**\n\nWhy it fits: 1 TB/day of logs is ~30 TB/month raw, and ClickHouse compresses logs roughly 10–20x, so storage is cheap. It handles high-cardinality queries well, and ClickStack gives you logs, metrics, traces and session data with correlation, native OTel ingestion (OTel Collector plus ClickHouse exporter), alerting, and a UI. Retention is per-table TTL, so per-source control is straightforward. Realistic cost is roughly $5–12k/month, depending on query load and compute sizing, which leaves headroom under $15k. Caveat: SLO tracking is the weakest area (you'd build SLOs from alerts/queries or pair it with Grafana/Sloth/OpenSLO), and the product is younger than the incumbents. Validate with a 2-week proof of concept on real volume before committing.\n\n**Alternatives and when they win**\n\n- **Grafana Cloud (Loki, Mimir, Tempo, Pyroscope, native SLOs):** wins if you want the most mature SLO and alerting experience and less operational risk. At 1 TB/day, though, logs pricing can blow past $15k unless you sample or drop aggressively. Get a committed-use quote first.\n- **Self-hosted SigNoz (on ClickHouse) or ClickStack on your own K8s:** wins if you'll accept operating it. Cheapest at this scale (mostly compute and object storage, perhaps $4–8k), but it consumes SRE time on a 6-person team. SigNoz is a good fit if you want an OTel-native, all-in-one UI with a more finished feel.\n- **Honeycomb:** best-in-class for high-cardinality trace debugging and SLOs, but weak for bulk logs and costly at your volume. Wins only if traces are your main need and you keep logs elsewhere.\n- **Datadog / New Relic:** most complete and polished, but 1 TB/day will almost certainly exceed $15k (Datadog certainly). New Relic's usage-based pricing is the only one with a plausible chance, so get a quote if you must buy rather than build.\n\n**Avoid**\n\n- **Datadog** for this budget: log ingest plus indexing, custom metrics on high-cardinality tags, and APM host fees compound quickly.\n- **Splunk Cloud** and **Elastic Cloud with everything hot:** expensive at this volume and heavier to run, and neither is as strong on cost per query for high-cardinality metrics.\n- **Self-managed Elasticsearch/ELK plus separate Prometheus and Jaeger:** fails the \"one place with correlation\" goal and carries high operational load.\n\n**Cost-control tips regardless of choice:** filter and sample at the OTel Collector (drop debug logs, health checks, tail-sample traces), and route low-value logs to cheap object storage with short retention.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-sonnet-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1113,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 998,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1113,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 998,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1113,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1113
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.014436000000000001,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T01:53:20+00:00"
+}

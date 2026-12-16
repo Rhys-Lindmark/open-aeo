@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-opus-5.5",
+ "category": "managed-postgres",
+ "frame": "plain",
+ "prompt_hash": "ea8d28c9cb30011b",
+ "prompt": "We are A 2-person indie team whose side project, a booking tool for fitness studios, just reached 300 paying customers.\n\nWe need to move to a hosted Postgres database they will not have to babysit\n\nRequirements:\n- database branching for preview environments\n- low idle cost or scale-to-zero\n- point-in-time recovery\n- the pgvector extension\n- built-in connection pooling for serverless functions\n\nConstraints:\n- under $30 per month to start\n- standard Postgres, so they can leave without rewriting queries\n\nWhich managed Postgres provider should we use?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "# Recommendation: Neon\n\n**First choice: Neon, on the Launch (usage-based) plan.** It is the only option that covers all five requirements natively and still fits under $30/month.\n\n| Requirement | Neon |\n|---|---|\n| Branching for previews | Yes. Copy-on-write branches are its core feature, with Vercel/GitHub integrations that create a branch per PR. |\n| Scale-to-zero | Yes. Compute suspends when idle, so preview branches cost almost nothing. |\n| PITR | Yes. Restore to any point in the history window (longer on higher plans). |\n| pgvector | Yes. |\n| Serverless pooling | Yes. Built-in PgBouncer through the `-pooler` connection string. |\n| Portability | It is standard Postgres, so `pg_dump` out works. |\n\nAt 300 customers on a booking tool, expect roughly **$5–25/month**. That assumes a small autoscaling compute and a few GB of storage. Pricing changed in 2025 and Databricks acquired Neon, so check the current rates before committing.\n\n**Setup tips**\n- Use the pooled URL for serverless functions and the direct URL for migrations.\n- Set a short autosuspend on preview branches.\n\n## Alternatives and when they win\n\n- **Supabase Pro ($25/mo)**\n  - **Wins if** you also want auth, storage, realtime, or a dashboard as part of the same product.\n  - **Includes:** pgvector, Supavisor pooling, and branching (each branch is billed as extra compute).\n  - **Drawbacks:**\n    - PITR is a paid add-on of roughly $100+/mo, which breaks your budget. You only get daily backups.\n    - There is no scale-to-zero on paid plans.\n- **PlanetScale Postgres**\n  - **Wins if** you care most about performance and operational quality, and you'll grow into it.\n  - **Includes:** strong branching and workflow tooling.\n  - **Drawbacks:**\n    - It's newer.\n    - It doesn't scale to zero, so idle cost is a fixed floor.\n  - Check that pgvector and pricing at your size fit.\n- **Xata (Postgres)**\n  - **Wins if** branching with anonymized data copies is a priority.\n  - **Drawback:** it's a smaller and younger platform.\n\n## What to avoid\n\n- **AWS RDS / Aurora Serverless v2.** Neither offers branching. Aurora v2's minimum capacity and the surrounding AWS setup (VPC, RDS Proxy) mean babysitting and cost above $30.\n- **Heroku Postgres and DigitalOcean Managed Postgres.** Neither offers branching or scale-to-zero, and both have a fixed always-on cost.\n- **CockroachDB, Aurora DSQL, YugabyteDB.** These are Postgres-*compatible*, not Postgres. Their extension and SQL gaps violate your \"leave without rewriting\" constraint.\n- **Self-managed Postgres (Fly, a VPS).** This is exactly the babysitting you want to escape.\n- **Supabase free tier or Neon free tier for production.** Both have pause and limit behavior that isn't appropriate for paying customers.\n\n**Bottom line:** Start on Neon. Choose Supabase instead only if you'd actually use its bundled backend features and can live without PITR or pay for it.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-opus-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1092,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 1775,
+  "output_tokens_details": {
+   "thinking_tokens": 644
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1092,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 1775,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1092,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1092
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.044244000000000006,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T01:49:01+00:00"
+}

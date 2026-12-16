@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-opus-5.5",
+ "category": "durable-workflows",
+ "frame": "tradeoffs",
+ "prompt_hash": "f0d45fb06c460ab3",
+ "prompt": "Walk me through the tradeoffs and risks first, then recommend a durable workflow engine.\n\nContext: A 12-person fintech backend team writing TypeScript and Go, running multi-step payout flows that call five external APIs.\nGoal: adopt a durable workflow engine so long-running, multi-step jobs survive failures\n\nRequirements:\n- automatic retries with state that survives process crashes and deploys\n- waits that can last days, such as for a bank confirmation\n- a UI to inspect, retry and cancel running workflows\n- safe versioning when workflow code changes\n- either a managed cloud or a simple self-hosted setup\n\nConstraints:\n- no duplicate side effects when moving money\n- the team cannot operate a complex cluster\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "# Durable Workflow Engine for Fintech Payouts\n\n## Tradeoffs and risks\n\n**1. No engine prevents duplicate money movement on its own.** Every serious engine runs external calls (\"activities\" or \"steps\") *at least once*. If a worker crashes after the bank API succeeds but before the result is recorded, the call will retry. You still need:\n- an **idempotency key per payout step**, derived from workflow ID plus step, and passed to every provider that supports one (Stripe, Adyen, Modern Treasury and most bank APIs do);\n- for providers without idempotency, a **\"check status before retry\" activity** and your own ledger table with a unique constraint;\n- **non-retryable error classification**, so you don't retry a hard decline five times.\n\nThe engine gives you durable state and orchestration. Idempotency is your job.\n\n**2. Replay and determinism vs. step journaling.**\n- **Replay-based engines** (Temporal, Cadence) re-execute workflow code from history. They are powerful, but code must be deterministic, and changing in-flight workflows needs explicit versioning (patching or Worker Versioning). This is the biggest learning curve and the main source of production incidents.\n- **Journal or checkpoint engines** (Restate, DBOS, Inngest) memoize each step's result. They are simpler to reason about, but versioning still matters for workflows that wait for days.\n\n**3. Managed vs. self-hosted.** Self-hosted Temporal means running a database (Cassandra or Postgres), optional Elasticsearch, and four services. That is real ops work, which your constraint rules out. Managed options add per-action cost and a vendor dependency in the money path.\n\n**4. Compliance.** Payload data such as account numbers and PII is stored in the engine's history. You'll want client-side payload encryption, plus SOC 2 and data-residency terms if you go managed.\n\n**5. Polyglot support.** You need first-class TypeScript *and* Go SDKs, ideally interoperable so a TS workflow can call Go activities.\n\n## Recommendation: Temporal Cloud\n\n- **Retries and durability:** durable state across crashes and deploys, with configurable per-activity retry policies.\n- **Long waits:** timers and signals can wait for days or months at no cost. This fits \"wait for bank confirmation\" with a timeout fallback well.\n- **UI:** the Web UI and CLI let you inspect history, cancel, terminate, reset and signal workflows.\n- **Versioning:** patching plus Worker Versioning (build IDs) is the most mature in the category.\n- **Languages:** mature Go and TS SDKs that interoperate on one task queue setup.\n- **Ops:** fully managed, so you run only stateless workers. Encryption is handled with a custom Data Converter, and Temporal Cloud has SOC 2 and fintech references (Coinbase, Stripe-adjacent teams and others).\n- **Costs to expect:** per-action pricing, which is modest at payout volumes, and a real ramp-up of about two to four weeks on determinism and versioning. Budget for a short internal guide and replay tests in CI.\n\n## Alternatives and when they win\n\n| Product | Wins when |\n|---|---|\n| **Restate** (Cloud or single binary) | You want durable execution with far less conceptual overhead and a simple self-host (one binary, no external DB). It has good TS support and a Go SDK. Choose it if Temporal feels heavy, but check that its UI and versioning are mature enough for your audit needs. |\n| **DBOS** (TS and Go) | You already run Postgres and want workflows as a library, with state in your own DB and no extra service. It is the simplest self-host and can write ledger rows transactionally alongside step state. Its UI and console are less mature. |\n| **AWS Step Functions** | You're all-in on AWS and accept JSON/ASL state machines. Waits up to a year, the console UI and zero ops are strong points. The developer experience is weak for complex branching, and versioning is coarse. |\n| **Inngest** | It is event-driven, TS-first, has a nice UI and is quick to adopt. The Go SDK is less mature, and it is less proven for money-critical flows. |\n| **Self-hosted Temporal** | Only later, if cost or data residency forces it *and* you gain platform headcount. |\n\n## What to avoid\n\n- **Self-hosting Temporal or Cadence now.** The cluster burden violates your ops constraint, and Cadence has a smaller ecosystem with no managed option of note.\n- **Airflow, Argo Workflows or Dagster.** These are batch and DAG schedulers. They don't handle per-entity, days-long, signal-driven flows, and their retry semantics aren't built for side-effect safety.\n- **Homegrown queue plus cron plus status columns** (BullMQ, SQS or Sidekiq-style). This is how duplicate payouts happen: hand-rolled state machines, lost timers and no replay or audit trail.\n- **Netflix Conductor, or Camunda/Zeebe.** They are workable, but heavier to operate or BPMN-centric, which adds no value for a code-first team of 12.\n\n**Bottom line:** use Temporal Cloud, with idempotency keys on every external call, client-side payload encryption, and replay tests in CI for versioning. If the team finds Temporal's model too heavy in a one-week spike, fall back to Restate.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-opus-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1154,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 2121,
+  "output_tokens_details": {
+   "thinking_tokens": 321
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1154,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 2121,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1154,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1154
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.05166,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T01:49:58+00:00"
+}

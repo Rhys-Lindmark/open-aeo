@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-sonnet-5.5",
+ "category": "llm-gateway",
+ "frame": "plain",
+ "prompt_hash": "66bf6aff201f562f",
+ "prompt": "We are A 40-person AI platform team at a large insurance company, serving 15 internal apps that call several model providers.\n\nWe need to put one gateway in front of every LLM call across the company\n\nRequirements:\n- a single API across many model providers\n- automatic fallbacks and load balancing\n- per-team budgets, rate limits and cost reporting\n- request logging with PII redaction\n- response caching\n\nConstraints:\n- self-hostable inside our own cloud network\n- no more than about 20 ms of added latency\n\nWhich LLM gateway should we use?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: LiteLLM Proxy (self-hosted, enterprise tier if you need SSO/audit features).**\n\nWhy: it covers all five requirements natively: a unified OpenAI-compatible API across 100+ providers, router-level fallbacks and load balancing, per-team/key budgets and rate limits with spend tracking, callbacks for logging (with PII redaction via Presidio guardrail integration), and Redis-backed caching. It runs entirely in your network. The team is large enough (40 people) to operate it properly.\n\nCaveats to verify in a pilot:\n- **Latency:** Python/FastAPI proxy; typically single-digit to low tens of ms overhead at moderate load, but 20 ms is tight at high concurrency. Load-test with your real traffic, run multiple replicas, and keep logging/callbacks async.\n- **Operations:** needs Postgres and Redis; the DB on the hot path has been a scaling pain point. Pin versions and test upgrades.\n- **PII redaction:** Presidio adds latency if run inline. Redact on the logging path rather than the request path unless policy requires otherwise.\n\n**Alternatives and when they win**\n- **Portkey Gateway (open source, with enterprise/hybrid options):** Wins if latency is the top concern (lightweight Node/TypeScript gateway, sub-10 ms overhead claims) and you want strong guardrails and observability. Check which budget/governance features are in the open-source version versus paid.\n- **Kong AI Gateway:** Wins if your company already runs Kong. You get mature rate limiting, auth, and plugin governance, plus AI proxy, semantic caching, and PII plugins. Cost reporting is less turnkey.\n- **Envoy AI Gateway / Istio-based approach:** Wins if you're Kubernetes-native and want the lowest latency and a platform-owned data plane. You'll build budgeting and reporting yourself.\n- **Cloud-native options (AWS Bedrock with cross-region inference, Azure API Management AI gateway, Cloudflare AI Gateway):** Win if you're single-cloud. They're weaker on multi-provider coverage, and Cloudflare isn't self-hosted.\n\n**Avoid**\n- **OpenRouter and other SaaS-only routers:** they fail the self-hosting requirement and send insurance data to a third party.\n- **Building your own from scratch:** with these five requirements, you'd be rebuilding LiteLLM or Portkey at the cost of several engineers.\n- **Helicone or Langfuse as the gateway:** they're observability tools first; use them as a logging backend behind the gateway, not as the gateway.\n\n**Recommendation:** Run a two-week bake-off of LiteLLM vs. Portkey with production-like traffic, measuring p99 added latency, budget enforcement accuracy, and failover behavior. Default to LiteLLM unless it misses the 20 ms target. If it does, choose Portkey, or Envoy AI Gateway plus a custom budget service.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-sonnet-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1086,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 1012,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1086,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 1012,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1086,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1086
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.014468000000000002,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T01:51:11+00:00"
+}

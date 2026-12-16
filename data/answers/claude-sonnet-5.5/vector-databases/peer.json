@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-sonnet-5.5",
+ "category": "vector-databases",
+ "frame": "peer",
+ "prompt_hash": "fa80de6e370e604c",
+ "prompt": "You've set up a vector database for teams like this many times. What would you actually choose, from experience rather than marketing?\n\nThe team: A 20-person search and recommendations team at an e-commerce company with about 100 million product and review embeddings.\nWhat they need: choose a vector database for semantic search and recommendations in production\n\nRequirements:\n- hybrid keyword and vector search\n- fast metadata filtering\n- p99 query latency under 100 ms\n- managed service with autoscaling\n- multi-tenancy for regional storefronts\n\nConstraints:\n- under $3,000 per month\n- no vendor lock-in on the index format if possible\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: Qdrant Cloud**, with scalar or binary quantization, on-disk original vectors, and one collection partitioned by a tenant payload field.\n\nWhy:\n- **Filtering:** Qdrant applies filters during HNSW traversal rather than before or after it. That is the main reason p99 stays under 100 ms with restrictive filters like region, in-stock, or category.\n- **Cost:** At 100M vectors, RAM is the bill. Quantization with rescoring keeps hot memory to a fraction of the raw size (about 300-400 GB at 768-1024 dims in float32). This is the most plausible way to land under $3k/month, but I'd confirm that with a benchmark, not trust my estimate.\n- **Multi-tenancy:** A single collection with an indexed tenant/region field avoids per-tenant overhead. Use separate collections only for storefronts with different embedding models.\n- **Lock-in:** It's Apache-2.0 and self-hostable. No HNSW index is portable between products anyway, so the real protection is keeping embeddings and metadata as Parquet in S3 and treating any index as rebuildable.\n\n**Weaknesses:**\n- Autoscaling is really resize-and-rebalance, not serverless elasticity.\n- Its lexical side (sparse vectors, BM25-style) is much weaker than Lucene for analyzers, synonyms, and facets.\n\n**Alternatives and when they win:**\n- **OpenSearch (Amazon OpenSearch Service) or Elastic Cloud:** Choose these if keyword relevance is the core of your product, or you already run them. Their hybrid search is the most mature, and the data is portable. Costs can exceed $3k at 100M vectors unless you use quantization, such as Elastic's BBQ or OpenSearch's disk-based mode. Autoscaling is also limited.\n- **Turbopuffer:** Choose it if cost dominates. Object-storage-backed namespaces fit per-region tenancy and are cheap at this scale, and it has BM25 plus vector search. The tradeoffs are cold-namespace tail latency and a proprietary storage layer.\n- **Pinecone serverless:** Choose it if you want zero ops and accept lock-in. Namespaces and sparse-dense hybrid work well, but costs at high QPS are harder to predict, and it breaks your lock-in constraint.\n- **Weaviate Cloud:** Choose it if you want built-in BM25 hybrid and first-class multi-tenancy, and your tenant count is modest.\n\n**Avoid:**\n- **pgvector (Aurora/RDS):** At 100M vectors with filtered queries and a p99 target, index builds, memory pressure, and filter-plus-ANN planning will hurt.\n- **Self-managed Milvus:** It's powerful but violates the managed, low-ops requirement unless you pay for Zilliz Cloud, which is worth pricing but not a clear win.\n- **MongoDB Atlas Vector Search and Redis:** Redis is too memory-expensive at this scale, and Atlas is weak at this size and cost point.\n\n**Before committing:** Run a two-week bake-off of Qdrant, OpenSearch/Elastic, and Turbopuffer with your real embeddings, filters, and query mix. Measure p99 under filters, recall after quantization, and monthly cost at peak QPS. My pricing figures are rough and should be checked against current quotes.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-sonnet-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1120,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 2987,
+  "output_tokens_details": {
+   "thinking_tokens": 1837
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1120,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 2987,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1120,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1120
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.034354,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T01:47:44+00:00"
+}

@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-opus-5.5",
+ "category": "ci-cd",
+ "frame": "tradeoffs",
+ "prompt_hash": "27e6b135f6324124",
+ "prompt": "Walk me through the tradeoffs and risks first, then recommend a CI/CD service.\n\nContext: A 30-engineer company with a monorepo running about 400 builds a day, deploying containers to Kubernetes and shipping an iOS app.\nGoal: choose a CI/CD service to replace a slow self-managed build server\n\nRequirements:\n- fast dependency and layer caching with high parallelism\n- macOS runners for the iOS builds\n- the option to add self-hosted runners\n- pipelines defined as code in the repo\n- short-lived cloud credentials over OIDC instead of stored secrets\n\nConstraints:\n- under $3,000 per month\n- SOC 2 compliant\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "# CI/CD Recommendation for a 30-Engineer Monorepo with Kubernetes and iOS\n\n## Tradeoffs and risks\n\n**1. macOS minutes are the budget risk.** Linux minutes are cheap. Hosted macOS costs about 8–12× more per minute on every vendor.\n\nRough math, assuming about 400 builds a day:\n\n- **Linux:** 400 builds × 3–5 parallel jobs × about 8 min ≈ 300–480k min/month. That's about $1,000–1,500 on fast third-party runners. On standard 2-core runners it's less but slower.\n- **iOS:** 40 builds a day × 20 min ≈ 24k min/month. At $0.06–0.10/min that's $1,500–2,400.\n\nThat puts you near the $3k ceiling. Plan from the start to cut iOS build frequency (path filters, nightly full builds) or use cheaper Mac capacity. Check current vendor prices before you commit, because they change often.\n\n**2. Caching is where \"fast\" is won or lost.**\n- GitHub Actions' native cache is slow and size-limited for monorepos.\n- CircleCI's Docker layer caching is good but costs extra per job.\n- Speed mostly comes from local NVMe caches plus a remote Docker or BuildKit cache.\n- Monorepo path filtering, so you only build what changed, matters more than vendor choice.\n\n**3. More vendors means more risk.** Pairing an orchestrator with a separate runner provider gives you the best speed and price. It also adds another SOC 2 report to review, another vendor with access to source and secrets, and another possible outage.\n\n**4. Self-hosted runners have security costs.**\n- Never run fork or PR code on persistent self-hosted runners.\n- Use ephemeral runners, for example Actions Runner Controller (ARC) on your Kubernetes cluster.\n\n**5. OIDC needs tight scoping.** Every option below supports OIDC to AWS, GCP, and Azure. The risk is loose trust policies. Scope each role to the repo, branch, and environment, not the whole org.\n\n**6. Lock-in.** Pipeline YAML doesn't port between vendors. Keep the build logic in scripts, Make, or Bazel/Nx/Turborepo, and keep the CI config thin.\n\n## First choice (if your code is on GitHub)\n\n**GitHub Actions, with Linux jobs on Blacksmith or Namespace runners and Docker builds on Depot.**\n\n- **Pipelines as code:** native workflow files in the repo.\n- **OIDC:** first-class support.\n- **Self-hosted:** ARC on your existing Kubernetes cluster.\n- **macOS:** GitHub's M-series runners.\n- **Speed and parallelism:** the runner providers add NVMe caching and fast layer caching, typically 2–4× faster at about half GitHub's per-minute price.\n- **SOC 2:** GitHub, Blacksmith, Namespace, and Depot all publish SOC 2 Type II reports. Collect them.\n- **Fit:** this is the lowest-friction choice for a 30-person team that is leaving a self-managed build server.\n\n## Alternatives and when they win\n\n- **CircleCI:** choose it if you want one vendor for everything. It covers hosted Linux, M-series macOS, Docker layer caching, test splitting, self-hosted runners, and OIDC under one SOC 2 report. Speed is about equal to the GitHub combination above, it's a bit pricier, and there are fewer vendors to manage.\n- **Buildkite:** choose it if you expect a lot of growth or want most compute in your own AWS or Kubernetes account. You pay per user (about $1k/month at 30 seats) plus your own compute or Buildkite's hosted agents, including macOS. Dynamic pipelines handle big monorepos well. It needs the most operations effort of these options.\n- **GitLab CI (Premium):** choose it only if you already host code on GitLab or would move there. It's a solid all-in-one, but its hosted macOS runners are less mature.\n- **Bitrise or Codemagic:** use either as an add-on for iOS only, if iOS pipelines (signing, TestFlight, simulators) are painful or if their Mac pricing beats your main vendor's.\n\n## Avoid\n\n- **Jenkins, Drone, Woodpecker, or anything else self-managed:** this recreates the server you're trying to escape.\n- **Travis CI:** stagnant, weak caching, and declining support.\n- **AWS CodeBuild/CodePipeline or Azure Pipelines as the primary system:** clunky for monorepos, with weaker caching and developer experience. macOS on CodeBuild is limited and expensive.\n- **Xcode Cloud as your iOS CI:** easy to start with, but it has no OIDC to your cloud, limited customization, and splits your pipelines across two systems.\n- **Persistent, non-ephemeral self-hosted macOS or Linux runners for PR builds:** a security risk.\n\n**Bottom line:** if you're on GitHub, use GitHub Actions with Blacksmith or Namespace plus Depot, and keep iOS build volume in check to stay under $3k. If you prefer a single vendor, use CircleCI.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-opus-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1136,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 3094,
+  "output_tokens_details": {
+   "thinking_tokens": 1331
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1136,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 3094,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1136,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1136
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.070976,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T01:46:52+00:00"
+}

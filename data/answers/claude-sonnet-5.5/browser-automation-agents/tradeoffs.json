@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-sonnet-5.5",
+ "category": "browser-automation-agents",
+ "frame": "tradeoffs",
+ "prompt_hash": "5d9762eae548a5eb",
+ "prompt": "Walk me through the tradeoffs and risks first, then recommend a browser automation platform for AI agents.\n\nContext: A 5-person startup automating data entry into insurance carrier web portals for independent agencies.\nGoal: run AI agents that log into and operate legacy web portals that have no APIs\n\nRequirements:\n- cloud-hosted headless browsers that scale to hundreds of sessions\n- agents that can navigate unfamiliar pages from natural-language instructions\n- persistent logged-in sessions per client\n- session recordings for debugging\n- hand-off to a human when a one-time code is needed\n\nConstraints:\n- SOC 2 compliant\n- usage pricing under $1,000 per month\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## Tradeoffs and risks\n\n**1. Fully agentic vs. scripted.** An LLM navigating every run handles unfamiliar pages, but it is slower, costs tokens on every step, and is nondeterministic. For data entry into insurance systems, a wrong field is an E&O problem, not just a bug. The best pattern is to use the agent to discover or repair a workflow, cache it as deterministic steps, and fall back to the agent only when the page changes. Also add verification steps (read back what was entered) and human approval before final submit.\n\n**2. Cost.** The $1,000 cap is tight at hundreds of sessions. Browser-hour pricing is cheap, but LLM tokens or per-step fees usually dominate. Confirm whether your budget includes model costs. Per-step platforms can blow past it quickly.\n\n**3. Credentials and session risk.**\n- You will hold agency and client logins to carrier portals, so a breach is severe.\n- Carrier terms of service often prohibit automation or shared credentials, so get the agencies' authorization in writing and review the terms.\n- Persistent sessions get invalidated by IP changes, device fingerprinting, and timeouts. Expect to re-authenticate often, which means more OTP handoffs than you plan for.\n- Bot detection varies by carrier.\n\n**4. Recordings contain PII.** Session replays will capture SSNs, driver's license numbers, and similar data. Check retention controls and whether you can redact or disable recording.\n\n**5. SOC 2 scope.** A vendor's SOC 2 covers their controls, not yours. Check whether the report is Type 1 or Type 2, and what it covers. I can't verify the current status or pricing of any of these vendors, so confirm on their trust pages before committing.\n\n## Recommendation\n\n**First choice: Browserbase + Stagehand.**\n- Cloud headless browsers with high concurrency.\n- Persistent per-client sessions via Contexts.\n- Session recordings and a live view you can embed, so a human can type the OTP into the running browser.\n- Stagehand (open source) gives you natural-language `act`/`extract`/`observe`, mixed with plain Playwright code. That fits the \"cache and script it\" pattern.\n- Mid-tier plans have historically been well under $1,000. You pay your LLM provider separately.\n- Weakness: you build the orchestration, retry logic, OTP-handoff UX, and credential vault yourself.\n\n## Alternatives and when they win\n\n- **Skyvern:** Wins if you'd rather buy a managed product than build one. It's built for form-filling and RPA-style workflows, with natural-language tasks and built-in 2FA handling. It has advertised SOC 2 Type 2. Per-step pricing is the risk at your scale, so model your cost carefully.\n- **Steel.dev:** Wins on cost and control, since it's open source and self-hostable. It has sessions and credential features, but you take on more of the agent layer, and I'm less sure of its compliance status.\n- **Kernel or Anchor Browser:** Worth a trial if Browserbase's stealth or session persistence fails on specific carriers. Verify SOC 2 for each.\n- **Browser Use (open-source library or cloud):** Wins for fast agent prototyping, but it's less proven for compliance-sensitive production.\n\n## Avoid\n\n- **Consumer or general agents (OpenAI Operator/ChatGPT agent, Claude for Chrome):** They lack per-client session management, recordings you control, and a compliance posture suited to this workload.\n- **Self-hosting Playwright/Selenium on your own infrastructure:** Scaling, stealth, and recording would eat your five-person team's time, and you'd own the SOC 2 burden.\n- **Enterprise RPA (UiPath, Automation Anywhere):** They exceed your budget and are too heavy for a team your size.\n- **Any vendor that can't provide a current SOC 2 report under NDA:** Skip it regardless of features.\n\n**Next step:** Run a one-week pilot on your two or three hardest carrier portals, measuring success rate, OTP frequency, and cost per completed task, using Browserbase+Stagehand and Skyvern side by side.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-sonnet-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1146,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 2229,
+  "output_tokens_details": {
+   "thinking_tokens": 830
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1146,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 2229,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1146,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1146
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.026878000000000003,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T01:42:33+00:00"
+}

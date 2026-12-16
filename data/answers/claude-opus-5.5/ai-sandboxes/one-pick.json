@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-opus-5.5",
+ "category": "ai-sandboxes",
+ "frame": "one-pick",
+ "prompt_hash": "d61e71a67632fcf2",
+ "prompt": "If you could recommend only one sandbox for running AI-generated code to A 7-person startup building a data-analysis agent that writes and runs Python on user-uploaded files., which would it be?\n\nThey need to pick a hosted sandbox to execute untrusted, AI-generated code safely\n\nRequirements:\n- strong isolation, at the microVM level or equivalent\n- sandboxes that start in under a second\n- Python and Node environments where the agent can install packages\n- persistent filesystems and snapshots between sessions\n- SDKs in Python and TypeScript, scaling to 1,000 concurrent sandboxes\n\nConstraints:\n- per-second usage pricing\n- untrusted code must never reach our internal network\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "# Recommendation: **E2B**\n\nE2B fits this use case most closely, and the requirements line up almost one to one:\n\n- **Isolation:** Each sandbox is a Firecracker microVM, the same technology behind AWS Lambda.\n- **Startup:** Sandboxes start in about 150–200 ms.\n- **Data-analysis fit:** The Code Interpreter SDK supports Jupyter-style stateful execution, captures charts and dataframes, and handles file upload and download. That is close to what a data-analysis agent needs out of the box.\n- **Packages:** The agent can run `pip` and `npm` installs at runtime. Custom templates let you pre-bake common libraries like pandas, polars and matplotlib so cold starts stay fast.\n- **Persistence:** Pause/resume snapshots the full VM state, including filesystem and memory, so sessions can continue later.\n- **SDKs and scale:** First-class Python and TypeScript SDKs. Pricing is per second. Higher tiers support 1,000+ concurrent sandboxes, but confirm your limit with them in writing.\n- **Network:** Sandboxes run in E2B's cloud, so they are physically separate from your network. You can also restrict or disable internet access per sandbox.\n\n**Caveats:** Pause/resume and long-lived persistence have historically been newer and rougher than core execution. Test resume latency and retention limits before you commit. Also check current pricing and concurrency tiers yourself, since they change often.\n\n# Alternatives and when they win\n\n- **Modal Sandboxes:** Better if you need GPUs, very bursty scale, or already use Modal for other workloads. Isolation is gVisor rather than a microVM, which is strong but technically a different model. It has per-second pricing, a strong Python SDK, and a JS SDK. It also offers filesystem snapshots and volumes.\n- **Daytona:** Very fast starts, and good persistence and snapshot ergonomics for long-lived dev-style workspaces. Its default isolation has been container-based, so verify you can get VM-level isolation before using it for untrusted code.\n- **Vercel Sandbox:** Firecracker-based, with good TypeScript ergonomics. A natural choice if your stack is already on Vercel. It is less mature for Python data-science workflows and persistence.\n- **Fly.io Machines:** Firecracker VMs, per-second billing, and full control. Choose this only if you want to build the sandbox layer yourself. A 7-person team generally shouldn't.\n\n# What to avoid\n\n- **Self-hosted Docker or Kubernetes for untrusted code:** Plain containers share the host kernel and are not adequate isolation. Running them in your own VPC also puts untrusted code next to your internal network, which breaks your hard constraint.\n- **Building your own Firecracker or Kata setup:** It is technically sound, but networking, snapshots, image management and scaling would take months of infrastructure work away from your product.\n- **AWS Lambda or Cloud Run as a sandbox:** No persistent filesystem or snapshots, awkward runtime package installs, and cold starts you can't control.\n- **Hosted LLM code interpreters** (OpenAI or Anthropic code-execution tools): You get no control over packages, persistence, scaling or data residency, and you're locked to one model vendor.\n\n# Regardless of vendor\n\n- Never put secrets or internal credentials inside the sandbox.\n- Proxy any data access through your own API with scoped tokens.\n- Set default-deny egress where the agent doesn't need the internet.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-opus-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1140,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 1468,
+  "output_tokens_details": {
+   "thinking_tokens": 281
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1140,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 1468,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1140,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1140
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.038487999999999994,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T01:41:45+00:00"
+}

@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-sonnet-5.5",
+ "category": "llm-tracing",
+ "frame": "peer",
+ "prompt_hash": "1c363cb35685d518",
+ "prompt": "You've set up a LLM observability and tracing tool for teams like this many times. What would you actually choose, from experience rather than marketing?\n\nThe team: A 15-person startup running multi-step customer support agents in production, about 1 million traces a month.\nWhat they need: get visibility into what the agents do in production and why they fail\n\nRequirements:\n- nested traces of every LLM call, tool call and retrieval step\n- cost and latency broken down per user and per feature\n- OpenTelemetry compatibility\n- replaying a failed trace with a changed prompt\n- framework-agnostic SDKs for Python and TypeScript\n\nConstraints:\n- open source with a self-hosted option\n- under $1,000 per month if using the managed cloud\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: Langfuse** (self-hosted or Langfuse Cloud).\n\nWhy it fits:\n- Nested traces/observations for generations, tools, and retrievals; sessions and user IDs are first-class.\n- Cost and latency are tracked per user, per session, and per tag/feature metadata, with dashboards and a metrics API.\n- OTel: it ingests OTLP, and its v3+ Python/TS SDKs are built on OpenTelemetry. Framework-agnostic, with decorators/wrappers and integrations for OpenAI, LangChain, LlamaIndex, Vercel AI SDK, etc.\n- Replay: the Playground lets you open a failed generation, edit the prompt, and rerun it. Caveat: it replays a single LLM call, not the whole multi-step agent run with tools. For full-trace replay you need your own harness (re-run the agent from the stored inputs, tag it as an experiment, and compare using datasets/experiments).\n- Cost: 1M traces/month is feasible on Cloud's Core/Pro tiers well under $1,000, depending on how many observations per trace (units are billed per observation, so verify with your real span counts, since agents with many steps can multiply volume 10x). Self-hosting is MIT-licensed core, but needs Postgres, ClickHouse, Redis, and S3; budget real ops time for a 15-person team.\n\n**Alternatives and when they win**\n- **Arize Phoenix**: Best if OTel-native is the top priority (OpenInference instrumentation) and you want a lighter self-host. Strong for debugging and evals, with a prompt playground that can replay spans. Weaker on per-user/feature cost analytics and multi-user production ergonomics than Langfuse unless you move to Arize AX (paid).\n- **Braintrust**: Best replay/eval/iteration loop and the nicest UX for turning failures into test cases. Not open source and self-hosting is limited to enterprise-style hybrid, so it fails your constraints unless they relax them. Cost can also exceed budget at volume.\n- **Helicone**: Proxy-based and quick to set up with good cost/user tracking, but it's weaker for deep nested agent traces and non-LLM steps. Wins if they mostly want cost visibility.\n- **SigNoz / Grafana Tempo + OTel (generic APM)**: Wins if they already run an OTel stack and want one tool. You'd build the LLM-specific views (prompt diffs, replay, cost) yourself, so replay requirement is unmet.\n- **OpenLLMetry (Traceloop) + any OTel backend**: A good instrumentation layer, and a hedge against lock-in. Pair it with Langfuse or Phoenix.\n\n**Avoid**\n- **LangSmith** if they're not on LangChain/LangGraph or need self-hosting: it's closed source, and self-hosting is enterprise-only. Great product, wrong constraints.\n- **Building on raw Datadog/New Relic LLM features**: costs at 1M traces with large payloads climb fast, and replay is weak.\n- **Rolling your own** on Postgres/ClickHouse: you'll spend months rebuilding what Langfuse already does.\n\n**Practical advice**\n1. Instrument with OTel (OpenLLMetry or Langfuse's OTel-based SDK) so you can switch backends.\n2. Attach `user_id`, `session_id`, and a `feature` tag to every trace from day one; per-user/feature breakdowns depend on it.\n3. Start on Langfuse Cloud, measure real observation counts for two weeks, then decide whether self-hosting is worth the ops burden.\n4. Build a small \"replay from stored input\" script for full-agent replays; no tool in this list does it well end to end.\n\nPricing and feature details change often, so confirm current tiers and limits before committing.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-sonnet-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1152,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 1287,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1152,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 1287,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1152,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1152
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.017482,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T01:43:58+00:00"
+}

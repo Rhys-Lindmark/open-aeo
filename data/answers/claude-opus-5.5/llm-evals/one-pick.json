@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-opus-5.5",
+ "category": "llm-evals",
+ "frame": "one-pick",
+ "prompt_hash": "fb53cd34f9323f03",
+ "prompt": "If you could recommend only one LLM evaluation platform to A 5-person AI team at a legal-tech startup shipping a retrieval-augmented contract review feature., which would it be?\n\nThey need to set up systematic evals so prompt and model changes stop causing silent regressions\n\nRequirements:\n- versioned datasets of test cases\n- LLM-as-judge plus custom code scorers\n- CI integration that blocks a deploy on regressions\n- a human annotation and review queue\n- side-by-side comparison of prompts and models\n\nConstraints:\n- customer contracts must stay in our own cloud\n- under $500 per month\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "# Recommendation: self-hosted Langfuse\n\n**First choice: Langfuse (open-source, self-hosted in your VPC)**\n\nIt is the only option that meets every requirement while keeping contracts in your cloud for under $500/month.\n\n- **Data residency:** You run it in your own AWS, GCP or Azure account, so no contract text reaches a vendor.\n- **Cost:** The software is free. Its stack (Postgres, ClickHouse, Redis, S3 storage) typically costs about $100–300/month in infrastructure. Its LLM-as-judge evaluators, annotation queues, prompt experiments and playground are MIT-licensed, so you don't need an enterprise license.\n- **Versioned datasets:** Datasets are versioned, and you can promote real traces into test cases.\n- **Scorers:** Managed LLM-as-judge evaluators run alongside custom Python or TypeScript scorers that post scores through the SDK.\n- **Annotation:** Annotation queues give lawyers and reviewers a place to label outputs, and those labels can become ground truth.\n- **Comparison:** You can compare experiment runs across prompt versions and models, alongside its prompt management.\n- **CI gating is the one gap.** Langfuse has no native deploy gate. Add a GitHub Actions job that runs the dataset experiment through the SDK, compares scores to the main-branch baseline, and fails the build if they drop. This is roughly a day of work.\n\n**Critical caveat:** Point LLM-as-judge calls at model endpoints inside your cloud, such as Bedrock, Azure OpenAI or Vertex. Otherwise your judge calls leak the same contracts you are protecting.\n\n**Alternatives and when they win**\n\n- **Arize Phoenix (open-source, self-hosted):** Choose it if you want a lighter deployment (a single container plus Postgres) and strong RAG-specific evals, such as retrieval relevance and hallucination checks. Its annotation and dataset workflows are less mature than Langfuse's.\n- **Promptfoo (open-source CLI):** Choose it if CI gating is the top priority. It does declarative YAML test suites and assertions, fails builds natively, and does side-by-side prompt and model matrices. It has no real annotation queue, so it works best paired with Langfuse rather than replacing it.\n- **Braintrust:** Choose it if your budget later grows into enterprise pricing. It has arguably the best eval UX and a polished CI action, but keeping data in your own cloud requires its hybrid deployment, which sits on the enterprise tier and is far above $500/month.\n\n**What to avoid**\n\n- **LangSmith, Braintrust SaaS, W&B Weave SaaS:** Their hosted tiers send contract data to the vendor, which breaks your residency constraint. Their self-hosted options are enterprise-priced.\n- **Humanloop:** It has been shut down.\n- **Homegrown spreadsheets or notebooks:** These are exactly how silent regressions happen. You get no versioning, no gate and no review trail.\n\n**Bottom line:** Run self-hosted Langfuse with in-VPC judge models and a CI script that enforces score thresholds. Add Promptfoo only if you want more expressive CI test definitions.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-opus-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1112,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 1902,
+  "output_tokens_details": {
+   "thinking_tokens": 812
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1112,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 1902,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1112,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1112
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.04694400000000001,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T01:56:30+00:00"
+}

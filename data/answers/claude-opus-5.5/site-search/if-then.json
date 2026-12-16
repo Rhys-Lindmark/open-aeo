@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-opus-5.5",
+ "category": "site-search",
+ "frame": "if-then",
+ "prompt_hash": "6a4312db20906a80",
+ "prompt": "I'm advising A 25-person online marketplace for secondhand furniture with about 2 million listings. They need to replace slow database queries with a dedicated search engine for listing search\n\nRequirements:\n- typo-tolerant search-as-you-type with responses under 50 ms\n- faceted filtering by price, location and category\n- synonyms and merchandising rules the business team can edit\n- hybrid keyword and semantic search\n- search analytics\n\nConstraints:\n- under $1,000 per month\n- an open source or self-hosted option is preferred\n\nUnder what conditions would you pick each serious search engine for a website or app option, and which one fits this team best as described?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "# Search engine recommendation for a 2M-listing furniture marketplace\n\n**First choice: Typesense.** Self-host it, or use Typesense Cloud if nobody wants to run it.\n\n## Why Typesense fits\n\n- **Typo-tolerant search-as-you-type:** This is its core design. Search runs in memory, and responses are typically well under 50 ms at 2M documents.\n- **Facets and location:** It supports numeric price ranges, category facets and geo radius or polygon filters without extra setup.\n- **Synonyms and merchandising:** It has synonyms plus \"overrides\" (curation), which pin, hide or boost results for specific queries or filters. The Typesense Cloud dashboard gives non-engineers a UI for these. If you self-host, plan a small internal admin page on top of the API.\n- **Hybrid search:** It combines keyword and vector search in one query. It can generate embeddings itself (built-in models or OpenAI-compatible APIs) or accept your own.\n- **Analytics:** It records popular queries, no-result queries, and click or conversion events. These can feed ranking. Dashboards are basic, so expect to send events to an existing tool such as PostHog or BigQuery.\n- **Cost:** It is GPL-licensed with no feature paywall.\n  - The main cost is RAM. Roughly 2M listings plus 384-dimension embeddings come to about 6–10 GB.\n  - A 3-node highly available cluster of 16 GB machines costs about $150–500/month self-hosted on Hetzner or AWS.\n  - The same setup on Typesense Cloud should fit under $1,000/month. Verify with their pricing calculator using your real data size.\n\n**Main caveat:** RAM-bound sizing. If the catalog grows to 10M+ listings with large vectors, costs rise faster than with disk-based engines.\n\n## Alternatives and when they win\n\n| Option | Pick it when |\n|---|---|\n| **Meilisearch** (self-hosted or Cloud) | Developer experience and a polished dashboard matter most, and merchandising needs are mostly synonyms and ranking rules. It has excellent typo tolerance, facets, geo and hybrid search. Its weakness is per-query pinning and curation rules, which are not as mature as Typesense overrides. Some scale features (sharding) sit under a commercial license. |\n| **OpenSearch** (self-hosted or AWS) or **Elasticsearch** | You expect complex relevance needs: custom scoring, learning-to-rank, multilingual analyzers, or logs and search on one platform. It also wins if the team already runs it. Both are strong at hybrid search. The cost is much more operational and tuning work, more effort to hit 50 ms search-as-you-type, and merchandising UI and analytics you largely build yourself. |\n| **Algolia** | The business team's self-serve merchandising and analytics UI is the top priority and the budget can stretch. It is the best turnkey product here. However, at 2M records with per-keystroke queries it will very likely exceed $1,000/month. Its semantic search (NeuralSearch) also requires higher tiers. |\n| **ParadeDB or Postgres full-text search with pgvector** | You want to avoid a separate system entirely. It is fine as a stopgap, but weak on typo-tolerant search-as-you-type and merchandising. |\n\n## Avoid\n\n- **Vespa** and **Apache Solr:** Both are capable, but too much engine and operational work for a 25-person team with these needs.\n- **Enterprise commerce search (Constructor, Bloomreach, Coveo, Elastic's enterprise tiers):** The merchandising features are great, but pricing is typically far above $1,000/month and contracts are sales-led.\n- **Algolia on the default plan without modeling query volume:** Search-as-you-type multiplies request counts, and costs grow quickly.\n\n## Bottom line\n\nStart with Typesense. Prototype it against the full 2M-listing dataset for a week to confirm latency, RAM usage and relevance. Budget a few days to build a simple internal admin page for synonyms and curations if you self-host. Switch to OpenSearch only if relevance requirements outgrow Typesense, or to Algolia only if the budget moves.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-opus-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1117,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 2561,
+  "output_tokens_details": {
+   "thinking_tokens": 1145
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1117,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 2561,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1117,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1117
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.060164,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T01:55:13+00:00"
+}

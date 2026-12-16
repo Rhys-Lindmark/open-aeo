@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-sonnet-5.5",
+ "category": "backend-as-a-service",
+ "frame": "tradeoffs",
+ "prompt_hash": "140d52cd8e161689",
+ "prompt": "Walk me through the tradeoffs and risks first, then recommend a backend-as-a-service platform.\n\nContext: A 3-person startup building a cross-platform iOS and Android social app for running clubs, with no dedicated backend engineer.\nGoal: pick a backend platform for database, auth, file storage and realtime so they do not run their own servers\n\nRequirements:\n- realtime updates for feeds and chat\n- file storage with image resizing\n- fine-grained access rules enforced on the server\n- serverless functions for custom logic\n- offline support on mobile\n\nConstraints:\n- open source or self-hostable, to limit lock-in\n- under $100 per month until about 50,000 users\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "# Tradeoffs and risks\n\n**The requirements pull against each other.** No single open-source BaaS currently covers all five requirements well:\n\n| Need | Where it's hard |\n|---|---|\n| Offline mobile sync | Only Firebase does this well natively, and it is proprietary. Open-source options need an add-on sync layer. |\n| Server-enforced fine-grained rules | Postgres row-level security (RLS) is the strongest model, but it is easy to misconfigure, and a mistake leaks user data. |\n| Realtime chat and feeds | Easy to demo, but costly at scale if you use database change streams for everything. |\n| Image resizing | Often a paid-tier feature, and egress costs can dominate for image-heavy social apps. |\n| No backend engineer | Self-hosting defeats the goal. You would be running servers, so hosted-with-an-exit-path is the realistic approach. |\n\n**Main risks for your situation**\n1. **Security misconfiguration.** With RLS, a missing policy can expose data. You need policy tests in CI.\n2. **Offline is the budget and complexity pressure point.** A sync layer adds a second service and a second bill.\n3. **Realtime scaling.** Row-change subscriptions with per-row authorization checks get expensive. Use broadcast-style channels for chat at scale.\n4. **Image egress.** Run clubs share lots of photos, so bandwidth, not storage, will be your main overage.\n5. **Lock-in.** Open source only helps if you can actually move. Standard Postgres makes that realistic. Proprietary document stores do not.\n\n# Recommendation: Supabase (hosted Pro), plus PowerSync for offline\n\n- **Database and rules:** Postgres with RLS, enforced server-side.\n- **Auth:** built in, with social login and phone options.\n- **Realtime:** Postgres changes for feeds, Broadcast or Presence for chat and live run status.\n- **Storage:** S3-compatible, with on-the-fly image transformations. Also resize on the client before upload to cut costs.\n- **Functions:** Edge Functions (Deno/TypeScript) and database triggers.\n- **Offline:** PowerSync, an open-source, self-hostable sync engine with a first-party Supabase integration and Flutter, React Native, Swift and Kotlin SDKs. If budget gets tight, start with a local cache and a write queue, and add PowerSync later.\n- **Exit path:** it is all standard Postgres, S3 and open-source components, so you can self-host or move later.\n\n**Budget:** Supabase Pro starts around $25/month, and PowerSync's paid tier is roughly $50/month. That is about $75 before overages, which is tight but feasible at 50k users. Verify current pricing and set spend caps, because my numbers may be out of date.\n\n# Alternatives and when they win\n\n- **Firebase (Firestore and Cloud Storage):** Wins if you drop the open-source constraint. It has the best offline and realtime experience and the least engineering effort. The cost is proprietary lock-in, weaker relational queries, and pricing that scales per read.\n- **Appwrite:** Wins if the team dislikes SQL and wants a simpler, more integrated, self-hostable product. Its permission model is coarser than RLS and it has no native offline sync.\n- **Convex (open-source, self-hostable):** Wins for a TypeScript-heavy team that wants the simplest reactive code. Its mobile SDKs and offline story are less mature, and it has no built-in image resizing.\n- **Nhost (Postgres plus Hasura):** Reasonable if you prefer GraphQL, but its ecosystem is smaller.\n\n# Avoid\n\n- **Realm / Atlas Device Sync (MongoDB):** deprecated, so do not build on it.\n- **PocketBase or Parse Server on your own VPS:** cheap and capable, but you become the ops team, and PocketBase has no horizontal scaling or offline sync.\n- **Self-hosting Supabase at launch:** the stack has many moving parts, which defeats \"no servers.\"\n- **Hand-rolling sync on top of plain REST:** conflict resolution is a time sink for a 3-person team.\n\n**Bottom line:** start with Supabase, write RLS tests from day one, and add PowerSync once offline is a real user need.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-sonnet-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1139,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 2869,
+  "output_tokens_details": {
+   "thinking_tokens": 1426
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1139,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 2869,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1139,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1139
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.03325,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T01:50:51+00:00"
+}

@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-opus-5.5",
+ "category": "relational-databases",
+ "frame": "if-then",
+ "prompt_hash": "22c89b5e2c6af206",
+ "prompt": "I'm advising A 10-person team building a multi-tenant logistics SaaS in Go, expecting to reach about 5 TB of data within three years. They need to choose the primary transactional database, both the engine and how it is hosted\n\nRequirements:\n- full ACID transactions and strong consistency\n- a path to horizontal scale without hand-rolled sharding\n- read replicas in at least two regions\n- mature drivers, migration tooling and backups\n\nConstraints:\n- fully managed, because the team has no DBA\n- under $1,500 per month in the first year\n\nUnder what conditions would you pick each serious relational database option, and which one fits this team best as described?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "# Primary Database Recommendation for a Multi-Tenant Logistics SaaS\n\n## Bottom line\n\n**First choice: Amazon Aurora PostgreSQL with Aurora Global Database for the second region.** When you need horizontal write scale, move to **Aurora Limitless Database**, sharded on `tenant_id`.\n\n5 TB in three years is not big data. A single Aurora writer handles it comfortably, since storage goes up to 128 TiB and instances scale up to large sizes. Most likely you won't need sharding at all for years. It's cheaper and simpler to run one writer now and keep a managed sharding option ready than to pay distributed-SQL costs from day one.\n\n**Why it fits:**\n- **Consistency:** Full ACID with strong consistency on the writer. Replicas are asynchronous, so read-your-writes queries must go to the writer.\n- **Second region:** Global Database replicates across regions with typically under one second of lag, and you can promote the secondary.\n- **Tooling:** Go support is excellent: `pgx`, `sqlc`, `golang-migrate`, Atlas and goose. Backups are point-in-time recovery plus snapshots.\n- **No DBA needed:** It's fully managed, with failover handled for you.\n- **Budget:** Roughly $500–900/month in year one. That assumes an r7g.large writer, a reader, a secondary-region cluster, storage and I/O. Use I/O-Optimized if I/O exceeds about 25% of the bill.\n\n**Caveats to verify before committing:**\n- **Limitless limits:** Limitless has feature and region limits, and it's unclear whether it works with Global Database. Prototype it before you rely on it.\n- **Data model:** Put `tenant_id` in every table and in every primary and foreign key from day one. That keeps every sharding path open: Limitless, Citus or Vitess.\n\n## Alternatives and when they win\n\n| Option | Pick it when |\n|---|---|\n| **Google Cloud Spanner** (GoogleSQL or PostgreSQL interface) | You're on GCP, or you want true horizontal scale and strongly consistent multi-region reads from day one. A 100-processing-unit instance fits the budget. The trade-offs are GCP lock-in, a PostgreSQL dialect that isn't fully compatible, and a different schema-design discipline (interleaving, avoiding hotspots). |\n| **AlloyDB or Cloud SQL for PostgreSQL** | You're a GCP shop and want the Aurora-equivalent single-writer Postgres. AlloyDB offers cross-region replicas. The horizontal-scale story is weaker than Limitless or Spanner. |\n| **PlanetScale** (Vitess MySQL; PlanetScale Postgres is newer) | You're comfortable with MySQL and want the most battle-tested managed sharding for tenant-keyed data, plus good branching and deploy-request workflows. Its Postgres sharding is less mature, so check its status. |\n| **CockroachDB Cloud** | You need multi-region writes or data residency (row-level region homing) for EU and US tenants. Distributed SQL is native. A multi-region dedicated cluster will likely exceed $1,500 a month, though that's fine in year two or three if residency becomes a hard requirement. |\n| **YugabyteDB Aeon / TiDB Cloud** | These are credible distributed SQL options: YugabyteDB is Postgres-flavored and TiDB is MySQL-flavored. Pick one if you have a specific reason, such as TiDB's HTAP. Otherwise they're less mainstream, with smaller tooling ecosystems, than the options above. |\n| **Plain RDS PostgreSQL** | The budget is very tight. A cross-region read replica works, but failover is slower and there's no Limitless path. |\n\n## What to avoid\n\n- **Self-hosted anything** (Postgres+Patroni, Citus, Cockroach, Vitess): there's no DBA to run it.\n- **Aurora DSQL as the primary database for now:** no foreign keys, optimistic-concurrency conflicts that require retry logic, transaction size limits and a reduced Postgres feature set. It's a poor fit for a conventional transactional logistics app.\n- **Neon or Supabase as the long-term primary:** both are good Postgres for dev or early stage. However, cross-region replicas and horizontal scale are weak or missing, and that's two of your four requirements.\n- **Azure Cosmos DB for PostgreSQL (Citus):** Microsoft has de-emphasized it in favor of elastic clusters in Azure Database for PostgreSQL. Don't start new projects on it. Evaluate elastic clusters only if you're locked into Azure.\n- **Starting on distributed SQL \"just in case\":** you'd pay 2–4× more and take on more latency and schema constraints to solve a scale problem that 5 TB doesn't create.\n\n**Decision rule:** Default to Aurora PostgreSQL. Choose Spanner if you're on GCP or need multi-region strong reads. Choose CockroachDB if multi-region writes or data residency become requirements.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-opus-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1123,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 3683,
+  "output_tokens_details": {
+   "thinking_tokens": 1956
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1123,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 3683,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1123,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1123
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.082652,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T01:50:39+00:00"
+}

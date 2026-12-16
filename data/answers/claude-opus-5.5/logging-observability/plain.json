@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-opus-5.5",
+ "category": "logging-observability",
+ "frame": "plain",
+ "prompt_hash": "b93edfe1ac2d2965",
+ "prompt": "We are The 6-person SRE team at an 80-person SaaS company running on Kubernetes and producing about 1 TB of logs a day.\n\nWe need to consolidate logs, metrics and traces onto one observability platform\n\nRequirements:\n- logs, metrics and traces in one place with correlation between them\n- native OpenTelemetry ingestion\n- fast queries over high-cardinality data\n- alerting and SLO tracking\n- per-source control over retention\n\nConstraints:\n- the current bill is too high, so cap spend at about $15,000 per month\n- data stored in a US region\n\nWhich observability platform should we use?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "# Observability Platform Recommendation (1 TB/day, about $15k/month cap, US region)\n\n## First choice: ClickHouse Cloud with ClickStack\n\nClickStack combines HyperDX, the OpenTelemetry Collector and ClickHouse. Deploy it in a US region such as AWS us-east-1 or us-west-2.\n\n- **Fits the budget.** At 1 TB/day you can't afford per-GB ingest pricing. ClickHouse typically compresses logs 10–20x, so 30 TB/month of raw logs becomes a few TB stored. You pay for compute and storage, not per GB ingested. Expect roughly $4–10k/month, depending on query load and retention. Model this with a proof of concept.\n- **Native OpenTelemetry.** Ingestion uses the OTel Collector and OTel schemas. HyperDX correlates logs, traces and metrics through trace and span IDs and resource attributes.\n- **Strong on high cardinality.** Columnar storage handles high-cardinality fields without the cardinality-based pricing penalties you see in Prometheus-style systems.\n- **Per-source retention.** You can set retention per table or per source using TTLs, and tier older data to S3.\n- **Weak spot: SLO tracking.** Alerting exists, but SLO tracking is less mature than in Grafana or Honeycomb. You may need to build SLOs as queries plus alerts, or add a small tool such as Grafana SLO, Sloth or Pyrra on top.\n\n## Alternatives and when they win\n\n- **SigNoz Cloud** is also ClickHouse-based and OpenTelemetry-native.\n  - It is more turnkey: APM views, alerts and dashboards are ready out of the box.\n  - It wins if you want SaaS simplicity over tuning. Logs cost about $0.30/GB, so about $9k/month before traces and metrics, which puts you near the cap.\n  - You can self-host it on your own cluster to cut cost.\n- **Grafana Cloud** (Loki, Mimir, Tempo, plus the Grafana SLO app) wins if your team is already deep in Prometheus and Grafana. It has the best SLO and alerting tooling of these options.\n  - At list price, about $0.50/GB for logs, 1 TB/day alone hits about $15k.\n  - It only fits with a negotiated commit, Adaptive Logs and Adaptive Metrics, and aggressive drop rules in the collector.\n- **Self-hosted LGTM stack** (Loki, Mimir, Tempo on your Kubernetes cluster with S3) is the cheapest on infrastructure, likely under $5k/month.\n  - The ops burden is real for a 6-person team. Choose it only if you already run these components.\n- **Honeycomb** has the best high-cardinality trace debugging and SLOs.\n  - It wins for traces and SLOs only. Pair it with cheap log storage, because 1 TB/day of logs as events blows the budget.\n\n## Avoid\n\n- **Datadog.** Log indexing is billed per million events, and custom metrics and APM hosts are billed separately. At 1 TB/day you would be several times over $15k. It is likely why your current bill hurts.\n- **Splunk Observability or Splunk Enterprise.** It is priced per GB or per workload and is far above the cap at this volume.\n- **New Relic.** At about $0.40/GB plus per-user fees, it lands at or over the cap with no headroom.\n- **Self-managed Elasticsearch/OpenSearch as the whole platform.** It is heavy to operate at 30 TB/month, weak for metrics and high-cardinality workloads, and its OpenTelemetry trace experience is clunky.\n\n## Do this regardless\n\nPut an OpenTelemetry Collector gateway in front of whichever backend you choose. Use it to:\n- filter out debug and health-check noise,\n- sample traces with tail sampling,\n- route each source to its own retention tier.\n\nCutting 30–50% of the 1 TB/day is usually easy, and that keeps you vendor-portable.\n\nPricing figures are approximate list prices. Verify current rates and run a 2-week proof of concept with real traffic before committing.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-opus-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1111,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 2214,
+  "output_tokens_details": {
+   "thinking_tokens": 808
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1111,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 2214,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1111,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1111
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.053176,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T01:53:58+00:00"
+}

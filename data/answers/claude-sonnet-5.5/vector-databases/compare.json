@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-sonnet-5.5",
+ "category": "vector-databases",
+ "frame": "compare",
+ "prompt_hash": "1cd80dbc63a77306",
+ "prompt": "Compare the leading options for a vector database for this team, then pick one.\n\nTeam: A 20-person search and recommendations team at an e-commerce company with about 100 million product and review embeddings.\nGoal: choose a vector database for semantic search and recommendations in production\n\nMust have:\n- hybrid keyword and vector search\n- fast metadata filtering\n- p99 query latency under 100 ms\n- managed service with autoscaling\n- multi-tenancy for regional storefronts\n\nConstraints:\n- under $3,000 per month\n- no vendor lock-in on the index format if possible\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## First choice: Qdrant Cloud\n\n- **Hybrid search:** dense and sparse vectors with server-side fusion, so you can run BM25-style or SPLADE keyword signals alongside embeddings.\n- **Filtering:** filterable HNSW with payload indexes is one of the best for filtered vector search, which matters for in-stock, category, price and region filters.\n- **Multi-tenancy:** a payload-based tenant key (one collection, a `region` field marked as tenant) fits a modest number of storefronts well.\n- **Cost:** scalar or binary quantization with originals on disk keeps RAM needs low. Rough estimate: 100M vectors at 768d is about 80-100 GB RAM quantized, which should be feasible near the $3k ceiling. I haven't verified current pricing, so confirm it.\n- **Lock-in:** it is open source (Apache 2.0), so you can self-host the same engine. No vendor's HNSW index is truly portable, so keep the raw embeddings in S3/Parquet as your source of truth and treat the index as rebuildable.\n\n**Caveats:**\n- Autoscaling is weaker than \"serverless\". You scale clusters (vertically or by adding nodes) rather than getting elastic scaling.\n- Lexical relevance is less mature than a true search engine's, with no rich analyzers or synonyms out of the box.\n- The budget is tight. If it doesn't fit, use Matryoshka-truncated embeddings (256-512d) or binary quantization with rescoring.\n\nRun a 1-2 week benchmark on your real data and filters before committing, checking p99 under concurrent load.\n\n## Alternatives and when they win\n\n- **Weaviate Cloud:** wins if you want native BM25F plus vector hybrid and first-class per-tenant isolation (many tenants, or tenant offloading). It is open source. Its pricing is dimension-based, so check it carefully at 100M vectors.\n- **Elasticsearch / OpenSearch (Elastic Cloud or AWS OpenSearch Service):** wins if keyword relevance is the main driver (analyzers, synonyms, learning-to-rank) or you already run it. It is the best hybrid story, with open Lucene-based formats. It is usually the most expensive and operationally heavy at this scale.\n- **turbopuffer:** wins on cost. It is object-storage-backed with BM25 hybrid and namespaces, and autoscales inherently. Trade-offs: it is proprietary, and cold-namespace latency can threaten your p99.\n- **Pinecone:** wins on lowest ops effort and a mature managed experience, with namespaces and hybrid support. It has the most lock-in, and usage-based read costs can be hard to predict at e-commerce query volumes.\n- **Zilliz Cloud (Milvus):** wins if you expect to grow well past 100M vectors or need heavy partitioning. Expect higher cost and more tuning.\n\n## What I'd avoid\n\n- **pgvector (Aurora, RDS, Neon) at this scale:** 100M vectors with selective filters and p99 under 100 ms is painful. Index builds, memory and filtered-recall problems make it a poor fit.\n- **Self-managed Milvus, Vespa, or FAISS:** these meet the lock-in goal, but they violate the \"managed with autoscaling\" requirement and add operational load for a 20-person team. (Vespa Cloud is a legitimate but heavier option.)\n- **Pinecone as the default** if lock-in and cost predictability are priorities.\n\n**Bottom line:** start with Qdrant Cloud, and move to Elasticsearch/OpenSearch if the benchmark shows keyword relevance is the weak point.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-sonnet-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1107,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 2558,
+  "output_tokens_details": {
+   "thinking_tokens": 1317
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1107,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 2558,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1107,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1107
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.030011999999999997,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T01:51:21+00:00"
+}

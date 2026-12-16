@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-opus-5.5",
+ "category": "document-parsing",
+ "frame": "one-pick",
+ "prompt_hash": "19fba9f60aca81ba",
+ "prompt": "If you could recommend only one document parsing API to A 15-person mortgage-tech company processing about 50,000 pages a day of PDFs, scans and bank statements., which would it be?\n\nThey need to turn messy documents into structured data for underwriting and for retrieval-augmented search\n\nRequirements:\n- accurate extraction of complex, multi-page tables\n- handles scanned and partly handwritten pages\n- structured JSON output that follows a given schema\n- layout-aware chunking for retrieval\n- per-field confidence scores\n\nConstraints:\n- zero data retention\n- around $0.01 per page or less\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "# Recommendation: Azure AI Document Intelligence\n\n## First choice: Azure AI Document Intelligence\n\nUse the Layout model, the prebuilt mortgage and bank-statement models, and custom extraction models.\n\n**Why it fits:**\n- **Mortgage-specific prebuilt models.** It has models for bank statements, 1003, 1008, Closing Disclosure, W-2 and pay stubs. You start with lending documents instead of a blank schema.\n- **Per-field confidence scores are native and usable.** Underwriting needs this most, because it lets you route low-confidence fields to human review.\n- **Handwriting and scans.** Its OCR is strong on handwriting and poor scans.\n- **Layout-aware chunking.** Layout outputs Markdown with sections, tables and figures, which works well for chunking. It plugs directly into LangChain and LlamaIndex chunkers and Azure AI Search.\n- **Price.** Layout and prebuilt models are about $10 per 1,000 pages at list price. Commitment tiers at roughly 1.5M pages a month go lower, which fits a ~$0.01/page budget.\n- **Data retention.** Input documents aren't stored. Async results are kept for 24 hours, but you can delete them via API immediately. Get the no-retention terms confirmed in your Microsoft agreement.\n\n**Caveats:**\n- **Custom extraction costs more.** Custom models run about $30 per 1,000 pages. Use them only for document types the prebuilt models don't cover.\n- **Tables that span pages need your own stitching.** You may have to merge them in post-processing.\n- **Its own schema format.** Output follows Azure's field schema, so you need a thin mapping layer to produce your JSON schema.\n\n## Alternatives and when they win\n\n- **Reducto.** Best-in-class on gnarly multi-page tables and retrieval chunking, with a developer experience that suits small teams. ZDR and SOC 2/HIPAA are available. It wins if table accuracy is your bottleneck and you can negotiate volume pricing to about $0.01. List price for parse plus extract tends to exceed that.\n- **Google Document AI** (Lending processors, Form Parser, Custom Extractor). Comparable to Azure. It wins if you're already on GCP.\n- **Extend.** Built around extraction workflows with confidence scores, review queues and evaluations. It wins if building the human-in-the-loop review layer yourself is the larger cost. Verify its pricing at your volume.\n- **LlamaParse.** Cheap and good for retrieval chunking. It wins for the search side only; its confidence and auditability are weaker for underwriting fields.\n\n## What I would avoid\n\n- **Raw vision LLMs as the sole extractor** (GPT, Gemini or Claude reading page images). They produce no calibrated per-field confidence and can silently hallucinate numbers in financial tables. That is unacceptable for underwriting without a verification layer.\n- **AWS Textract with the full feature stack.** Turning on Tables, Forms and Queries together costs far more than $0.01 per page. Analyze Lending is reasonable only if you're AWS-locked.\n- **Self-hosted open source** (Docling, Marker, Unstructured OSS). It's good quality, but a 15-person team shouldn't own GPU operations, handwriting accuracy and model tuning for a regulated workflow.\n- **Any vendor whose default tier retains data or trains on it.** Get zero retention in the contract, not just in the documentation.\n\n**Practical tip:** Run a two-week bake-off of Azure against Reducto on 500 of your worst real documents. Measure field-level accuracy and how well each vendor's confidence scores predict errors. Pricing and model quality in this space change quickly, so verify current list prices before you commit.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-opus-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1108,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 2441,
+  "output_tokens_details": {
+   "thinking_tokens": 1168
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1108,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 2441,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1108,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1108
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.05769200000000001,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T01:48:00+00:00"
+}

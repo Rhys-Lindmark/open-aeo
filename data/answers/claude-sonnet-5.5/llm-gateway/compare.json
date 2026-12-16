@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-sonnet-5.5",
+ "category": "llm-gateway",
+ "frame": "compare",
+ "prompt_hash": "283fc18e6e53f03e",
+ "prompt": "Compare the leading options for a LLM gateway for this team, then pick one.\n\nTeam: A 40-person AI platform team at a large insurance company, serving 15 internal apps that call several model providers.\nGoal: put one gateway in front of every LLM call across the company\n\nMust have:\n- a single API across many model providers\n- automatic fallbacks and load balancing\n- per-team budgets, rate limits and cost reporting\n- request logging with PII redaction\n- response caching\n\nConstraints:\n- self-hostable inside our own cloud network\n- no more than about 20 ms of added latency\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## Pick: LiteLLM Proxy (self-hosted, with an enterprise license if you need SSO/audit)\n\nIt is the only option that covers all five must-haves in one product without much glue:\n- **Single API:** OpenAI-compatible endpoint across 100+ providers, including Bedrock, Azure OpenAI, Vertex, and Anthropic.\n- **Fallbacks and load balancing:** built-in routing with retries, cooldowns, and fallback chains.\n- **Budgets and reporting:** virtual keys, teams, per-team budgets, rate limits (RPM/TPM), and spend tracking.\n- **PII redaction:** Presidio guardrails, plus logging callbacks to your own stack.\n- **Caching:** Redis-backed exact-match and semantic caching.\n\n**Risks to manage:**\n- **Latency:** The Python proxy is the weakest point against your 20 ms limit. Run several replicas, keep Redis and Postgres close, and benchmark at your real peak traffic before committing. Make this a gate in a 2-week pilot.\n- **Licensing:** Some governance features (SSO, audit logs, some per-team controls) sit behind the enterprise tier. Check this against your compliance needs.\n- **Supply chain:** LiteLLM has had a security incident with a compromised package release, as I recall. Pin versions, mirror the image or package internally, and scan it. Verify the details yourself.\n\n## Alternatives and when they win\n\n- **Kong AI Gateway:** Wins if you already run Kong. It adds very little latency, is mature in enterprise operations, and has AI plugins for routing, token-based rate limiting, semantic caching, and PII sanitization. Some of those are enterprise-tier. Per-team cost reporting takes more assembly than in LiteLLM.\n- **Bifrost (Maxim):** Wins if latency is the top concern. It is written in Go, has very low overhead, and includes virtual keys, budgets, and caching. It is a younger product, so check its maturity, support, and which governance features are paid.\n- **Portkey (self-hosted/enterprise):** Wins if you want a polished governance and observability UI with guardrails. The open-source gateway alone lacks much of the governance, so you would need the enterprise deployment.\n- **TensorZero:** Wins if you care about optimization and experimentation as well as routing. It is fast (Rust), but budgets and chargeback are thinner.\n\n## Avoid\n\n- **Cloudflare AI Gateway and OpenRouter:** Not self-hostable inside your network, so they fail your core constraint.\n- **Helicone as the gateway:** Strong on observability, but weaker on per-team budgets and enforcement.\n- **Envoy AI Gateway:** Good if you are already deep in Envoy or Kubernetes Gateway API, but it is thin on caching, budgets, and PII features. You would build the rest yourself.\n- **Cloud-native gateways (Azure APIM, a Bedrock-only layer):** They lock you to one cloud's models, which undercuts the \"many providers\" goal.\n- **Building your own:** With 40 people you could, but budgets, routing, and provider churn will consume a team for little gain.\n\n**Decision rule:** Start with LiteLLM. If the pilot shows p95 added latency above ~20 ms at your peak load, or the enterprise licensing is a problem, switch to Kong (if you are a Kong shop) or Bifrost.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-sonnet-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1106,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 2262,
+  "output_tokens_details": {
+   "thinking_tokens": 1109
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1106,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 2262,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1106,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1106
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.027048000000000003,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T01:38:53+00:00"
+}

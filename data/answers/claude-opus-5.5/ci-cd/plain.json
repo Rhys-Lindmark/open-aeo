@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-opus-5.5",
+ "category": "ci-cd",
+ "frame": "plain",
+ "prompt_hash": "744e14c126702364",
+ "prompt": "We are A 30-engineer company with a monorepo running about 400 builds a day, deploying containers to Kubernetes and shipping an iOS app.\n\nWe need to choose a CI/CD service to replace a slow self-managed build server\n\nRequirements:\n- fast dependency and layer caching with high parallelism\n- macOS runners for the iOS builds\n- the option to add self-hosted runners\n- pipelines defined as code in the repo\n- short-lived cloud credentials over OIDC instead of stored secrets\n\nConstraints:\n- under $3,000 per month\n- SOC 2 compliant\n\nWhich CI/CD service should we use?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "# Recommendation: GitHub Actions, with a faster runner provider for Linux\n\n**First choice: GitHub Actions**, assuming your code is on GitHub. Pair it with **Depot, Blacksmith, or Namespace** as drop-in runners for Linux and Docker jobs.\n\nHow it meets your requirements:\n\n- **Pipelines as code:** YAML workflows live in the repo. Path filters handle monorepo triggering.\n- **OIDC:** First-class, with native trust setup for AWS, GCP and Azure. No stored cloud secrets.\n- **macOS:** GitHub-hosted macOS runners, including Apple Silicon (M-series).\n- **Self-hosted:** Self-hosted runners are built in. For Kubernetes, the Actions Runner Controller autoscales them on your own cluster.\n- **Caching and parallelism:** Stock runners are slow on Docker layer caching. Third-party providers fix this with persistent NVMe caches, remote BuildKit layer caching, and faster CPUs. They typically cost about half of GitHub's per-minute price and are often 2–3x faster.\n- **SOC 2:** GitHub has SOC 2 Type II. Depot, Blacksmith and Namespace also publish SOC 2 reports. Verify each vendor's current report during procurement.\n- **Budget:** Rough figures:\n  - GitHub Team is about $4/user, so about $120/month for 30 users.\n  - Linux on a fast-runner provider is likely $500–1,200/month at 400 builds/day.\n  - macOS is your biggest cost driver. About 40 iOS builds/day at 20 minutes each is roughly $1,000–1,500/month on hosted macOS.\n  - That lands under $3k. Check current list prices, because macOS per-minute rates have changed recently.\n\n# Alternatives and when they win\n\n- **Buildkite.** Best if you'd rather own the compute: Linux on your Kubernetes cluster and Macs on Mac minis or AWS EC2 Mac.\n  - You pay per user, not per minute.\n  - Dynamic pipelines and test splitting are excellent for large monorepos.\n  - It supports OIDC and is SOC 2 compliant.\n  - It's the strongest choice if build volume grows a lot.\n  - Hosted agents exist, including macOS, but are less mature.\n- **CircleCI.** A good choice if you're not tied to GitHub, or want one vendor for both Linux and macOS.\n  - Docker layer caching, resource classes and test splitting are solid.\n  - macOS support is good, and it supports OIDC and SOC 2.\n  - It can get expensive because pricing is credit-based. Model your usage before committing.\n- **GitLab CI.** The obvious pick if you're already on GitLab, since source control and CI are integrated.\n  - macOS runners are more limited and less mature. You may need self-hosted Macs.\n- **Bitrise, Codemagic or Xcode Cloud, for iOS only.** Worth considering if iOS builds are complex: signing, simulators, many test devices. Use them alongside your main CI. Accept the cost of running two systems only if the iOS pain justifies it.\n\n# What to avoid\n\n- **Jenkins, or any self-managed server (Drone, Woodpecker, TeamCity on-prem).** This is the maintenance burden you're trying to escape. It also needs plugins for OIDC and caching, and you'd carry the security patching yourself.\n- **Travis CI.** It's declining, and macOS and the wider ecosystem lag behind.\n- **AWS CodeBuild/CodePipeline or Azure Pipelines as the primary CI.** Both are workable, but they're clunkier for monorepo developer experience. They also tie your CI to one cloud, and their macOS support is weaker or pricier.\n- **Stock GitHub-hosted Linux runners for heavy Docker builds.** They work, but the slow cache restore and small default machines would bring back the slowness you're leaving. Use larger runners or a third-party provider.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-opus-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1116,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 1905,
+  "output_tokens_details": {
+   "thinking_tokens": 551
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1116,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 1905,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1116,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1116
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.047036,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T01:47:50+00:00"
+}

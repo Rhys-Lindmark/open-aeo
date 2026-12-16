@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-sonnet-5.5",
+ "category": "speech-to-text",
+ "frame": "tradeoffs",
+ "prompt_hash": "c80644656ad79913",
+ "prompt": "Walk me through the tradeoffs and risks first, then recommend a speech-to-text API.\n\nContext: A 12-person startup analyzing call-center calls for healthcare clinics, about 500,000 minutes of audio a month.\nGoal: choose a speech-to-text API for call transcription and analytics\n\nRequirements:\n- high accuracy on noisy phone audio with varied accents\n- speaker diarization\n- both real-time streaming and batch transcription\n- custom vocabulary for medical terms\n- word-level timestamps\n\nConstraints:\n- will sign a HIPAA business associate agreement\n- under about $0.01 per minute at our volume\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## Tradeoffs and risks\n\n**1. Price vs. the $0.01/min cap.** At 500k min/month, you have roughly a $5k/month budget. The big clouds blow past it on list price: AWS Transcribe (about $0.015/min at your tier) and Google Chirp (about $0.016/min). Azure batch fits, but its real-time rate does not. Specialist APIs land around $0.004-0.008/min. Watch for add-ons (diarization, keyterms, redaction) and for streaming costing more than batch. I'm working from pricing as I last knew it, so verify current rates and get a volume quote.\n\n**2. Diarization on phone audio is the weakest link.** Mono 8 kHz call audio with overlapping speech degrades every vendor. If your telephony can record dual-channel (agent and caller on separate channels), use that. It will improve speaker labeling more than any vendor choice.\n\n**3. Medical vocabulary.** Vendors handle it differently: per-request keyword boosting (Deepgram keyterms, AssemblyAI word boost/keyterms) vs. dedicated medical models vs. custom model training. Boosting is cheap and flexible but has limits on list size and effect.\n\n**4. HIPAA.** A BAA usually requires a paid or enterprise tier, and may exclude some models, features, or beta endpoints. Check the scope, data retention and training opt-out, and subprocessors before you send any PHI.\n\n**5. Vendor benchmarks are marketing.** WER on clean podcasts says little about noisy clinic calls. Test on your own audio.\n\n**6. Streaming vs. batch.** Some vendors have different models, accuracy, and feature sets for each. Confirm that diarization and custom vocabulary work in streaming, not just batch.\n\n## Recommendation\n\n**First choice: Deepgram (Nova-3, with the Medical model if it tests better).**\n- It covers all your requirements: streaming and batch, diarization, keyterm prompting, word timestamps, and a BAA.\n- It is built for telephony and call-center audio.\n- It is typically in the $0.004-0.008/min range, with room under your cap after volume discounts.\n- It has the lowest-latency streaming of the group.\n\n**Alternatives and when they win:**\n- **AssemblyAI (Universal):** Choose it if it beats Deepgram on your batch accuracy test, or if you want built-in analytics (summaries, sentiment, PII redaction). It is priced similarly and offers a BAA. Verify that its streaming diarization meets your needs.\n- **Speechmatics:** Wins if accent diversity is your biggest error source. It is strong on accents and offers a BAA, but expect to negotiate price to stay under the cap.\n- **Azure Speech:** Wins if you're already on Azure and mostly batch, since batch is cheap and the BAA is covered under Microsoft's terms. Real-time is too expensive.\n- **Self-hosted open models (Whisper, NVIDIA Parakeet):** Wins only at much higher volume, or if PHI can't leave your infrastructure. For 12 people, the GPU, ops, and diarization-pipeline burden isn't worth it at 500k min.\n\n**Avoid:**\n- **AWS Transcribe and Google Chirp:** They exceed your price cap at your volume.\n- **OpenAI Whisper API / GPT-4o transcription:** Streaming, diarization, and word-timestamp support are weaker or missing, and the BAA path is less straightforward.\n- **Consumer or meeting-focused tools (Otter, Fireflies):** They are not call-center APIs.\n\n## Next step\n\nRun a one- to two-week bake-off of Deepgram, AssemblyAI, and Speechmatics on 50-100 hours of your own labeled, de-identified or BAA-covered calls. Measure overall WER, WER on medical terms, and diarization error. Get written confirmation of BAA scope and volume pricing before you commit.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-sonnet-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1129,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 2598,
+  "output_tokens_details": {
+   "thinking_tokens": 1274
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1129,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 2598,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1129,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1129
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.0305,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T01:43:49+00:00"
+}

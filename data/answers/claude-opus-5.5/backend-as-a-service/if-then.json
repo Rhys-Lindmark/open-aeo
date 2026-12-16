@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-opus-5.5",
+ "category": "backend-as-a-service",
+ "frame": "if-then",
+ "prompt_hash": "8434cb12a4d7ff24",
+ "prompt": "I'm advising A 3-person startup building a cross-platform iOS and Android social app for running clubs, with no dedicated backend engineer. They need to pick a backend platform for database, auth, file storage and realtime so they do not run their own servers\n\nRequirements:\n- realtime updates for feeds and chat\n- file storage with image resizing\n- fine-grained access rules enforced on the server\n- serverless functions for custom logic\n- offline support on mobile\n\nConstraints:\n- open source or self-hostable, to limit lock-in\n- under $100 per month until about 50,000 users\n\nUnder what conditions would you pick each serious backend-as-a-service platform option, and which one fits this team best as described?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "# Recommendation: Supabase, with PowerSync for offline\n\n**First choice: Supabase Cloud (Pro plan), with PowerSync added for offline sync.**\n\nIt meets most of the requirements well:\n- **Data and access rules:** Postgres with Row Level Security gives real server-enforced, fine-grained rules. Feeds, clubs, memberships and friend graphs are relational data, and Postgres handles them well.\n- **Realtime:** Realtime covers both feeds (Postgres changes) and chat (Broadcast and Presence).\n- **Storage:** Storage includes on-the-fly image transformations. These need Pro, and usage beyond the included quota is metered.\n- **Custom logic:** Edge Functions run Deno/TypeScript for webhooks, push notifications and moderation.\n- **Lock-in:** The whole stack is open source, and the data is plain Postgres. If you leave, you take a `pg_dump` and self-host or move to any Postgres host.\n- **Cost:** Pro is $25 per month base and includes 100k monthly active users. At 50k users you will likely land around $25–60 per month. The main costs to watch are egress, image transformations, realtime connections and compute add-ons.\n\n**The gap is offline support.** Supabase has no built-in offline sync. You have two ways to fill it:\n- **Full offline:** Add PowerSync, which syncs Postgres into SQLite on the device. It has a free tier, then about $49 per month. It is also source-available and self-hostable.\n- **Lighter option:** Use a persisted local cache for read-only offline, such as TanStack Query with persistence or WatermelonDB, plus a queue that sends writes when the phone reconnects.\n\n**Mitigations:**\n- Use image CDN caching so repeated image views don't drive up transformation and egress costs.\n- Write RLS policies carefully and test them. This is the main skill the team must learn.\n\n# Alternatives and when they win\n\n| Option | Pick it when |\n|---|---|\n| **Appwrite Cloud** (open source, self-hostable) | The team prefers a document model and an all-in-one feel. It has built-in image previews and resizing, permissions per document and collection, Functions in many runtimes, and Realtime. Its offline story is also weak, so you still need a client cache. It is somewhat less mature and has a smaller ecosystem than Supabase. |\n| **Convex** (backend open-sourced, self-hostable) | The team is TypeScript-heavy and wants the best developer experience for reactive feeds and chat, with server functions as the access-control layer. It has no built-in image resizing and limited offline support. Self-hosting it is newer and less proven than self-hosting Postgres. |\n| **InstantDB** (open source) | Offline-first and realtime matter most. It has local-first sync and a permissions language. It is young, so weigh the maturity risk for a production social app. |\n| **PocketBase** | You are building a prototype or MVP and are willing to run one cheap VPS (about $5–10 per month). It has realtime, thumbnails, rules and JS hooks in a single Go binary. It breaks the \"no servers\" goal, scales only vertically, and is still pre-1.0. |\n| **Nhost** (Postgres, Hasura GraphQL, open source) | The team wants GraphQL with Hasura-style permissions. It has a smaller community and the same offline gap as Supabase. |\n\n# What to avoid\n\n- **Firebase (Firestore):** It has the best offline support out of the box, but it is proprietary and cannot be self-hosted. That fails your lock-in constraint. Per-read pricing can also spike with feed fan-out.\n- **AWS Amplify:** It locks you deeply into AWS and is too operationally complex for a team with no backend engineer.\n- **Self-hosted Parse Server, or self-hosting any of the above from day one:** You would be running servers, which is exactly what the team wants to avoid. Use the managed cloud, and treat self-hosting as an exit option rather than the starting plan.\n- **Back4App or other niche managed Parse hosts:** They add lock-in risk to the hosting company and have thinner ecosystems.\n\n**Bottom line:** Use Supabase Pro for the backend. Add PowerSync if true offline writes, such as logging runs with no signal, are core to the app. Otherwise start with a client cache. Use Appwrite instead if the team strongly prefers documents over SQL.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-opus-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1137,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 2167,
+  "output_tokens_details": {
+   "thinking_tokens": 690
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1137,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 2167,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1137,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1137
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.052444000000000005,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T01:49:57+00:00"
+}

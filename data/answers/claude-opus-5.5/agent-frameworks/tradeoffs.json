@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-opus-5.5",
+ "category": "agent-frameworks",
+ "frame": "tradeoffs",
+ "prompt_hash": "3e674b60cb7eb63d",
+ "prompt": "Walk me through the tradeoffs and risks first, then recommend a AI agent framework.\n\nContext: An 8-person engineering team at a B2B SaaS company, working in Python, building an agent that triages and drafts replies to support tickets.\nGoal: pick the framework to build the production agent on\n\nRequirements:\n- tool calling and structured outputs\n- multi-step and multi-agent orchestration with human approval steps\n- persistent state so runs can pause and resume\n- model-agnostic across providers\n- hooks for tracing and evals\n\nConstraints:\n- open source\n- stable enough for production, not a research prototype\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "# AI Agent Framework for a Support-Ticket Triage Agent\n\n## Tradeoffs and risks\n\n**1. Workflow control vs. agent autonomy.** Ticket triage and drafting is mostly a known workflow: classify, retrieve context, draft, approve, send. Frameworks built around a graph or explicit state machine give you predictable, debuggable runs. \"Autonomous crew\" frameworks feel faster at first but are harder to constrain and test. For this use case, favor explicit control.\n\n**2. Durability is the hardest requirement.** Pausing for human approval and resuming hours later, after deploys or crashes, needs real checkpointing to Postgres or similar. Many frameworks offer only in-memory \"sessions.\" This one requirement eliminates most options.\n\n**3. Model-agnostic is cheap now but not free.** Most frameworks support multiple providers, either natively or through LiteLLM. The real differences show up in edge cases:\n- Structured-output behavior varies by provider.\n- Parallel tool-call semantics vary.\n- Streaming quirks vary.\n\nBudget for per-provider eval runs.\n\n**4. Ecosystem lock-in and churn.**\n- The LangChain ecosystem has a history of breaking abstractions.\n- Some vendors keep the library open source but monetize hosting and tracing. Check that tracing exports to OpenTelemetry so you're not tied to one SaaS.\n\n**5. Domain risks that matter more than the framework:**\n- **Prompt injection.** Customer-written ticket text is untrusted input. Scope tool permissions tightly and never auto-send.\n- **PII in traces.** Your tracing backend will store customer data, so treat it accordingly.\n- **Multi-agent overreach.** You probably need one agent plus a deterministic workflow, not a swarm.\n\n## Recommendation\n\n**First choice: LangGraph (MIT, Python).**\n- **Persistence:** Postgres and SQLite checkpointers are first-class.\n- **Human approval:** `interrupt()` provides approve, edit, or reject steps with resume.\n- **Orchestration:** explicit graphs handle both multi-step flows and supervisor or sub-agent patterns.\n- **Models:** any provider via LangChain chat-model integrations.\n- **Tracing:** LangSmith, or OpenTelemetry to Langfuse or Arize Phoenix.\n- **Maturity:** the most production mileage of any option here.\n\nCaveats:\n- Use the open-source library, not necessarily the paid LangGraph Platform.\n- Keep LangChain usage thin, mainly the model and tool wrappers, to limit churn exposure.\n\n## Alternatives and when they win\n\n- **Pydantic AI** wins if your team values type safety and clean structured outputs above all. It has excellent validation, is model-agnostic, and offers Logfire/OTel tracing plus a graph module. Its durable execution comes through Temporal or DBOS integrations. That works well, but it is more assembly than LangGraph's built-in checkpointers.\n- **Temporal plus a thin agent library** (Pydantic AI or the OpenAI Agents SDK) wins if you already run Temporal or need bulletproof long-running durability and auditability. It is the strongest durability story, with more moving parts.\n- **OpenAI Agents SDK** wins for simplicity. It has clean handoffs and guardrails, built-in tracing, and non-OpenAI models via LiteLLM. Its pause/resume persistence is weaker than LangGraph's, so it only works if approvals are short-lived or you add your own state layer.\n- **Google ADK** wins if you're on GCP and want Vertex AI evals and deployment. It is model-agnostic via LiteLLM but leans toward the Google ecosystem.\n\n## Avoid\n\n- **AutoGen (classic).** Microsoft has shifted focus to the Microsoft Agent Framework, so building new production work on AutoGen means building on a deprecated path. The Agent Framework itself is worth watching, but check its Python maturity first.\n- **CrewAI** for this case. Its role-playing \"crew\" abstraction gives less precise control over state, approvals, and resumption than you need. It works for prototypes but is a weaker fit for a regulated customer-facing workflow.\n- **Legacy LangChain `AgentExecutor`.** It is superseded by LangGraph.\n- **Research frameworks** such as MetaGPT, CAMEL, and BabyAGI-style projects. They fail your production-stability constraint.\n\n## Bottom line\n\nBuild on LangGraph with a Postgres checkpointer, `interrupt()` for human approval, and OpenTelemetry export to Langfuse or Phoenix for tracing and evals. Start with a single-agent workflow graph and add sub-agents only if evals show you need them.\n\nMy knowledge runs to mid-2026, so verify current versions and licensing before committing.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-opus-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1109,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 2177,
+  "output_tokens_details": {
+   "thinking_tokens": 538
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1109,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 2177,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1109,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1109
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.05242,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T01:41:09+00:00"
+}

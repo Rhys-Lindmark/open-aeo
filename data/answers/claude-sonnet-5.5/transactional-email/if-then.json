@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-sonnet-5.5",
+ "category": "transactional-email",
+ "frame": "if-then",
+ "prompt_hash": "cc802a20bc743c14",
+ "prompt": "I'm advising A 3-person bootstrapped B2B SaaS with a Node.js backend sending about 200,000 emails a month: password resets, receipts and notifications. They need to choose a service to send all transactional email through an API\n\nRequirements:\n- strong inbox deliverability, with a dedicated IP option as volume grows\n- templates that non-engineers can edit\n- webhooks for bounces, complaints and opens\n- a well-maintained TypeScript SDK and clear DKIM, SPF and DMARC setup\n\nConstraints:\n- under $100 per month at current volume\n- EU data residency available\n\nUnder what conditions would you pick each serious transactional email API option, and which one fits this team best as described?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## First choice: Amazon SES (EU region, e.g. eu-west-1 or eu-central-1)\n\nAt 200k emails a month, SES costs roughly $20 to $30, well under the $100 cap. It is the only serious option I'm confident fits that cap with room to spare.\n\n- **Deliverability and IPs:** Reputation is solid if you keep bounce and complaint rates low. Dedicated IPs (about $25/month each) or managed dedicated IPs are available when you need them.\n- **Data residency:** EU regions are available.\n- **Authentication:** Easy DKIM, custom MAIL FROM for SPF alignment, and clear DMARC guidance.\n- **SDK:** AWS SDK v3 (`@aws-sdk/client-sesv2`) is well maintained and typed.\n- **Webhooks:** Bounces, complaints and opens go through configuration sets to SNS or EventBridge, then to your HTTPS endpoint. This is more setup than the other options, but it is a one-time cost.\n- **Weak spot:** SES has no editor for non-engineers. You'd need a workaround, such as MJML or React Email templates in the repo with a PR workflow, or a hosted editor (Unlayer, Stripo) that exports HTML into SES templates. If non-engineer editing is truly non-negotiable and the team won't build that, choose Mailgun or Brevo below.\n\n## Alternatives and when they win\n\n- **Mailgun:** Wins if non-engineers must edit templates in a UI and you want a conventional API with webhooks. It has an EU region and dedicated IPs on higher tiers. Check that 200k fits under $100, because it may not. Deliverability and support are decent but not best-in-class.\n- **Brevo:** Wins if EU-native hosting (France) and a built-in template editor matter most. Check 200k pricing and dedicated IP eligibility. Shared-IP reputation is more mixed because of its marketing-email mix.\n- **Postmark:** Wins on deliverability and developer experience, with excellent support and separated transactional streams. It loses here because it has no EU data residency and 200k exceeds the budget. It's my pick if either of those constraints goes away.\n- **Resend:** Wins on TypeScript DX and React Email templates, and it has an EU region. It's best at lower volume or a bigger budget, since 200k a month likely exceeds $100 on its tiers.\n\n## Avoid\n\n- **SendGrid:** The shared-IP reputation history, support complaints and plan churn aren't worth it when SES is cheaper and Postmark and Resend are better on deliverability and DX. EU handling is also less clean.\n- **Mailchimp Transactional (Mandrill):** It requires a Mailchimp subscription and is poor value for pure transactional email.\n\nPricing and regional features change often, so confirm current 200k-tier quotes before committing.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-sonnet-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1145,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 2709,
+  "output_tokens_details": {
+   "thinking_tokens": 1750
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1145,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 2709,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1145,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1145
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.031674,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T01:50:18+00:00"
+}

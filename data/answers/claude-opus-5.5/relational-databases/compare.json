@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-opus-5.5",
+ "category": "relational-databases",
+ "frame": "compare",
+ "prompt_hash": "e3e220acd4a53b30",
+ "prompt": "Compare the leading options for a relational database for this team, then pick one.\n\nTeam: A 10-person team building a multi-tenant logistics SaaS in Go, expecting to reach about 5 TB of data within three years.\nGoal: choose the primary transactional database, both the engine and how it is hosted\n\nMust have:\n- full ACID transactions and strong consistency\n- a path to horizontal scale without hand-rolled sharding\n- read replicas in at least two regions\n- mature drivers, migration tooling and backups\n\nConstraints:\n- fully managed, because the team has no DBA\n- under $1,500 per month in the first year\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "# Primary transactional database for a multi-tenant logistics SaaS\n\n## Recommendation: Amazon Aurora PostgreSQL with Aurora Global Database\n\n**Why it fits:**\n- **ACID and consistency:** Postgres semantics, with strongly consistent reads and writes on the writer. Replicas are asynchronous, so route reads that must be current to the writer.\n- **Read replicas in two regions:** Global Database gives a secondary region with about 1 second of lag, plus managed cross-region failover.\n- **Tooling:** This is the most mature option. Go has pgx. Migrations work with Atlas, goose or golang-migrate. Backups are automated, with point-in-time recovery and AWS Backup. Everything is standard Postgres.\n- **No DBA needed:** Storage grows automatically, up to 128 TiB or more. Patching and failover are managed.\n- **Budget:** Rough estimate is $900–1,300 per month. That assumes a db.r7g.large writer and reader in the primary region, one reader in the secondary region, I/O-Optimized storage and under 1 TB of data in year one. Confirm with the AWS calculator.\n- **Path to horizontal scale:** About 5 TB fits comfortably on a single Aurora writer, and you may never need sharding. If you do, Aurora PostgreSQL Limitless Database shards tables by a key such as `tenant_id` while presenting one database.\n  - Check two things before relying on Limitless: its current feature restrictions, and whether it works with Global Database (it didn't at launch).\n\n**Do this from day one:** put `tenant_id` in every primary key and foreign key, and in most indexes. That keeps every scale option open: Limitless, Citus, or moving to a distributed SQL database.\n\n## Alternatives and when they win\n\n| Option | Wins when | Watch out for |\n|---|---|---|\n| **Google Cloud Spanner** (PostgreSQL dialect or GoogleSQL) | You're on GCP, or you want horizontal scale with no later migration. It has external strong consistency, and you can add read-only replicas to a regional instance. Small instances (100 processing units) fit the budget easily. | GCP lock-in. The PostgreSQL interface is only partly compatible. You must design keys to avoid hotspots. Read-only replicas require the Enterprise edition or higher. |\n| **CockroachDB Cloud** | You want active-active writes in several regions, multi-cloud, or survival of a full region outage while staying strongly consistent. | A multi-region Advanced cluster (3+ nodes per region) will likely exceed $1,500 per month. Some Postgres features are missing, and you need transaction retry logic. |\n| **YugabyteDB Aeon** | You want the most Postgres-compatible distributed SQL, with tenant-aware geo-partitioning. | Smaller vendor and ecosystem. Multi-region clusters strain the budget. |\n| **TiDB Cloud** or **PlanetScale (Vitess/MySQL)** | The team prefers MySQL. Vitess is the most battle-tested managed sharding available. | Vitess cross-shard transactions are weaker unless your queries stay within one tenant's shard. |\n\n## What to avoid\n\n- **Anything self-hosted**, including Patroni, self-run Citus, Cockroach or Yugabyte on Kubernetes. Without a DBA, operations become the biggest risk.\n- **Hand-rolled sharding on RDS.** This is explicitly ruled out, and it isn't needed at 5 TB.\n- **Amazon Aurora DSQL as the primary database for now.** It supports only a subset of Postgres, lacks foreign keys, uses optimistic concurrency that requires retries, and limits transaction size. Migration tooling support is thin.\n- **Azure Cosmos DB for PostgreSQL (managed Citus).** Microsoft is shifting toward elastic clusters on Flexible Server, so the long-term direction is uncertain.\n- **Neon or Supabase as the system of record.** They're excellent for development and branching, but weaker on cross-region replicas and on a path to horizontal scale.\n- **DynamoDB or MongoDB.** They aren't relational. Multi-tenant logistics data such as orders, shipments, inventory and billing benefits from joins and constraints.\n\n**Bottom line:** Use Aurora PostgreSQL with Global Database now and a tenant-keyed schema. Choose Spanner instead if you're on GCP or want guaranteed scale with no future migration.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-opus-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1108,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 3763,
+  "output_tokens_details": {
+   "thinking_tokens": 2239
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1108,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 3763,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1108,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1108
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.08413199999999998,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T01:40:02+00:00"
+}

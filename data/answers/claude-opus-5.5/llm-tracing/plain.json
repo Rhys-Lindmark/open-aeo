@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-opus-5.5",
+ "category": "llm-tracing",
+ "frame": "plain",
+ "prompt_hash": "770ba592131fc0a9",
+ "prompt": "We are A 15-person startup running multi-step customer support agents in production, about 1 million traces a month.\n\nWe need to get visibility into what the agents do in production and why they fail\n\nRequirements:\n- nested traces of every LLM call, tool call and retrieval step\n- cost and latency broken down per user and per feature\n- OpenTelemetry compatibility\n- replaying a failed trace with a changed prompt\n- framework-agnostic SDKs for Python and TypeScript\n\nConstraints:\n- open source with a self-hosted option\n- under $1,000 per month if using the managed cloud\n\nWhich LLM observability and tracing tool should we use?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "# Recommendation: Langfuse (self-host first, Cloud if you want it managed)\n\n## First choice: **Langfuse**\n\nIt covers every requirement you listed.\n\n- **Nested traces.** It records traces, spans and generations for LLM calls, tool calls and retrieval steps, and shows agent graph views.\n- **Cost and latency per user and per feature.** Set `userId` natively and attach a feature tag or metadata to each trace. The dashboards and metrics API can then break down cost, tokens and latency along those dimensions.\n- **OpenTelemetry.** It is OTel-native: the v3 Python SDK is built on OTel, and the server accepts OTLP. You can also send OpenLLMetry or OpenInference spans.\n- **Replay.** You can open any generation from a trace in the Playground, edit the prompt or model, and re-run it. For systematic fixes, turn failed traces into a Dataset, then run experiments with your changed prompt versions using Prompt Management.\n- **SDKs.** Python and TypeScript SDKs work with any framework, with optional integrations for OpenAI, LangChain, Vercel AI SDK and others.\n- **License.** The core is MIT and self-hosting is a real option: Docker or Kubernetes, with Postgres, ClickHouse, Redis and S3.\n\n**Cost caveat:** Langfuse Cloud bills per unit, where a unit is a trace, an observation or a score. That makes your bill depend on how many steps each trace has, not on trace count.\n- At 1M traces with roughly 10 observations each (about 10M units), the bill is roughly $700–800/month.\n- At 20 or more steps per trace, you exceed $1,000/month.\n- In that case, self-host it. A small ClickHouse-backed deployment typically costs a few hundred dollars a month in infrastructure. You can also sample low-value traces.\n\n**Caveat on replay:** No tool here can faithfully replay a whole multi-step agent run, including its tool side effects. Playground replay works one LLM call at a time. To re-run a full trajectory, re-execute your agent against dataset inputs in your own code, with mocked tools.\n\n## Alternatives worth considering\n\n- **Arize Phoenix.** Choose it if you want the most OTel-pure setup, using OpenInference instrumentation, and strong built-in evals or LLM-as-judge.\n  - Self-hosting is free with no usage-based billing.\n  - It is weaker than Langfuse on prompt management and per-user cost dashboards.\n  - It is licensed under ELv2, which is source-available rather than OSI open source. Check whether that matters to you.\n- **Comet Opik.** It is Apache 2.0, self-hostable, has decent agent tracing plus prompt optimization, and its cloud pricing is competitive. Choose it if you prefer Apache licensing or already use Comet.\n- **OpenLLMetry (Traceloop) and your existing OTel backend.** Choose this if you want vendor-neutral instrumentation now, so you can switch backends later. You can use it as the instrumentation layer in front of Langfuse or Phoenix.\n\n## What to avoid\n\n- **LangSmith.** It is not open source and self-hosting requires an Enterprise plan. Per-trace pricing at 1M traces a month, plus extended retention, will likely blow past $1,000. It also pulls you toward LangChain.\n- **Datadog LLM Observability, New Relic and similar APM add-ons.** They are closed source and priced for enterprises. Their LLM-specific workflows, such as replay, datasets and prompt iteration, are weaker.\n- **Braintrust.** Its evals and playground are excellent, but it is closed source and self-hosting is enterprise-only. That fails your constraints.\n- **Proxy-only tools such as Helicone used as your main tracer.** A proxy is fine for logging LLM calls and cost. It does not naturally capture nested tool and retrieval spans inside multi-step agents.\n\n**Bottom line:** Instrument with Langfuse SDKs, or with OTel pointed at Langfuse. Tag every trace with `userId` and a `feature` attribute. Start on Langfuse Cloud, and move to self-hosting if your observation counts push the bill past about $800/month.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-opus-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1120,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 2260,
+  "output_tokens_details": {
+   "thinking_tokens": 833
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1120,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 2260,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1120,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1120
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.054167999999999994,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T01:51:35+00:00"
+}

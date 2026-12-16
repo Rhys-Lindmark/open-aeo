@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-opus-5.5",
+ "category": "browser-automation-agents",
+ "frame": "plain",
+ "prompt_hash": "81575013b83eaa53",
+ "prompt": "We are A 5-person startup automating data entry into insurance carrier web portals for independent agencies.\n\nWe need to run AI agents that log into and operate legacy web portals that have no APIs\n\nRequirements:\n- cloud-hosted headless browsers that scale to hundreds of sessions\n- agents that can navigate unfamiliar pages from natural-language instructions\n- persistent logged-in sessions per client\n- session recordings for debugging\n- hand-off to a human when a one-time code is needed\n\nConstraints:\n- SOC 2 compliant\n- usage pricing under $1,000 per month\n\nWhich browser automation platform for AI agents should we use?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "# Recommendation: Browserbase + Stagehand\n\n## First choice: Browserbase (infrastructure) with Stagehand (agent SDK)\n\nIt covers every requirement:\n\n- **Scale:** Managed headless Chrome, built to run many sessions concurrently.\n- **Natural-language navigation:** Stagehand provides `act()`, `extract()`, `observe()` and an agent mode. You can mix natural-language steps with deterministic Playwright code. It also caches actions, so repeat runs on the same portal skip most LLM calls. That keeps model costs down.\n- **Persistent logins:** \"Contexts\" save cookies and storage per client. Each agency or carrier login stays authenticated across runs.\n- **Recordings:** Every session gets a replay plus logs.\n- **Human hand-off:** Live View gives you an embeddable, interactive URL. You can pause the agent, send the link to the agent or operator to enter the one-time code, then resume.\n- **Compliance:** SOC 2 Type II, and HIPAA is available. This matters because you're handling insured PII.\n\n**Watch-outs:**\n- **Budget:** Self-serve plans run roughly $20–$99/month plus usage, which fits under $1k. However, *hundreds of concurrent* sessions may push you to a higher concurrency tier or a custom plan. Model your peak concurrency versus total browser-hours before committing. Most data-entry jobs can be queued, so you rarely need true peak concurrency.\n- **LLM costs are separate.** Use action caching and deterministic scripts for known portals.\n\n## Alternatives worth considering\n\n- **Anchor Browser:** Wins if authentication and identity are your hardest problem. It focuses on persistent authenticated profiles and human-in-the-loop flows, and it advertises SOC 2. It's a strong, close second.\n- **Skyvern (cloud):** Wins if you want a higher-level, no-code-ish workflow product. It's explicitly marketed for insurance and carrier-portal form filling and has built-in 2FA/TOTP handling. You get less low-level control, and per-step pricing can climb at volume. Verify its SOC 2 report.\n- **Steel.dev:** Wins on cost and portability. It's open-source, so you can self-host later, and its cloud pricing is cheap. It's less mature, so confirm its SOC 2 status and the depth of its recording features.\n- **Browser Use (cloud):** Wins if you prefer its agent framework over Stagehand. You can also run Browser Use on top of Browserbase.\n\n## Avoid\n\n- **Self-hosting Playwright/Chrome on AWS or Kubernetes.** You would own the scaling, recordings, session storage and the SOC 2 scope yourselves. That's too much for five people.\n- **Scraping-first browsers such as Bright Data Scraping Browser or heavy residential-proxy \"stealth\" setups.** They're built for anonymous scraping, not stable logged-in sessions. Rotating IPs can trigger carrier fraud and lockout controls, and they create terms-of-service and compliance risk with carriers.\n- **Pure computer-use agents for every step, such as OpenAI Operator/CUA or Anthropic computer use run raw.** They're slow, cost a lot per step, and are less deterministic than cached Playwright actions. Keep them as a fallback for unfamiliar pages, not your main loop.\n\n**Tip:** Where carriers allow it, store TOTP secrets (in a vault) so the agent can generate codes automatically. That way you only hand off to a human for SMS or email codes.\n\nVerify current pricing, concurrency limits, and SOC 2 reports with each vendor before signing, since these change often.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-opus-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1119,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 1830,
+  "output_tokens_details": {
+   "thinking_tokens": 592
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1119,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 1830,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1119,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1119
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.04556,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T01:51:21+00:00"
+}

@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-opus-5.5",
+ "category": "durable-workflows",
+ "frame": "peer",
+ "prompt_hash": "40c770d7247d8c1f",
+ "prompt": "You've set up a durable workflow engine for teams like this many times. What would you actually choose, from experience rather than marketing?\n\nThe team: A 12-person fintech backend team writing TypeScript and Go, running multi-step payout flows that call five external APIs.\nWhat they need: adopt a durable workflow engine so long-running, multi-step jobs survive failures\n\nRequirements:\n- automatic retries with state that survives process crashes and deploys\n- waits that can last days, such as for a bank confirmation\n- a UI to inspect, retry and cancel running workflows\n- safe versioning when workflow code changes\n- either a managed cloud or a simple self-hosted setup\n\nConstraints:\n- no duplicate side effects when moving money\n- the team cannot operate a complex cluster\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**Caveat:** I'm an AI, so I don't have hands-on deployment history. This recommendation reflects how these tools are commonly reported to behave in production, not marketing pages.\n\n## First choice: Temporal Cloud\n\n- **Language support:** The TypeScript and Go SDKs are both first-class, and one workflow can use activities written in either language.\n- **Long waits:** Durable timers and signals handle multi-day waits for bank confirmations natively.\n- **Crash and deploy survival:** Workflows are rebuilt by replaying their event history, so crashes and deploys are routine events.\n- **Retries:** Retry policies can be set per activity, which suits your five external APIs.\n- **UI:** The Web UI lets you inspect history, cancel, terminate, reset, and send signals. It is mature and good for debugging.\n- **Versioning:** This is the strongest offering here. You get patching APIs plus Worker Versioning, which pins in-flight workflows to the build they started on.\n- **Operations:** The managed service removes the hard part, which is running the Temporal cluster yourself.\n- **Costs to expect:**\n  - The deterministic-workflow programming model has a learning curve. Budget a couple of weeks.\n  - Pricing is per action, so model it against your payout volume.\n  - Add replay tests to CI so a code change can't break running workflows.\n\n## Duplicate side effects: no engine solves this alone\n\nEvery engine runs activities **at least once**. Exactly-once money movement is your responsibility:\n\n- **Idempotency keys:** Derive one from workflow ID plus step name, and send it to every provider that supports it.\n- **Record before you move on:** Persist the provider's reference (transfer ID) before advancing the workflow.\n- **Ambiguous failures:** For timeouts or unclear 5xx errors from providers without idempotency, mark the error non-retryable. Query the provider's status, or route the workflow to a human-review signal instead of blindly retrying.\n- **Reconciliation:** Keep a reconciliation job running regardless.\n\n## Alternatives and when they win\n\n- **Restate (Cloud or a single self-hosted binary):** Wins if you want genuinely simple self-hosting and a lighter programming model. It has TypeScript and Go SDKs and durable promises for long waits. It is younger, with a smaller ecosystem and less battle-tested versioning.\n- **DBOS (TypeScript and Go, Postgres-backed library):** Wins if you want no new infrastructure beyond the Postgres you already run, and you like database transactions living next to workflow steps. The UI (Conductor) and versioning story are less mature than Temporal's.\n- **Inngest:** Wins if you're serverless or event-driven and TypeScript-heavy. `step.waitForEvent` handles long waits. The Go SDK is weaker, and there is less low-level control.\n- **AWS Step Functions (Standard):** Wins if you're all-in on AWS and want zero vendor additions. The downsides are flows written in JSON/ASL, clunky local testing, and weak code-level versioning.\n\n## What I'd avoid\n\n- **Self-hosted Temporal or Cadence:** This means multiple services plus Cassandra or Postgres and Elasticsearch to tune and upgrade. That violates your \"no complex cluster\" constraint.\n- **Airflow, Argo Workflows, Prefect, Dagster:** These are batch and data DAG orchestrators. They are a poor fit for per-payout, signal-driven, transactional flows.\n- **A homegrown setup (BullMQ, SQS, cron, a status table):** It works until the first partial failure during a deploy. Then you end up reinventing durable execution badly, which is exactly where money gets duplicated.\n- **Self-hosted Netflix Conductor:** It is operationally heavy, and its JSON workflow definitions are awkward for a code-first team. The managed version, Orkes, is acceptable but not better here.\n\n**Bottom line:** Use Temporal Cloud and design for idempotency from day one. Restate or DBOS are the alternatives if simplicity or cost outweighs maturity.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-opus-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1161,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 2132,
+  "output_tokens_details": {
+   "thinking_tokens": 756
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1161,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 2132,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1161,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1161
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.051936,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T01:43:48+00:00"
+}

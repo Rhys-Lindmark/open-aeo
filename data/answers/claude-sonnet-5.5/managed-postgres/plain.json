@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-sonnet-5.5",
+ "category": "managed-postgres",
+ "frame": "plain",
+ "prompt_hash": "ea8d28c9cb30011b",
+ "prompt": "We are A 2-person indie team whose side project, a booking tool for fitness studios, just reached 300 paying customers.\n\nWe need to move to a hosted Postgres database they will not have to babysit\n\nRequirements:\n- database branching for preview environments\n- low idle cost or scale-to-zero\n- point-in-time recovery\n- the pgvector extension\n- built-in connection pooling for serverless functions\n\nConstraints:\n- under $30 per month to start\n- standard Postgres, so they can leave without rewriting queries\n\nWhich managed Postgres provider should we use?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: Neon (Launch plan).**\n\nIt meets every requirement natively: instant copy-on-write branching (easy to wire into Vercel/GitHub preview environments), scale-to-zero compute, point-in-time recovery (history window is limited on lower tiers, so check the current retention on the plan you pick), pgvector, and a built-in PgBouncer pooler via the `-pooler` connection string. It's plain Postgres, so leaving is a `pg_dump`/restore. Usage-based pricing for a small booking app should typically land well under $30/month, but verify against current pricing since plans have changed over time.\n\n**Alternatives and when they win:**\n- **Supabase (Pro, ~$25 base):** Wins if you also want auth, storage, and realtime from one vendor. Branching exists but is less seamless, there's no true scale-to-zero on paid plans, and PITR is a paid add-on that can push you over $30.\n- **Xata:** Worth a look if branching with data anonymization for previews matters to you. Check its current plan limits and pricing, as the product has changed a lot.\n- **AWS Aurora Serverless v2 / RDS:** Wins only if you're already deep in AWS and need compliance or scale you don't have yet. Costs and ops overhead exceed your budget, and branching isn't built in.\n\n**Avoid:**\n- **Self-managed Postgres on a VPS:** it's exactly the babysitting you're trying to escape.\n- **PlanetScale Postgres:** strong product, but entry pricing is higher and its branching model differs from Neon's, so it's a poor fit for a sub-$30 budget.\n- **Heroku Postgres:** no branching or scale-to-zero, and poor value at your size.\n- **Proprietary-API databases (Firebase, Fauna, etc.):** break your \"leave without rewriting\" constraint.\n\n**Practical tip:** Use the pooled connection string from serverless functions and the direct one for migrations. Test a PITR restore once before you need it.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-sonnet-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1097,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 667,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1097,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 667,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1097,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1097
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.011061999999999999,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T01:41:58+00:00"
+}

@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-opus-5.5",
+ "category": "llm-gateway",
+ "frame": "peer",
+ "prompt_hash": "0dd2907618a5bbed",
+ "prompt": "You've set up a LLM gateway for teams like this many times. What would you actually choose, from experience rather than marketing?\n\nThe team: A 40-person AI platform team at a large insurance company, serving 15 internal apps that call several model providers.\nWhat they need: put one gateway in front of every LLM call across the company\n\nRequirements:\n- a single API across many model providers\n- automatic fallbacks and load balancing\n- per-team budgets, rate limits and cost reporting\n- request logging with PII redaction\n- response caching\n\nConstraints:\n- self-hostable inside our own cloud network\n- no more than about 20 ms of added latency\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "I haven't personally run deployments, so this is based on how these products are built, their documentation, and commonly reported operating experience, not war stories. Verify current versions before committing, since this space moves fast.\n\n## First choice: LiteLLM Proxy (self-hosted, likely with the Enterprise license)\n\nIt's the only option that covers all five requirements out of the box and runs fully inside your network:\n\n- **Single API:** OpenAI-compatible endpoint in front of 100+ providers, including Bedrock, Azure OpenAI, Vertex and Anthropic.\n- **Fallbacks and load balancing:** router with retries, cooldowns, and latency- or usage-based routing.\n- **Budgets and rate limits:** virtual keys per team or app, with spend budgets, RPM/TPM limits, and spend reporting in Postgres.\n- **Caching:** Redis exact-match cache, with an optional semantic cache.\n- **PII handling:** guardrail hooks, including Presidio, and log redaction.\n\nCaveats that matter:\n\n- **Latency.** It's Python. Proxy overhead is typically low single-digit ms, but tail latency degrades under high RPS or a misconfigured database. Run multiple replicas behind a load balancer, use Redis for rate-limit and budget state, and keep spend-log writes batched and asynchronous. Load-test p99 at your real peak before go-live.\n- **Release churn.** It ships very frequently and regressions happen. Pin versions and promote through staging.\n- **Enterprise license.** SSO, audit logs and some admin features need it. That's worth paying for at an insurer.\n\n## Design point that decides your latency budget\n\nSeparate PII redaction into two jobs:\n\n1. **Redacting logs** can be done asynchronously, off the request path. It costs nothing in latency, so do this for all traffic.\n2. **Blocking or masking PII before it reaches the provider** must happen inline. Presidio-style NER can cost tens of ms or more, which blows your 20 ms budget. Apply it only to the apps that need it, or use cheap regex rules inline and the heavier models asynchronously.\n\n## Alternatives and when they win\n\n- **Bifrost (Maxim AI).** Written in Go with very low overhead, and it has virtual keys, budgets, fallbacks and caching. It wins if latency and throughput are the top concern. It's younger, with a smaller community and fewer integrations.\n- **Kong AI Gateway.** It wins if you already run Kong Enterprise, since it adds AI proxy, token rate limiting, PII sanitization and semantic caching to existing governance and ops. Key features are enterprise-only, and cost reporting is weaker than LiteLLM's.\n- **Portkey.** The open-source gateway is fast and has the best UI. Budgets, rich logging and guardrails sit in its control plane, so a fully in-network deployment means an enterprise contract. It wins if you want polish and will pay for it.\n- **Envoy AI Gateway.** It wins if you're a Kubernetes/Envoy shop that wants a CNCF-style data plane and will build reporting yourself.\n- **Azure API Management or Apigee AI policies.** These win if you're effectively single-cloud and already standardized on that API management platform.\n\n## What I'd avoid\n\n- **SaaS-only gateways** such as Cloudflare AI Gateway, OpenRouter, or the hosted tiers of Helicone and Portkey. They fail the self-hosting requirement, and routing policyholder data through a third party is a compliance problem.\n- **Building your own.** Budgets, provider quirks, streaming, retries and cost tables are a permanent maintenance burden for a 40-person team.\n- **Semantic caching enabled globally.** Near-match answers are risky for claims or underwriting text, and a shared cache can leak data between teams. Use exact-match caching scoped per team or app, and opt in per use case.\n- **Inline heavy PII detection on every request,** for the latency reasons above.\n\n**Bottom line:** Use LiteLLM Proxy with Redis, Postgres, pinned versions and asynchronous log redaction. Shortlist Bifrost as the fallback if load tests show LiteLLM's p99 can't stay under 20 ms.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-opus-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1111,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 2507,
+  "output_tokens_details": {
+   "thinking_tokens": 1091
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1111,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 2507,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1111,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1111
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.059036000000000005,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T01:55:50+00:00"
+}

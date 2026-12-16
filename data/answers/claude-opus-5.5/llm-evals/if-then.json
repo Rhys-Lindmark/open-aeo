@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-opus-5.5",
+ "category": "llm-evals",
+ "frame": "if-then",
+ "prompt_hash": "e639eb47ede3ea3e",
+ "prompt": "I'm advising A 5-person AI team at a legal-tech startup shipping a retrieval-augmented contract review feature. They need to set up systematic evals so prompt and model changes stop causing silent regressions\n\nRequirements:\n- versioned datasets of test cases\n- LLM-as-judge plus custom code scorers\n- CI integration that blocks a deploy on regressions\n- a human annotation and review queue\n- side-by-side comparison of prompts and models\n\nConstraints:\n- customer contracts must stay in our own cloud\n- under $500 per month\n\nUnder what conditions would you pick each serious LLM evaluation platform option, and which one fits this team best as described?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "# LLM Evaluation Platform Recommendation for a Legal-Tech RAG Team\n\n## First choice: self-hosted Langfuse, plus a small CI gate script\n\nLangfuse is the one serious option that meets both hard constraints and covers most requirements in its free, open-source core:\n\n- **Contracts stay in your cloud.** It is MIT-licensed and self-hosted on Postgres, ClickHouse, Redis and S3 in your own VPC.\n- **Versioned datasets.** It supports datasets and dataset items, and experiment runs are tied to them.\n- **Judges and code scorers.** LLM-as-judge evaluators and custom scores sent through the SDK are both supported.\n- **Human review.** Annotation queues let reviewers score outputs.\n- **Comparison.** You can compare experiment runs side by side, and the prompt management and playground let you compare prompts and models.\n- **Cost.** These were commercial features until Langfuse open-sourced them in mid-2025. Cost is infrastructure only, typically about $100–300 per month at your scale.\n\n**The gap is CI gating.** Langfuse doesn't block a deploy on its own. Close the gap with a GitHub Actions job that does three things:\n\n1. Runs the dataset experiment through the SDK.\n2. Computes scores using either pytest with DeepEval or Promptfoo assertions.\n3. Fails the build when scores fall below your thresholds or below the baseline run.\n\nThat is roughly a day of work.\n\n**Critical caveat for any choice:** the LLM judge also sees contract text. Point the judge, and the app, at a model hosted in your cloud, such as Bedrock, Azure OpenAI or Vertex. Otherwise self-hosting the eval tool doesn't actually keep the data in your cloud.\n\n## Alternatives and when they win\n\n| Option | Pick it when |\n|---|---|\n| **Comet Opik** (Apache 2.0, self-host) | You want an equally complete open-source stack and prefer its UI. It is the closest substitute, with datasets, experiments, LLM judges, annotation queues and a pytest integration. |\n| **Arize Phoenix** (self-host, Elastic License 2.0) | You care most about RAG tracing and retrieval diagnostics. Its human review workflow is thinner than Langfuse's. |\n| **Promptfoo** (OSS CLI) | You want the lightest possible start. It is excellent for CI gating and side-by-side prompt and model matrices, and it runs locally. It has no real annotation queue, so it is a complement rather than a full platform. I believe OpenAI acquired it in 2026, so watch how it develops. |\n| **DeepEval** (OSS) | You want pytest-native regression tests with RAG metrics such as faithfulness and contextual recall as your CI layer. |\n| **Braintrust** | Budget isn't binding. It has the best eval UX and CI workflow, but keeping data in your cloud requires its hybrid or self-hosted deployment, which is enterprise-priced and far above $500 per month. |\n\n## Avoid for this situation\n\n- **LangSmith, W&B Weave, Confident AI (hosted), Galileo, Patronus.** Each is either SaaS-only on affordable tiers or self-hosted only on enterprise contracts. That breaks either the data residency constraint or the budget.\n- **Humanloop.** It was sunset after Anthropic acquired the team in 2025.\n- **A fully homegrown platform.** Five people shouldn't build annotation queues and comparison UIs. Build only the CI gate.\n\n**Bottom line:** use self-hosted Langfuse, with an in-cloud judge model and a Promptfoo or DeepEval threshold gate in CI. Opik is the fallback if Langfuse's UX doesn't suit the team.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-opus-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1127,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 2024,
+  "output_tokens_details": {
+   "thinking_tokens": 752
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1127,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 2024,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1127,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1127
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.049504000000000006,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T01:45:55+00:00"
+}

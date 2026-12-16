@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-opus-5.5",
+ "category": "managed-postgres",
+ "frame": "peer",
+ "prompt_hash": "e797992dda4acd5a",
+ "prompt": "You've set up a managed Postgres provider for teams like this many times. What would you actually choose, from experience rather than marketing?\n\nThe team: A 2-person indie team whose side project, a booking tool for fitness studios, just reached 300 paying customers.\nWhat they need: move to a hosted Postgres database they will not have to babysit\n\nRequirements:\n- database branching for preview environments\n- low idle cost or scale-to-zero\n- point-in-time recovery\n- the pgvector extension\n- built-in connection pooling for serverless functions\n\nConstraints:\n- under $30 per month to start\n- standard Postgres, so they can leave without rewriting queries\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**Upfront:** I don't have personal experience running these. This is my best judgment from how these products are built and priced. Check current pricing before committing, because this market changed a lot in 2025 (Databricks bought Neon, Snowflake bought Crunchy Data, and PlanetScale launched Postgres).\n\n## First choice: Neon (Launch plan)\n\nIt's the only option that meets every requirement natively and stays under $30:\n\n- **Branching:** copy-on-write branches in seconds, with Vercel/GitHub integrations for per-PR previews. This is its core feature, not an add-on.\n- **Scale-to-zero:** yes. Preview branches cost almost nothing when idle.\n- **PITR:** included (restore window of several days on Launch, longer on Scale).\n- **pgvector:** yes.\n- **Pooling:** built-in PgBouncer via the `-pooler` endpoint. Neon also offers a serverless driver (HTTP/WebSocket) for edge functions.\n- **Portability:** it's stock Postgres. `pg_dump` out whenever you want.\n\n**Practical caveat:** with 300 paying customers, production shouldn't cold-start (expect a few hundred ms on wake). Either keep prod's autosuspend on with a delay (booking traffic is quiet overnight) or pin a small always-on compute. A 0.25 CU instance running 24/7 is roughly $25/mo at current rates, which is near your ceiling. Set a compute cap and a billing alert.\n\n## Alternatives and when they win\n\n- **Supabase Pro ($25/mo):** wins if you'd also use its Auth, Storage, and Realtime and want one vendor. Supavisor pooling and pgvector are good. The catches: paid projects don't scale to zero, branches are billed per hour, and real PITR is an add-on (around $100/mo) that breaks your budget. Pro includes only daily backups.\n- **PlanetScale Postgres:** has excellent operations and branching, and is worth a look as you grow. It's newer on Postgres, and the entry tiers may not include scale-to-zero, so check the price against $30.\n- **Xata (new Postgres platform):** has copy-on-write branching on real Postgres. It's promising but less proven. Consider it if Neon's pricing or ownership worries you.\n\n## What I'd avoid here\n\n- **AWS RDS / Aurora Serverless v2:** no branching. Pooling means paying for RDS Proxy. VPC and IAM setup is exactly the babysitting you want to escape.\n- **Not-quite-Postgres systems** (CockroachDB, Aurora DSQL, YugabyteDB): they fail your \"leave without rewriting\" constraint because of differences in extensions, locking, and SQL behavior.\n- **Self-hosted or semi-managed options** (Fly Postgres, a VPS, Railway/Render basic Postgres): you own backups, PITR, and upgrades. Most also lack branching.\n- **Crunchy Bridge:** solid Postgres, but it has no branching or scale-to-zero, and its future roadmap is uncertain post-acquisition.\n- **Vercel Postgres:** it's been folded into Neon via the Vercel Marketplace, so just use Neon directly.\n\n**Bottom line:** go with Neon. Disable or tune scale-to-zero on prod, leave it on for preview branches, and set a spend cap.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-opus-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1122,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 1878,
+  "output_tokens_details": {
+   "thinking_tokens": 746
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1122,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 1878,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1122,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1122
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.046543999999999995,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T01:48:46+00:00"
+}

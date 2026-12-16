@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-sonnet-5.5",
+ "category": "agent-frameworks",
+ "frame": "compare",
+ "prompt_hash": "1a9fbc4d62ae21f8",
+ "prompt": "Compare the leading options for a AI agent framework for this team, then pick one.\n\nTeam: An 8-person engineering team at a B2B SaaS company, working in Python, building an agent that triages and drafts replies to support tickets.\nGoal: pick the framework to build the production agent on\n\nMust have:\n- tool calling and structured outputs\n- multi-step and multi-agent orchestration with human approval steps\n- persistent state so runs can pause and resume\n- model-agnostic across providers\n- hooks for tracing and evals\n\nConstraints:\n- open source\n- stable enough for production, not a research prototype\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: LangGraph (with LangChain model integrations, Postgres checkpointer)**\n\nIt's the only option that covers all five must-haves natively:\n- **Persistence and pause/resume:** checkpointers (Postgres/SQLite) save state at every step, so runs survive restarts.\n- **Human approval:** `interrupt()` and resume with `Command` is a first-class pattern, ideal for \"agent drafts, human approves, then send.\"\n- **Orchestration:** explicit graph with supervisor and subgraph patterns for multi-agent flows. Triage → retrieve → draft → approve maps cleanly onto it.\n- **Model-agnostic:** works with any provider via LangChain chat models, with tool calling and structured outputs (Pydantic).\n- **Tracing/evals:** native LangSmith integration (hosted, paid), plus OpenTelemetry-based options and open-source alternatives like Langfuse or Arize Phoenix if you want to stay fully OSS.\n\nTradeoffs: a steeper learning curve and more boilerplate than simpler SDKs, and the LangChain ecosystem has had API churn. Pin versions and use the LangGraph core without leaning on legacy LangChain abstractions.\n\n**Alternatives and when they win**\n\n- **Pydantic AI:** best if you want type-safe, lightweight Python with strong structured outputs, model-agnostic support, and good OpenTelemetry/Logfire tracing. It supports human-approval for tools and can pair with Temporal or DBOS for durable execution. Wins if your workflow is mostly a single agent with a few steps and you prefer less framework. You'd assemble persistence yourself.\n- **OpenAI Agents SDK:** clean handoffs, guardrails, and built-in tracing. It's nominally provider-agnostic, but it is the most natural fit when you're primarily on OpenAI. Persistence and pause/resume are less mature than LangGraph's. Wins for speed to a prototype on OpenAI models.\n- **Microsoft Agent Framework (successor to AutoGen/Semantic Kernel):** wins if you're a .NET/Azure shop or need its enterprise integrations. For a Python-only team it's a less proven choice.\n- **Temporal (plus any agent library):** wins if durability and reliability are the dominant concern, e.g. long-running approvals lasting days. It adds operational overhead, so it's best considered a complement rather than a replacement.\n\n**Avoid**\n\n- **CrewAI:** quick to start, but weaker on fine-grained control, checkpoint/resume, and debugging for production approval flows. Better for prototypes.\n- **AutoGen (original):** now in maintenance mode, superseded by Microsoft Agent Framework. Don't start new production work on it.\n- **LlamaIndex agents as the core orchestrator:** great for retrieval (consider it for a knowledge-base component), but not the best primary orchestration layer here.\n- **Fast-moving or experimental frameworks** (e.g. newer \"autonomous agent\" projects): they fail your stability constraint.\n\n**Practical note:** keep your tool and prompt logic in plain Python functions behind thin interfaces, so you can swap the orchestration layer later if needed. Since framework versions move fast, verify current release status and API stability before committing.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-sonnet-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1108,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 1107,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1108,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 1107,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1108,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1108
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.015506,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T01:38:15+00:00"
+}

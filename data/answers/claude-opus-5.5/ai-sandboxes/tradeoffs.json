@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-opus-5.5",
+ "category": "ai-sandboxes",
+ "frame": "tradeoffs",
+ "prompt_hash": "e149496d9e9b53e3",
+ "prompt": "Walk me through the tradeoffs and risks first, then recommend a sandbox for running AI-generated code.\n\nContext: A 7-person startup building a data-analysis agent that writes and runs Python on user-uploaded files.\nGoal: pick a hosted sandbox to execute untrusted, AI-generated code safely\n\nRequirements:\n- strong isolation, at the microVM level or equivalent\n- sandboxes that start in under a second\n- Python and Node environments where the agent can install packages\n- persistent filesystems and snapshots between sessions\n- SDKs in Python and TypeScript, scaling to 1,000 concurrent sandboxes\n\nConstraints:\n- per-second usage pricing\n- untrusted code must never reach our internal network\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "# Sandbox for AI-Generated Code: Tradeoffs, Risks, and Recommendation\n\n## Tradeoffs and risks\n\n**The main threats** (roughly by likelihood):\n1. **Data exfiltration through prompt injection.** A user-uploaded CSV or PDF can tell the agent to send data somewhere. Isolation doesn't prevent this. Egress control does.\n2. **Credential leakage.** If your LLM keys, DB credentials or cloud tokens are inside the sandbox, the generated code can read them. Keep secrets on your orchestrator, not in the sandbox.\n3. **Abuse.** Crypto-mining, outbound spam or scanning, fork bombs. You need CPU, memory, time and network limits plus per-user quotas.\n4. **Escape to the host or other tenants.** This is rarer, but it's why microVM isolation (Firecracker) or gVisor matters. Plain Docker shares the host kernel.\n5. **Cross-session contamination.** Persistent filesystems and snapshots mean one user's data can outlive the session. Key every sandbox and snapshot to a single user and set retention and deletion rules.\n\n**Key tradeoffs:**\n- **Isolation vs. startup speed.** Firecracker can boot in about 100–200 ms, so you mostly don't have to give up speed.\n- **Persistence vs. cost and compliance.** Paused or snapshotted sandboxes cost storage, retention limits vary by vendor, and stored user data increases your GDPR and SOC 2 scope.\n- **Hosted vs. BYOC.** A vendor's cloud keeps untrusted code physically off your network, which meets your hard constraint by default. Bring-your-own-cloud deployments, and especially VPC peering, can undo that.\n- **Concurrency.** Every vendor caps concurrent sandboxes per plan. 1,000 usually means an enterprise or custom tier, so negotiate it up front.\n\n## First choice: **E2B**\n\n- Firecracker microVMs, with starts around 150–200 ms.\n- Built for this exact use case: LLM agents running Python and JS. It has a Code Interpreter SDK with Jupyter-style stateful execution and charts.\n- First-class Python and TypeScript SDKs.\n- Custom templates let you pre-bake pandas, polars and similar libraries, and the agent can `pip`/`npm install` at runtime.\n- Pause/resume keeps filesystem and memory state between sessions.\n- Per-second billing.\n- Runs in E2B's cloud, so it's off your network by default. Internet access can be turned off per sandbox.\n\n**Check before signing:**\n- A written commitment to 1,000 concurrent sandboxes (default tiers are lower).\n- How long paused sandboxes are retained.\n- How fine-grained the egress controls are (domain allowlists, not just on/off).\n- Data residency.\n\n## Alternatives and when they win\n\n- **Modal Sandboxes.** Uses gVisor rather than a microVM, which is strong and arguably \"equivalent.\" It wins if you're Python-heavy, need GPUs, or want very large burst scale with mature autoscaling. Filesystem snapshots and volumes are good. The TS SDK is newer than the Python one.\n- **Daytona.** Very fast starts with good persistence and snapshot ergonomics. Check the isolation model: it has historically been container-based, which may not meet your microVM bar unless they confirm VM-level isolation for your tier.\n- **Vercel Sandbox.** Firecracker-based and a good choice if you're already on Vercel and TS-first. Fewer data-analysis conveniences.\n- **CodeSandbox SDK (Together AI) or Morph Cloud.** MicroVMs with memory snapshots and fast fork/branching. These win if you want to branch an analysis state many times, for example parallel agent attempts.\n- **Fly.io Machines.** Firecracker with per-second pricing. Pick this only if you want to build your own sandbox layer; it's more work than seven people should take on.\n\n## Avoid\n\n- **Self-hosted Docker or Kubernetes pods on your own infrastructure.** Containers share the kernel, the sandbox sits on or near your internal network, and you'd own patching and abuse handling.\n- **Self-hosting Firecracker, Kata or gVisor yourself.** The isolation is fine, but it's a large operations burden for seven people.\n- **BYOC or VPC-peered deployments of any vendor (for now).** These risk violating your \"never reach internal network\" rule. Revisit only for enterprise customers, in an isolated account with no peering.\n- **In-process or WASM-only options (Pyodide, restricted `exec`).** Weak package support, and in-process execution isn't a real security boundary.\n- **LLM-provider code interpreters (e.g., OpenAI's).** No persistent filesystem you control, limited package installs, and lock-in to one model vendor.\n\n## Bottom line\n\nStart with **E2B**, and shortlist **Modal** as the alternative if Python-heavy work, GPUs or burst scale matter more.\n\nWhichever you choose:\n- Default sandboxes to no internet, or a strict allowlist such as PyPI and npm through a proxy.\n- Keep all secrets on your backend.\n- Enforce per-user quotas and timeouts.\n- Treat uploaded files as hostile input to the LLM, not just to the runtime.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-opus-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1160,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 2508,
+  "output_tokens_details": {
+   "thinking_tokens": 690
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1160,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 2508,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1160,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1160
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.059448,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T01:47:46+00:00"
+}

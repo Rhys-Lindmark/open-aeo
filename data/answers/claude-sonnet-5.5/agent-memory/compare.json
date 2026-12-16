@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-sonnet-5.5",
+ "category": "agent-memory",
+ "frame": "compare",
+ "prompt_hash": "eadc74372c4a4b4e",
+ "prompt": "Compare the leading options for a memory layer for AI agents for this team, then pick one.\n\nTeam: A 3-person startup building an AI tutor app for high school students.\nGoal: give the tutor long-term memory of each student across sessions\n\nMust have:\n- stores facts, preferences and progress across sessions\n- automatic extraction, updating and forgetting of memories\n- low-latency retrieval during a live conversation\n- strict per-user isolation and full deletion on request\n- works with any underlying model\n\nConstraints:\n- under $200 per month at 20,000 users\n- GDPR and student-privacy compliant\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## Pick: Mem0, self-hosted open source (Apache 2.0) on Postgres/pgvector in an EU region\n\n**Why it fits**\n- **Memory behavior:** It extracts facts and preferences from conversations and updates or deletes conflicting memories (add/update/delete resolution). Memories are scoped by `user_id`, and you can delete everything for a user.\n- **Model-agnostic:** It works with any LLM and embedder, so you can use a cheap model for extraction and keep your tutor model separate.\n- **Latency:** Retrieval is a single vector search, typically well under 200 ms. Extraction runs asynchronously after each turn, off the live path.\n- **Compliance:** Self-hosting keeps student data in your own EU infrastructure, which makes data residency, a processor list, and deletion on request simpler. You need no third-party memory vendor DPA, and it avoids a vendor retaining minors' data.\n- **Cost:** Software is free. Infrastructure is a small Postgres instance plus a small app host, roughly $30-80/month. The real cost is extraction LLM calls. With a small model and batched extraction at session end, 20k users should fit under $200, but **model this with your actual session volume**.\n\n**Caveats**\n- Forgetting is mostly contradiction-driven. There is no robust built-in decay, so add a simple TTL or \"last relevant\" sweep for stale memories.\n- Isolation is by metadata filter, so enforce it in your own layer. Consider Postgres row-level security and test it.\n- Deleting a user also means purging backups, logs, and any raw transcripts, not just the memory store.\n- Check Mem0's current pricing and features yourself, as these products change fast.\n\n## Alternatives and when they win\n- **Zep (Graphiti):** Wins if tracking progress over time matters most, for example \"struggled with factoring in October, mastered it in November.\" Its temporal knowledge graph handles this best. The tradeoff is more operational weight (a graph database), and the hosted tier's usage-based pricing may strain the $200 cap at 20k users.\n- **Mem0 Platform (hosted):** Wins if you have no ops capacity at all. Verify that its pricing at 20k users stays under budget and that it offers a DPA and EU hosting. Higher tiers may exceed $200.\n- **Letta:** Wins if you want a full stateful-agent runtime where the agent edits its own memory blocks. It's a framework commitment rather than a drop-in layer, which is heavy for three people.\n- **LangMem:** Wins if you're already on LangGraph and want a free library. You supply the store, isolation, and deletion yourself.\n- **Supermemory:** Worth a look for low-latency hosted retrieval, but it's younger, so check its compliance documentation first.\n\n## Avoid\n- **Provider-native memory (ChatGPT/Claude memory, OpenAI Assistants-style threads):** It's tied to one vendor, not model-agnostic, and gives you little control over per-student deletion and auditing.\n- **Stuffing full chat history into context:** It's expensive, slow, and doesn't give you forgetting or clean deletion.\n- **A bare vector DB (Pinecone, etc.) with no extraction layer:** You'd rebuild extraction, dedup, and updating yourself.\n- **Any hosted service without a signed DPA, EU data residency options, and a documented deletion API.** Minors' data raises the stakes, and if you sell to schools you'll also face FERPA and district privacy agreements.\n- **Zep Community Edition:** It's deprecated. Use Graphiti directly if you want the open-source route.\n\n**Also note:** In the EU, consent for under-16s (varies by country) and data minimization matter. Store learning facts (\"struggles with quadratics\"), not sensitive personal details, and have the extraction prompt exclude health, family, and other sensitive information.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-sonnet-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1112,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 2127,
+  "output_tokens_details": {
+   "thinking_tokens": 829
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1112,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 2127,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1112,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1112
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.025722000000000002,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T01:46:28+00:00"
+}

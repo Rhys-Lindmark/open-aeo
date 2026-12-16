@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-sonnet-5.5",
+ "category": "code-review",
+ "frame": "tradeoffs",
+ "prompt_hash": "f29ec7350d2a3990",
+ "prompt": "Walk me through the tradeoffs and risks first, then recommend a AI code review tool.\n\nContext: A 25-engineer fintech scale-up writing Go services and a TypeScript frontend, merging about 60 pull requests a day.\nGoal: add automated AI review to every pull request to catch bugs and security issues before a human reviewer looks\n\nRequirements:\n- leaves inline comments on pull requests with a low false-positive rate\n- understands context across the whole repository, not only the diff\n- rules and focus areas configurable per repository\n- summarizes large pull requests for the human reviewer\n\nConstraints:\n- SOC 2 Type II and zero data retention on our code\n- under $30 per developer per month\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "# Tradeoffs and risks\n\n**Tradeoffs**\n- **Repo-wide context vs. noise:** Tools that index the whole repo (Greptile, CodeRabbit's codegraph) catch cross-file bugs but comment more, so they need tuning. Diff-only tools are quieter but miss the bugs you care about, like a changed Go function signature breaking a caller in another service.\n- **Security depth vs. generalism:** AI reviewers are decent at logic bugs and obvious vulnerabilities (authz gaps, injection, unchecked errors). They are not a substitute for SAST or dependency scanning.\n- **Price vs. capability:** The strongest agentic reviewers (Cursor Bugbot, Anthropic's Claude-based review) tend to be priced at or above your $30 ceiling or usage-based, which is hard to budget at 60 PRs/day.\n- **Data posture:** \"Zero data retention\" usually has two layers: the vendor's own storage and its LLM subprocessors. You need both in writing.\n\n**Risks**\n- **Alert fatigue:** If the first two weeks are noisy, engineers learn to ignore the bot, and you've lost the benefit.\n- **Automation bias:** Humans may review less carefully because \"the AI looked at it.\" For a fintech, the bot must not count as an approval in your change-management and SOC 2 evidence.\n- **Prompt injection:** PR contents, code comments, and dependency files are attacker-influenced input. Keep the bot's token read-only plus comment permission, with no merge or push rights, and be careful with fork PRs.\n- **Secrets and PII in diffs:** Make sure the vendor's retention terms cover these, and keep secret scanning in CI regardless.\n- **Pricing and feature drift:** This market changes quickly. Verify current pricing, plans, and retention terms before committing, as my figures may be stale.\n\n# Recommendation\n\n**First choice: CodeRabbit (Pro tier, roughly $24-30/dev/month).** It is the only option I know of that meets all four requirements within your budget:\n- Inline comments with adjustable review strictness and learnable feedback.\n- Cross-file context.\n- Per-repo `.coderabbit.yaml` with path-specific instructions (for example, stricter rules for Go payment code than for frontend components).\n- Strong PR summaries and walkthroughs, which is its best-known feature.\n- SOC 2 Type II, with a stated no-retention and no-training policy.\n\nGet the zero-retention terms for CodeRabbit and its LLM providers in the contract or DPA, not just on the marketing page.\n\n**Alternatives and when they win**\n- **Greptile (~$30/dev/month):** Wins if cross-repo bug detection matters most, since its full-repo indexing is its core strength. It sits at your price ceiling, can run noisier, and may need a higher plan for the strictest data terms. It is the best head-to-head challenger.\n- **Qodo Merge (~$30/dev/month):** Wins if you want self-hosting or a VPC deployment for stricter data control, or strong test-gap suggestions. It is less polished at summaries.\n- **GitHub Copilot code review (cheapest, if you already pay for Copilot Business):** Wins on procurement simplicity, since the vendor is already approved. Repo-wide context and configurability are weaker.\n- **Graphite's review agent:** Wins only if you adopt Graphite for stacked PRs anyway.\n\n**Avoid**\n- **Cursor Bugbot:** Good quality, but it likely exceeds $30/dev/month.\n- **Roll-your-own with a raw LLM API in CI:** It looks cheap but you'd own tuning, context retrieval, and false-positive control, which is a poor use of a 25-person team.\n- **Small or unaudited tools without SOC 2 Type II:** They fail your hard constraint.\n- **Treating any of these as your security control:** Pair the reviewer with Semgrep or CodeQL plus `govulncheck` and dependency scanning.\n\n# Rollout\n1. Pilot CodeRabbit and Greptile in parallel on 2-3 repos for two weeks.\n2. Measure the share of comments engineers act on versus dismiss. Aim for over 50% acted on.\n3. Start in a quiet profile, add path-specific rules, and keep human approval mandatory.\n4. Pick the winner on measured signal, not demos.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-sonnet-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1145,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 2313,
+  "output_tokens_details": {
+   "thinking_tokens": 832
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1145,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 2313,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1145,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1145
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.027714,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T01:41:52+00:00"
+}

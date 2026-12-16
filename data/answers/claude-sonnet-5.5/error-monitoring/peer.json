@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-sonnet-5.5",
+ "category": "error-monitoring",
+ "frame": "peer",
+ "prompt_hash": "29cb65e397011c3f",
+ "prompt": "You've set up a error monitoring tool for teams like this many times. What would you actually choose, from experience rather than marketing?\n\nThe team: A 15-person e-commerce engineering team running a Python web backend, a React storefront and a mobile app.\nWhat they need: pick one error tracking tool across backend, frontend and mobile\n\nRequirements:\n- readable stack traces with source maps on every platform\n- release tracking that flags regressions\n- alert routing to whoever is on call\n- session replay for frontend errors is a plus\n\nConstraints:\n- under $300 per month at about 2 million events a month\n- a self-hosted option if pricing changes\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: Sentry.** It's the only tool that covers all four requirements well across Python, React, and mobile (iOS/Android/React Native/Flutter) in one product.\n\n**Why it fits**\n- Source maps, dSYMs, ProGuard/R8 mappings, and Python stack traces with local variables all work well. Upload them in CI via `sentry-cli`, tied to the release.\n- Release tracking is mature: suspect commits, regression detection (resolved issues reopen in a new release), and crash-free session rates for mobile.\n- Alert routing: on-call integration with PagerDuty and Opsgenie, plus Slack, and ownership rules (CODEOWNERS-style) route issues to the right team.\n- Session replay for the React storefront is built in.\n- Self-hosting is available (open source/FSL-licensed), which satisfies your fallback requirement.\n\n**Cost caveat:** 2M events/month on the Team plan (about $26-80/mo base) will likely land in the low hundreds with pay-as-you-go overage, which is within $300 if you control volume. In practice, the budget risk is noisy events, not the base price. Do these from day one:\n- Set spend caps/quotas per project.\n- Use `before_send` filtering and sample rates for noisy errors (404s, bot traffic, network failures).\n- Use inbound filters and rate limits.\n- Replays are billed separately, so sample them (e.g., 100% on error, low % of sessions) rather than recording everything.\n\nCheck current pricing before committing, as plans and event categories change often.\n\n**Alternatives and when they win**\n- **Bugsnag:** wins if mobile stability is the top priority. Its stability scores and release health are strong, and it's polished for mobile. It's weaker on replay, has no self-hosted option, and gets expensive at your volume.\n- **Rollbar:** wins if the backend dominates and you want simple, predictable pricing. Its frontend and mobile support is thinner, and there's no real replay.\n- **PostHog (error tracking + replay):** wins if you also want product analytics and replay in one tool, and it's self-hostable. Its error tracking is younger, and mobile and release-regression features are less mature than Sentry's. Worth a look if replay matters more than error depth.\n- **GlitchTip:** wins if cost is the dominant concern. It's Sentry-SDK-compatible and lightweight to self-host, but it lacks replay and has fewer features. It's also a good migration target if Sentry pricing becomes a problem, because your SDK instrumentation stays the same.\n\n**Avoid**\n- **Datadog or New Relic as the error tracker:** powerful, but pricing at this volume will likely blow the budget, and error tracking is secondary to their APM focus. Only make sense if you already pay for them.\n- **Crashlytics alone:** free and good for mobile crashes, but it doesn't cover backend or web, so it fails the \"one tool\" requirement.\n- **Self-hosting full Sentry on day one:** it's a heavy deployment (Kafka, ClickHouse, Postgres, Redis, many services), and for a 15-person team the ops cost usually exceeds the SaaS bill. Treat it as the escape hatch, not the starting point.\n- **Logging tools like ELK as a substitute:** no grouping, regression detection, or symbolication.\n\n**Bottom line:** Start with Sentry SaaS, with quotas and filtering configured up front. If pricing shifts, either self-host or move to GlitchTip without changing instrumentation.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-sonnet-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1118,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 1174,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1118,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 1174,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1118,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1118
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.016216,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T01:42:50+00:00"
+}
