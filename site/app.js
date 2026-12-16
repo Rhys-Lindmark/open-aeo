@@ -110,6 +110,53 @@
     return out;
   }
 
+  const fmtMonth = (iso) => new Date(`${iso}T12:00:00Z`).toLocaleDateString('en-US', { month: 'short', year: 'numeric', timeZone: 'UTC' });
+
+  // Strongest consensus and most contested categories, for the selected models.
+  function findingsHtml(scored) {
+    const d = state.data;
+    const lead = scored.filter((x) => x.products.length > 1).map((x) => ({ ...x, gap: x.products[0].s - x.products[1].s }));
+    const strongest = [...lead].sort((a, b) => b.gap - a.gap).slice(0, 4);
+    const contested = [...lead].sort((a, b) => a.gap - b.gap).slice(0, 4);
+    const finding = (x) => `<li><a href="#/c/${esc(x.c.slug)}">${esc(x.c.name)}</a>: ${esc(x.products[0].name)} ${pct0(x.products[0].s)}, ${esc(x.products[1].name)} ${pct0(x.products[1].s)}</li>`;
+    return `
+      <ul class="stats">
+        <li><b>${d.totals.categories}</b><span>categories</span></li>
+        <li><b>${d.models.length}</b><span>models</span></li>
+        <li><b>${d.frames.length}</b><span>phrasings each</span></li>
+        <li><b>${d.totals.valid.toLocaleString()}</b><span>scored answers</span></li>
+      </ul>
+      <div class="grid" style="margin-top:1.5rem">
+        <div><h3>Clearest favorites</h3><ul class="small">${strongest.map(finding).join('')}</ul></div>
+        <div><h3>Closest races</h3><ul class="small">${contested.map(finding).join('')}</ul></div>
+      </div>`;
+  }
+
+  const scoredAll = () => {
+    const models = activeModels();
+    return state.data.categories.map((c) => ({ c, ...rescore(c.products, models), cmp: cmpScores(c, models) }));
+  };
+
+  // -------------------------------------------------------- latent space --
+  function latentSpace() {
+    const d = state.data;
+    if (!d.baseline) { app.innerHTML = '<p class="muted">No comparison data.</p>'; return; }
+    const mv = moves(scoredAll());
+    const gainers = [...mv].sort((a, b) => b.d - a.d).slice(0, 10);
+    const losers = [...mv].sort((a, b) => a.d - b.d).slice(0, 10);
+    const move = (x) => `<li><a href="#/c/${esc(x.c.slug)}">${esc(x.name)}</a> <span class="muted">in ${esc(x.c.name.toLowerCase())}</span>: ${pct0(x.b)} → ${pct0(x.s)} ${delta(x.s, x.b, x.matched)}</li>`;
+    app.innerHTML = `
+      <h1>Compared with Latent Space</h1>
+      <p class="lede">Change from the <a href="${esc(d.baseline.source)}">${esc(baseLabel())}</a> in the ${new Set(mv.map((x) => x.c.slug)).size} categories both trackers cover, for the products it ranked.</p>
+      <p class="small muted">To compare like with like, the +/- uses answers to Latent Space's own buyer question, restated in our format and asked separately from our scenarios; the models still differ from theirs, so read a change as a direction, not a measurement. <a href="#/method">Method</a>.</p>
+      <div class="controls">${setPicker()}</div>
+      <div class="grid">
+        <div><h3>Gaining</h3><ul class="small">${gainers.map(move).join('')}</ul></div>
+        <div><h3>Losing</h3><ul class="small">${losers.map(move).join('')}</ul></div>
+      </div>`;
+    bindSetPicker();
+  }
+
   // ---------------------------------------------------------------- home --
   function home() {
     const d = state.data;
@@ -121,38 +168,11 @@
       (state.group === 'All' || c.group === state.group) &&
       (!q || c.name.toLowerCase().includes(q) || products.slice(0, 8).some((p) => p.name.toLowerCase().includes(q))));
 
-    // Findings: strongest consensus and most contested categories.
-    const lead = scored.filter((x) => x.products.length > 1).map((x) => ({ ...x, gap: x.products[0].s - x.products[1].s }));
-    const strongest = [...lead].sort((a, b) => b.gap - a.gap).slice(0, 4);
-    const contested = [...lead].sort((a, b) => a.gap - b.gap).slice(0, 4);
-    const mv = moves(scored);
-    const gainers = [...mv].sort((a, b) => b.d - a.d).slice(0, 5);
-    const losers = [...mv].sort((a, b) => a.d - b.d).slice(0, 5);
-    const move = (x) => `<li><a href="#/c/${esc(x.c.slug)}">${esc(x.name)}</a> <span class="muted">in ${esc(x.c.name.toLowerCase())}</span>: ${pct0(x.b)} → ${pct0(x.s)} ${delta(x.s, x.b, x.matched)}</li>`;
-    const finding = (x) => `<li><a href="#/c/${esc(x.c.slug)}">${esc(x.c.name)}</a>: ${esc(x.products[0].name)} ${pct0(x.products[0].s)}, ${esc(x.products[1].name)} ${pct0(x.products[1].s)}</li>`;
-
+    const ls = d.baseline ? `<a href="${esc(d.baseline.source)}">Latent Space AEO</a>` : '';
     app.innerHTML = `
       ${d.notice ? `<p class="notice">${esc(d.notice)}</p>` : ''}
-      <h1>When you ask an AI what to buy, what does it recommend?</h1>
-      <p class="lede">We give AI models the same buyer situation in six phrasings and record which products they pick, which they offer as alternatives, and which they warn against. Every question, answer and score is public, and anyone can add a category or a model.</p>
-      <p class="muted small">AEO is <em>answer engine optimization</em>: how products show up in AI answers. Scores blend first choices, alternatives and mentions, minus warnings. <a href="#/method">How scoring works</a>.</p>
-      <ul class="stats">
-        <li><b>${d.totals.categories}</b><span>categories</span></li>
-        <li><b>${d.models.length}</b><span>models</span></li>
-        <li><b>${d.frames.length}</b><span>phrasings each</span></li>
-        <li><b>${d.totals.valid.toLocaleString()}</b><span>scored answers</span></li>
-      </ul>
-      <div class="grid" style="margin-top:2rem">
-        <div><h3>Clearest favorites</h3><ul class="small">${strongest.map(finding).join('')}</ul></div>
-        <div><h3>Closest races</h3><ul class="small">${contested.map(finding).join('')}</ul></div>
-      </div>
-      ${d.baseline && mv.length ? `
-      <h2>Compared with <a href="${esc(d.baseline.source)}">Latent Space</a></h2>
-      <p class="small muted">Change from the ${esc(baseLabel())} in the ${new Set(mv.map((x) => x.c.slug)).size} categories both trackers cover, for the products it ranked. To compare like with like, the +/- uses answers to Latent Space's own buyer question, restated in our format and asked separately from our scenarios; the models still differ from theirs, so read a change as a direction, not a measurement. <a href="#/method">More</a>.</p>
-      <div class="grid">
-        <div><h3>Gaining</h3><ul class="small">${gainers.map(move).join('')}</ul></div>
-        <div><h3>Losing</h3><ul class="small">${losers.map(move).join('')}</ul></div>
-      </div>` : ''}
+      <h1>What does AI recommend?</h1>
+      <p class="muted small sub"><a href="#/method">How scoring works</a>${ls ? ` · Inspired by ${ls}. <a href="#/latent-space">+/- shows the change from Latent Space</a>, ${esc(fmtMonth(d.baseline.as_of))}.` : ''}</p>
       <div class="controls">
         <input type="search" id="q" placeholder="Find a category or product" value="${esc(state.q)}" aria-label="Search">
         <select id="group" aria-label="Group">${groups.map((g) => `<option ${g === state.group ? 'selected' : ''}>${esc(g)}</option>`).join('')}</select>
@@ -165,7 +185,6 @@
           <div class="group">${esc(c.group)}</div>
           <h3>${esc(c.headline)}</h3>
           ${rankList(products, 3, baseMap(c), cmp)}
-          <div class="foot">${c.valid}/${c.answers} answers scored · ${ms.length} models · ${c.distinct_top_picks} different top picks</div>
         </a>`).join('')}</div>`).join('') : '<p class="muted">No matches.</p>'}`;
 
     const qi = app.querySelector('#q');
@@ -342,6 +361,7 @@
     app.innerHTML = `
       <div class="prose">
       <h1>Method</h1>
+      ${d ? `<h2>At a glance</h2>${findingsHtml(scoredAll())}` : ''}
       <p class="lede">The goal is a study anyone can check and rerun: the questions, raw answers, extracted product lists and scoring code are all in <a href="${REPO}">the repository</a>.</p>
       <h2>What we ask</h2>
       <p>Each category is one realistic buyer situation: who is buying, what they need, requirements and constraints, with no product named. We ask it in ${d ? d.frames.length : 6} phrasings:</p>
@@ -364,6 +384,7 @@
         <li>The extractor can mislabel roles. Every answer page shows the extracted roles beside the highlighted quotes so you can check.</li>
       </ul>
       ${d && d.baseline ? `<h2>Comparison with Latent Space</h2>
+      <p><a href="#/latent-space">See who is gaining and losing</a>.</p>
       <p>For the categories both trackers cover, the site shows each product's change from the scores published by the <a href="${esc(d.baseline.source)}">${esc(d.baseline.source_name)}</a> as of ${esc(d.baseline.as_of)}. Both use the same points (first choice +60 down to warned against −60), so the numbers share a scale. To keep the buyer question the same, we restated each of their scenarios in our format (<a href="${REPO}/tree/main/categories/matched">categories/matched/</a>: their facts, our words) and asked it separately; the +/- uses those answers. What still differs is time and the models: they ran frontier agents inside coding tools with web search, and we ask models directly, without search, and ran the matched questions on Claude and the three cheapest open-weight models. Read big moves as worth a look, not as proof. Their numbers and our category matches are in <a href="${REPO}/blob/main/compare/latent-space-2026-09.json">compare/</a>.</p>` : ''}
       <h2>Contribute</h2>
       <ul>
@@ -394,6 +415,7 @@
       else if (page === 'models') models();
       else if (page === 'products') products();
       else if (page === 'method') method();
+      else if (page === 'latent-space') latentSpace();
       else home();
     } catch (e) {
       app.innerHTML = `<p>Couldn't load that page: ${esc(e.message)}. <a href="#/">Back to rankings</a>.</p>`;
