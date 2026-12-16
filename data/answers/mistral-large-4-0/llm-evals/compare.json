@@ -1,0 +1,35 @@
+{
+ "model": "mistralai/mistral-large-4-0",
+ "category": "llm-evals",
+ "frame": "compare",
+ "prompt_hash": "6182681093f38f71",
+ "prompt": "Compare the leading options for a LLM evaluation platform for this team, then pick one.\n\nTeam: A 5-person AI team at a legal-tech startup shipping a retrieval-augmented contract review feature.\nGoal: set up systematic evals so prompt and model changes stop causing silent regressions\n\nMust have:\n- versioned datasets of test cases\n- LLM-as-judge plus custom code scorers\n- CI integration that blocks a deploy on regressions\n- a human annotation and review queue\n- side-by-side comparison of prompts and models\n\nConstraints:\n- customer contracts must stay in our own cloud\n- under $500 per month\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: Langfuse, self-hosted in your own cloud.** It is the only option that cleanly satisfies the hard constraint — customer contracts never leave your VPC — while checking every must-have and staying well under $500/mo (open-source; you pay only infra, roughly $100–300/mo for Postgres + app, or less on a small cluster).\n\nWhy it fits the list:\n- **Versioned datasets:** datasets + dataset items with versions/runs; golden sets are just tagged dataset versions.\n- **LLM-as-judge + code scorers:** configurable model-based evaluators/judges plus arbitrary Python/JS scorers ingested via SDK (`score()`), including RAG metrics via Ragas etc.\n- **CI gate:** GitHub Action pulls a pinned dataset version, runs the RAG chain, computes judge + code scorers, compares to baseline thresholds, exits non-zero → blocks merge/deploy.\n- **Human queue:** native annotation queues (assign items, reviewers score/comment, resolve disagreements, promote to golden set).\n- **Side-by-side:** playground prompt/model compare, dataset-run comparison, trace side-by-side.\n- **Residency/budget:** self-host = data stays in your cloud; license is OSS, so no per-seat fees.\n\nIf you ever prefer managed, Langfuse Cloud’s small-team plans are also under $500, but for real contract text use **self-host**, not the SaaS.\n\n**Alternatives worth considering, and when they win**\n- **Braintrust (self-host OSS, or Pro ≈ $250/mo):** wins when side-by-side prompt playground UX and LLM-judge ergonomics matter most; datasets, scorers, CI via `braintrust eval`, and review exist. Self-host keeps data in-VPC. Pick over Langfuse if the team lives in the playground daily and wants the most polished compare UX; Langfuse still edges it on annotation-queue depth.\n- **Promptfoo (OSS, effectively $0):** wins for git-native, CLI-first workflows — YAML/JSON datasets versioned in repo, `promptfoo eval` with thresholds that fail CI out of the box, JS/Python scorers, web viewer for side-by-side. **Weak on the human annotation queue** (viewer ≠ review workflow), so only choose if review is light or paired with another labeling tool. Use CLI-only, never Promptfoo Cloud, with real contracts.\n- **Arize Phoenix (self-host OSS):** wins if you want tracing/observability + evals in one OSS stack and already run Arize infra; has datasets, judges, comparisons, annotations. Review-queue is less purpose-built than Langfuse/Braintrust.\n- **Ragas:** not a platform — use *inside* your custom scorers for faithfulness/context-precision/etc. Don’t make it the system of record.\n\n**What I’d avoid here**\n- **LangSmith standard plans:** excellent product, but data goes to LangSmith’s cloud; self-hosting is enterprise-priced. Fails the residency constraint (and self-host fails budget) for legal contracts.\n- **Weights & Biases Weave, Galileo, Vellum, Portkey:** strong eval features but SaaS data egress and/or enterprise/per-seat pricing → fail “own cloud” and/or “<$500.”\n- **Braintrust Cloud / Promptfoo Cloud / Langfuse Cloud with real contract payloads:** same residency problem; fine for synthetic fixtures only.\n- **Homegrown scripts/spreadsheets:** you’ll re-create versioning, queues, and CI gating poorly, and regressions stay silent — exactly what you’re trying to kill. Keep custom logic in code scorers inside a real platform instead.\n\nPractical setup: keep a pinned `contract-review-golden` dataset version in Langfuse; CI (GitHub Actions) fetches it, runs judge + code scorers, blocks on regression vs. the previous release baseline; reviewers work from the annotation queue and promote agreed cases back into the next dataset version.",
+ "served_by": "mistralai/mistral-large-4-0",
+ "provider": "Mistral",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 198,
+  "completion_tokens": 4515,
+  "total_tokens": 4713,
+  "cost": 0.0096201,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0096201,
+   "upstream_inference_prompt_cost": 0.0001386,
+   "upstream_inference_completions_cost": 0.0094815
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 3677,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T20:04:24+00:00"
+}

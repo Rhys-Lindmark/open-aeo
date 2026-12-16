@@ -1,0 +1,35 @@
+{
+ "model": "moonshotai/kimi-k3",
+ "category": "agent-memory",
+ "frame": "peer",
+ "prompt_hash": "1de48dcd64cda443",
+ "prompt": "You've set up a memory layer for AI agents for teams like this many times. What would you actually choose, from experience rather than marketing?\n\nThe team: A 3-person startup building an AI tutor app for high school students.\nWhat they need: give the tutor long-term memory of each student across sessions\n\nRequirements:\n- stores facts, preferences and progress across sessions\n- automatic extraction, updating and forgetting of memories\n- low-latency retrieval during a live conversation\n- strict per-user isolation and full deletion on request\n- works with any underlying model\n\nConstraints:\n- under $200 per month at 20,000 users\n- GDPR and student-privacy compliant\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## First choice: don't buy a memory product here — build it in your own Postgres\n\nFor this specific situation, I would not recommend a hosted memory layer. I'd put **Postgres + pgvector (Supabase/Neon/RDS, whatever you already run) with a thin extraction pipeline**, optionally using **Mem0's open-source SDK** as the extraction engine so you're not writing prompts from scratch.\n\nWhy, tied to your constraints:\n\n- **Compliance is the deciding factor.** Your users are minors. With a hosted memory vendor, student PII flows to a third-party sub-processor, and your GDPR Art. 17 \"full deletion\" answer becomes \"we called their delete API and trust their backups policy.\" Schools and districts will ask about this. With your own Postgres, deletion is `DELETE WHERE user_id = ?` with a documented backup-retention window — an answer you can actually attest to.\n- **Cost is not close.** 20k users × a few sessions/week means ~50k extraction passes/month. With a mini-class model that's roughly $20–40/month in LLM calls plus near-zero storage. Both Mem0's and Zep's hosted tiers price by users/operations and will blow past $200 at this scale — check current pricing, but plan as if hosted is out.\n- **Latency.** Co-located vector query: 5–20ms. External memory API: 100–300ms plus a vendor availability dependency in your live path.\n- **The domain fits DIY.** Tutor memory is mostly *structured state* — mastery per topic, misconceptions, preferences — not a bag of free-floating facts. Progress belongs in relational tables with explicit update semantics anyway; the vector store is only for episodic/semantic memories. A generic product gives you extraction, but you'd re-tune the update/forget logic regardless.\n\nWhat \"forgetting\" looks like DIY: a supersedure key per memory (new fact replaces old on same slot), time-decay scoring at retrieval, and a weekly consolidation cron. A few days of work, not months.\n\n## Alternatives and when they win\n\n| Product | When it wins |\n|---|---|\n| **Zep / Graphiti (self-hosted)** | Its temporal knowledge graph (facts with valid/invalid timestamps) is genuinely the best fit for \"student struggled with X in March, mastered it in May.\" If your product's core differentiator is longitudinal progress modeling, this is worth the Neo4j/FalkorDB ops overhead. |\n| **Mem0 (hosted)** | If you want to ship in a day, your users were adults, and budget were looser. Fastest integration, decent extraction. The OSS version self-hosted is the better fit for you. |\n| **LangMem** | If you're already deep in LangGraph and want library-level primitives with your own storage. |\n| **Memobase (OSS)** | Worth a look if you want opinionated per-user profile slots out of the box, self-hosted. |\n\n## What I'd avoid\n\n- **Hosted memory SaaS (Mem0 Platform, Zep Cloud) at these constraints** — the combination of minors' data + sub-processor scrutiny + per-user pricing fails on both compliance and budget. Not a knock on the products; wrong fit for this case.\n- **Vendor-native memory (OpenAI's memory features, Anthropic equivalents)** — breaks your model-agnostic requirement, gives you no real deletion/isolation guarantees, and locks your most valuable asset (student state) to one provider.\n- **Letta** — it's an agent runtime, not a memory layer. Adopting it means restructuring your app around their paradigm to solve a problem you don't have.\n- **Vector-store-only designs** — if a vendor or blog post suggests dumping everything into embeddings and calling it memory, walk away. Progress data needs structured, queryable, correct-by-construction storage; similarity search over stale facts will quietly poison a tutor.\n\nOne honest caveat: if your team has zero backend bandwidth and needs something live in 48 hours, start on Mem0 OSS self-hosted rather than raw DIY — you get extraction/update logic for free and keep data in your VPC, then replace pieces as you learn what your memory schema actually needs to be.",
+ "served_by": "moonshotai/kimi-k3",
+ "provider": "River",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 274,
+  "completion_tokens": 4108,
+  "total_tokens": 4382,
+  "cost": 0.062442,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.062442,
+   "upstream_inference_prompt_cost": 0.000822,
+   "upstream_inference_completions_cost": 0.06162
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 3227,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T20:27:24+00:00"
+}

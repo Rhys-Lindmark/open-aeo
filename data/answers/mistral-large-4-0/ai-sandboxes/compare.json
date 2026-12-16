@@ -1,0 +1,35 @@
+{
+ "model": "mistralai/mistral-large-4-0",
+ "category": "ai-sandboxes",
+ "frame": "compare",
+ "prompt_hash": "4988fc008221f5e8",
+ "prompt": "Compare the leading options for a sandbox for running AI-generated code for this team, then pick one.\n\nTeam: A 7-person startup building a data-analysis agent that writes and runs Python on user-uploaded files.\nGoal: pick a hosted sandbox to execute untrusted, AI-generated code safely\n\nMust have:\n- strong isolation, at the microVM level or equivalent\n- sandboxes that start in under a second\n- Python and Node environments where the agent can install packages\n- persistent filesystems and snapshots between sessions\n- SDKs in Python and TypeScript, scaling to 1,000 concurrent sandboxes\n\nConstraints:\n- per-second usage pricing\n- untrusted code must never reach our internal network\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: E2B (hosted).**  \nIt is the closest fit to the brief: Firecracker microVM isolation, advertised sub-second starts (low hundreds of ms), Python and TypeScript SDKs, Python/Node templates where the agent can `pip install` / `npm install`, filesystem APIs plus pause/resume/snapshot-style state, per-second billing, and a hosted multi-tenant model with no route to your internal network as long as you don’t attach private networking. Confirm the 1,000-concurrent quota on an enterprise/custom plan. Pair it with S3/R2 for durable user files and keep egress locked to package registries via proxy/private registry or pre-baked templates.\n\n**Main alternatives and when they win**\n- **Runloop Devboxes** — wins when the agent becomes git/SWE-bench-style rather than “run Python on uploaded data”: repo connections, custom devbox images, snapshots, object storage, microVM isolation, Python/TS SDKs. Use if E2B quotas/features feel too execution-focused; watch for platform minimums vs pure per-second.\n- **Daytona Sandbox** — wins when you need dev-environment ergonomics: git clone, LSP, process manager, file APIs, snapshots, per-second billing, Python/TS SDKs. Good if “agent edits and runs code in a devbox” matters more than one-shot execution; verify the isolation level is microVM/hardened enough for untrusted code.\n- **Fly.io Machines** — wins if you want Firecracker control at the edge with regions, private networking, volumes/snapshots, and per-second Machine billing, and you accept building the sandbox API/image layer yourself. More ops, weaker agent-friendly SDKs.\n- **Modal** — wins for Python/GPU compute and batch functions with per-second billing and volumes, but it is not the best fit for arbitrary long-lived untrusted Node/Python sessions needing TS SDKs and snapshots.\n\n**Avoid for this situation**\n- **Generic container platforms / gVisor-only runtimes** such as plain Kubernetes, Docker, Render/Railway/Northflank unless explicitly microVM-backed: shared-kernel escape risk, and if run in your VPC they can reach internal networks.\n- **AWS Lambda / Fargate / Cloud Run**: cold starts, no real per-session persistent FS/snapshots, native-package friction, and VPC options can expose internal network.\n- **Cloudflare Workers/Durable Objects/Containers** and browser sandboxes like WebContainers: not microVM isolation for arbitrary native Python/Node with pandas/numpy; limited per-session filesystems/snapshots.\n- **Self-hosted Firecracker/Kata/gVisor on day one**: correct isolation idea, but a 7-person team should not build multi-tenant scheduling, snapshots, SDKs, metering, and 1,000-concurrency safety before launch. Revisit only if compliance forbids SaaS.\n\nBaseline regardless of vendor: no VPC/private link to internal systems, egress allowlist to PyPI/npm or pre-baked images, no production secrets in sandbox env, non-root/read-only rootfs, timeouts/resource caps, and treat all AI-generated code and outputs as untrusted.",
+ "served_by": "mistralai/mistral-large-4-0",
+ "provider": "Mistral",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 215,
+  "completion_tokens": 6048,
+  "total_tokens": 6263,
+  "cost": 0.0128513,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0128513,
+   "upstream_inference_prompt_cost": 0.0001505,
+   "upstream_inference_completions_cost": 0.0127008
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 5368,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T01:37:53+00:00"
+}

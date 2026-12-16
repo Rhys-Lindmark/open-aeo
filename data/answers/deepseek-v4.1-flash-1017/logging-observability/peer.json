@@ -1,0 +1,35 @@
+{
+ "model": "deepseek/deepseek-v4.1-flash-1017",
+ "category": "logging-observability",
+ "frame": "peer",
+ "prompt_hash": "c466aa150988326d",
+ "prompt": "You've set up a observability platform for teams like this many times. What would you actually choose, from experience rather than marketing?\n\nThe team: The 6-person SRE team at an 80-person SaaS company running on Kubernetes and producing about 1 TB of logs a day.\nWhat they need: consolidate logs, metrics and traces onto one observability platform\n\nRequirements:\n- logs, metrics and traces in one place with correlation between them\n- native OpenTelemetry ingestion\n- fast queries over high-cardinality data\n- alerting and SLO tracking\n- per-source control over retention\n\nConstraints:\n- the current bill is too high, so cap spend at about $15,000 per month\n- data stored in a US region\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: self-managed Grafana LGTM stack on their Kubernetes, in a US region.**  \nSpecifically: **Grafana Loki** for logs, **Grafana Mimir** for metrics, **Grafana Tempo** for traces, **Grafana** for dashboards/alerting/correlation, and **Grafana Alloy or OpenTelemetry Collector** as the OTLP ingestion tier. Store blocks in **S3 us-east-1/us-west-2**. Add a Collector tier for tail sampling, log dropping, redaction, and cardinality limits before storage.\n\nWhy: at **1 TB/day logs = ~30 TB/month**, no single SaaS product at list price will give you logs + metrics + traces + retention under **$15k/month** without aggressive volume reduction. The LGTM stack is the realistic OTel-native, correlated, per-source-retention option if the 6-person SRE team can own it. Budget is plausibly **$5–10k/month** for compute + S3 at this volume with compression and tiered retention, leaving headroom. But it is a platform, not a turnkey product: expect 2–3 SREs to spend meaningful time on it.\n\nFor SLOs: use **Sloth/Pyrra** with Prometheus rules, or **Grafana SLO** if licensed. For per-source retention: use **Loki retention_stream**, and map metrics/traces sources to **Mimir/Tempo tenants** where retention differs. If strict arbitrary per-source retention across all signals is mandatory, design tenants carefully; Mimir/Tempo retention is primarily per-tenant.\n\n**Main alternatives**\n- **SigNoz self-hosted** — wins if the team wants an OTel-first, single-app UX and ClickHouse-backed high-cardinality log/trace queries. Good logs/metrics/traces correlation and alerting; verify current SLO and per-source retention features. Operationally you are running ClickHouse.\n- **ClickStack / self-hosted ClickHouse + HyperDX** — wins for high-cardinality SQL-style search and cost at volume; less mature as a full alerting/SLO platform.\n- **Grafana Cloud managed LGTM** — wins if they want managed and can cut log volume heavily. At 30 TB/month logs, list pricing alone likely blows the cap before metrics/traces.\n- **Datadog / New Relic** — win on UX and integration, but not at 1 TB/day all signals under $15k. Consider only if they cut volume 60–80% or accept 2–3x budget.\n- **Self-managed Elastic/OpenSearch** — wins if full-text log search/compliance is the dominant use case and they have Elastic expertise. Poor fit for unified metrics/traces at this cost.\n\n**Avoid**\n- **Datadog, Splunk, Elastic Cloud, Honeycomb, Chronosphere** at this volume under $15k — pricing/indexing models make it unrealistic unless volume is drastically reduced.\n- **Full-fidelity 1 TB/day logs into any SaaS** — 30 TB/month means $0.50/GB consumes the entire budget for logs alone.\n- **Three separate tools** like Prometheus + ELK + Jaeger if “one correlated platform” is a real requirement.\n- **Self-hosting ClickHouse/Loki/Mimir/Tempo without an owner** — at this volume it is a real platform.\n\nIf the team cannot staff self-hosting, I would not recommend buying a single SaaS product under these constraints; I would first cut/sample logs, then buy **Grafana Cloud** or **Datadog**.",
+ "served_by": "deepseek/deepseek-v4.1-flash-1017",
+ "provider": "Relace",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 235,
+  "completion_tokens": 5256,
+  "total_tokens": 5491,
+  "cost": 0.0005444,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0005444,
+   "upstream_inference_prompt_cost": 1.88e-05,
+   "upstream_inference_completions_cost": 0.0005256
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 4522,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T01:13:44+00:00"
+}

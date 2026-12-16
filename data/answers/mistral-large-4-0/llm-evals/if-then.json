@@ -1,0 +1,35 @@
+{
+ "model": "mistralai/mistral-large-4-0",
+ "category": "llm-evals",
+ "frame": "if-then",
+ "prompt_hash": "e639eb47ede3ea3e",
+ "prompt": "I'm advising A 5-person AI team at a legal-tech startup shipping a retrieval-augmented contract review feature. They need to set up systematic evals so prompt and model changes stop causing silent regressions\n\nRequirements:\n- versioned datasets of test cases\n- LLM-as-judge plus custom code scorers\n- CI integration that blocks a deploy on regressions\n- a human annotation and review queue\n- side-by-side comparison of prompts and models\n\nConstraints:\n- customer contracts must stay in our own cloud\n- under $500 per month\n\nUnder what conditions would you pick each serious LLM evaluation platform option, and which one fits this team best as described?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: self-hosted Langfuse in your own cloud, paired with Promptfoo/custom Python scorers in CI.**  \nIf you want one named product as the system of record: **Langfuse OSS self-hosted**. Keep all raw contracts, traces, datasets, prompts, and judge calls inside your VPC. Run CI with GitHub Actions + Promptfoo or a small pytest harness that posts scores to Langfuse and blocks the PR on regression.\n\nWhy it fits: versioned datasets and prompts, experiment/side-by-side comparison, code scorers via SDK/API plus LLM-as-judge, human review/score queue in the UI/API, CI gating via API comparison to a tagged baseline, and cost is basically infra only—comfortably under $500/mo for 5 people.\n\nMinimal flow:\n- Store golden dataset as immutable Langfuse dataset versions, e.g. `contracts-golden-v12`; link every eval run to prompt version + model + git SHA.\n- In CI, run deterministic scorers locally: citation/span grounding, clause/party/date/obligation extraction F1, PII/privilege leakage, refusal behavior, cross-contract leakage.\n- Run LLM-as-judge **inside the VPC** on a rubric for nuanced legal quality; keep judge outputs and disagreements auditable.\n- Push all scores to Langfuse; block merge if pass-rate/regression threshold fails vs baseline, or if any critical scorer fails.\n- Use Langfuse compare/experiments view for prompt/model side-by-side; route low-confidence or disputed cases to human reviewers.\n\n| Option | Pick it when… | Why not primary here |\n|---|---|---|\n| **Braintrust** | Hosted SaaS is acceptable, or you get a dedicated/VPC/BAA deployment within budget; you want the smoothest eval UX, datasets, scorers, CI, comparisons. | Raw customer contracts must stay in your own cloud; typical multi-tenant SaaS fails that constraint, and dedicated deployments usually exceed $500/mo. |\n| **LangSmith** | You are already deep in LangChain/LangGraph and accept hosted data; you want tracing + eval + prompt hub + human queues with less setup. | Hosted cloud conflicts with “contracts stay in our cloud”; self-hosted LangSmith is enterprise/complex and not realistically <$500/mo for a 5-person team. |\n| **Arize Phoenix OSS, self-hosted** | You want Apache-2.0/open, notebook-first evals, strong tracing, and can build your own review-queue/annotation UX; you have engineering bandwidth. | Weaker out-of-box human annotation/queue and prompt-versioning workflow than Langfuse for a small team. Good as a complement, not the whole system. |\n| **Weights & Biases Weave** | You already live in W&B and want experiment tracking integrated; or you buy private/enterprise residency. | Hosted W&B puts data outside your cloud; self-host/private is enterprise-priced. Avoid unless residency constraint changes. |\n| **Promptfoo only** | You want a free CLI-first YAML workflow for local/CI evals and custom scorers, with zero ops. | Great for CI/scorers, but not enough alone for polished versioned datasets, human review queue, and side-by-side prompt/model product workflow. Use it *with* Langfuse. |\n| **Galileo / Patronus / Maxim / hosted “AI eval” suites** | You need enterprise compliance, guardrails, support, sales-led onboarding, and budget is much larger. | Usually hosted/enterprise, overkill and over budget for <$500/mo and self-cloud legal data. |\n\n**Avoid for this situation:** any SaaS-only eval tool unless it offers true customer-managed/VPC hosting with a BAA—Braintrust/LangSmith Cloud/Galileo/Patronus do not make sense for raw contracts under your constraint. Also avoid observability-only tools, pure metric libraries as the whole system, self-hosted LangSmith unless you have platform engineers and budget, and relying on a single LLM judge without deterministic legal scorers.\n\nBudget note: Langfuse OSS on a small K8s/Docker setup plus CI runners should be well under $500/mo; the main variable cost is the in-VPC judge model—cache aggressively and use a smaller judge for triage plus periodic larger-judge audit samples.",
+ "served_by": "mistralai/mistral-large-4-0",
+ "provider": "Mistral",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 206,
+  "completion_tokens": 4077,
+  "total_tokens": 4283,
+  "cost": 0.0087059,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0087059,
+   "upstream_inference_prompt_cost": 0.0001442,
+   "upstream_inference_completions_cost": 0.0085617
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 3150,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T20:27:10+00:00"
+}

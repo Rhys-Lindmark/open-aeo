@@ -1,0 +1,35 @@
+{
+ "model": "moonshotai/kimi-k3",
+ "category": "open-model-inference",
+ "frame": "tradeoffs",
+ "prompt_hash": "9a11585eb00f980a",
+ "prompt": "Walk me through the tradeoffs and risks first, then recommend a inference provider for open-weight models.\n\nContext: A 10-person startup serving an AI writing feature to about 50,000 users, roughly 2 billion tokens a month.\nGoal: move from a frontier model to hosted open-weight models to cut costs\n\nRequirements:\n- new open-weight models available within days of release\n- low time to first token and high throughput\n- deployment of our own fine-tuned or LoRA models\n- a standard chat-completions style API\n- dedicated endpoints as an option for steady traffic\n\nConstraints:\n- lowest possible per-token cost\n- US data residency and no training on our prompts\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## Tradeoffs and risks first\n\n**Quality regression is your biggest risk, not cost.** Frontier → open-weight will show up in writing quality (instruction nuance, style, long-form coherence). Llama 3.3 70B / Qwen 2.5 72B / DeepSeek-V3 are close but not equal. Gate the migration on evals of *your* writing tasks, and budget for fine-tuning to close the gap.\n\n**Same model name ≠ same model.** Providers serve different quantizations (FP8/FP16/INT4) and kernels. Quality and latency vary per provider per model — benchmark the exact endpoint, not the model card.\n\n**This market churns fast.** Prices drop quarterly; providers deprecate older models with weeks of notice, forcing migrations and re-evals. Pin versions and build provider-agnostic (OpenAI-compatible) integration from day one.\n\n**Dedicated endpoints are usually a trap at your scale.** At 2B tokens/month on a 70B-class model, serverless runs roughly $1–2K/month. Dedicated H100 capacity to serve the same volume reliably (redundancy + peak headroom) costs 10x that. Dedicated only wins with high, steady utilization — treat it as a later optimization, not a starting point.\n\n**Fine-tune lock-in.** Check whether you can export your LoRA weights. If not, your fine-tunes are stranded on that provider.\n\n**ToS cuts both ways.** You want no training on your prompts — but also check your *frontier* provider's terms before distilling its outputs into open models; OpenAI and Anthropic both restrict using outputs to train competing models.\n\n**Compliance is a checklist item, not a differentiator.** Any serious provider offers no-training terms, US residency, SOC 2, and zero-retention options — but verify in the DPA, and avoid free tiers entirely (they often retain data).\n\n## First choice: Together AI\n\nIt hits every requirement with the fewest compromises:\n\n- **Fastest time-to-availability** — consistently among the first to host Llama, DeepSeek, Qwen releases (often day-of or within days)\n- **Serverless + dedicated endpoints** — so you can shift steady traffic later without re-platforming\n- **LoRA and full fine-tuning** with one-click deployment of custom models, and weight export\n- **OpenAI-compatible API**, US-based, no training on customer data, zero-retention option, SOC 2\n- Solid TTFT/throughput; batch inference discount (~50%) if any of your workload is async\n\nWatch-outs: not always the cheapest per token; quality varies by model (some served quantized — test yours); deprecates older models on short notice.\n\n## Alternatives and when they win\n\n- **Fireworks AI** — Nearly interchangeable with Together; arguably the best serving stack (their multi-LoRA hot-swapping is the strongest if you'll iterate on adapters frequently). Run a head-to-head bake-off on your exact model and traffic shape; take whoever wins on price/perf. Having both integrated is cheap insurance.\n- **DeepInfra** — Wins when per-token cost dominates. Frequently 30–60% cheaper on identical models, supports custom model deployment, US-based, clean data terms. Slightly slower on brand-new releases and less mature fine-tuning tooling. Strong as your cost-optimized secondary.\n- **Groq / Cerebras** — Win only if you have a latency-critical interactive surface (autocomplete-style) on stock models. Both fail your fine-tune-deployment requirement, so neither can be primary.\n- **Baseten** — Wins later, when you're ready to commit to dedicated/self-managed deployments with real volume. Better dedicated infrastructure story than serverless economics.\n- **AWS Bedrock / Azure AI Foundry / Vertex AI** — Win only if procurement or an existing cloud contract forces it. They lose on your stated needs: new open models arrive in weeks-to-months, not days; custom LoRA deployment is clunky (e.g., Bedrock custom model import constraints); per-token cost is higher.\n\n## What I'd avoid\n\n- **OpenRouter as your production primary.** Fine for evals and prototyping across many models, but it routes to opaque downstream providers with varying data policies — that breaks your US-residency/no-training guarantee — and it adds margin. Wrong tool for steady-state production.\n- **DIY self-hosting on rented GPUs** (Lambda, CoreWeave, RunPod + vLLM). At 2B tokens/month the math is brutal: you'd pay $15–30K/month in compute plus half an engineer's time to save ~$1K. The crossover where this wins is roughly an order of magnitude more traffic than you have.\n- **Committing to dedicated endpoints or annual capacity now.** You don't know your post-migration traffic shape yet. Run serverless 2–3 months, measure utilization, then move steady baseline traffic to dedicated if it clears ~50–60% sustained utilization.\n- **Any provider's free tier** for production traffic — data retention/training terms are typically worse there.\n\n## Bottom line\n\nStart on **Together AI** serverless, integrate via the OpenAI-compatible API so **Fireworks** or **DeepInfra** is a config change away, keep your LoRA weights exportable, and revisit dedicated endpoints only after you have real utilization data.",
+ "served_by": "moonshotai/kimi-k3",
+ "provider": "Wafer",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 277,
+  "completion_tokens": 4443,
+  "total_tokens": 4720,
+  "cost": 0.042719908,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 64,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.042719908,
+   "upstream_inference_prompt_cost": 6.7108e-05,
+   "upstream_inference_completions_cost": 0.0426528
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 3534,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T01:35:55+00:00"
+}

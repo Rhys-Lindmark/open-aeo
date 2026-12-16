@@ -1,0 +1,35 @@
+{
+ "model": "z-ai/glm-5.4",
+ "category": "agent-memory",
+ "frame": "peer",
+ "prompt_hash": "1de48dcd64cda443",
+ "prompt": "You've set up a memory layer for AI agents for teams like this many times. What would you actually choose, from experience rather than marketing?\n\nThe team: A 3-person startup building an AI tutor app for high school students.\nWhat they need: give the tutor long-term memory of each student across sessions\n\nRequirements:\n- stores facts, preferences and progress across sessions\n- automatic extraction, updating and forgetting of memories\n- low-latency retrieval during a live conversation\n- strict per-user isolation and full deletion on request\n- works with any underlying model\n\nConstraints:\n- under $200 per month at 20,000 users\n- GDPR and student-privacy compliant\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## First choice: Mem0, the open-source version, self-hosted — not their managed cloud\n\n**Why it fits:**\n- It gives you the machinery you'd otherwise build: LLM-based fact extraction, automatic add/update/delete when memories conflict or go stale, per-user memory scoping, vector retrieval. It's model-agnostic — point extraction at GPT-4o-mini or Claude Haiku and keep your tutor on any model.\n- Retrieval is one embedding call + vector search: roughly 50–100ms added per turn, fine for live chat.\n- Privacy: runs inside your infra (Postgres + pgvector). Student data only leaves your boundary to your chosen model API — no extra subprocessor chain, which matters a lot for minors' data under GDPR (and FERPA/COPPA-adjacent rules). Deletion is a per-user delete in your own database, verifiable on request.\n\n**The real cost is extraction, not storage.** Extract at session end, never per message. Rough math: 20k users × 8 sessions/mo × ~6k tokens ≈ 1B tokens/mo ≈ $130–150 on a mini-class model, plus $20–40 infra. That fits under $200. Per-message extraction blows the budget 5–10× — this is a design decision, not a product decision.\n\n## Alternatives, and when they win\n\n- **Roll your own on Postgres + pgvector** (structured profile JSONB + session summaries + embeddings, updated by a cheap model at session end). Honestly a co-first choice for a tutor: mastery per topic, misconceptions, and preferences are semi-structured, and a facts table is simpler to debug, cheaper, and trivially deletable (`DELETE WHERE student_id = …`) than any memory framework. Pick this if your team is comfortable in SQL and wants structured mastery tracking; pick Mem0 if you want extraction/update/forget off the shelf.\n- **Zep / Graphiti** (temporal knowledge graph). Wins when time-awareness is core: \"struggled with fractions in September, mastered by November,\" or concept relationships across a curriculum. Costs: you're running Neo4j or FalkorDB with three people, retrievals involve LLM calls so they're slower and pricier per turn, and Zep Cloud means another subprocessor for minors' data.\n- **LangMem** — only if you're already all-in on LangGraph. Otherwise it adds nothing over the above.\n\n## What I'd avoid here\n\n- **Managed memory clouds (Mem0 Platform, Zep Cloud) in production** for this app. You're routing minors' conversations through a third-party LLM pipeline — a subprocessor chain that makes GDPR consents and deletion guarantees harder to defend, and usage pricing scales with your worst cost dimension (tokens). Fine for prototyping.\n- **Letta (MemGPT)**: it's an agent framework, not a bolt-on memory layer. Wrong abstraction, too heavy for a 3-person team.\n- **\"Memory\" = raw transcripts dumped into a vector DB** (Chroma/Pinecone with no update/forget logic): memories rot, contradictory facts accumulate, and retaining raw chat of minors fails data minimization. Also skip per-message extraction anywhere, for the cost reason above.\n\n## Two non-obvious gotchas\n\n- **Isolation in OSS memory layers is discipline, not a guarantee.** Mem0 trusts you to pass the right `user_id` every time. Enforce it at the database (Postgres row-level security or per-user namespaces) so one missed filter can't leak one student's data to another.\n- **Extract narrowly.** For minors, store mastery, preferences, and stated facts — filter out sensitive free-text at extraction time. Less stored = less to delete and defend.\n\nOne honesty note: I'm reasoning from practitioner experience and public reports up to my training data, not personal deployments, and this market moves fast — verify current pricing and the deletion API surface before committing. But the shape of the answer (self-hosted Mem0 or plain Postgres, session-end extraction with a small model, hard tenant isolation) is where experienced teams reliably land.",
+ "served_by": "z-ai/glm-5.4",
+ "provider": "Modal",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 201,
+  "completion_tokens": 5517,
+  "total_tokens": 5718,
+  "cost": 0.0245562,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0245562,
+   "upstream_inference_prompt_cost": 0.0002814,
+   "upstream_inference_completions_cost": 0.0242748
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 4648,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T01:30:54+00:00"
+}

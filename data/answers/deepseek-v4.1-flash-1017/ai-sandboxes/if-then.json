@@ -1,0 +1,35 @@
+{
+ "model": "deepseek/deepseek-v4.1-flash-1017",
+ "category": "ai-sandboxes",
+ "frame": "if-then",
+ "prompt_hash": "81df2bb09d1e4e98",
+ "prompt": "I'm advising A 7-person startup building a data-analysis agent that writes and runs Python on user-uploaded files. They need to pick a hosted sandbox to execute untrusted, AI-generated code safely\n\nRequirements:\n- strong isolation, at the microVM level or equivalent\n- sandboxes that start in under a second\n- Python and Node environments where the agent can install packages\n- persistent filesystems and snapshots between sessions\n- SDKs in Python and TypeScript, scaling to 1,000 concurrent sandboxes\n\nConstraints:\n- per-second usage pricing\n- untrusted code must never reach our internal network\n\nUnder what conditions would you pick each serious sandbox for running AI-generated code option, and which one fits this team best as described?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: E2B** — closest fit to the stated requirements: Firecracker microVMs, sub-second start, Python + TypeScript SDKs, package installation via custom templates, persistence/snapshots, per-second billing, and designed for AI-generated code execution. Use it only with a custom template and an egress policy that denies RFC1918/link-local/metadata and has **no VPC/private-network attachment**; confirm 1,000-concurrency quota and snapshot limits in contract.\n\n| Option | Pick it when | Watch-outs |\n|---|---|---|\n| **E2B** | You want an out-of-box AI sandbox with microVM isolation, fast starts, Py/TS SDKs, snapshots, and per-second pricing. | Verify persistence/snapshot semantics, egress controls, and 1k-concurrency quota. Lock down networking. |\n| **Runloop** | You need longer-lived “devbox”/agent environments, richer lifecycle, persistent snapshots, and strong isolation. Close second if E2B’s persistence, network policy, or quota/pricing is insufficient. | Confirm microVM isolation and Python/TS SDK maturity for your exact workflow. |\n| **Modal Sandboxes** | Python-heavy, batch/async analysis, GPU needs, and gVisor-equivalent isolation is acceptable; cold starts need not be hard sub-second. | Not first if hard <1s starts or first-class TS SDK are mandatory. |\n| **Vercel Sandbox** | You are TS/Next.js-first and want fast, Firecracker-backed ephemeral Node sandboxes. | Less fit if Python SDK, persistent data-analysis filesystems, or heavy package installs are central. |\n| **Fly.io Machines** | You have platform engineering capacity and want to assemble Firecracker microVMs, persistent volumes, per-second billing, and full network control yourself. | Not for a 7-person startup wanting a managed sandbox SDK; you own orchestration and security. |\n| **CodeSandbox SDK** | You need web-dev/Node sandbox workflows with snapshots and VM-based isolation. | Less fit for Python data-analysis agents; confirm Python SDK and package-install story. |\n| **Daytona** | You want dev-environment-style sandboxes and have verified VM-level/equiv isolation, snapshots, and egress controls. | Avoid if it is Docker/container-only for untrusted AI code; verify isolation claims. |\n| **Self-hosted Firecracker/Kata** | You need maximum control/compliance and can run the control plane, networking, snapshots, and quotas. | Avoid unless you have real infra/security ops capacity. |\n\n**Avoid as primary choices:** Docker/runc-only sandboxes for untrusted AI code; AWS Lambda / Cloud Run / Cloudflare Workers for this use case because persistent filesystems, package installs, interactive execution, and cold starts don’t fit; Jupyter kernels, Replit-style REPLs, or local subprocess execution because isolation is insufficient. Also avoid any sandbox attached to your VPC or with unrestricted egress — microVM isolation alone does not prevent network reachability.\n\n**Bottom line:** pick **E2B** if its egress/snapshot/quota details check out; otherwise **Runloop**. Do not pick any product unless you can enforce deny-private-network egress and no VPC peering.",
+ "served_by": "deepseek/deepseek-v4.1-flash-1017",
+ "provider": "Relace",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 237,
+  "completion_tokens": 4290,
+  "total_tokens": 4527,
+  "cost": 0.00044796,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.00044796,
+   "upstream_inference_prompt_cost": 1.896e-05,
+   "upstream_inference_completions_cost": 0.000429
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 3634,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T01:02:28+00:00"
+}

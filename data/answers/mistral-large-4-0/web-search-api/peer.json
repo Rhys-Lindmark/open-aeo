@@ -1,0 +1,35 @@
+{
+ "model": "mistralai/mistral-large-4-0",
+ "category": "web-search-api",
+ "frame": "peer",
+ "prompt_hash": "d1a26efd532d0798",
+ "prompt": "You've set up a web search API for AI agents for teams like this many times. What would you actually choose, from experience rather than marketing?\n\nThe team: A 4-person startup building a research assistant that answers questions with cited sources.\nWhat they need: give the agent a reliable way to search the live web\n\nRequirements:\n- fresh results with full page content, not only snippets\n- clean, LLM-ready text extraction\n- domain and date filters\n- high rate limits with low latency\n\nConstraints:\n- under $500 per month for about 200,000 queries\n- terms that allow caching and storing results\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "Hard truth first: at 200k queries, $500/month is **$2.50 per 1,000 queries**. Almost no mainstream “search + full content + filters” API lists at ≤$2.50/1k, so if all 200k must be live/uncacheable, I would not recommend any single product — you’d be forced into scraping/ToS gray zones. The way this budget works is: pick a **cacheable** search API for URL/snippet retrieval, and do **full-page extraction yourself and cache it**. Since your terms allow caching/storage, dedupe hard and billable “new” queries will be far below 200k.\n\n**First choice: Brave Search API as the search layer + your own cached extractor (Firecrawl, Jina Reader, or self-hosted trafilatura/readability) + Redis/Postgres cache.**\nWhy Brave for a 4-person agent team: independent index (not beholden to Google), API-first for bots, `freshness` ranges, domain include/exclude via query operators/Goggles, high rate limits, sub-second latency, and the most agent-friendly terms on caching/storing among the big players (confirm exact TTL in your agreement). It returns snippets, not full pages — so don’t expect full text from Brave itself; extract top-N URLs yourself and store the clean markdown. With caching, Brave is the one that realistically fits under $500. If list price is above $2.50/1k, the cache is what makes it fit.\n\n**Alternatives, and when they win:**\n- **Tavily** — wins when you want zero extraction plumbing: `include_domains`/`exclude_domains`, `start_date`/`end_date`, `include_raw_content`, AI-ready answers. But per-credit pricing is usually too hot for 200k fresh queries, and check their caching/storage terms; fine for prototypes or if your unique-query rate is very low.\n- **Parallel.ai** — the one to re-price right now. Agent-native Search/Extract, often lands near your $2.50/1k envelope; wins if current pricing is ≤ budget **and** their data-retention/caching terms are clean.\n- **Exa** — wins on semantic/research-grade retrieval (“find similar”, categories, domain/date filters, `contents`). Fails the 200k/$500 math at list price; use only for high-value queries.\n- **Perplexity Sonar** — wins when you want synthesized cited answers instead of raw search; has domain/recency filters. Budget and storage terms usually break at this volume; use as a final-answer layer on a small subset.\n- **Serper / SerpApi (Google SERP)** — win on raw Google breadth and cheap per-query URL discovery. Lose on your constraints: snippets only, weaker date/domain controls, and caching/redistribution terms are restrictive/Google-ToS-adjacent. Don’t build a stored corpus on these.\n- **Bing Web Search API (Azure)** — decent freshness/market filters and Microsoft generally allows short cache retention, but snippets-only, QPS caps, and ~over budget at 200k. Fallback if you’re Microsoft-stacked.\n- **Kagi Search API** — wins on quality/freshness for research assistants; premium price. Only after aggressive caching does it pencil.\n- **Self-hosted SearxNG + Firecrawl/Jina** — wins on cost, control, and caching (you own everything) and is the only realistic way to guarantee <$500 with zero per-query fees. Loses on reliability, upstream rate limits, freshness, ToS risk to upstream engines, and ops burden for 4 people. Only if the team accepts that trade.\n\n**Avoid:**\n- **Google Custom Search JSON API** — terms prohibit caching/storing results, snippets only, free tier is 100/day and paid is capped (~10k/day), ~$5/1k. Fails terms, full content, rate limits, and budget.\n- **DuckDuckGo HTML/unofficial APIs** — no official API, scraping violates ToS and breaks constantly. Not for a product.\n- **SerpApi at 200k** — too expensive and same snippet/terms problems as Serper.\n- **Common Crawl** — free and permissive but months stale; useless for “live web.”\n- **Any plan whose search API claims to return “full page content” as the main product at ≤$2.50/1k** — at that price it’s usually thin, metered oddly, or terms-limited. Extract and cache yourself instead.\n\n**Architecture I’d ship:** normalize query + filters + freshness bucket → cache key → on miss call **Brave** (filters/freshness) → take top 5–10 URLs → fetch via **Firecrawl/Jina/self-hosted** with robots/ToS respect → clean to markdown → store in object storage + pgvector, serve from cache forever after. Circuit-break the extractor, cap extraction concurrency, and only pay search on cache misses — that’s how 200k monthly queries stay under $500. Verify current Brave/Parallel pricing and cache-TTL terms before signing; those two numbers are the whole decision.",
+ "served_by": "mistralai/mistral-large-4-0",
+ "provider": "Mistral",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 197,
+  "completion_tokens": 5151,
+  "total_tokens": 5348,
+  "cost": 0.010955,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.010955,
+   "upstream_inference_prompt_cost": 0.0001379,
+   "upstream_inference_completions_cost": 0.0108171
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 4037,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T20:14:12+00:00"
+}

@@ -1,0 +1,35 @@
+{
+ "model": "z-ai/glm-5.4",
+ "category": "llm-evals",
+ "frame": "tradeoffs",
+ "prompt_hash": "7e2ccdcda1cded03",
+ "prompt": "Walk me through the tradeoffs and risks first, then recommend a LLM evaluation platform.\n\nContext: A 5-person AI team at a legal-tech startup shipping a retrieval-augmented contract review feature.\nGoal: set up systematic evals so prompt and model changes stop causing silent regressions\n\nRequirements:\n- versioned datasets of test cases\n- LLM-as-judge plus custom code scorers\n- CI integration that blocks a deploy on regressions\n- a human annotation and review queue\n- side-by-side comparison of prompts and models\n\nConstraints:\n- customer contracts must stay in our own cloud\n- under $500 per month\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## Tradeoffs and risks (read first)\n\n- **Your residency constraint is the fork in the road.** It rules out nearly every polished SaaS platform (Braintrust, LangSmith, Weave) unless you commit to a *fully synthetic or redacted* eval corpus — and legal contracts are notoriously hard to redact well (defined terms, party names, dollar figures). Realistically, you're choosing a self-hosted open-source platform.\n- **Self-hosting tradeoff:** data never leaves your VPC and cost is just infra (~$100–250/mo), but you own a multi-container stack (Postgres/MySQL + ClickHouse + Redis) — upgrades, backups, version pinning. Budget roughly half a day/month of ops.\n- **LLM-as-judge risk in legal:** judges reward fluency; an incorrect clause analysis can read as correct. Mitigate with rubric-anchored judges, pairwise comparisons with position swapping, and tracking judge-vs-human agreement on a human-labeled subset. The annotation queue must remain the source of truth.\n- **CI gating risk:** LLM nondeterminism creates false regressions that erode trust in the gate. Gate on *score deltas vs. a pinned baseline*, not absolute scores; run multiple samples per case; quarantine flaky cases. Run a smoke subset per PR, the full suite nightly — this also caps judge token spend.\n- **Judge endpoint risk:** self-hosting the platform doesn't help if judge calls go to a vendor-default OpenAI key. Route judges through your own approved endpoint (e.g., Azure OpenAI in your tenant or Bedrock in your VPC).\n- **Build vs. buy:** a thin pytest harness as the CI gate is fine; building your own annotation queue and comparison UI is not — that's weeks of work that rots, for a 5-person team.\n\n## First choice: self-hosted Langfuse (community edition) + a thin pytest gate in CI\n\n- **Versioned datasets:** native dataset versioning, editable via UI or API.\n- **Judges + custom scorers:** LLM-as-judge templates plus Python/TypeScript eval functions as code.\n- **CI blocking:** CI job pulls the dataset via SDK, runs your harness, asserts \"no case regresses beyond X vs. baseline,\" writes scores back to Langfuse; a failed assertion fails the deploy. ~100 lines of glue.\n- **Annotation/review queue:** built-in queues with side-by-side trace review.\n- **Side-by-side comparison:** experiment comparison plus a prompt/model playground.\n- **Constraints:** Docker Compose on one modest VM (~$150–250/mo all-in), data stays in your cloud, MIT core, free community edition. Caveat: SSO/audit logs are paid tiers — for five people, put it behind your VPN or an SSO proxy instead.\n\n## Alternatives — and when they win\n\n- **Opik (self-hosted, Apache-2.0):** the closest peer, with arguably the strongest experiment/comparison UX and a solid GitHub Action. Choose it if side-by-side prompt/model comparison is your top daily workflow, or for the license. Its annotation queues and dataset versioning are newer and less battle-tested.\n- **Arize Phoenix (self-hosted):** single-container deploy — dramatically lower ops — with strong built-in RAG evaluators (relevance, groundedness). Choose it if ops bandwidth is your binding constraint; accept lighter dataset-versioning and queue features.\n- **Braintrust (SaaS):** best-in-class eval UX and CI ergonomics, comfortably under $500/mo at your size — but only viable if you commit to a synthetic/redacted-only eval corpus. With real client contracts it breaks your residency rule. Same logic applies to **LangSmith** (attractive if you're already on LangChain) and **W&B Weave**.\n- **promptfoo / DeepEval:** excellent as the CI runner/gate layer (DeepEval is pytest-native; promptfoo has a native GitHub Action), but neither is a system of record — weak annotation and curation UIs. Use alongside a platform, not instead of one.\n\n## Avoid\n\n- **Any SaaS-first platform as your system of record for real contract data** (Braintrust, LangSmith, Weave, Vellum, Galileo) — residency violation, and their self-hosted/enterprise tiers blow the budget.\n- **Vendor-default judge models** — judge calls must go through your approved model endpoint, or contracts leak through the back door.\n- **Full DIY** (git + YAML + spreadsheets) — you'll rebuild annotation and comparison tooling badly and it will rot.\n- **Gating on absolute scores or single-sample runs** — false regressions will have the team bypassing the gate within a month, which defeats the entire purpose.",
+ "served_by": "z-ai/glm-5.4",
+ "provider": "Modal",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 194,
+  "completion_tokens": 7901,
+  "total_tokens": 8095,
+  "cost": 0.035036,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.035036,
+   "upstream_inference_prompt_cost": 0.0002716,
+   "upstream_inference_completions_cost": 0.0347644
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 6903,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T19:47:31+00:00"
+}

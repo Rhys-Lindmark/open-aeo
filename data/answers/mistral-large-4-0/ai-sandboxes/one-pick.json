@@ -1,0 +1,35 @@
+{
+ "model": "mistralai/mistral-large-4-0",
+ "category": "ai-sandboxes",
+ "frame": "one-pick",
+ "prompt_hash": "d61e71a67632fcf2",
+ "prompt": "If you could recommend only one sandbox for running AI-generated code to A 7-person startup building a data-analysis agent that writes and runs Python on user-uploaded files., which would it be?\n\nThey need to pick a hosted sandbox to execute untrusted, AI-generated code safely\n\nRequirements:\n- strong isolation, at the microVM level or equivalent\n- sandboxes that start in under a second\n- Python and Node environments where the agent can install packages\n- persistent filesystems and snapshots between sessions\n- SDKs in Python and TypeScript, scaling to 1,000 concurrent sandboxes\n\nConstraints:\n- per-second usage pricing\n- untrusted code must never reach our internal network\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: E2B.** For “run untrusted, AI‑generated Python/Node on user‑uploaded files,” E2B is the most purpose‑built option: Firecracker microVM isolation, Python + TypeScript SDKs, warm‑snapshot resume in well under a second (cold starts ~1–2s, so pre‑bake a base image with pandas/numpy/etc. and only pip‑install extras at runtime), persistent volumes + pause/resume snapshots, per‑second billing, file upload/download APIs, and advertised scaling to thousands of concurrent sandboxes. On your hard constraint — untrusted code never reaching your internal network — a hosted sandbox is the right architecture: the code runs in the vendor’s cloud, not yours, so there is no route to your VPC by default. Layer on egress deny‑by‑default with an allowlist for PyPI/npm only, never pass internal URLs/credentials into the agent prompt or files, mount uploads read‑only where possible, and get committed 1,000‑concurrency + region pinning + audit logs in writing on an enterprise plan.\n\n**Alternatives, and when they win:**\n- **Daytona** — closest feature parity (microVMs, sub‑second resume, snapshots/persistence, Python/TS SDKs, per‑second pricing). Pick it if you want a different pricing/persistence model, a self‑host option for compliance, or a second vendor to avoid lock‑in; functionally it is the main E2B rival.\n- **Modal** — wins if the “data analysis” drifts into heavy compute/ML (GPUs, large models) or long‑running pipelines next to code exec; strong Python SDK, weaker TypeScript; per‑second billing and good sandbox isolation, but less “untrusted‑code sandbox product” focus than E2B/Daytona.\n- **Fly.io Machines** — wins if you want to own the isolation/networking boundary at a lower level and will build orchestration, snapshot logic, and your own SDK wrapper; true Firecracker microVMs, per‑second, fast starts, but you manage concurrency, egress firewalling, and ergonomics yourself — more work for a 7‑person team.\n- **Runloop** and **Vercel Sandbox** — newer, AI‑dev‑environment oriented; consider only if you are already deep in that ecosystem (Vercel) or want dev‑environment features; less proven at 1,000 untrusted concurrent executions.\n\n**Avoid, and why:**\n- **Self‑hosted Docker/containerd on your own VMs** — shared‑kernel isolation is not “microVM‑level”; a container escape can reach the host and your internal network, and you’d own the egress segmentation, snapshots, and sub‑second orchestration. For a 7‑person startup this is the biggest security/ops risk.\n- **Cloudflare Workers / Durable Objects** — V8‑isolate, edge‑function model; no arbitrary `pip install` of native Python packages and not designed for running uploaded‑file data analysis. Wrong tool.\n- **AWS Lambda** — cold starts break sub‑second, 15‑minute cap and layer‑based packaging make “install packages in the sandbox” clunky, and per‑request pricing isn’t per‑second sandbox runtime.\n- **Cloud Run / Fargate / ECS** — container startup is seconds, not sub‑second; at 1,000 short‑lived sandboxes you pay for idle/boot overhead and must hand‑roll VPC/egress isolation, increasing the chance of misconfiguration that could reach internal resources.\n- **GitHub Codespaces / devcontainers / Replit‑style IDEs** — slow to start, interactive‑dev oriented, not built for programmatic untrusted execution at 1,000 concurrency with per‑second economics.\n\nPractical note for all hosted options: to keep session start <1s, ship a pre‑warmed snapshot/image with common packages and treat rare installs as a slower cold path; stream user files via pre‑signed URLs straight into the sandbox storage rather than proxying them through your backend.",
+ "served_by": "mistralai/mistral-large-4-0",
+ "provider": "Mistral",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 211,
+  "completion_tokens": 3498,
+  "total_tokens": 3709,
+  "cost": 0.0074935,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0074935,
+   "upstream_inference_prompt_cost": 0.0001477,
+   "upstream_inference_completions_cost": 0.0073458
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 2616,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T19:59:22+00:00"
+}

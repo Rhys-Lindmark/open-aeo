@@ -1,0 +1,35 @@
+{
+ "model": "moonshotai/kimi-k3",
+ "category": "llm-evals",
+ "frame": "compare",
+ "prompt_hash": "6182681093f38f71",
+ "prompt": "Compare the leading options for a LLM evaluation platform for this team, then pick one.\n\nTeam: A 5-person AI team at a legal-tech startup shipping a retrieval-augmented contract review feature.\nGoal: set up systematic evals so prompt and model changes stop causing silent regressions\n\nMust have:\n- versioned datasets of test cases\n- LLM-as-judge plus custom code scorers\n- CI integration that blocks a deploy on regressions\n- a human annotation and review queue\n- side-by-side comparison of prompts and models\n\nConstraints:\n- customer contracts must stay in our own cloud\n- under $500 per month\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## Bottom line\n\nSelf-host **Langfuse**. Your two constraints — contracts staying in your cloud and <$500/month — eliminate every SaaS eval platform whose self-hosted tier is enterprise-priced. Among genuinely self-hostable options, Langfuse is the only one that covers all five must-haves without bolting tools together.\n\n## Comparison\n\n| Product | Runs in your cloud | Datasets + versioning | Judge + code scorers | CI gate | Annotation queue | Side-by-side | ~Cost |\n|---|---|---|---|---|---|---|---|\n| **Langfuse (self-host)** | ✓ (Docker/Helm) | ✓ | ✓ | Scriptable via SDK | ✓ | ✓ (experiment compare) | ~$100–250/mo infra |\n| Arize Phoenix | ✓ (single container) | ✓ | ✓ | Scriptable via SDK | Weak | ✓ | ~$0 + infra |\n| Braintrust | SaaS; self-host = Enterprise | ✓ | ✓ | Best-in-class | ✓ | Best-in-class | Cheap SaaS, but blocked |\n| LangSmith | SaaS; self-host = Enterprise | ✓ | ✓ | ✓ | ✓ | ✓ | ~$195/mo SaaS, but blocked |\n| Promptfoo | ✓ (runs in CI) | ✓ (in git) | ✓ | Best-in-class | ✗ | ✓ | $0 |\n| Humanloop / Weave / Confident AI | SaaS only | ✓ | ✓ | ✓ | ✓ | ✓ | Blocked |\n\n## Why Langfuse\n\n- Versioned datasets, managed LLM-as-judge evaluators, custom scorers via SDK, annotation queues for your lawyers/QA, and dataset-run comparison views are all in the MIT-licensed core.\n- Deploy the Helm chart into your existing VPC. v3 needs Postgres + ClickHouse + Redis + object storage — real infra, but standard. At your trace volume, ~$100–250/month, comfortably under budget.\n- The CI gate is code, not a button: a GitHub Action that runs your pipeline over a pinned dataset version, scores it, compares to baseline, and exits non-zero on regression. ~50 lines. Same is true of Phoenix; only Braintrust/LangSmith/Promptfoo make this turnkey.\n- One trap: the judge model call is itself data egress. Run the judge via Bedrock/Azure OpenAI inside your own account (or a self-hosted model), not a third-party API.\n- Check the current EE license split — admin features (audit logs, SCIM) may be gated; the eval core isn't. Pricing and packaging across this space change fast, so verify before committing.\n\n## Alternatives and when they win\n\n- **Arize Phoenix** — wins if you want minimal ops (one container vs. Langfuse's four services) and your team is notebook-centric. Its annotation/review-queue workflow is the thinnest, which matters given your stated must-have.\n- **Braintrust** — wins the moment the residency constraint softens (e.g., legal approves a SOC 2 SaaS with zero retention) or budget grows to enterprise hybrid. Best diffing and CI UX in the category.\n- **Promptfoo** — wins if you decide CI gating is the core need: test cases live in git (excellent versioning for free), it's built to fail builds, and it never touches a third party. No annotation queue, so you'd need a separate process for human review. A legitimate hybrid: Promptfoo for gates + Langfuse for tracing/annotation.\n- **LangSmith** — wins only if you drop the residency constraint and are deep in LangChain/LangGraph.\n\n## Avoid for this situation\n\n- **SaaS-only platforms (LangSmith, Braintrust Cloud, Humanloop, Weights & Biases, Confident AI) for production traces.** Contract text in traces and judge prompts will contain privileged client data; redaction of contracts is unreliable enough that I wouldn't build a compliance story on it.\n- **Enterprise self-host SKUs (LangSmith Self-Hosted, Braintrust Enterprise).** These typically start in the five figures annually — multiples of your budget.\n- **Ragas or DeepEval as \"the platform.\"** They're scorer libraries — no dataset versioning UI, no annotation queue, no comparison views. Fine as sources of RAG metrics (faithfulness, context recall) plugged into Langfuse as custom scorers.\n- **Building in-house.** A 5-person team shipping a feature cannot afford the eng months; the only thing worth writing yourself is the small CI gate script.",
+ "served_by": "moonshotai/kimi-k3",
+ "provider": "Relace",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 268,
+  "completion_tokens": 5516,
+  "total_tokens": 5784,
+  "cost": 0.0194266,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0194266,
+   "upstream_inference_prompt_cost": 0.0001206,
+   "upstream_inference_completions_cost": 0.019306
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 4553,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T01:46:04+00:00"
+}

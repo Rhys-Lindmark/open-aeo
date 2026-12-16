@@ -1,0 +1,35 @@
+{
+ "model": "moonshotai/kimi-k3",
+ "category": "js-testing",
+ "frame": "compare",
+ "prompt_hash": "e96a640584e7af2b",
+ "prompt": "Compare the leading options for a JavaScript test runner for this team, then pick one.\n\nTeam: An 8-person frontend team with a TypeScript monorepo and about 3,000 slow legacy unit tests.\nGoal: pick the test runner to migrate unit and component tests onto\n\nMust have:\n- native TypeScript and ES modules without heavy config\n- fast watch mode and parallel runs\n- an assertion and mocking API close to what the old tests use, to ease migration\n- component tests that can run in a real browser\n\nConstraints:\n- free and open source\n- full suite under 10 minutes in CI\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## Recommendation: Vitest\n\n**Vitest** (MIT) is the first choice, using its Node environment (jsdom/happy-dom) for unit tests and **Vitest Browser Mode** (Playwright provider) for real-browser component tests — one runner, one config, one watch command for both suites.\n\nWhy it fits the must-haves:\n- **TS/ESM with near-zero config** — transforms via Vite/esbuild; reads your existing `vite.config.ts`; understands tsconfig paths. No ts-jest/babel pipeline.\n- **Speed** — esbuild transforms, HMR-based watch that only re-runs affected tests, worker-parallel by default, and `--shard` for splitting across CI machines. This is the most realistic path to <10 min on 3,000 tests (though see watch-outs below).\n- **Jest-compatible API** — `describe/it/expect`, `vi.mock`/`vi.spyOn` mirror `jest.*`; enable `globals: true` and most tests migrate with a find/replace or codemod. Snapshots largely carry over.\n- **Real browser components** — Browser Mode runs tests in Chromium/Firefox/WebKit via Playwright, stable in current Vitest 3.x releases.\n- **Monorepo** — first-class multi-project workspaces, per-package overrides.\n\n## Alternatives and when they win\n\n- **Jest** — wins only if you want *zero* migration and are willing to stay on CJS + jsdom. It fails two explicit must-haves: ESM support is still behind `--experimental-vm-modules`, TS needs a transform layer, and there's no real-browser story. Wrong direction for this team.\n- **Playwright Test** — wins if real-browser component/e2e tests dominate and units live elsewhere. But running 3,000 unit tests in it is the wrong tool, and its component-testing mode is still experimental. Reasonable as the component-only half if Vitest Browser Mode disappoints.\n- **Web Test Runner** — wins if you want standards-first, browser-native unit tests and don't mind assembling Chai + Sinon yourself. More config, no Jest-compatible API, so migration cost rises.\n- **node:test** — fine for small Node libraries; no browser story, immature mocking. Not for this scope.\n\n## Avoid\n\n- **Karma** — deprecated/abandoned; dead end for real-browser testing.\n- **ts-jest or babel-jest stacks** — exactly the slow, config-heavy pipeline you're trying to escape.\n- **Cypress component testing as the unit runner** — the app is OSS, but CI parallelization is gated behind paid Cypress Cloud, and it's far too heavy for 3,000 unit tests.\n- **AVA** — parallel and ESM-native, but a different API and no browser component story; maximizes migration cost.\n\n## Watch-outs\n\n- If tests are slow because of the tests themselves (real timers, network, heavy setup), no runner fixes that — audit the slowest suites, use fake timers, and shard in CI.\n- `vi.mock` hoisting differs subtly from Jest under ESM; expect a small percentage of module-mocking tests to need `vi.hoisted` or `__mocks__` rework.\n- Browser Mode is the youngest part of Vitest — pilot it on one component-heavy package before committing.\n\nPilot: migrate one package end-to-end, measure CI time, then roll out.",
+ "served_by": "moonshotai/kimi-k3",
+ "provider": "Wafer",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 265,
+  "completion_tokens": 3376,
+  "total_tokens": 3641,
+  "cost": 0.032473396,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 64,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.032473396,
+   "upstream_inference_prompt_cost": 6.3796e-05,
+   "upstream_inference_completions_cost": 0.0324096
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 2837,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T01:43:10+00:00"
+}

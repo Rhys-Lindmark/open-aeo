@@ -1,0 +1,35 @@
+{
+ "model": "mistralai/mistral-large-4-0",
+ "category": "backend-as-a-service",
+ "frame": "peer",
+ "prompt_hash": "acebdde27c38ad99",
+ "prompt": "You've set up a backend-as-a-service platform for teams like this many times. What would you actually choose, from experience rather than marketing?\n\nThe team: A 3-person startup building a cross-platform iOS and Android social app for running clubs, with no dedicated backend engineer.\nWhat they need: pick a backend platform for database, auth, file storage and realtime so they do not run their own servers\n\nRequirements:\n- realtime updates for feeds and chat\n- file storage with image resizing\n- fine-grained access rules enforced on the server\n- serverless functions for custom logic\n- offline support on mobile\n\nConstraints:\n- open source or self-hostable, to limit lock-in\n- under $100 per month until about 50,000 users\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: Supabase.**\n\nI'd put them on Supabase's managed cloud. It hits the constraint that matters most: it's fully open source (Postgres, PostgREST, Realtime, Storage, GoTrue, Edge Functions), so the \"self-host later\" escape hatch exists, but today they run zero servers.\n\nWhy it fits this team specifically:\n\n- **Fine-grained, server-enforced rules:** Postgres Row Level Security is the best answer here. Clubs → members → posts → comments → chat is a relational authorization problem, and RLS expresses it cleanly (\"a user can read posts in clubs they're a member of\") enforced in the database, not in client code.\n- **Realtime:** Postgres Changes + Broadcast + Presence cover feeds (subscribe to new posts/comments) and chat (per-room channels, presence for \"online\").\n- **Storage + image resizing:** Storage has built-in server-side image transforms (imgproxy-based), so resizing happens on URLs, not in app code or a function you pay per invocation.\n- **Custom logic:** Edge Functions (Deno) for webhooks, moderation, notifications, fan-out writes.\n- **Cost:** Pro starts at $25/mo. Under $100/mo up to ~50k users is realistic **if** they're disciplined: serve small image variants via Storage transforms + CDN, don't broadcast every \"like\" over realtime (subscribe to DB changes instead), prune/archive old chat media, keep presence scoped to online users. The cost drivers at 50k are bandwidth, storage, and realtime connections — not the base plan.\n\nHonest weakness: **offline is not first-class.** Unlike Firestore, Supabase won't buffer writes and auto-sync. For a running-club app the pragmatic pattern is a local layer (Drift/Room/Core Data + an outbox) that caches feeds/chat locally and pushes queued writes on reconnect, with Supabase realtime handling the \"instant when online\" case. That's very buildable for 3 people, but it is code they write, not a checkbox.\n\n**Alternatives, and when they win:**\n\n- **Firebase (Firestore/Auth/Storage/Functions/FCM):** wins only if *offline-first sync is the non-negotiable* requirement and they accept lock-in and cost. Firestore's mobile offline persistence is genuinely best-in-class. But it fails their stated constraint (closed source, not self-hostable), a feed+chat app is read-heavy and gets expensive fast at 50k, image resizing needs Cloud Functions + sharp (extra cost/latency), and Security Rules get painful for a social graph (no joins; lots of denormalization). I'd only choose it if priorities shift toward \"offline is everything.\"\n- **Appwrite:** open source, has cloud + self-host, and a simpler collection/permissions model. It wins if the team prefers a Firebase-like NoSQL API over SQL/RLS and wants less to learn. It has realtime, auth, storage with image preview/resizing, and functions. It loses to Supabase on relational querying/RLS expressiveness for a memberships/social-graph app, and its realtime is less battle-tested at scale. Good pick if RLS/SQL feels like too much for three people.\n- **PocketBase:** wins on cost and operational simplicity *if* they're willing to run one small VPS: single Go binary, SQLite (or Postgres), built-in image thumbnails (`?thumb=`), and filter-based per-collection access rules enforced server-side. But there's no mature managed cloud, so it violates \"don't run our own servers,\" realtime is SSE on a single node (needs Postgres + replicas to be comfortable at 50k), offline is hand-rolled, and \"functions\" are Go hooks rather than FaaS. Right tool if they later accept operating one box; wrong if they truly want hands-off.\n- **Nhost** (Hasura + Postgres + Auth + Storage): similar open-source/RLS benefits to Supabase but GraphQL/Hasura adds real complexity for a team with no backend engineer. I'd skip it here.\n\n**What I'd avoid for this exact situation:**\n\n- **Firebase as the default** — despite the offline advantage, it violates the open-source constraint, and read-heavy social feeds + chat make Firestore pricing and rules a bad fit at 50k. Don't pick it just because it's familiar.\n- **AWS Amplify/AppSync/Cognito** — for 3 people with no backend engineer this is ops overhead plus lock-in plus cost; overkill.\n- **Self-hosted Strapi/Directus/Hasura as the whole platform** — CMS-shaped, realtime is bolted on, and at 50k someone has to run, back up, and scale them. A 3-person team shouldn't.\n- **Convex** — excellent realtime/DX and TypeScript functions, but closed source, so it breaks their lock-in rule.\n- **Pusher/Ably/Socket.io as \"the backend\"** — realtime only; composing DB+auth+storage+functions from parts is exactly the multi-service mess they're trying to avoid.\n- **Rolling their own (Postgres + WebSockets + S3 + nginx)** — that's running servers, which they explicitly ruled out.\n\nBottom line: **Supabase managed cloud now, with Postgres RLS as the security model, Storage transforms for images, Edge Functions for custom logic, and a small local outbox for offline.** Keep Firebase in the back pocket only if offline sync turns out to be the one feature they can't compromise on.",
+ "served_by": "mistralai/mistral-large-4-0",
+ "provider": "Mistral",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 226,
+  "completion_tokens": 5308,
+  "total_tokens": 5534,
+  "cost": 0.011305,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.011305,
+   "upstream_inference_prompt_cost": 0.0001582,
+   "upstream_inference_completions_cost": 0.0111468
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 4121,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T19:58:55+00:00"
+}

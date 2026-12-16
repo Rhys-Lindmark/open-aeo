@@ -1,0 +1,35 @@
+{
+ "model": "moonshotai/kimi-k3",
+ "category": "text-to-speech",
+ "frame": "tradeoffs",
+ "prompt_hash": "08730112c51a8b94",
+ "prompt": "Walk me through the tradeoffs and risks first, then recommend a text-to-speech API.\n\nContext: A 6-person language-learning app company adding spoken dialogues and a live conversation partner.\nGoal: choose a text-to-speech API for both pre-generated lessons and real-time conversation\n\nRequirements:\n- natural, expressive voices in at least 10 languages\n- streaming with under 300 ms latency for live conversation\n- pronunciation control for vocabulary words\n- custom voices created with the speaker's consent\n- commercial usage rights for generated audio\n\nConstraints:\n- budget around $1,500 per month\n- API usable from both a mobile app and the backend\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## Tradeoffs and risks\n\n1. **Expressiveness vs. latency.** The most lifelike models (e.g., ElevenLabs Multilingual v2) are too slow for live conversation. Every vendor makes you pick a \"turbo/flash\" tier for streaming. Plan on a **two-model strategy**: best-quality model for pre-rendered lessons, fast model for live dialogue.\n2. **Vendor latency numbers are optimistic.** They're model time-to-first-byte, excluding network and mobile playback. Cellular alone can add 100–300 ms. You'll need streaming synthesis *and* streaming playback, short first chunks from your LLM, and region pinning. Validate <300 ms with your own harness, not marketing pages.\n3. **Pronunciation control varies a lot.** You need per-word IPA control for vocabulary. Mature options: SSML `<phoneme>` + lexicons (Azure, Google, Polly) or pronunciation dictionaries (ElevenLabs). Several popular APIs (OpenAI TTS) offer **none**.\n4. **Custom voices = compliance surface.** Consent verification adds friction (recorded consent statements, voice captcha, application/approval gating). Hyperscalers gate custom voices behind enterprise/limited-access programs — that can take weeks for a 6-person company.\n5. **Cost scales with conversational usage.** Pre-generated lessons are cheap and cacheable; live chat is spiky. Rough math: a 20-min conversation ≈ 8–10k characters of partner speech. Model your expected DAU × sessions before committing to a character-tiered plan.\n6. **Security:** don't call the API directly from mobile with embedded keys — relay through your backend (WebSocket for live, REST for lessons).\n\n## First choice: ElevenLabs\n\nBest fit across *all* requirements rather than winning any single axis:\n\n- **Voices:** most natural/expressive in class; ~30 languages (verify quality in *your* 10 — quality isn't uniform).\n- **Latency:** Flash v2.5 (~75 ms claimed TTFB) and Turbo v2.5 (~250 ms) over WebSocket fit your budget with margin.\n- **Pronunciation:** workspace-level pronunciation dictionaries with IPA — a good match for per-vocabulary-word control. (Weaker than hyperscaler SSML for prosody; that's the main sacrifice.)\n- **Custom voices:** Instant + Professional cloning with built-in consent verification; commercial rights on paid tiers.\n- **Budget:** Business plan (~$1,320/mo, ~11M chars) fits ~$1,500 with room — Flash chars cost half. *Confirm current pricing; it changes.*\n\n## Alternatives and when they win\n\n- **Cartesia (Sonic)** — wins if latency is your binding constraint: fastest TTFB (~40–90 ms), cheaper at volume, growing language list (~15). Younger vendor, thinner language coverage and pronunciation tooling — test your languages carefully.\n- **Azure AI Speech** — wins if you need the strongest SSML/phoneme/lexicon control, 100+ languages, enterprise compliance, or you're already on Azure/OpenAI. Custom Neural Voice is gated behind an application; voices are good but less emotive for a \"conversation partner.\"\n- **Google Cloud TTS (Chirp 3 HD)** — same story as Azure; pick it if you're GCP-based. Custom Voice is enterprise-gated.\n- **PlayHT 3.0** — wins on price (generous plans, cloning, decent latency); expressiveness and reliability a notch below ElevenLabs.\n\n## Avoid for this situation\n\n- **OpenAI TTS (tts-1 / gpt-4o-mini-tts):** no pronunciation control, no custom voices — fails two hard requirements. (The Realtime API's speech-to-speech is a different architecture worth a spike later, but it also fails custom voices/pronunciation today.)\n- **Amazon Polly custom \"Brand Voice\":** bespoke enterprise engagement, impractical at your size; stock voices feel flat for a live partner.\n- **Self-hosted open models (XTTS, StyleTTS, etc.):** licensing murkiness, latency engineering, and ops burden are wrong for a 6-person team.\n\n## Next step\n\nRun a one-week bake-off: ElevenLabs vs. Cartesia on your 10 languages, measuring *end-to-end* mobile latency on real networks, and test pronunciation dictionaries on your hardest vocabulary list before signing an annual plan.",
+ "served_by": "moonshotai/kimi-k3",
+ "provider": "Wafer",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 271,
+  "completion_tokens": 4269,
+  "total_tokens": 4540,
+  "cost": 0.067928492,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 64,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.067928492,
+   "upstream_inference_prompt_cost": 5.1392e-05,
+   "upstream_inference_completions_cost": 0.0678771
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 3456,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T20:16:42+00:00"
+}

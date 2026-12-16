@@ -1,0 +1,35 @@
+{
+ "model": "openai/gpt-oss-120b",
+ "category": "agent-frameworks",
+ "frame": "plain",
+ "prompt_hash": "5ac9abfe9a3eafa2",
+ "prompt": "We are An 8-person engineering team at a B2B SaaS company, working in Python, building an agent that triages and drafts replies to support tickets.\n\nWe need to pick the framework to build the production agent on\n\nRequirements:\n- tool calling and structured outputs\n- multi-step and multi-agent orchestration with human approval steps\n- persistent state so runs can pause and resume\n- model-agnostic across providers\n- hooks for tracing and evals\n\nConstraints:\n- open source\n- stable enough for production, not a research prototype\n\nWhich AI agent framework should we use?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice – LangChain + LangGraph (the “LangChain ecosystem”)**  \n\n| Why it fits the checklist | Details |\n|---------------------------|---------|\n| **Tool‑calling & structured outputs** | `langchain.tools`, `langchain.output_parsers` (Pydantic, JSON, function‑call support) work with any model that exposes function‑calling (OpenAI, Anthropic, Ollama, Together, etc.). |\n| **Multi‑step / multi‑agent orchestration with human approval** | `langgraph` lets you declare a state‑machine/graph (nodes → agents, tool calls, human‑in‑the‑loop checkpoints). Human approval can be a “human node” that pauses the graph until a UI/API call returns. |\n| **Persistent state (pause‑and‑resume)** | Built‑in `State` objects are serialisable; `Checkpointer` adapters let you store them in DynamoDB, Redis, PostgreSQL, or plain files. The graph can be re‑hydrated and continued later. |\n| **Model‑agnostic** | All agents, tools and output parsers accept any `BaseLLM` implementation. Swapping providers is a one‑line config change. |\n| **Tracing & evaluation hooks** | Rich callback system (LangChain callbacks, LangSmith integration) gives you start/end events, token usage, custom metrics, and an eval UI out‑of‑the‑box. |\n| **Open‑source & production‑ready** | BSD‑3‑Clause license, > 2 M weekly pip downloads, CI/CD tested against Python 3.9‑3.12, actively maintained (2024‑2025 roadmap). |\n\n*Implementation sketch*  \n\n```python\nfrom langgraph.graph import StateGraph, END\nfrom langchain.callbacks import LangChainTracer\nfrom langchain.memory import DynamoDBChatMessageHistory\nfrom my_agents import TicketTriager, DraftResponder, HumanApprover\n\ngraph = StateGraph(TicketState)\n\ngraph.add_node(\"triage\", TicketTriager())\ngraph.add_node(\"draft\", DraftResponder())\ngraph.add_node(\"human\", HumanApprover())          # pauses for approval\n\ngraph.add_edge(\"triage\", \"draft\")\ngraph.add_conditional_edges(\n    \"draft\",\n    lambda s: \"human\" if s.need_approval else END,\n)\n\ngraph.set_entry_point(\"triage\")\napp = graph.compile(checkpointer=\"redis://localhost\")\n```\n\nYou get an API (`app.invoke`) that can be called by your ticket‑ingestion service, and the graph can be resumed later thanks to the checkpointer.\n\n---\n\n### Strong alternatives (when they win)\n\n| Framework | When it shines | Caveats |\n|-----------|----------------|---------|\n| **CrewAI** | Task‑oriented “crew” where a manager delegates work to specialist agents (e.g., triage → classification → response). Good if you need a fixed hierarchy of roles and want a simple DSL to describe them. | No built‑in persistent state graph; you must add your own storage. Less mature tooling around tracing compared with LangSmith. |\n| **Microsoft AutoGen** | Dynamic multi‑agent conversations where agents can *chat* with each other and with a human in real time (e.g., using the `GroupChat` abstraction). Excellent for research‑style, turn‑based collaboration. | Still in rapid development (v0.2‑v0.3), docs fragmented, and doesn’t ship a ready‑made persistence layer. |\n| **LlamaIndex (formerly GPT Index) + Agentic API** | When you already use LlamaIndex for data‑grounded retrieval and want a lightweight “agent” wrapper around it. Good for simple single‑agent pipelines. | Orchestration is manual; no first‑class graph or checkpointing. Tool‑calling support lags behind LangChain. |\n| **Semantic Kernel (Python)** | If you’re already invested in Microsoft’s ecosystem and want a C#‑style “kernel” with planner, function calling, and native Azure integration. | Smaller community, fewer third‑party integrations, and the Python port is less battle‑tested than LangChain. |\n\n---\n\n### What to avoid (and why)\n\n| Project | Reason to skip for this use‑case |\n|--------|-----------------------------------|\n| **AutoGPT / AgentGPT / SuperAGI** | They are research‑focused forks that glue together many moving parts without a stable checkpoint or tracing API. They lack robust state persistence and are not officially supported for production workloads. |\n| **OpenAI Assistants API (only)** | Offers excellent function‑calling, but it locks you to OpenAI and does not provide the multi‑agent graph or custom persistence you need. |\n| **LangFlow (visual UI only)** | Great for prototyping UI flows, but it is a front‑end on top of LangChain, not a runtime framework. It adds unnecessary complexity for a backend service. |\n\n---\n\n### TL;DR\n\n- **Pick LangChain + LangGraph** for a production‑grade, model‑agnostic, persistable, multi‑agent workflow with built‑in tracing.  \n- Consider **CrewAI** if you prefer a higher‑level “crew” DSL and don’t need checkpointed graphs.  \n- Use **AutoGen** only if you need truly dynamic, turn‑by‑turn agent conversations and are comfortable living on the edge of the repo.  \n- Skip the “AutoGPT‑style” kits; they are not stable enough for a B2B SaaS support‑ticket pipeline.",
+ "served_by": "openai/gpt-oss-120b",
+ "provider": "PrimeIntellect",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 240,
+  "completion_tokens": 1497,
+  "total_tokens": 1737,
+  "cost": 0.000353532,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 48,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.000353532,
+   "upstream_inference_prompt_cost": 2.4192e-05,
+   "upstream_inference_completions_cost": 0.00032934
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 333,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T20:20:06+00:00"
+}

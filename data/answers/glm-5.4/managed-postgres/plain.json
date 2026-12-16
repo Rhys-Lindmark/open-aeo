@@ -1,0 +1,35 @@
+{
+ "model": "z-ai/glm-5.4",
+ "category": "managed-postgres",
+ "frame": "plain",
+ "prompt_hash": "ea8d28c9cb30011b",
+ "prompt": "We are A 2-person indie team whose side project, a booking tool for fitness studios, just reached 300 paying customers.\n\nWe need to move to a hosted Postgres database they will not have to babysit\n\nRequirements:\n- database branching for preview environments\n- low idle cost or scale-to-zero\n- point-in-time recovery\n- the pgvector extension\n- built-in connection pooling for serverless functions\n\nConstraints:\n- under $30 per month to start\n- standard Postgres, so they can leave without rewriting queries\n\nWhich managed Postgres provider should we use?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## First choice: Neon\n\nNeon is the only provider that hits all five requirements under $30. The Launch plan (~$19/mo base, usage-based overages) gives you:\n\n- **Branching** – instant copy-on-write branches; has a Vercel integration that creates a database branch per preview deployment\n- **Scale-to-zero** – compute suspends when idle; you pay only storage (~sub-second cold start on wake, fine for a booking app at your traffic level)\n- **PITR** – restore to any point within the retention window on paid plans (window grows with tier — verify current limits; the entry tier's window is short, days not weeks)\n- **pgvector** – supported\n- **Pooling** – built-in PgBouncer pooled connection string, ready for serverless functions\n- **Portability** – vanilla Postgres; `pg_dump` out any time, no query rewrites. The only nonstandard piece is internal (separated storage/compute), not the SQL surface\n\nSet usage alerts so overages don't surprise you, and pin a small compute if cold starts ever bother you.\n\n## Alternatives, and when they win\n\n- **Supabase (Pro, $25/mo)** – wins if you want a full platform (auth, storage, realtime, REST) around Postgres, and its pgvector + built-in pooler (Supavisor) are excellent. But: no scale-to-zero, branching is newer and tied to their Vercel/GitHub preview integration, and true point-in-time recovery is an expensive add-on (historically ~$100/mo — far over budget; otherwise you get daily snapshots only). It fails two of your five requirements at this price.\n- **Crunchy Data (Crunchy Bridge)** – plain Postgres with excellent WAL-based PITR and pgvector, good support. But it starts slightly over budget (~$35/mo), with no branching or scale-to-zero. The pick when you outgrow previews-as-a-feature or want white-glove support.\n- **AWS RDS / GCP Cloud SQL** – the \"boring and durable\" option with real PITR and pgvector. But no branching, no scale-to-zero, and connection pooling means running your own PgBouncer (or RDS Proxy, which alone blows the budget). Choose when you've left serverless/preview workflows behind, not before.\n\n## Avoid for this situation\n\n- **Heroku Postgres** – no branching or scale-to-zero; continuous PITR and even the pooler sit on pricier tiers. You'd pay more for less.\n- **Aurora Serverless v2** – minimum idle cost (~$40+/mo at the floor capacity) already exceeds budget, plus no branching and no pooling included.\n- **\"Postgres-compatible\" databases** – CockroachDB (no pgvector, different engine), Turso (SQLite lineage), Xata (own engine despite branching appeal). They fail your portability requirement, which was the whole point.\n- **Self-hosting on Fly.io/Railway/VPS** – cheap but it's exactly the babysitting you're trying to escape, with weak PITR and no branching.\n- **PlanetScale for Postgres** – the feature set looks competitive (branching, scale-to-zero), but it's newly launched; worth piloting in a year, not betting 300 paying customers on today.\n\nPricing and plan limits shift often in this market — confirm current numbers before committing, but Neon is the clear fit for your list.",
+ "served_by": "z-ai/glm-5.4",
+ "provider": "Friendli",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 182,
+  "completion_tokens": 4868,
+  "total_tokens": 5050,
+  "cost": 0.021674,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.021674,
+   "upstream_inference_prompt_cost": 0.0002548,
+   "upstream_inference_completions_cost": 0.0214192
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 4167,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T20:11:23+00:00"
+}

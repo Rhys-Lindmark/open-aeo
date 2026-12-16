@@ -1,0 +1,35 @@
+{
+ "model": "moonshotai/kimi-k3",
+ "category": "llm-evals",
+ "frame": "peer",
+ "prompt_hash": "a8402ab83c2863e8",
+ "prompt": "You've set up a LLM evaluation platform for teams like this many times. What would you actually choose, from experience rather than marketing?\n\nThe team: A 5-person AI team at a legal-tech startup shipping a retrieval-augmented contract review feature.\nWhat they need: set up systematic evals so prompt and model changes stop causing silent regressions\n\nRequirements:\n- versioned datasets of test cases\n- LLM-as-judge plus custom code scorers\n- CI integration that blocks a deploy on regressions\n- a human annotation and review queue\n- side-by-side comparison of prompts and models\n\nConstraints:\n- customer contracts must stay in our own cloud\n- under $500 per month\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: Langfuse, self-hosted (open source).**\n\nIt's the only OSS option that covers your entire list natively: versioned datasets, LLM-as-judge evaluators, custom scores via SDK, annotation queues, prompt versioning, and dataset-run comparisons for side-by-side analysis. Self-hosting keeps contract text in your VPC; infra (Postgres + ClickHouse + Redis + blob storage) runs maybe $100–150/mo on a single VM, well under budget.\n\nHonest caveats from experience:\n\n- **CI gating is the one DIY piece.** There's no built-in \"block deploy\" toggle. You run the dataset in CI via the SDK, pull aggregate scores, and fail the pipeline on regression vs. baseline. It's a small script and their cookbooks cover the pattern, but you own it.\n- **The ClickHouse stack in v3 is real ops overhead** — budget a day for setup and light ongoing maintenance.\n- **Point your judge models at endpoints in your own cloud** (Bedrock or Azure OpenAI in your account). Otherwise contracts leak through the judge even though Langfuse is self-hosted. This is the mistake everyone makes.\n- Check the current license split; a few features sit behind their EE key.\n\n**Alternatives worth considering:**\n\n- **Braintrust** — best eval UX in the category, first-class CI (GitHub Action), best side-by-side comparison. It wins immediately if the residency constraint softens, or if you'd pay enterprise for their in-VPC data plane. On standard SaaS it fails your constraint, so it's a \"watch this\" not a \"buy.\"\n- **Promptfoo (OSS)** — wins if CI gating is the dominant need and datasets-as-files-in-git counts as versioning for you. Runs fully local, great custom scorers, real deploy-blocking. Weak point: no real annotation queue (thumbs up/down in a local UI at best). People pair it with Langfuse, but two tools is too much ops for a 5-person team — pick one.\n- **Arize Phoenix (OSS, self-host)** — the strongest second choice. Better than Langfuse for RAG-specific debugging (retrieval quality, trace analysis); covers datasets, experiments, and annotations. Choose it over Langfuse if RAG diagnosis depth matters more than annotation-queue and prompt-management polish.\n\n**Avoid:**\n\n- **LangSmith** — fine product, but self-hosting is enterprise-tier (blows your budget) and the SaaS sends contract text to their cloud. Non-starter on both axes.\n- **Humanloop, Confident AI, Langfuse Cloud, and SaaS-only eval platforms generally** — same residency problem.\n- **Building it yourself** — every requirement on your list is a solved problem; a 5-person team shipping a feature shouldn't own an eval platform.\n\nOne process note regardless of tool: gate on *relative regression against a pinned baseline run with thresholds*, not absolute judge scores — LLM judges drift, so pin the judge model version and re-baseline deliberately when you change it.",
+ "served_by": "moonshotai/kimi-k3",
+ "provider": "Wafer",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 279,
+  "completion_tokens": 4168,
+  "total_tokens": 4447,
+  "cost": 0.04008046,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 64,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.04008046,
+   "upstream_inference_prompt_cost": 6.766e-05,
+   "upstream_inference_completions_cost": 0.0400128
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 3930,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T20:10:50+00:00"
+}

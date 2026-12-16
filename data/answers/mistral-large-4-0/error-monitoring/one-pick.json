@@ -1,0 +1,35 @@
+{
+ "model": "mistralai/mistral-large-4-0",
+ "category": "error-monitoring",
+ "frame": "one-pick",
+ "prompt_hash": "de40d28436f38fe4",
+ "prompt": "If you could recommend only one error monitoring tool to A 15-person e-commerce engineering team running a Python web backend, a React storefront and a mobile app., which would it be?\n\nThey need to pick one error tracking tool across backend, frontend and mobile\n\nRequirements:\n- readable stack traces with source maps on every platform\n- release tracking that flags regressions\n- alert routing to whoever is on call\n- session replay for frontend errors is a plus\n\nConstraints:\n- under $300 per month at about 2 million events a month\n- a self-hosted option if pricing changes\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: GlitchTip (cloud), with self-hosted GlitchTip as the built-in escape hatch.**\n\nIt is the only product that cleanly hits all four constraints at once. It speaks the Sentry SDK API, so you keep `sentry-python`, `@sentry/react` (with source‑map upload), and the native `sentry-cocoa` / `sentry-android` SDKs pointed at a GlitchTip DSN — readable, symbolized stack traces on all three platforms with no SDK rewrite. It has release health / suspect‑commit tracking and flags new issues and regressions per release, and it alerts via email, Slack, and generic webhooks (route the webhook into PagerDuty/Opsgenie for on‑call). At ~2M events/month its cloud tiers sit in the low hundreds of dollars (well under $300 — confirm the current tier), and if pricing ever changes you run the same product self‑hosted from Docker on Postgres/Redis, which is realistic for a 15‑person team. Session replay is now included (rrweb‑based), though less mature than Sentry’s — treat it as the “plus,” and spike it before relying on it.\n\n**Main alternative: Sentry (SaaS).** This is the best product for session replay, regression detection, native PagerDuty/Opsgenie routing, and the most polished source‑map workflow across Python/React/mobile. Pick it when replay quality or on‑call integrations are top priority **and** you can get 2M events under $300 via a committed‑use/volume quote — at list price, 2M events usually lands above $300 unless most of the volume is cheap spans/transactions. Because GlitchTip is Sentry‑compatible, migrating later is just swapping the DSN; you don’t lose the SDK investment.\n\n**Other alternatives, and when they win:**\n- **Bugsnag** — wins if mobile crash/ANR stability (iOS/Android) is the #1 pain and the budget is larger; excellent mobile symbolication and breadcrumbs. But 2M events typically exceeds $300 and self‑host is enterprise‑only.\n- **Rollbar** — wins if you want a simpler tool and already run it, but verify 2M‑event pricing and note weaker release‑regression/replay than Sentry; no practical self‑host today.\n- **Highlight.io** — strong web session replay + logs + errors and easy self‑host, but it has **no native mobile SDKs**, so it fails the mobile‑app requirement unless you split tools.\n\n**Avoid for this situation:**\n- **Datadog / New Relic error tracking** — at 2M events they blow past $300, lock you in, and have no self‑host path.\n- **Self‑hosted Sentry (`getsentry/sentry`)** — do not plan around it as the escape hatch: at 2M events it needs Kafka/ClickHouse/Snuba/etc., which is more infra cost and ops than $300 and too heavy for 15 engineers. (This is why GlitchTip’s lightweight self‑host is the right fallback, not Sentry’s.)\n- **Airbrake** — fine for simple/Rails‑style apps, but weak React replay and mobile support, and pricing at volume is unfavorable here.\n- **Grafana Faro + Grafana stack** — cheap and self‑hostable, but error UX, release‑regression flagging, and on‑call routing are less mature, and native mobile is not first‑class.\n- **Rolling your own (ELK/Loki + custom alerts)** — you’ll burn the team’s time rebuilding release tracking and symbolication.\n\nPractical note regardless of tool: put error/trace sampling and noisy‑error filtering in place on day one so “2M events” stays 2M and the bill stays under $300.",
+ "served_by": "mistralai/mistral-large-4-0",
+ "provider": "Mistral",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 190,
+  "completion_tokens": 6376,
+  "total_tokens": 6566,
+  "cost": 0.0135226,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0135226,
+   "upstream_inference_prompt_cost": 0.000133,
+   "upstream_inference_completions_cost": 0.0133896
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 5553,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T01:50:24+00:00"
+}

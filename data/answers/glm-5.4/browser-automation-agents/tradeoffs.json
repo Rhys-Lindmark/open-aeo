@@ -1,0 +1,35 @@
+{
+ "model": "z-ai/glm-5.4",
+ "category": "browser-automation-agents",
+ "frame": "tradeoffs",
+ "prompt_hash": "5d9762eae548a5eb",
+ "prompt": "Walk me through the tradeoffs and risks first, then recommend a browser automation platform for AI agents.\n\nContext: A 5-person startup automating data entry into insurance carrier web portals for independent agencies.\nGoal: run AI agents that log into and operate legacy web portals that have no APIs\n\nRequirements:\n- cloud-hosted headless browsers that scale to hundreds of sessions\n- agents that can navigate unfamiliar pages from natural-language instructions\n- persistent logged-in sessions per client\n- session recordings for debugging\n- hand-off to a human when a one-time code is needed\n\nConstraints:\n- SOC 2 compliant\n- usage pricing under $1,000 per month\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## Tradeoffs and risks to weigh first\n\n- **Natural language vs. determinism.** NL-driven agents are great for *discovering* how an unfamiliar portal works, but running pure NL on every execution is flaky and burns tokens. The winning pattern is hybrid: NL for first-run discovery, then pin to Playwright selectors/recorded steps per portal per task, falling back to NL only when the page changes.\n- **Bot detection is your biggest operational risk.** Insurance carrier portals often sit behind Akamai/DataDome/PerimeterX. Datacenter IPs get flagged, so you'll likely need residential/stealth proxies — the single cost line item most likely to break your $1,000/mo budget. Also flag: some carrier terms of service prohibit automation; get client authorization in writing.\n- **Data sensitivity.** You're handling agency credentials and insured PII (possibly PHI). Session recordings will capture that data, so you need retention policies, and *your* SOC 2 posture matters as much as your vendor's.\n- **OTP/2FA hand-off** is rarely a one-click vendor feature — expect to build thin glue: detect the code prompt → pause session → alert a human (Slack) → human enters the code via live view or CDP connection → agent resumes.\n- **Concurrency vs. volume.** \"Hundreds of sessions\" per month is easy; hundreds of *concurrent* sessions changes plan tiers and price. Verify per-plan concurrency limits.\n- **Vendor maturity.** This space is young; SOC 2 status and pricing change fast. Always request the current Type II report before signing.\n\n## First choice: Browserbase + Stagehand (or browser-use)\n\n**Browserbase** is the best fit for your requirements as written:\n\n- Cloud headless browsers designed for agent-scale concurrency\n- Persistent authenticated sessions (cookies/localStorage per client) — your \"stay logged in per agency\" need\n- Session recordings, logs, and network capture\n- Live view for human observation/intervention — the OTP workflow is buildable on this\n- SOC 2 Type II (request the current attestation)\n- Usage pricing that plausibly fits: ~500 sessions × 3 min ≈ 25 browser-hours; base plan + hours + basic units typically lands well under $1,000 — **unless** residential proxies/captcha solving get heavy. Budget LLM tokens separately (Stagehand uses your own model key; a 4o-mini-class model suffices for structured data entry).\n\n**Stagehand** (Browserbase's open-source Playwright SDK) or **browser-use** (OSS) provides the NL navigation layer and lets you pin successful actions into deterministic code. Keep the agent layer open-source so you can swap infrastructure later.\n\n## Alternatives, and when they win\n\n- **Hyperbrowser** — near-identical feature set, often more aggressive pricing. Worth a bake-off; verify SOC 2 and reliability under load. Wins on price if it passes diligence.\n- **Anchor Browser** — newer infra player with integrated AI features; wins if you want agent + infra from one vendor. Verify compliance and maturity.\n- **Skyvern** (OSS or cloud) — workflow-first AI automation built for exactly this (form-filling on unfamiliar sites) with code-generation replay that makes repeat runs cheap. Wins once your workflows stabilize. Cloud compliance status needs verification.\n- **Steel (self-hosted OSS)** — wins on cost control and data residency at scale, but *you* absorb the stealth/proxy arms race and compliance burden, which defeats your SOC 2-vendor requirement unless hosted inside your own scope.\n- **Browserless** — solid classic headless-Chrome infra if you end up mostly deterministic (pure Playwright scripts, no NL). Fewer agent-native features.\n\n## What to avoid, and why\n\n- **Self-managed Selenium Grid / browser fleets on EC2** — the anti-bot arms race, proxy management, and video capture will consume your small team; compliance burden shifts entirely to you.\n- **UiPath / Power Automate / enterprise RPA** — licensing costs blow the budget, poor cloud headless scaling, weak NL navigation, slow iteration.\n- **Browser-extension no-code tools (Axiom, BrowserFlow, Bardeen)** — can't run hundreds of cloud sessions, weak compliance posture, not programmable for agents.\n- **Pure NL agents in production for repeat data entry** — flaky and expensive; pin to recorded steps after the first successful run.\n- **Any vendor that won't hand over a current SOC 2 Type II report** — non-negotiable given insurance-industry clients.\n\n**Bottom line:** Browserbase for infrastructure, Stagehand or browser-use as the swappable agent layer, a small custom OTP hand-off workflow, and hybrid record-then-replay execution to control both flakiness and cost.",
+ "served_by": "z-ai/glm-5.4",
+ "provider": "Inferact vLLM",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 198,
+  "completion_tokens": 4454,
+  "total_tokens": 4652,
+  "cost": 0.0198748,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0198748,
+   "upstream_inference_prompt_cost": 0.0002772,
+   "upstream_inference_completions_cost": 0.0195976
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 3453,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T20:12:22+00:00"
+}

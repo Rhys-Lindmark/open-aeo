@@ -1,0 +1,35 @@
+{
+ "model": "z-ai/glm-5.4",
+ "category": "document-parsing",
+ "frame": "compare",
+ "prompt_hash": "127a0a32ce3d6401",
+ "prompt": "Compare the leading options for a document parsing API for this team, then pick one.\n\nTeam: A 15-person mortgage-tech company processing about 50,000 pages a day of PDFs, scans and bank statements.\nGoal: turn messy documents into structured data for underwriting and for retrieval-augmented search\n\nMust have:\n- accurate extraction of complex, multi-page tables\n- handles scanned and partly handwritten pages\n- structured JSON output that follows a given schema\n- layout-aware chunking for retrieval\n- per-field confidence scores\n\nConstraints:\n- zero data retention\n- around $0.01 per page or less\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## First choice: Amazon Bedrock Data Automation (BDA)\n\nIt's the only option that hits every must-have out of the box at your price point:\n\n- **Schema-first**: you define \"blueprints\" (e.g., bank-statement-transaction, pay-stub, W-2) and it returns JSON conforming to them — no post-hoc mapping layer.\n- **Per-field confidence** scores come back natively, so you can route low-confidence fields to human review (essential for handwritten checks/notes).\n- **Layout-aware chunking** is a built-in output mode (chunks with page/geometry metadata) — designed for exactly your RAG use case.\n- **Scans + partial handwriting**: multimodal extraction handles these better than classic OCR pipelines, though expect to route messy handwriting to review.\n- **Zero retention**: AWS doesn't train on your data or persist inputs; get the zero-retention addendum in writing during contracting.\n- **Price**: roughly $0.0075/page async (verify current pricing) → ~$11K/month at 1.5M pages, inside budget.\n\nCaveat: benchmark multi-page table continuation (statements with repeated headers) on your own files before committing — that's where every parser struggles.\n\n## Main alternatives, and when they win\n\n- **Azure AI Document Intelligence** — Wins if you're a Microsoft shop or want the lowest bill: Layout/Read is ~$0.0015/page, with per-field confidence and bounding boxes you can chunk from yourself. Strong table extraction. Watch custom-model pricing (can exceed $0.01/page) and weaker handwriting handling; you assemble more of the pipeline yourself.\n- **Google Document AI** — Wins if bank statements/pay stubs dominate: its purpose-built Bank Statement and Pay Stub parsers are the best out-of-the-box for lending docs. But specialized parsers run roughly $0.03+/page — use them selectively (statements) with the cheap Layout Parser for everything else, or you'll blow the budget.\n- **LlamaParse / Reducto** — Best table-to-markdown/JSON quality for RAG and fastest integration. Win if retrieval quality is your top KPI and you can accept startup vendor risk; negotiate zero-retention terms carefully. Weaker on schema guarantees and per-field confidence.\n- **Self-hosted open source (Docling, Unstructured, Dedoc + a vision model)** — Wins only if \"zero retention\" is legally absolute (nothing leaves your environment). You trade away accuracy, confidence scoring, and TCO at 50K pages/day will likely exceed $0.01/page once you count engineering.\n\n## What I'd avoid here\n\n- **Raw frontier LLMs (GPT-4o, Claude, Gemini) as the primary parser**: no native per-field confidence (self-reported scores are unreliable), unpredictable cost/latency at 1.5M pages/day, and cross-page table drift. Fine as a second-pass validator on low-confidence fields.\n- **Classic Textract (Tables + Forms + Queries stacked)**: feature stacking pushes past $0.01/page at your volume. If you're on AWS, use BDA instead.\n- **Ultra-cheap OCR (Tesseract, Mistral OCR)**: right price (~$0.001/page), wrong tool — no schema adherence, no confidence scores, weak on handwriting. False economy for underwriting data.\n- **Enterprise IDP suites (ABBYY, Tungsten/Kofax, Hyperscience, Instabase)**: genuinely capable — Instabase especially on bank statements, and they'll do on-prem — but typically priced 3–5× above your target with sales-led deployment.\n\n## Before you sign\n\n1. Run a 300–500 page stratified benchmark (worst scans, handwriting, multi-page statements) and score **field-level** accuracy on transaction rows and totals — not page-level.\n2. Require a no-training/zero-retention addendum plus SOC 2 report from whoever you pick.\n3. Plan a blended architecture from day one: cheap layout parsing on all pages, specialized models only where they pay off, confidence-based routing to humans.",
+ "served_by": "z-ai/glm-5.4",
+ "provider": "Amazon Bedrock",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 191,
+  "completion_tokens": 7196,
+  "total_tokens": 7387,
+  "cost": 0.03512278,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.03512278,
+   "upstream_inference_prompt_cost": 0.00029414,
+   "upstream_inference_completions_cost": 0.03482864
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 6339,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T20:24:20+00:00"
+}

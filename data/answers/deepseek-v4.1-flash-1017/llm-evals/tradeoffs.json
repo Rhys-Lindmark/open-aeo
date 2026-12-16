@@ -1,0 +1,35 @@
+{
+ "model": "deepseek/deepseek-v4.1-flash-1017",
+ "category": "llm-evals",
+ "frame": "tradeoffs",
+ "prompt_hash": "7e2ccdcda1cded03",
+ "prompt": "Walk me through the tradeoffs and risks first, then recommend a LLM evaluation platform.\n\nContext: A 5-person AI team at a legal-tech startup shipping a retrieval-augmented contract review feature.\nGoal: set up systematic evals so prompt and model changes stop causing silent regressions\n\nRequirements:\n- versioned datasets of test cases\n- LLM-as-judge plus custom code scorers\n- CI integration that blocks a deploy on regressions\n- a human annotation and review queue\n- side-by-side comparison of prompts and models\n\nConstraints:\n- customer contracts must stay in our own cloud\n- under $500 per month\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## Tradeoffs and risks first\n\n- **Data residency is the deciding constraint.** Any eval platform that stores or processes raw contracts outside your cloud is out unless it offers on-prem/VPC deployment with legal sign-off. That eliminates most low-cost SaaS eval tools. Also check **LLM-as-judge calls**: sending contract text to OpenAI/Anthropic/etc. leaves your cloud unless you use a private/VPC endpoint with contractual guarantees. Prefer a self-hosted/open-weight judge or redact—though redaction can distort legal evals.\n- **Self-host vs SaaS:** Self-hosting gives residency, auditability, and predictable cost, but you own upgrades, backups, RBAC, and security patching. SaaS gives polish and faster setup, but conflicts with your data constraint and often exceeds $500/month once seats/usage grow.\n- **LLM-as-judge is not a legal oracle.** It is noisy, biased, and can drift. Pin the judge model/version, calibrate against human labels, and never make it the only blocker for legal correctness. Use deterministic scorers for citations, clause IDs, dates, numbers, retrieval recall, groundedness, and abstention.\n- **CI gating needs discipline.** No platform magically blocks deploys; your CI script must pull a pinned dataset version, run the feature, score it, compare to baseline, and exit nonzero. Start by blocking on critical deterministic failures; make judge-score regressions blocking only after calibration.\n- **Versioning is easy to get wrong.** Keep canonical eval datasets as immutable JSONL/Parquet in Git/LFS or object storage with hashes. Treat the platform as the run/UI layer, not the sole source of truth. Avoid test leakage and overfitting.\n- **Human review is the hidden cost.** Legal contract review needs trained reviewers and access controls. A platform can provide the queue, but reviewer time often dominates the $500 budget.\n- **RAG evals need component metrics.** End-to-end answer quality hides retrieval regressions. Track retrieval recall/precision, citation support, clause extraction, groundedness, and abstention, stratified by contract type/clause.\n- **Cost risk:** judge tokens and GPU inference can blow the budget. Sample judge evaluations and use smaller/self-hosted models for bulk checks.\n\n## Recommendation\n\n**First choice: Langfuse, self-hosted in your own cloud**, paired with a small **pytest/DeepEval** CI harness and, if needed, **Label Studio or Argilla** for heavier human annotation.\n\nWhy it fits: Langfuse is open-source/self-hostable, supports datasets and experiments, scores, prompt versioning, playground/side-by-side comparisons, and human annotation/review. Use its SDK/API to log eval runs and scores. Your CI job pulls a pinned dataset version, runs the RAG feature, applies custom deterministic scorers plus a pinned self-hosted/VPC LLM judge, logs results to Langfuse, compares against baseline, and fails the deploy on critical regressions. Keep the canonical dataset versions in Git/object storage and sync snapshots into Langfuse.\n\nCaveats: you operate it; the CI gate is your code; verify the OSS annotation-queue features you need, otherwise add Label Studio/Argilla. Budget: OSS license $0 plus modest Postgres/ClickHouse/S3 infra; sample judge calls to stay under $500. Do **not** use Langfuse Cloud for raw contracts.\n\n## Alternatives worth considering\n\n- **Braintrust:** Best turnkey CI/experiments/annotation/comparison experience. Wins if you can solve data residency via enterprise VPC/self-host and raise the budget. Not first choice here due SaaS/data and likely cost.\n- **Arize Phoenix, self-hosted:** Strong OSS tracing/RAG evals/experiments. Wins if you want observability-heavy evaluation and can pair with Label Studio/Argilla for human queues. Less turnkey for annotation/CI gating.\n- **DeepEval + Confident AI:** DeepEval OSS is excellent for pytest-style CI and custom scorers. Use DeepEval as CI glue with Langfuse/Phoenix. Confident AI cloud only if contract data is allowed—likely not.\n- **Humanloop / Vellum / LangSmith:** Strong prompt iteration, annotation, and experiments. They win only if you can get on-prem/VPC enterprise deployment and budget well above $500. Otherwise they conflict with your constraints.\n- **Label Studio / Argilla:** Self-hosted human annotation/review queues. Good add-ons, not full eval platforms.\n\n## Avoid for this situation\n\n- **LangSmith Cloud, Braintrust Cloud, Humanloop Cloud, PromptLayer, Vellum SaaS, Confident AI Cloud, Galileo/Patronus** for raw contracts unless on-prem/VPC and privacy terms are approved. They violate the “stay in our own cloud” constraint.\n- **External LLM judge APIs on raw contracts** without a private/zero-retention legal-approved endpoint.\n- **LLM-judge-only gates** and generic APM/vector-DB dashboards—they won’t catch legal/RAG regressions reliably.\n- **Notebooks and spreadsheets as the eval system**—no reliable CI blocking, versioning, or audit trail.",
+ "served_by": "deepseek/deepseek-v4.1-flash-1017",
+ "provider": "Relace",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 212,
+  "completion_tokens": 6907,
+  "total_tokens": 7119,
+  "cost": 0.00070766,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.00070766,
+   "upstream_inference_prompt_cost": 1.696e-05,
+   "upstream_inference_completions_cost": 0.0006907
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 5831,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T01:11:19+00:00"
+}

@@ -1,0 +1,35 @@
+{
+ "model": "deepseek/deepseek-v4.1-flash-1017",
+ "category": "llm-tracing",
+ "frame": "compare",
+ "prompt_hash": "2433f311aadf4c43",
+ "prompt": "Compare the leading options for a LLM observability and tracing tool for this team, then pick one.\n\nTeam: A 15-person startup running multi-step customer support agents in production, about 1 million traces a month.\nGoal: get visibility into what the agents do in production and why they fail\n\nMust have:\n- nested traces of every LLM call, tool call and retrieval step\n- cost and latency broken down per user and per feature\n- OpenTelemetry compatibility\n- replaying a failed trace with a changed prompt\n- framework-agnostic SDKs for Python and TypeScript\n\nConstraints:\n- open source with a self-hosted option\n- under $1,000 per month if using the managed cloud\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: Langfuse — self-hosted.**  \nIt is the best fit for this team’s hard constraints: open source with a real self-host option, Python/TS SDKs, nested traces for LLM/tool/retrieval steps, OpenTelemetry/OTLP ingestion, and metadata/tags that let you segment cost and latency by user and feature. Its prompt management/playground can load a failed generation and rerun it with a changed prompt; I’d scope “replay” to the failing LLM step plus dataset experiments, because literal end-to-end agent replay with side-effecting tools is not reliably solved by OSS tools. At 1M traces/month, self-host Langfuse; if using Langfuse Cloud, validate observation/unit overage, since multi-step traces can count as many units and may push past $1k.\n\n**Alternatives worth considering**\n- **Arize Phoenix**: best OTel/OpenInference-native open-source alternative. Choose it if OTel purity and local evals matter more than production prompt management/replay. Weaker for “replay failed agent trace with changed prompt” out of the box; managed Arize AX is likely enterprise-priced.\n- **Traceloop / OpenLLMetry**: choose if you mainly want framework-agnostic OTel instrumentation and already have a backend. Not a complete self-hosted observability/replay product for this requirement set.\n- **Helicone**: good cheap OSS/proxy option for request logging and per-user cost. Not enough nested multi-step agent tracing and prompt replay to be primary here.\n- **LangSmith / Braintrust**: strongest agent trace replay/eval UX, but they fail the open-source/self-host constraint or are enterprise-only self-host, and seat/trace pricing at 1M traces is likely to miss the $1k managed-cloud cap. Choose only if you relax the OSS constraint.\n\n**Avoid for this situation**\n- **LangSmith/Braintrust as primary** unless you relax open-source/self-host.\n- **Datadog/New Relic generic APM as primary**: OTel-compatible, but weak LLM-aware prompt replay and expensive at this trace volume.\n- **Helicone or OpenLLMetry alone as the full answer**: useful components, not sufficient for nested agent tracing + replay + cost/latency by user/feature.\n\n**Verdict:** Pick **Langfuse self-hosted**. If literal full-trace replay is non-negotiable, no leading OSS option fully satisfies it; I’d still use Langfuse and build a replay harness around the failing LLM step, or relax the OSS constraint for LangSmith/Braintrust.",
+ "served_by": "deepseek/deepseek-v4.1-flash-1017",
+ "provider": "Relace",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 230,
+  "completion_tokens": 4643,
+  "total_tokens": 4873,
+  "cost": 0.0004827,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0004827,
+   "upstream_inference_prompt_cost": 1.84e-05,
+   "upstream_inference_completions_cost": 0.0004643
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 4149,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T01:11:37+00:00"
+}

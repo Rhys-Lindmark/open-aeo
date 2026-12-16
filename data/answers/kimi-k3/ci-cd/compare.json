@@ -1,0 +1,35 @@
+{
+ "model": "moonshotai/kimi-k3",
+ "category": "ci-cd",
+ "frame": "compare",
+ "prompt_hash": "94731005379ef328",
+ "prompt": "Compare the leading options for a CI/CD service for this team, then pick one.\n\nTeam: A 30-engineer company with a monorepo running about 400 builds a day, deploying containers to Kubernetes and shipping an iOS app.\nGoal: choose a CI/CD service to replace a slow self-managed build server\n\nMust have:\n- fast dependency and layer caching with high parallelism\n- macOS runners for the iOS builds\n- the option to add self-hosted runners\n- pipelines defined as code in the repo\n- short-lived cloud credentials over OIDC instead of stored secrets\n\nConstraints:\n- under $3,000 per month\n- SOC 2 compliant\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## Recommendation: GitHub Actions (Enterprise plan)\n\nIt checks every requirement out of the box, assuming the monorepo is (or moves to) GitHub:\n\n- **Caching/parallelism:** `actions/cache` + dependency-specific cache actions, matrix builds, and larger runners for big jobs.\n- **macOS:** hosted `macos-14/15` runners (Apple Silicon) — no MacStadium contracts needed.\n- **Self-hosted runners:** supported, including groups and autoscaling via ARC (Actions Runner Controller on K8s).\n- **Pipelines as code:** YAML in-repo.\n- **OIDC:** native, with `configure-aws-credentials` / GCP Workload Identity — no stored cloud secrets.\n- **SOC 2:** GitHub is SOC 2 Type II.\n- **Cost:** ~$630/mo seats (30 × $21) + compute. Linux overage at $0.008/min is cheap. Rough estimate for 12k builds/mo: **$1,500–2,500/mo**, inside budget.\n\n**One risk to manage:** hosted macOS minutes are billed at a 10x multiplier ($0.08/min). Mitigate by (a) path-filtering iOS jobs in the monorepo so Xcode builds only run when iOS code changes, (b) using arm64 larger runners (~2–3x faster, net cheaper), or (c) self-hosting two Mac minis for iOS while keeping Linux hosted.\n\n## Alternatives worth considering\n\n- **CircleCI (Performance plan):** Best pure-CI engine here — superior parallelism, Docker layer caching, test splitting, resource classes, hosted macOS (incl. Apple Silicon), OIDC, self-hosted runners, SOC 2. Credit pricing often beats Actions if iOS build volume is heavy (macOS ~50 credits/min vs. GitHub's 10x multiplier). **Wins when:** repos aren't on GitHub, or macOS minutes dominate the bill. Note their 2023 token breach; posture has improved but check your security team's comfort.\n- **GitLab Premium (~$870/mo seats):** Hosted macOS SaaS runners, self-hosted runners, OIDC via `id_tokens`, SOC 2. **Wins when:** you already use GitLab or want one platform for SCM + CI + registry. Weaker monorepo tooling and pricier macOS compute minutes than CircleCI.\n- **Buildkite:** Best caching and parallelism *at scale* because you own the agent infra (S3-backed caches, warm Docker layers); dynamic pipelines are great for monorepos; SOC 2. Hosted agents now exist, but the classic model means managing a fleet — including Macs. **Wins when:** you outgrow the others (1,000s of builds/day) and have 1–2 engineers to own CI infra. That's the opposite of why you're leaving your current server, so not today.\n\n## Avoid\n\n- **Jenkins / self-managed TeamCity:** this is exactly the slow, self-administered setup you're escaping.\n- **Bitbucket Pipelines:** no hosted macOS runners — you'd be self-hosting Macs on day one.\n- **Travis CI:** macOS support exists but per-concurrency pricing gets expensive fast and the product has stagnated.\n- **Azure DevOps Pipelines:** cheap entry, but weak caching and $40/parallel-job pricing scales poorly at 400 builds/day; only sensible for an all-Azure shop.\n- **Xcode Cloud:** iOS only; can't cover your K8s/container pipelines.\n\n**Bottom line:** GitHub Actions if you're on GitHub; if you're not, or if iOS build minutes blow up the estimate, take CircleCI.",
+ "served_by": "moonshotai/kimi-k3",
+ "provider": "Makora",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 274,
+  "completion_tokens": 3918,
+  "total_tokens": 4192,
+  "cost": 0.0589892,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0589892,
+   "upstream_inference_prompt_cost": 0.0002192,
+   "upstream_inference_completions_cost": 0.05877
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 3135,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T20:07:40+00:00"
+}

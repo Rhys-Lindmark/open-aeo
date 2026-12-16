@@ -1,0 +1,35 @@
+{
+ "model": "deepseek/deepseek-v4.1-flash-1017",
+ "category": "llm-gateway",
+ "frame": "peer",
+ "prompt_hash": "0dd2907618a5bbed",
+ "prompt": "You've set up a LLM gateway for teams like this many times. What would you actually choose, from experience rather than marketing?\n\nThe team: A 40-person AI platform team at a large insurance company, serving 15 internal apps that call several model providers.\nWhat they need: put one gateway in front of every LLM call across the company\n\nRequirements:\n- a single API across many model providers\n- automatic fallbacks and load balancing\n- per-team budgets, rate limits and cost reporting\n- request logging with PII redaction\n- response caching\n\nConstraints:\n- self-hostable inside our own cloud network\n- no more than about 20 ms of added latency\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: LiteLLM Proxy, self-hosted.**  \nI’d deploy it in their VPC as the company LLM control plane: OpenAI-compatible API, Postgres for virtual keys/budgets/spend, Redis for rate limits and response cache, async logging to S3/SIEM, and PII redaction in the logging pipeline via Presidio or their existing DLP service. It covers the core requirements—multi-provider API, fallbacks/load balancing, per-team budgets/rate limits/cost reporting, caching, self-hosting—without building a gateway from scratch.\n\nCaveat from experience: benchmark p95 latency, not marketing p50. Keep PII redaction and logging **async/out-of-band**; do not put heavy inline DLP or every callback on the request path if 20 ms is a hard p95 budget. LiteLLM can fit, but only with a lean deployment.\n\n**Main alternatives**\n- **Portkey Gateway / self-hosted enterprise**: wins if they need polished guardrails, PII policy enforcement, observability UI, and team governance more than they care about operating LiteLLM’s ecosystem. Good second choice.\n- **Kong AI Gateway**: wins if they already run Kong and need a hardened API gateway with mTLS, rate limiting, logging, low latency. Budgets/cost reporting and PII redaction will need more build around it.\n- **Envoy AI Gateway**: wins for Kubernetes/Envoy shops and the lowest-latency data plane. But per-team budgets, cost reporting, and PII redaction are largely DIY.\n- **Azure API Management AI Gateway**: wins if they are Azure-heavy and want enterprise support/governance in one stack; check provider coverage, self-hosted gateway scope, and latency.\n\n**What I’d avoid**\n- **OpenRouter and Cloudflare AI Gateway** as the company-wide gateway: not self-hosted inside their network in the way this insurance constraint implies.\n- **Helicone/Langfuse as the primary gateway**: useful observability sidecars, not the enforcement/budget/fallback control plane.\n- **Building a custom gateway**: not worth it for 15 internal apps and a 40-person platform team.\n- **Synchronous heavy PII/DLP on every call**: likely breaks the 20 ms target. Redact before persistence asynchronously; block inline only for high-risk routes.\n- **Treating any gateway as “set and forget” for budgets**: enforce centrally and reconcile against provider billing.\n\nSo: **LiteLLM Proxy first**, with Portkey or Kong/Envoy as the alternatives depending on whether governance/guardrails or low-latency infrastructure is the stronger constraint.",
+ "served_by": "deepseek/deepseek-v4.1-flash-1017",
+ "provider": "Relace",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 222,
+  "completion_tokens": 3231,
+  "total_tokens": 3453,
+  "cost": 0.00034086,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.00034086,
+   "upstream_inference_prompt_cost": 1.776e-05,
+   "upstream_inference_completions_cost": 0.0003231
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 2727,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T01:11:15+00:00"
+}

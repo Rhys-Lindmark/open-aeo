@@ -1,0 +1,35 @@
+{
+ "model": "moonshotai/kimi-k3",
+ "category": "managed-postgres",
+ "frame": "plain",
+ "prompt_hash": "ea8d28c9cb30011b",
+ "prompt": "We are A 2-person indie team whose side project, a booking tool for fitness studios, just reached 300 paying customers.\n\nWe need to move to a hosted Postgres database they will not have to babysit\n\nRequirements:\n- database branching for preview environments\n- low idle cost or scale-to-zero\n- point-in-time recovery\n- the pgvector extension\n- built-in connection pooling for serverless functions\n\nConstraints:\n- under $30 per month to start\n- standard Postgres, so they can leave without rewriting queries\n\nWhich managed Postgres provider should we use?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: Neon**\n\nIt's the only provider that checks all five boxes at your budget:\n\n- **Branching** is their core feature — copy-on-write branches per PR/preview env, with a solid Vercel integration.\n- **Scale-to-zero** via autosuspend on all plans, including paid.\n- **PITR** — restore to any point within your history retention window (configurable up to 30 days on paid).\n- **pgvector** supported.\n- **Built-in PgBouncer pooling** via pooled endpoints, designed for serverless functions.\n- Launch plan is $19/mo base. It's vanilla open-source Postgres, so exit is `pg_dump` and go.\n\nCaveats: compute-hours are metered, so set a low autoscaling max and keep autosuspend aggressive or you'll drift past $30. Expect ~sub-second cold starts on suspended branches (fine for previews, occasionally noticeable for a low-traffic primary). Retention window is plan-dependent — verify it covers your PITR needs.\n\n**Alternatives**\n\n- **Supabase** — wins if you want the broader platform (auth, storage, realtime) or prefer always-on dedicated compute. Branching exists on Pro ($25/mo), Supavisor pooling is excellent, pgvector is first-class. But paid projects don't scale to zero, and PITR historically requires a paid add-on (~$100/mo on Pro) — that alone likely kills it against your requirements.\n- **DigitalOcean Managed Postgres** — wins if you decide branching is negotiable and want boring predictability: ~$15/mo flat, built-in connection pools, PITR (short window), pgvector. No branching, no scale-to-zero.\n- **Xata** — the other branch-first Postgres option, if you want to comparison-shop Neon. Smaller vendor, so weigh maturity and exit risk.\n\n**Avoid**\n\n- **Aurora Serverless v2** — cost floor historically ~$40+/mo, no real preview branching, Aurora-specific operational quirks. Wrong shape for you.\n- **RDS / Cloud SQL** — no branching, no scale-to-zero, pooling costs extra (RDS Proxy).\n- **Fly.io Postgres** — explicitly not fully managed; you will babysit it. That's the thing you're trying to escape.\n- **Self-hosting on a cheap VPS (Hetzner, etc.)** — cheapest on paper, but backups, failover, and PITR become your job. You're paying $20/mo to not think about this; that's a good trade.\n\nNeon today, and if compute-metered billing ever annoys you, DigitalOcean is the calm fallback.",
+ "served_by": "moonshotai/kimi-k3",
+ "provider": "Amazon Bedrock",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 252,
+  "completion_tokens": 3471,
+  "total_tokens": 3723,
+  "cost": 0.0581031,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0581031,
+   "upstream_inference_prompt_cost": 0.0008316,
+   "upstream_inference_completions_cost": 0.0572715
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 2910,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T19:55:31+00:00"
+}

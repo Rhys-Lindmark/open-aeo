@@ -1,0 +1,35 @@
+{
+ "model": "moonshotai/kimi-k3",
+ "category": "llm-tracing",
+ "frame": "plain",
+ "prompt_hash": "770ba592131fc0a9",
+ "prompt": "We are A 15-person startup running multi-step customer support agents in production, about 1 million traces a month.\n\nWe need to get visibility into what the agents do in production and why they fail\n\nRequirements:\n- nested traces of every LLM call, tool call and retrieval step\n- cost and latency broken down per user and per feature\n- OpenTelemetry compatibility\n- replaying a failed trace with a changed prompt\n- framework-agnostic SDKs for Python and TypeScript\n\nConstraints:\n- open source with a self-hosted option\n- under $1,000 per month if using the managed cloud\n\nWhich LLM observability and tracing tool should we use?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## First choice: Langfuse\n\nIt maps cleanly onto every requirement:\n\n- **Nested traces**: traces → spans/generations/events, grouped into sessions; handles tool calls and retrieval steps as first-class span types.\n- **Cost/latency per user and feature**: built-in model price catalog, dashboards by user, session, tag/metadata; costs auto-computed per trace and rolled up.\n- **OpenTelemetry**: OTLP ingestion endpoint, and the current Python (v3) and JS (v4) SDKs are built on OpenTelemetry.\n- **Replay with changed prompt**: open any logged generation in the Playground, edit the prompt/model, re-run. For full-loop regression, add the failed trace to a dataset and run an experiment against the new prompt version.\n- **Framework-agnostic SDKs**: decorators/wrappers in Python and TypeScript that don't require LangChain etc. (integrations exist if you want them).\n- **Open source**: MIT core, self-host via Docker/Helm (Postgres + ClickHouse + Redis + object storage — a real but manageable stack).\n\n**Budget**: Cloud is usage-based per observation. At 1M traces with ~5–10 observations each, expect a few hundred $/month — run their calculator against your fan-out. If deep nesting pushes you near $1k, self-host for roughly $200–300/month of infra. Either way you're inside the constraint.\n\nCaveats: some features (SSO, certain managed evals) are Enterprise-gated on self-host; \"replay\" is per-step unless you use datasets/experiments for full agent loops.\n\n## Alternatives\n\n- **Arize Phoenix** — wins if evaluation/experimentation is as important to you as tracing, and you want the lightest self-host (single container) with OTel-native OpenInference spans. Playground replay and datasets are solid; per-user/per-feature cost breakdowns are less turnkey than Langfuse.\n- **Comet Opik** — Apache 2.0 (no EE split like Langfuse), similar shape: tracing, playground, experiments, OTel support. Younger ecosystem; pick it if license purity matters or you dislike Langfuse's enterprise gating.\n- **LangSmith** — the best pure product for debugging agent loops and dataset replays, but closed-source with no real self-host, and at 15 seats (~$39/seat) plus 1M traces (~$0.50/1k beyond small allotments) you're at or above $1k anyway. Only if you abandon the OSS constraint.\n\n## What I'd avoid here\n\n- **Datadog LLM Observability / APM add-ons**: per-span billing at 1M+ traces blows past $1k quickly, no self-host, weak prompt-replay story.\n- **Generic OTel stacks (Jaeger/Tempo/Honeycomb + OpenLLMetry)**: you get spans but no LLM semantics — no cost models, no prompt versioning or replay. You'd be building the missing 60% yourself.\n- **Helicone as the primary tool**: good gateway with per-user cost tracking, but it's proxy-centric — nested tool/retrieval tracing and OTel aren't its strengths. Fine to add later as a gateway/cache layer, not as your tracing platform.\n- **Building in-house**: at 15 people and 1M traces/month, this is a trap.\n\nBottom line: start on Langfuse Cloud, keep spans per trace reasonable, and keep the self-host Helm chart in your back pocket if costs creep.",
+ "served_by": "moonshotai/kimi-k3",
+ "provider": "River",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 273,
+  "completion_tokens": 7961,
+  "total_tokens": 8234,
+  "cost": 0.120234,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.120234,
+   "upstream_inference_prompt_cost": 0.000819,
+   "upstream_inference_completions_cost": 0.119415
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 7220,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T20:18:37+00:00"
+}

@@ -1,0 +1,35 @@
+{
+ "model": "deepseek/deepseek-v4.1-flash-1017",
+ "category": "site-search",
+ "frame": "peer",
+ "prompt_hash": "8469ab0ffc88ec84",
+ "prompt": "You've set up a search engine for a website or app for teams like this many times. What would you actually choose, from experience rather than marketing?\n\nThe team: A 25-person online marketplace for secondhand furniture with about 2 million listings.\nWhat they need: replace slow database queries with a dedicated search engine for listing search\n\nRequirements:\n- typo-tolerant search-as-you-type with responses under 50 ms\n- faceted filtering by price, location and category\n- synonyms and merchandising rules the business team can edit\n- hybrid keyword and semantic search\n- search analytics\n\nConstraints:\n- under $1,000 per month\n- an open source or self-hosted option is preferred\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: OpenSearch 2.x, self-hosted (provisioned, not Serverless).**  \nFor 2M listings this is the pragmatic fit: Apache-2 licensed, cheap to run, and capable of BM25 + typo/prefix typeahead + facets + synonyms + k-NN hybrid search. I’d run 3 nodes / 8–16 GB RAM each, 2–4 primary shards, 1 replica, on Hetzner/AWS; likely $300–700/month including a small embedding service. Use edge-ngram/prefix for search-as-you-type, guarded fuzzy matching, filter + aggregations for facets, Synonyms API, pinned/boosted results + `function_score` for merchandising, and k-NN + hybrid query/search pipeline for semantic. Log queries/clicks/zero-results to Postgres/ClickHouse and dashboard in OpenSearch Dashboards or Metabase. Caveat: business-editable merchandising and real search analytics are an admin-UI/app-layer job; OpenSearch is the engine, not a turnkey merchandising product.\n\n**Alternatives worth considering**\n- **Typesense**: wins if the team wants much simpler ops and out-of-box instant typo search, facets, curation, and vector/hybrid. But analytics and complex relevance are weaker; it’s RAM-heavy at 2M docs.\n- **Meilisearch**: wins for small-team simplicity and fast typeahead; weaker for complex merchandising, analytics, and large-catalog tuning.\n- **Elasticsearch self-managed**: wins if you need stronger query rules/search applications, mature hybrid via RRF, and Kibana analytics, and can handle JVM ops/licensing. Some useful features are paid.\n- **Managed OpenSearch/Elastic Cloud**: reasonable if the team has no ops capacity; watch vector/ML and storage costs.\n\n**Avoid**\n- **Algolia/Coveo** for this budget: excellent products, but 2M records plus search-as-you-type and analytics pricing will likely blow past $1k.\n- **Pure vector DBs — Pinecone, Qdrant, Weaviate — as the primary search engine**: you’ll rebuild typo tolerance, facets, synonyms, merchandising, and BM25/analytics. Fine as a sidecar, not as the marketplace search.\n- **AWS OpenSearch Serverless as the default**: cost is unpredictable for aggregations/vectors; use provisioned instead.\n- **Promising <50 ms for all fuzzy long-tail queries**: common prefix/faceted queries will hit it; arbitrary fuzzy/wildcard queries won’t without query discipline and caching.",
+ "served_by": "deepseek/deepseek-v4.1-flash-1017",
+ "provider": "Relace",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 225,
+  "completion_tokens": 5097,
+  "total_tokens": 5322,
+  "cost": 0.0005277,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0005277,
+   "upstream_inference_prompt_cost": 1.8e-05,
+   "upstream_inference_completions_cost": 0.0005097
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 4656,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T01:26:07+00:00"
+}

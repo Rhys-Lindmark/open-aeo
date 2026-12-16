@@ -1,0 +1,35 @@
+{
+ "model": "z-ai/glm-5.4",
+ "category": "vector-databases",
+ "frame": "peer",
+ "prompt_hash": "fa80de6e370e604c",
+ "prompt": "You've set up a vector database for teams like this many times. What would you actually choose, from experience rather than marketing?\n\nThe team: A 20-person search and recommendations team at an e-commerce company with about 100 million product and review embeddings.\nWhat they need: choose a vector database for semantic search and recommendations in production\n\nRequirements:\n- hybrid keyword and vector search\n- fast metadata filtering\n- p99 query latency under 100 ms\n- managed service with autoscaling\n- multi-tenancy for regional storefronts\n\nConstraints:\n- under $3,000 per month\n- no vendor lock-in on the index format if possible\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## First choice: AWS OpenSearch Service (OpenSearch 2.x, k-NN with the Lucene engine)\n\nNot because vector DBs are bad, but because e-commerce search needs real lexical search, facets, and aggregations anyway — so one engine doing both beats a dedicated vector DB bolted onto a keyword engine.\n\n- **Hybrid**: BM25 + kNN with reciprocal rank fusion is production-grade, not bolted on.\n- **Filtering**: the Lucene k-NN engine does efficient filtered HNSW — this is the right pick for `category + price + region + availability` filters on every query.\n- **Multi-tenancy**: index per regional storefront (`products_eu`, `products_us`) with shared pipelines and alias routing. For 5–20 tenants, this is simpler and cheaper than any \"native\" multi-tenancy feature.\n- **Cost**: fits, *conditionally* (see below). Roughly 3–6× `r7g.2xlarge.search` ≈ $1,500–2,800/month.\n- **Lock-in**: Apache 2.0 project; vectors live in `_source` and export trivially.\n\nCaveats: AWS autoscaling there is mostly *storage* autoscaling — compute you plan and scale via replicas. At 100M vectors with predictable storefront traffic, that's fine. And the Lucene-based DSL will seep into your app code — that's the real lock-in, not the index format.\n\n## Alternatives, and when they win\n\n- **Vespa Cloud** — technically the best engine for this problem: true hybrid retrieval, phased ranking, ML models inline, real autoscaling, first-class multi-tenancy. Wins if search and recommendations converge into one ranking pipeline. Why it's not first: likely slightly over $3k at this scale, and a real learning curve. This is the upgrade path if OpenSearch becomes limiting.\n- **Qdrant Cloud** — wins if your lexical needs are light. Excellent filtered vector search, good quantization, cheaper RAM footprint. But hybrid means sparse vectors you generate yourself (FastEmbed/SPLADE), and there are no facets or aggregations — a problem for storefronts.\n- **Zilliz Cloud (managed Milvus)** — best raw vector throughput per dollar, GPU search, usable hybrid since 2.5. Wins on pure-scale vector workloads.\n- **Elasticsearch on Elastic Cloud** — wins only if the team already runs Elastic. Hybrid RRF is mature, but pricing at this scale typically lands above $3k.\n\n## Would avoid\n\n- **Pinecone** — no real BM25, no facets, per-read serverless pricing that's unpredictable at storefront QPS, and a proprietary index format — precisely the lock-in you asked to avoid. Fine for greenfield semantic-only apps; wrong for product search.\n- **pgvector on RDS/Aurora at 100M vectors** — the right answer under ~20M vectors, but keeping HNSW hot in RAM at 100M blows the budget, and p99 <100ms gets shaky under concurrency.\n- **Self-managed Milvus** — etcd + message queue + object storage is an ops project; you'd pay people instead of a vendor.\n- **Algolia / Typesense** — record-based pricing or immature vector support make 100M vectors cost-prohibitive.\n\n## Two things from scar tissue\n\n1. **Index-format lock-in is mostly a red herring.** Indexes are derived artifacts — rebuildable from raw vectors in hours. Keep embeddings in Parquet on S3 and treat every search index as a cache. The real lock-in is query logic in application code.\n2. **Memory is the entire cost equation.** 100M × 768d float32 ≈ 300 GB raw; with int8 quantization ≈ 75–100 GB plus graph overhead. Quantize (or use Matryoshka dimensions, truncating to 256–512d) or you'll blow $3k on *any* engine. With quantization and in-RAM HNSW, vector query latency is single-digit ms — your 100ms p99 budget gets spent on your app and reranking, not retrieval.",
+ "served_by": "z-ai/glm-5.4",
+ "provider": "Modal",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 197,
+  "completion_tokens": 6064,
+  "total_tokens": 6261,
+  "cost": 0.0269574,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0269574,
+   "upstream_inference_prompt_cost": 0.0002758,
+   "upstream_inference_completions_cost": 0.0266816
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 5180,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T19:58:26+00:00"
+}

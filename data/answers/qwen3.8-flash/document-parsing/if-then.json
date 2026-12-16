@@ -1,0 +1,35 @@
+{
+ "model": "qwen/qwen3.8-flash",
+ "category": "document-parsing",
+ "frame": "if-then",
+ "prompt_hash": "f3285b2ec7040991",
+ "prompt": "I'm advising A 15-person mortgage-tech company processing about 50,000 pages a day of PDFs, scans and bank statements. They need to turn messy documents into structured data for underwriting and for retrieval-augmented search\n\nRequirements:\n- accurate extraction of complex, multi-page tables\n- handles scanned and partly handwritten pages\n- structured JSON output that follows a given schema\n- layout-aware chunking for retrieval\n- per-field confidence scores\n\nConstraints:\n- zero data retention\n- around $0.01 per page or less\n\nUnder what conditions would you pick each serious document parsing API option, and which one fits this team best as described?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "Short answer: **I would start with Google Cloud Document AI** as the managed API, but only if “zero data retention” can be satisfied contractually (DPA, no training, VPC/private endpoints/CMEK). If you mean **absolute “no bytes may leave controlled infrastructure,” I would not recommend any SaaS API**; use a self-hosted stack instead.\n\nAssumption: 50k pages/day ≈ 1.5M pages/month ≈ $15k/month at $0.01/page.\n\n## First choice: Google Cloud Document AI  \nUse: **Layout Parser + Form Parser / Custom Processor**.\n\nWhy it fits best as described:\n- **Structured JSON** with fields/entities and confidence scores.\n- Strong **OCR, scanned docs, handwriting, multi-page tables**.\n- List pricing is usually well under **$0.01/page** — layout/form/custom often around cents per 1,000 pages, depending on processor and region.\n- Layout blocks/bounding boxes are good enough to build your own **layout-aware chunker** for RAG.\n\nCaveat: it likely won’t enforce your exact JSON schema end-to-end. Put a thin normalization/post-processing layer on top.\n\n## Alternatives worth considering\n\n| Product | Pick it when | Main tradeoff |\n|---|---|---|\n| **Azure AI Document Intelligence** | You need very strong enterprise form/table/handwriting extraction, especially underwriting-grade custom models, and you’re okay paying more. | Layout/read can be ~$0.01/page, but **custom/prebuilt extraction can exceed $0.01/page**. No native RAG chunker. |\n| **Amazon Textract** | You’re AWS-native, want table/key-value/query extraction, and trust AWS “no learning/retention” posture. | Usually around **$0.015/page** for AnalyzeDocument/queries; often over budget for financial-table-heavy docs. Weakish on long multi-page/handwritten edge cases. |\n| **ABBYY FlexiCapture / ABBYY Cloud OCR** | Scanned, handwritten, and complex form fidelity is the dominant requirement. Can also support on-prem/private deployment. | Cost/complexity higher; you’ll still need separate chunking/embedding pipeline. |\n| **Mistral OCR** | You primarily need cheap, good **PDF-to-markdown/table layout** for retrieval, not audit-grade field confidence. | Not a reliable mortgage-underwriting extractor yet; limited schema/confidence story. |\n| **LlamaParse** | You’re RAG-first, want schema-driven JSON extraction and easy chunking in a LlamaIndex workflow. | Better for parsing/search than strict underwriting confidence; validate handwriting/table accuracy. |\n| **Reducto** | You need strong layout-aware PDF/markdown/table parsing for search. | Less ideal as the sole underwriting extraction engine unless field confidence/schema rigor meets your audit needs. |\n| **Unstructured.io** | You need layout-aware partitioning/chunking, especially self-hosted or pipeline flexibility. | Table/form extraction and per-field confidence are weaker for regulated underwriting. |\n| **Rossum / Mindee / Nanonets** | You want vertical financial-document workflows with human review. | Often SaaS/training/retention concerns and cost; avoid unless privacy and pricing are negotiated. |\n\n## If zero retention is non-negotiable\n\nThen choose **self-hosted**:\n\n- **Docling + PaddleOCR / MinerU / Tesseract** for layout-aware parsing and tables.\n- Add a local extraction model or deterministic post-processing for JSON/confidence.\n\nThis can be under $0.01/page and gives you the strongest privacy posture, but it costs engineering time. For a 15-person company, that may be too much unless zero retention is regulatory hard.\n\n## What I would avoid\n\n- **Pure LLM vision APIs** like OpenAI/Anthropic vision as the primary extractor: expensive, non-deterministic, poor audit trail, weak native confidence/lineage.\n- **RAG-only parsers** — LlamaParse, Reducto, Mistral, Unstructured — as the sole underwriting engine unless you independently validate confidence and table accuracy.\n- **Generic OCR without layout/table coordinates** — Tesseract alone or simple image OCR APIs.\n- Any cloud API unless your legal/security team can contractually confirm **no training, no retention, appropriate encryption, and no data use for model improvement**.\n\n## Practical recommendation\n\n1. **Run a POC on 500–1,000 hard pages** using:\n   - Google Document AI\n   - Azure Document Intelligence\n   - AWS Textract if you’re AWS-heavy\n\n2. Compare:\n   - field-level F1\n   - confidence calibration\n   - multi-page table continuity\n   - handwritten/scan error rate\n   - cost per page\n\n3. Likely outcome:\n   - **Google Document AI as primary** if it passes accuracy and privacy review.\n   - Use **Azure or ABBYY for exception routing** on low-confidence/handwritten/complex bank statement pages.\n   - Implement chunking from layout blocks yourself, or use **LlamaParse/Unstructured only for retrieval chunks**, not underwriting fields.",
+ "served_by": "qwen/qwen3.8-flash",
+ "provider": "Alibaba",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 259,
+  "completion_tokens": 13850,
+  "total_tokens": 14109,
+  "cost": 0.00654835,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.00654835,
+   "upstream_inference_prompt_cost": 3.885e-05,
+   "upstream_inference_completions_cost": 0.0065095
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 12732,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T19:59:30+00:00"
+}

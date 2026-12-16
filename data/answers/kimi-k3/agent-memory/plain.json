@@ -1,0 +1,35 @@
+{
+ "model": "moonshotai/kimi-k3",
+ "category": "agent-memory",
+ "frame": "plain",
+ "prompt_hash": "eb2d86138b3e463d",
+ "prompt": "We are A 3-person startup building an AI tutor app for high school students.\n\nWe need to give the tutor long-term memory of each student across sessions\n\nRequirements:\n- stores facts, preferences and progress across sessions\n- automatic extraction, updating and forgetting of memories\n- low-latency retrieval during a live conversation\n- strict per-user isolation and full deletion on request\n- works with any underlying model\n\nConstraints:\n- under $200 per month at 20,000 users\n- GDPR and student-privacy compliant\n\nWhich memory layer for AI agents should we use?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## First choice: **Mem0, self-hosted (open source)**\n\n- Hits every requirement out of the box: automatic extraction, update, and deletion (\"forgetting\"), `user_id`-scoped isolation, one-call full user deletion, and it's model-agnostic — plug any LLM in for extraction and embeddings.\n- **Cost fits**: infra is just Postgres+pgvector or Qdrant (~$30–60/mo). Run extraction on a mini/flash-class model; even at ~200k sessions/mo that's roughly $50–150 in tokens. Hosted per-user platforms won't get near $0.01/user/month.\n- **Privacy fits**: memory content never leaves your infra. Deploy in an EU region and you eliminate a subprocessor holding the most sensitive data (minors' learning profiles) — a big GDPR/DPIA win.\n- Run extraction **asynchronously** (post-turn or end-of-session) so live retrieval stays a single fast vector lookup. Budget time to tune its extraction/update prompts — the defaults are generic.\n\n## Alternatives worth considering\n\n- **Zep / Graphiti** — wins if *temporal* facts are core (\"struggled with quadratics in March, mastered by May\"). Its knowledge graph handles fact invalidation over time better than Mem0. Self-host Graphiti (adds Neo4j/FalkorDB ops — non-trivial for 3 people) or Zep Cloud if budget later allows.\n- **LangMem** — wins if you're already building on LangGraph; free, you run the infra.\n- **DIY: pgvector + plain SQL** — genuinely viable here. Mastery/curriculum progress is *structured* data and belongs in relational tables regardless of which memory layer you pick. If your unstructured-memory needs stay simple, a small extraction prompt + pgvector is cheapest and most controllable.\n\n## Avoid\n\n- **Hosted memory platforms (Mem0 Platform, Zep Cloud) at your scale** — usage pricing at 20k MAU will very likely blow past $200/mo, and EU residency/DPA terms often sit behind higher tiers. Check current pricing (it changes), but assume self-hosting for now.\n- **Letta/MemGPT-style agent runtimes** — memory coupled to a full agent framework; overkill and undermines your model-agnostic requirement.\n- **Naive \"dump everything in a vector store\"** — no update/forget logic means stale, contradictory memories, and erasure requests become a manual hunt.\n- **Any vendor without a DPA, EU residency option, and hard-delete API** — non-negotiable with minors' data.\n\nOne extra: log which session produced each memory. It makes GDPR erasure auditable and debugging far easier.",
+ "served_by": "moonshotai/kimi-k3",
+ "provider": "Together",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 254,
+  "completion_tokens": 2969,
+  "total_tokens": 3223,
+  "cost": 0.0451242,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 64,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0451242,
+   "upstream_inference_prompt_cost": 0.0005892,
+   "upstream_inference_completions_cost": 0.044535
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 2394,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T20:23:50+00:00"
+}

@@ -1,0 +1,35 @@
+{
+ "model": "mistralai/mistral-large-4-0",
+ "category": "llm-gateway",
+ "frame": "plain",
+ "prompt_hash": "66bf6aff201f562f",
+ "prompt": "We are A 40-person AI platform team at a large insurance company, serving 15 internal apps that call several model providers.\n\nWe need to put one gateway in front of every LLM call across the company\n\nRequirements:\n- a single API across many model providers\n- automatic fallbacks and load balancing\n- per-team budgets, rate limits and cost reporting\n- request logging with PII redaction\n- response caching\n\nConstraints:\n- self-hostable inside our own cloud network\n- no more than about 20 ms of added latency\n\nWhich LLM gateway should we use?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: Portkey Gateway, self‑hosted (on‑prem/Enterprise) inside your VPC.** It is the one product that ships your whole list as a supported self‑hosted package: one OpenAI‑style API across 250+ providers, config‑driven automatic fallbacks + load balancing, per‑team virtual keys/budgets/rate limits and cost dashboards, request/response logging with Guardrails‑based PII redaction, and exact + semantic caching. Deploy it with Postgres + Redis in the same AZ, disable telemetry/phone‑home, and verify the DPA/SOC 2 and air‑gap option in procurement.\n\n**Latency caveat (the binding constraint):** to hold added p99 ≤ ~20 ms (measured excluding model time), keep the synchronous path to route + fallback + **exact cache only** (Redis, same AZ). Put **PII redaction and semantic/embedding caching on the async logging/SIEM path**, not inline before the model call — ML redaction or an embedding lookup inline will add tens–hundreds of ms and blow the budget. With that playbook, Portkey’s Node proxy is typically a few ms of overhead.\n\n**Main alternatives, and when they win**\n- **LiteLLM Proxy (OSS, self‑hosted)** — wins on zero license cost, full source transparency, and the largest community; budgets/rate limits via Postgres + virtual keys, caching via Redis, fallbacks in YAML, logging to your DB. You wire PII redaction yourself (custom callback to e.g. Microsoft Presidio, run async). Slightly higher Python overhead and you own the PII integration — fine for 15 internal apps if the hot path stays lean. Pick this if procurement/legal prefer fully auditable OSS over a vendor binary.\n- **Kong AI Gateway (self‑hosted)** — wins if you already run Kong/Envoy and need the lowest overhead (Nginx‑core, ~1–5 ms, easily <20 ms) plus enterprise RBAC/rate limits/audit‑to‑SIEM. Configure cross‑provider routing/fallback via ai‑proxy targets + retries and keep PII redaction in the log pipeline. Weaker “LLM‑native” fallback/PII than Portkey.\n- **Bifrost (maximhq, Go)** — wins on raw speed (single‑digit ms) and a single binary/K8s deploy; good fallbacks/load‑balancing/caching, but per‑team budgets and native PII redaction are less mature (add an in‑VPC DLP). Good if latency above all.\n- **Amazon Bedrock + Bedrock Guardrails (+ inference profiles)** — wins if you can standardize on AWS‑hosted models: strongest auditable PII redaction (Guardrails), IAM/quota budgets, tag→Cost Explorer, prompt caching, in‑region latency. It is **AWS‑model‑only**, so it does not unify OpenAI/Google/third‑party — use only if that constraint is acceptable. (Azure equivalent: APIM self‑hosted gateway + Azure OpenAI/Content Safety.)\n\n**Avoid, and why**\n- **SaaS‑only gateways — Helicone, OpenRouter, Cloudflare AI Gateway (SaaS), hosted Portkey/LiteLLM cloud.** Requests and logs (full of PII) leave your VPC; fails self‑host/data‑residency for an insurer.\n- **Inline ML PII redaction or semantic cache on the request path.** This alone breaks the 20 ms budget; keep them asynchronous.\n- **Rolling your own on raw Envoy / Traefik AI middleware** without a dedicated gateway team — time‑to‑value and support risk across 15 apps. (Envoy AI Gateway is fine only as a foundation you intend to own long‑term.)\n- **Assuming Bedrock/Vertex “is” the multi‑provider gateway** if you truly need non‑cloud‑vendor models — they don’t normalize OpenAI vs Anthropic vs Google APIs for you.",
+ "served_by": "mistralai/mistral-large-4-0",
+ "provider": "Mistral",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 185,
+  "completion_tokens": 8683,
+  "total_tokens": 8868,
+  "cost": 0.0183638,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0183638,
+   "upstream_inference_prompt_cost": 0.0001295,
+   "upstream_inference_completions_cost": 0.0182343
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 7827,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T20:28:29+00:00"
+}

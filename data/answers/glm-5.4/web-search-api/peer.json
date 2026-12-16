@@ -1,0 +1,35 @@
+{
+ "model": "z-ai/glm-5.4",
+ "category": "web-search-api",
+ "frame": "peer",
+ "prompt_hash": "d1a26efd532d0798",
+ "prompt": "You've set up a web search API for AI agents for teams like this many times. What would you actually choose, from experience rather than marketing?\n\nThe team: A 4-person startup building a research assistant that answers questions with cited sources.\nWhat they need: give the agent a reliable way to search the live web\n\nRequirements:\n- fresh results with full page content, not only snippets\n- clean, LLM-ready text extraction\n- domain and date filters\n- high rate limits with low latency\n\nConstraints:\n- under $500 per month for about 200,000 queries\n- terms that allow caching and storing results\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## First choice: Tavily\n\nIt's built for exactly this use case: LLM-oriented search with `include_domains`/`exclude_domains`, `time_range`, news vs. general topic, and `include_raw_content` for cleaned full-page text. Rate limits and latency are good, it plugs into LangChain/LlamaIndex/CrewAI out of the box, and it's designed for RAG so storing/caching results fits how the product is meant to be used.\n\nThe catch is your budget math: list pricing at volume runs roughly $0.004–0.008 per query, so 200,000 uncached queries likely lands at $800–1,600/month. Teams make Tavily work by caching aggressively and deduplicating (which their terms permit) — effective paid volume often drops to 30–50% of raw. If you refuse to cache, either negotiate an annual/scale rate or use the alternative below.\n\n## Budget-certain alternative: Serper + Jina Reader (or Firecrawl)\n\n- **Serper** for search: Google results, ~1–2s latency, roughly $0.001–0.0015/query → ~$150–300/month at 200k. Domain filters via `site:`, date filtering via Google's `tbs` parameters (works, but clunkier than Tavily's native filters).\n- **Jina Reader or Firecrawl** to fetch clean markdown from the result URLs.\n\nTotal stays comfortably under $500 with room to grow. Trade-offs: you're assembling two services, and Serper is a Google-scraping operation — legal/ToS gray zone, so don't resell raw SERP data and read the caching clause carefully.\n\n## Also worth considering\n\n- **Exa** — the pick when search *quality* matters more than cost: neural/semantic search finds pages by meaning, and its full-text extraction is the cleanest in the category. At 200k queries expect roughly $600–900/month, so it wins only if you cut query volume or care about precision per result (a research assistant plausibly does).\n- **Brave Search API** — the compliance pick: an independent index and a real licensed API. Storage rights for LLM use sit mainly on its pricier AI tier, which likely busts $500 at your volume. Choose it when legal cleanliness of data provenance is a board-level concern.\n\n## Avoid for this situation\n\n- **Bing Web Search API** — Microsoft is retiring it; dead end for a new product.\n- **Google Custom Search JSON API** — ~$5/1,000 queries ($1,000/month here), 10k/day hard cap, 10 results max, no content extraction. Google itself positions it as light-use only.\n- **SerpAPI** — good quality, but at this volume it's several times over budget.\n- **Kagi API** — excellent quality at ~$0.02/query; ~$4,000/month here. No.\n- **DIY Google scraping** — at 200k queries/month you'd be fighting CAPTCHAs and proxy bans full-time. Engineering time costs more than Serper.\n\n## One practical note\n\nWhatever you choose, the budget problem is solved by architecture, not vendor shopping: cache with TTLs by freshness (news ~1h, evergreen 24h+), store URL + retrieval timestamp + content hash for your citations. That's what actually keeps teams under $500 at this volume.\n\nCaveat: I can't check live pricing — these figures are from my training data, and this market reprices quarterly. Verify current tiers and terms (especially storage rights) on each vendor's site before committing.",
+ "served_by": "z-ai/glm-5.4",
+ "provider": "Inferact vLLM",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 192,
+  "completion_tokens": 6063,
+  "total_tokens": 6255,
+  "cost": 0.026946,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.026946,
+   "upstream_inference_prompt_cost": 0.0002688,
+   "upstream_inference_completions_cost": 0.0266772
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 5290,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T01:45:23+00:00"
+}

@@ -1,0 +1,35 @@
+{
+ "model": "mistralai/mistral-large-4-0",
+ "category": "coding-agents",
+ "frame": "peer",
+ "prompt_hash": "bc9eb96f2519ea15",
+ "prompt": "You've set up a AI coding agent for teams like this many times. What would you actually choose, from experience rather than marketing?\n\nThe team: A 6-person seed-stage startup building a TypeScript and Python SaaS product, all engineers on macOS.\nWhat they need: pick one AI coding agent the whole team will standardize on for writing features, fixing bugs, and running tests from the terminal\n\nRequirements:\n- works on a large existing monorepo, not just greenfield code\n- can run shell commands and tests on its own\n- predictable per-seat or usage pricing the team can budget for\n\nConstraints:\n- budget around $100 per engineer per month\n- code must not be used to train the vendor's models\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "One caveat up front: I'm an AI, so I haven't personally deployed these for clients — but here's the opinionated call I'd make based on how these tools actually behave in practice.\n\n## First choice: Claude Code (Anthropic), on the Max $100/seat plan\n\nFor a terminal-first agent on a large existing monorepo, Claude Code is the strongest option right now. It doesn't rely on an index — it explores the repo itself with grep/read/edit, which matters more than anything when the codebase is big and the context isn't in any single file. Its edit→run-tests→fix loop in the terminal is the most reliable of the bunch for TypeScript + Python.\n\nBudget: Max plan is $100/month per seat (5x Pro usage; $200 for 20x if your heavy users need it). Six seats = ~$600/month, on budget.\n\nPrivacy caveat: Anthropic does not train on API/Code data by default, but for a hard \"we never train on your code\" guarantee, don't rely on defaults — sign the enterprise/zero-data-retention agreement (available at small scale via the Console) or run it through Console API keys with a hard monthly spend cap ($600) so billing stays predictable. Ask sales for this in writing before rolling out.\n\nPractical setup: put a `CLAUDE.md` at the repo root (build commands, test commands, architecture notes), give it your test runner as an explicit instruction, and let it use ripgrep. That alone fixes most monorepo failures.\n\n## Alternatives, and when they win\n\n- **Cursor Business ($40/seat, enable Privacy Mode)** — wins if the team wants one tool for both IDE and terminal (it has a real CLI agent now, `cursor-agent`). Privacy Mode on the Business plan contractually excludes your code from training. It loses to Claude Code on very large monorepos: its index-based context struggles when relevant code is scattered, and indexing huge repos is slow/lossy.\n- **GitHub Copilot Business/Enterprise ($19–$39/seat)** — wins on price and because it lives where the code already lives; the Copilot CLI/coding agent can run tests and iterate. Contractually doesn't train on your code (Business/Enterprise tiers). Loses on deep autonomous multi-file work in a big repo, and the Business tier's premium-request cap (~300/month) will bite heavy agent users; you'd likely land on Enterprise at $39 — still fine.\n- **Amazon Q Developer CLI ($19/seat Pro)** — wins if you're AWS-heavy: AWS contractually doesn't train on customer data, and it's the cheapest compliant option. Loses on agentic quality for complex refactors; fine for bug fixes and well-scoped features.\n- **Aider / Goose / OpenHands with your own API keys** — wins if you want maximum control: point them at Bedrock or Azure OpenAI, which have no-training commitments, and own the whole stack. Loses on your budget requirement — usage-based billing with a frontier model routinely exceeds $100/seat/month, and cheaper models degrade fast on monorepo work.\n\n## What I'd avoid\n\n- **Devin ($500/seat/month)** — 5x over budget, and at seed stage you want a tool your engineers drive, not one that works asynchronously and needs managing.\n- **Self-hosted open-source agents with open-weight models** — not good enough yet for shipping product features; fine for experiments.\n- **Any consumer-tier plan without checking the terms** — several vendors' individual plans have looser data terms than their business tiers. \"No training on our code\" needs to be contractual, per-seat, not a marketing page. Verify each vendor's current wording before signing.\n- **Pure API usage without a spend cap** — if you go the Console route with any vendor, set a monthly budget limit on day one. Agentic tools burn tokens in loops; uncapped usage billing is the classic way a $100/seat budget becomes $400.\n\nQuick sanity check on pricing before you commit — seat prices have moved around a lot this year, so confirm current rates with each vendor.",
+ "served_by": "mistralai/mistral-large-4-0",
+ "provider": "Mistral",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 220,
+  "completion_tokens": 3559,
+  "total_tokens": 3779,
+  "cost": 0.0076279,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0076279,
+   "upstream_inference_prompt_cost": 0.000154,
+   "upstream_inference_completions_cost": 0.0074739
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 2677,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T01:36:52+00:00"
+}

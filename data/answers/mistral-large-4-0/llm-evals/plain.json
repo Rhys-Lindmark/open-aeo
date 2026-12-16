@@ -1,0 +1,35 @@
+{
+ "model": "mistralai/mistral-large-4-0",
+ "category": "llm-evals",
+ "frame": "plain",
+ "prompt_hash": "ee58896ed290c1cf",
+ "prompt": "We are A 5-person AI team at a legal-tech startup shipping a retrieval-augmented contract review feature.\n\nWe need to set up systematic evals so prompt and model changes stop causing silent regressions\n\nRequirements:\n- versioned datasets of test cases\n- LLM-as-judge plus custom code scorers\n- CI integration that blocks a deploy on regressions\n- a human annotation and review queue\n- side-by-side comparison of prompts and models\n\nConstraints:\n- customer contracts must stay in our own cloud\n- under $500 per month\n\nWhich LLM evaluation platform should we use?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## First choice: **Arize Phoenix, self-hosted in your own cloud** (Docker/Helm), with a thin CI gate\n\nPhoenix (Apache-2.0, free) is the only platform I'd recommend here that hits every requirement without violating your residency constraint:\n\n- **Versioned datasets** – built-in dataset versioning; you can add cases from production traces.\n- **LLM-as-judge + custom code scorers** – `phoenix.evals` supports judge models and arbitrary Python scorers.\n- **Side-by-side comparison** – experiment runs compare side-by-side; the prompt playground compares prompt versions.\n- **Human review** – annotation/review on traces and dataset examples in the UI.\n- **CI gate** – run evals in GitHub Actions against a versioned dataset, compare pass-rate to a baseline threshold, `exit 1` on regression → blocks the deploy. (There's no native \"block\" toggle; it's a ~20-line script. If you want the gate to be fully turnkey, see Promptfoo below.)\n- **Cost** – $0 license + ~$30–80/mo for one small instance + judge LLM calls. Easily under $500.\n\n**Critical caveat:** point the judge model at something inside your perimeter — Azure OpenAI/Bedrock in your account, or a vLLM-hosted open model in your VPC. Never a consumer API; otherwise contract text leaves your cloud even with a self-hosted eval platform.\n\n## Alternatives, and when they win\n\n- **Promptfoo (open source)** – wins if CI ergonomics are your top priority: `promptfoo eval` with YAML assertions/thresholds exits non-zero on regression out of the box, datasets are git-versioned YAML, and the viewer does excellent side-by-side prompt/model output diffs. Runs entirely in your CI. Weakness: no real human review queue — pair it with Phoenix or Label Studio. Good combo: **Promptfoo as the deploy gate + Phoenix as the system of record**, still ~$0.\n- **LangSmith (LangChain SaaS)** – best annotation queues, prompt hub, and GitHub Actions integration; Plus at ~$39/seat ≈ $195/mo for 5 fits your budget. **Loses** on your hard constraint: trace/contract data goes to LangChain's cloud. Only viable if you land a self-hosted/enterprise deal — unlikely under $500 at 5 seats.\n- **Braintrust** – arguably the best review queue and prompt-playground comparison; Pro ~$250/mo fits the budget, but it's SaaS-only at that tier → fails residency. Wins only with an enterprise BYO-VPC agreement that stays <$500 (rare at your size).\n- **Weights & Biases Weave** – fine if you later need broader ML monitoring; Team ~$50/user ≈ $250/mo fits budget, but cloud-only → same residency problem.\n- **Label Studio (OSS, self-host)** – add on top of Phoenix if reviewers need a formal assignment/queue workflow.\n\n## What I'd avoid\n\n- **Any SaaS-only eval platform** (Galileo, Braintrust/LangSmith/W&B cloud tiers) — customer contracts would leave your cloud. Galileo is also enterprise-priced, well over $500/mo.\n- **Enterprise self-hosted LangSmith or W&B** unless quoted under $500 — usually not at 5 seats.\n- **Fully homegrown** (Ragas + notebooks + spreadsheets) — you'd rebuild exactly what Phoenix/Promptfoo give you free, with no review UI and no deploy gate; a 5-person team doesn't have the bandwidth, and silent regressions will persist.\n- **Judging via public consumer LLM APIs** — same residency violation as above.\n- Don't run the full suite on every commit: keep datasets at ~100–300 cases, run the full set on PRs and sample on main — keeps LLM costs inside budget.",
+ "served_by": "mistralai/mistral-large-4-0",
+ "provider": "Mistral",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 189,
+  "completion_tokens": 6380,
+  "total_tokens": 6569,
+  "cost": 0.0135303,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0135303,
+   "upstream_inference_prompt_cost": 0.0001323,
+   "upstream_inference_completions_cost": 0.013398
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 5547,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T20:13:07+00:00"
+}

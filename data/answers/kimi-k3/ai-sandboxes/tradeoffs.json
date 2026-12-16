@@ -1,0 +1,35 @@
+{
+ "model": "moonshotai/kimi-k3",
+ "category": "ai-sandboxes",
+ "frame": "tradeoffs",
+ "prompt_hash": "e149496d9e9b53e3",
+ "prompt": "Walk me through the tradeoffs and risks first, then recommend a sandbox for running AI-generated code.\n\nContext: A 7-person startup building a data-analysis agent that writes and runs Python on user-uploaded files.\nGoal: pick a hosted sandbox to execute untrusted, AI-generated code safely\n\nRequirements:\n- strong isolation, at the microVM level or equivalent\n- sandboxes that start in under a second\n- Python and Node environments where the agent can install packages\n- persistent filesystems and snapshots between sessions\n- SDKs in Python and TypeScript, scaling to 1,000 concurrent sandboxes\n\nConstraints:\n- per-second usage pricing\n- untrusted code must never reach our internal network\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "### Tradeoffs and risks first\n\n1. **Egress, not isolation, is your main risk.** Every serious vendor gives you a separate kernel (Firecracker microVM or gVisor). Your catastrophic scenario is prompt-injected code exfiltrating customer files over the open internet — which pip/npm installs require. You need per-sandbox network policy (allowlist PyPI/npm, or run offline with pre-baked packages). This is often enterprise-tier only; verify before committing.\n\n2. **Persistence cuts against isolation.** Snapshots that survive sessions also preserve compromise (poisoned installs, injection artifacts). Scope snapshots per customer, version them, keep a nuke path.\n\n3. **Supply chain.** Models hallucinate package names (\"slopsquatting\") and runtime installs pull arbitrary code. Prefer pre-baked templates; allowlist a package mirror if you can.\n\n4. **\"Never reaches our network\" rules out self-hosting.** E2B and Daytona are open source and will happily pitch BYOC — but that reintroduces the blast radius you're outsourcing. Stay on the vendor's cloud, move data via presigned S3 URLs, never inject cloud credentials into sandboxes.\n\n5. **1,000 concurrent is enterprise-tier everywhere.** Self-serve caps sit in the low hundreds. You'll negotiate. Also build your own per-user quotas and TTLs — agents spawn sandboxes in loops, and per-second billing compounds fast.\n\n6. **Per-second pricing punishes long, RAM-heavy sessions.** Data-analysis sessions run minutes-to-hours. Model cost at realistic durations; check how paused sandboxes and snapshot storage are billed.\n\n7. **Sub-second claims are resume-from-snapshot numbers.** First boot with heavy deps (pandas, scipy) is slow — pre-bake a data-science base template.\n\n8. **The category is young.** Check SOC 2, DPA, regions, and the escape hatch (open-source core, exportable templates) before customer data flows through.\n\n### First choice: **E2B**\n\nPurpose-built for exactly your use case and the closest match to every requirement:\n\n- Firecracker microVMs, SOC 2 Type II\n- ~150ms resume from snapshot; fast fresh boots\n- Python + TypeScript SDKs; Dockerfile-based templates for preinstalled packages; internet on for runtime installs\n- Pause/resume with snapshot persistence across sessions\n- Per-second billing; fully hosted, so sandbox traffic never touches your network\n- Open-source core = a real escape hatch if the vendor relationship sours\n\nCaveats: 1,000 concurrent sandboxes and egress allowlisting mean an enterprise conversation — confirm both in writing.\n\n### Alternatives worth considering\n\n- **Modal Sandboxes** — gVisor isolation (a defensible \"equivalent\"), excellent Python SDK, per-second pricing, strong network controls including fully offline sandboxes. Wins if your workload skews Python data/ML and you may want batch CPU/GPU compute on the same platform. TypeScript SDK is younger.\n- **Northflank** — microVM sandboxes (Firecracker/Kata), Python/TS SDKs, volumes and snapshots. Wins if a large customer later demands dedicated infrastructure — they offer dedicated hosts/BYOC (see risk #4 before accepting).\n- **Daytona** — open source, good SDKs, fast snapshot resumes. Wins if you need self-host optionality for compliance reasons. Verify the isolation layer on their *hosted* cloud — their OSS default is plain Docker, which fails your bar.\n- **CodeSandbox SDK / Vercel Sandbox** — TypeScript-first, very fast clone-from-snapshot. Only if your team is all-TS with short-lived sessions; Python depth and persistence lag E2B.\n\n### Avoid\n\n- **DIY Firecracker/Kata on your own infra** — requires bare metal (nested virtualization on cloud VMs is a non-starter) plus pooling, snapshot orchestration, and SDK glue. Wrong spend of a 7-person team's time.\n- **Plain Docker containers on your Kubernetes** — shared kernel; does not meet your isolation requirement for hostile code.\n- **Model-vendor code execution (OpenAI Code Interpreter, Anthropic's code execution tool)** — ephemeral, restricted installs and persistence, and locks your execution layer to one model provider.\n- **VPC-peering any sandbox vendor into your network** — reintroduces exactly the blast radius you're paying to eliminate.\n\nOne caveat: pricing tiers and concurrency caps in this space shift monthly — treat my numbers as directionally right, verify current terms, and run a two-week bake-off (E2B vs. Modal) with your real workloads before signing anything.",
+ "served_by": "moonshotai/kimi-k3",
+ "provider": "Together",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 280,
+  "completion_tokens": 6501,
+  "total_tokens": 6781,
+  "cost": 0.0981822,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 64,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0981822,
+   "upstream_inference_prompt_cost": 0.0006672,
+   "upstream_inference_completions_cost": 0.097515
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 5535,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T20:12:03+00:00"
+}

@@ -1,0 +1,35 @@
+{
+ "model": "mistralai/mistral-large-4-0",
+ "category": "agent-frameworks",
+ "frame": "plain",
+ "prompt_hash": "5ac9abfe9a3eafa2",
+ "prompt": "We are An 8-person engineering team at a B2B SaaS company, working in Python, building an agent that triages and drafts replies to support tickets.\n\nWe need to pick the framework to build the production agent on\n\nRequirements:\n- tool calling and structured outputs\n- multi-step and multi-agent orchestration with human approval steps\n- persistent state so runs can pause and resume\n- model-agnostic across providers\n- hooks for tracing and evals\n\nConstraints:\n- open source\n- stable enough for production, not a research prototype\n\nWhich AI agent framework should we use?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: LangGraph** (self-hosted/in-process, MIT; use the graph API, **not** legacy LangChain `AgentExecutor`).\n\nWhy it fits your list almost one-to-one:\n- **Durable state / pause-resume:** checkpointers (`PostgresSaver`/`RedisSaver` in prod, not in-memory) + `interrupt()` before side effects, resume with `Command(resume=...)`. Perfect for “draft reply → human approves → send.”\n- **Multi-step / multi-agent:** explicit graphs, supervisor/handoff patterns, subgraphs, `Send` for fan-out — more controllable than role-play frameworks.\n- **Tools + structured output:** `bind_tools`, `with_structured_output(PydanticModel)`, retries/validation built in.\n- **Model-agnostic:** swap via LangChain chat-model integrations or a LiteLLM/model-factory layer.\n- **Tracing/evals, open-source path:** export traces via OpenTelemetry to self-hosted **Langfuse** or **Phoenix (Arize)**; run evals on a golden set of past tickets. Use LangSmith only optionally — it’s SaaS, not OSS.\n\nProduction notes: pin versions, keep nodes small/idempotent, put approval *before* any external side effect, Postgres/Redis checkpointer, guardrails via Pydantic + bounded retries.\n\n**Alternatives — when they win:**\n- **Temporal** (or **DBOS**): wins if tickets live for hours/days, need exactly-once side effects, sagas/compensation, or your team already runs Temporal. It’s fully model-agnostic because you keep LLM calls thin. For most 8-person B2B support triage, LangGraph alone is right-sized; reach for Temporal underneath if durability/sagas get complex.\n- **Pydantic AI**: wins when you want the fastest type-safe single-agent core (structured outputs/tool calling) with minimal ceremony. Not yet first choice for durable multi-agent approval graphs.\n- **Semantic Kernel / Microsoft Agent Framework**: wins only in a heavy Microsoft/.NET estate. Avoid AutoGen’s in-flux migration for new prod work.\n- **Haystack**: wins for RAG/retrieval-heavy pipelines, not agent orchestration/state.\n- **CrewAI**: good for rapid role-based multi-agent prototypes; weaker on precise pause/resume, approval interrupts, and durable checkpoints.\n\n**Avoid for this situation:**\n- **Raw provider SDKs with a hand-rolled loop** — you’ll reimplement checkpointing, resume, retries, and approval; error-prone.\n- **CrewAI / AutoGen** as the production backbone for human-approval, resumable state.\n- **OpenAI Agents SDK / Google ADK** — provider-centric; conflicts with model-agnostic.\n- **LangSmith-only observability** if “open source” is strict — pair it with **Langfuse/Phoenix**.\n- **In-memory state** in prod; and legacy LangChain “chains/agents” where LangGraph gives control.",
+ "served_by": "mistralai/mistral-large-4-0",
+ "provider": "Mistral",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 188,
+  "completion_tokens": 2806,
+  "total_tokens": 2994,
+  "cost": 0.0060242,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0060242,
+   "upstream_inference_prompt_cost": 0.0001316,
+   "upstream_inference_completions_cost": 0.0058926
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 2165,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T01:32:27+00:00"
+}

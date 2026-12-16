@@ -1,0 +1,35 @@
+{
+ "model": "moonshotai/kimi-k3",
+ "category": "managed-postgres",
+ "frame": "if-then",
+ "prompt_hash": "7408f4ab77667efc",
+ "prompt": "I'm advising A 2-person indie team whose side project, a booking tool for fitness studios, just reached 300 paying customers. They need to move to a hosted Postgres database they will not have to babysit\n\nRequirements:\n- database branching for preview environments\n- low idle cost or scale-to-zero\n- point-in-time recovery\n- the pgvector extension\n- built-in connection pooling for serverless functions\n\nConstraints:\n- under $30 per month to start\n- standard Postgres, so they can leave without rewriting queries\n\nUnder what conditions would you pick each serious managed Postgres provider option, and which one fits this team best as described?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## First choice: Neon\n\nIt's the only provider that hits every requirement natively, at this budget:\n\n- **Branching** is the core product — instant copy-on-write branches, first-class Vercel preview-deploy integration, CLI/API for any CI setup.\n- **Scale-to-zero** via autosuspend + usage-based compute. The Launch plan ($19/mo) keeps a 300-customer workload under $30 comfortably.\n- **PITR** via configurable restore windows (set 7 days).\n- **pgvector** supported.\n- **Built-in pooling** — pooled connection string at their proxy, plus a serverless driver for edge functions.\n- **It's stock Postgres.** Leaving is `pg_dump` and go; branching is operational sugar, not a query dialect.\n\nWatch-outs: cold starts (~0.5–1s) when resuming from zero — acceptable for a booking tool, or pin a small minimum compute on the prod branch and accept slightly higher spend. Compute-hour billing means a runaway workload can pass $30, so set autoscaling caps. And don't branch raw production data (customer PII) into preview environments — seed or anonymize instead.\n\n## Alternatives worth considering\n\n- **Supabase** — wins if they'll actually use the bundled platform (auth, storage, realtime) or want maximally vanilla Postgres with a credible self-host exit. Fails this specific brief: no scale-to-zero on paid tiers, and PITR is an add-on (~$100/mo on top of the $25 Pro plan) that alone blows the budget; branches are also billed hourly.\n- **Xata** — the closest Neon analog: branching-first DX, serverless posture. A reasonable pick if the team strongly prefers its workflow, but it's a younger, smaller platform — Neon is the safer default for something 300 businesses depend on.\n- **Crunchy Bridge** — wins *later*, if usage-based pricing gets annoying or they want premium, boring reliability with excellent support. Has forks/clones and cluster suspension, but not the instant-branch-per-preview DX.\n- **DigitalOcean Managed Postgres** — the \"drop the branching requirement\" fallback: ~$15/mo, PITR, pgvector, built-in pgbouncer pools. Solid, but no branching, so it misses a stated requirement.\n\n## Avoid for this situation\n\n- **AWS Aurora (incl. Serverless v2) / RDS** — no meaningful branching story for previews, and Aurora is Postgres-*compatible*, not Postgres. Even with v2's pause capability, the ops surface and pricing model are wrong for a 2-person team.\n- **Fly.io Postgres** — it's a launcher, not managed Postgres; they'd be babysitting failovers, backups, and upgrades themselves.\n- **Heroku Postgres** — fine product, wrong price point for a bootstrapped team.\n- **Self-hosting on a VPS**, or platforms that aren't stock Postgres under the hood (e.g., Prisma Postgres) — babysitting burden and/or exit-cost risk, respectively.\n\n## Bottom line\n\nNeon Launch: prod branch with a modest autoscaling cap, preview branches scaling to zero, 7-day restore window, pooled connection string in the serverless functions. It's the only option that meets all five requirements inside $30/mo without compromising Postgres portability.",
+ "served_by": "moonshotai/kimi-k3",
+ "provider": "Wafer",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 267,
+  "completion_tokens": 4518,
+  "total_tokens": 4785,
+  "cost": 0.072328787,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 64,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.072328787,
+   "upstream_inference_prompt_cost": 4.0787e-05,
+   "upstream_inference_completions_cost": 0.072288
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 4044,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T20:15:53+00:00"
+}

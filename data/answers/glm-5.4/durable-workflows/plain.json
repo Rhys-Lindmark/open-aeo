@@ -1,0 +1,35 @@
+{
+ "model": "z-ai/glm-5.4",
+ "category": "durable-workflows",
+ "frame": "plain",
+ "prompt_hash": "ad613d9452781018",
+ "prompt": "We are A 12-person fintech backend team writing TypeScript and Go, running multi-step payout flows that call five external APIs.\n\nWe need to adopt a durable workflow engine so long-running, multi-step jobs survive failures\n\nRequirements:\n- automatic retries with state that survives process crashes and deploys\n- waits that can last days, such as for a bank confirmation\n- a UI to inspect, retry and cancel running workflows\n- safe versioning when workflow code changes\n- either a managed cloud or a simple self-hosted setup\n\nConstraints:\n- no duplicate side effects when moving money\n- the team cannot operate a complex cluster\n\nWhich durable workflow engine should we use?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## First choice: **Temporal** (managed, via Temporal Cloud)\n\nIt's the best fit for every requirement, and it's the only engine where both your languages are first-class (the Go SDK is Temporal's most mature; the TypeScript SDK is solid).\n\n- **Durable state/retries**: execution history is persisted; workers can crash, redeploys are a non-event; activities retry with backoff policies.\n- **Multi-day waits**: durable timers of days/weeks/months are a core primitive — a bank confirmation wait is just a timer or a signal wait, consuming zero resources while pending.\n- **UI**: Temporal Web UI lets you inspect histories, signal, cancel, and reset/retry runs.\n- **Versioning**: worker versioning (build IDs + pinned workflows) lets you deploy new code while in-flight runs keep executing on their original version — the most rigorous versioning story in the market.\n- **Ops**: Temporal Cloud means no cluster. A 12-person team should not self-host Temporal for money-moving flows (see below).\n\n## Alternatives worth considering\n\n- **Restate** — wins if self-hosting is a hard requirement. Single binary + Postgres, genuinely simple ops, Go and TypeScript SDKs, invocation UI, durable sleeps, and a journaling model that's less strict about determinism than Temporal. Trade-off: much younger ecosystem, smaller community, less battle-tested versioning.\n- **Hatchet** — also wins on simple self-hosting: Postgres-only, Go-native with a TS SDK, decent dashboard with retry/cancel. Less mature than Temporal on versioning and long-wait edge cases; fine for lighter needs.\n- **Inngest** — wins if you want the friendliest managed DX and are TypeScript-first; durable steps, sleeps up to a year, nice dashboard with reruns, single-container self-host possible. Go SDK exists but is secondary.\n- **AWS Step Functions** — wins only if you're already all-in on AWS and want zero infrastructure. Standard workflows support waits up to a year; console covers inspect/retry/cancel. Downsides: JSON-DSL programming model, clunky state-machine versioning, Lambda-centric.\n\n## What I'd avoid, and why\n\n- **Self-hosted Temporal** — you told me you can't run a complex cluster. Running Temporal's durability layer (server + DB + upgrades + visibility) for your money pipeline is exactly the job you'd outsource. Use Cloud, or pick Restate/Hatchet instead.\n- **Airflow / Prefect / Dagster** — data-pipeline schedulers, not transactional workflow engines. Weak versioning of in-flight logic, poor fit for signal-based multi-day waits, at-least-once with manual everything.\n- **Camunda / Zeebe** — BPMN overhead, a broker cluster to operate, SDK mismatch. Wrong weight class for 12 engineers.\n- **Netflix Conductor (OSS)** — community edition has stagnated; you'd inherit maintenance burden. Orkes (managed) is fine but offers no clear advantage over Temporal here.\n- **BullMQ / homegrown Postgres-cron jobs** — Redis queues lack durable multi-day waits, replay, versioning, and a proper UI. Building all that yourself is precisely the cost you're trying to avoid. **Trigger.dev** is TS-only, so it's out given Go.\n\n## On \"no duplicate side effects\"\n\nNo engine — including Temporal — gives exactly-once external side effects. Workflow *logic* is effectively-once via event-sourced replay, but activities (your API calls) execute **at-least-once**. You must:\n\n1. Derive a stable **idempotency key** from the workflow ID + step name (e.g., `payout-{id}-debit`) and send it to every provider — Stripe/Adyen/most bank APIs support this.\n2. Set the **workflow ID to your business key** (the payout ID) so duplicate triggers collide instead of double-running.\n3. Record provider transaction IDs in workflow state before proceeding past a money-moving step.\n\nDo that, and Temporal gives you the rest: durability, retries, day-long waits, a UI, and safe code changes.",
+ "served_by": "z-ai/glm-5.4",
+ "provider": "Modal",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 200,
+  "completion_tokens": 3742,
+  "total_tokens": 3942,
+  "cost": 0.0167448,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0167448,
+   "upstream_inference_prompt_cost": 0.00028,
+   "upstream_inference_completions_cost": 0.0164648
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 2863,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T19:56:37+00:00"
+}

@@ -1,0 +1,35 @@
+{
+ "model": "z-ai/glm-5.4",
+ "category": "agent-frameworks",
+ "frame": "tradeoffs",
+ "prompt_hash": "3e674b60cb7eb63d",
+ "prompt": "Walk me through the tradeoffs and risks first, then recommend a AI agent framework.\n\nContext: An 8-person engineering team at a B2B SaaS company, working in Python, building an agent that triages and drafts replies to support tickets.\nGoal: pick the framework to build the production agent on\n\nRequirements:\n- tool calling and structured outputs\n- multi-step and multi-agent orchestration with human approval steps\n- persistent state so runs can pause and resume\n- model-agnostic across providers\n- hooks for tracing and evals\n\nConstraints:\n- open source\n- stable enough for production, not a research prototype\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## Tradeoffs that actually decide this\n\n- **Abstraction level vs. control.** High-level \"crew/role\" frameworks demo fast but bury control; graph/state-machine frameworks are more verbose but debuggable and deterministic. For support triage — a business-critical, side-effecting workflow — control wins.\n- **Durability model.** Human approval means runs sit idle for hours/days. Three options: framework-native checkpointing (LangGraph), an external durable execution engine (Temporal, DBOS), or nothing (most frameworks). Most agent frameworks effectively have nothing. This requirement alone eliminates half the market.\n- **Portability tax.** Every provider abstraction lags provider features (reasoning params, tool-calling quirks). Model-agnostic is achievable, but prompts and tool-call behavior don't transfer perfectly between models — you'll re-run evals per provider regardless.\n- **Ecosystem vs. stability.** Big ecosystems (LangChain) mean docs, hiring, integrations — but historical API churn. Smaller, cleaner projects (Pydantic AI) mean stability of design but younger orchestration features.\n- **Ops budget.** An 8-person team should not self-host Temporal clusters or multiple observability stacks. Postgres-backed persistence and one OTel-compatible tracing tool is the right weight.\n\n## Risks regardless of choice\n\n- **Replay double-effects.** Checkpoint-resume systems replay unfinished steps; a non-idempotent \"post reply to ticket\" tool can fire twice. Require idempotency keys on every side-effecting tool.\n- **Approval latency.** Runs must survive deploys and restarts while waiting on a human. In-memory state = drafts lost. Persistence must be Postgres-backed from day one.\n- **Framework churn.** This space is moving fast; pin versions and keep triage logic as plain Python functions behind your own interface, so the framework is a swappable orchestration layer, not your architecture.\n- **Tracing lock-in.** Prefer OpenTelemetry-based tooling (self-hosted **Langfuse** or **Arize Phoenix**) over proprietary trace formats, per your open-source constraint.\n- **Evals are the actual hard problem.** Build a golden set of labeled tickets and draft-quality rubrics early; the framework matters less than this.\n\n## First choice: LangGraph\n\nIt's the only OSS framework where your requirement list maps one-to-one onto first-class, documented features: `interrupt()` for human approval gates, **Postgres checkpointer** for pause/resume across restarts, subgraphs for multi-agent, structured outputs, model-agnostic (works with any chat model or raw HTTP), MIT licensed, and the largest production footprint — support triage with approval steps is practically its canonical example. Its API has stabilized in the 1.x line.\n\nTwo caveats: use it low-level (nodes as plain functions; skip the heavier LangChain chain abstractions), and handle the replay/idempotency risk above.\n\n## Alternatives, and when they win\n\n- **Pydantic AI** (+ its graph/durable features) — wins if your team prizes type safety and minimal magic, already standardizes on Pydantic, and your flow is mostly linear with a couple of gates. Its persistence/HITL story is newer than LangGraph's; prototype pause/resume before committing.\n- **OpenAI Agents SDK** — wins if you're committing to OpenAI models primarily and want the least code (handoffs, guardrails, built-in approvals). Weaker: durable pause/resume without pairing it with Temporal; portability via LiteLLM is a second-class path.\n- **Durable-execution-first: DBOS or Temporal + a plain model SDK** — wins if the workflow *is* the product (SLAs, retries, multi-day approvals). Temporal is heavy to self-host; **DBOS** (Postgres library, OSS) fits an 8-person team better. Cost: you build agent plumbing yourself.\n\n## Avoid for this situation\n\n- **CrewAI** — great demos, weak human-in-the-loop and persistence; control over deterministic multi-step flows is awkward; key enterprise features are closed.\n- **AutoGen** — the 0.2→0.4 breaking rewrite is a stability red flag, and Microsoft's agent stack is in flux.\n- **Semantic Kernel** — C#/enterprise-first; Python is second-class.\n- **smolagents** — no real orchestration/persistence story; research-flavored.\n- **DSPy** — prompt optimization, not orchestration. Fine as a later add-on for improving triage prompts.\n- **Vendor runtimes** (Bedrock AgentCore, Vertex Agent Engine, Azure AI Agents) — lock-in against your open-source constraint. Google's ADK is open source but young and GCP-centric.\n\n**Verdict:** LangGraph + Postgres checkpointer + Langfuse/Phoenix for tracing/evals, with framework-specific code confined to a thin orchestration layer you could replace.",
+ "served_by": "z-ai/glm-5.4",
+ "provider": "Friendli",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 192,
+  "completion_tokens": 5098,
+  "total_tokens": 5290,
+  "cost": 0.0227,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0227,
+   "upstream_inference_prompt_cost": 0.0002688,
+   "upstream_inference_completions_cost": 0.0224312
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 4549,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T01:31:12+00:00"
+}

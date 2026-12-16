@@ -1,0 +1,35 @@
+{
+ "model": "qwen/qwen3.8-flash",
+ "category": "speech-to-text",
+ "frame": "tradeoffs",
+ "prompt_hash": "c80644656ad79913",
+ "prompt": "Walk me through the tradeoffs and risks first, then recommend a speech-to-text API.\n\nContext: A 12-person startup analyzing call-center calls for healthcare clinics, about 500,000 minutes of audio a month.\nGoal: choose a speech-to-text API for call transcription and analytics\n\nRequirements:\n- high accuracy on noisy phone audio with varied accents\n- speaker diarization\n- both real-time streaming and batch transcription\n- custom vocabulary for medical terms\n- word-level timestamps\n\nConstraints:\n- will sign a HIPAA business associate agreement\n- under about $0.01 per minute at our volume\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## Tradeoffs and risks first\n\n- **HIPAA BAA is necessary but not sufficient.** You also need: no model training on your calls, defined retention/deletion, encryption at rest/in transit, sub-processor disclosure, access logging, and controls for real-time audio.\n- **$0.01/min is tight but doable for batch-heavy pipelines.** At 500,000 min/month, your API ceiling is ~$5,000/month. Real-time streaming, retries, duplicate audio, silence trimming, egress, and QA can push effective cost higher.\n- **Noisy phone audio + accents + diarization is hard.** Expect misattributed speakers, overlapping speech, poor audio, accents, medical jargon, and short utterances. Diarization needs confidence scoring and downstream cleanup.\n- **Custom vocabulary helps but can misfire.** Medical term boosting can create false positives. You need a process for term lists, versioning, and evaluation.\n- **Streaming vs batch tradeoff.** Streaming is usually less accurate and may have limited diarization or higher cost. Use streaming only where real-time value exists; use batch for most analytics.\n\n## First choice: Deepgram\n\nDeepgram is my first choice if you can lock a HIPAA BAA/enterprise DPA and disable retention/training. It is the best fit for your combined requirements:\n\n- Batch and streaming transcription\n- Speaker diarization\n- Word-level timestamps\n- Phrase boost / custom vocabulary\n- Strong performance on noisy, phone-like audio\n- Pricing typically well under $0.01/min for batch, with modest diarization add-on\n\n**Recommendation:** Use Deepgram batch for most call-center analytics; use streaming only for live monitoring or low-latency workflows. Run a 2,000–5,000 minute bake-off with your real phone recordings and check WER/CER, speaker confusion rate, and medical-term recall before committing.\n\n## Alternatives worth considering\n\n- **AWS Transcribe / Transcribe Call Analytics**  \n  Wins if you need strong healthcare-specific vocabulary, mature HIPAA posture, and integrated call analytics. May exceed your $0.01/min target unless negotiated or batch-heavy.\n\n- **Azure AI Speech**  \n  Wins if you are already on Azure, need very low price, and can live with batch-oriented diarization/custom vocab workflows. Good enterprise controls, but call-center accuracy may require tuning.\n\n- **AssemblyAI**  \n  Wins for fastest integration and clean developer experience with streaming, diarization, word timestamps, and custom vocabulary. Only choose if their enterprise HIPAA BAA and retention terms are confirmed.\n\n- **Speechmatics**  \n  Wins for accents and noisy audio with strong custom vocabulary features. Only choose if it can sign a BAA and meet your privacy requirements.\n\n## What I would avoid\n\n- **Google Cloud Speech-to-Text** for this case: likely over budget at your volume and less aligned with your strict cost target.\n- **Consumer transcription tools** like Otter, Notta, Trint, etc. unless you can sign a real BAA and meet API-level privacy controls; otherwise, do not send PHI.\n- **Self-hosted Whisper as the primary product** for a 12-person startup: operational burden, diarization weaknesses, healthcare compliance engineering, and no vendor BAA make it a risky primary system.",
+ "served_by": "qwen/qwen3.8-flash",
+ "provider": "Alibaba",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 250,
+  "completion_tokens": 7334,
+  "total_tokens": 7584,
+  "cost": 0.00348448,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.00348448,
+   "upstream_inference_prompt_cost": 3.75e-05,
+   "upstream_inference_completions_cost": 0.00344698
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 6624,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T01:36:40+00:00"
+}

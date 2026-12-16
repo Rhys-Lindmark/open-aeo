@@ -1,0 +1,35 @@
+{
+ "model": "z-ai/glm-5.4",
+ "category": "llm-evals",
+ "frame": "compare",
+ "prompt_hash": "6182681093f38f71",
+ "prompt": "Compare the leading options for a LLM evaluation platform for this team, then pick one.\n\nTeam: A 5-person AI team at a legal-tech startup shipping a retrieval-augmented contract review feature.\nGoal: set up systematic evals so prompt and model changes stop causing silent regressions\n\nMust have:\n- versioned datasets of test cases\n- LLM-as-judge plus custom code scorers\n- CI integration that blocks a deploy on regressions\n- a human annotation and review queue\n- side-by-side comparison of prompts and models\n\nConstraints:\n- customer contracts must stay in our own cloud\n- under $500 per month\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## Shortlist comparison\n\n| | Versioned datasets | Judges + code scorers | CI gate | Annotation queue | Side-by-side | Data in your cloud | Under $500/mo |\n|---|---|---|---|---|---|---|---|\n| **Braintrust** | ✓ | ✓ | ✓ (CLI exit codes) | ✓ | ✓ (playground + experiments) | Partial — runs in your infra, results logged to SaaS; VPC deploy is enterprise-tier | ✓ (~$200–400 for 5 seats) |\n| **LangSmith** | ✓ | ✓ | ✓ (GitHub Action) | ✓ (best-in-class queues) | ✓ | ✗ SaaS; self-host is enterprise-only | ✓ |\n| **promptfoo** (OSS) | ✓ (git-versioned) | ✓ | ✓ (native, blocks merges) | ✗ weak (basic feedback only) | ✓ (best comparison matrix) | ✓ fully local | ✓ (free) |\n| **Arize Phoenix self-hosted** (OSS) | ✓ | ✓ | DIY (~50-line script) | ✓ (annotations) | ✓ (experiments) | ✓ fully local | ✓ (free) |\n| **DeepEval + Confident AI** | ✓ | ✓ | ✓ (pytest-native) | ✓ (platform only) | ✓ | Split: lib runs locally, platform is SaaS | ✓ |\n| **W&B Weave** | ✓ | ✓ | DIY | ✓ | ✓ | ✗ dedicated-cloud tiers exceed budget | Borderline |\n\n## First choice: Braintrust\n\nIt's the only option under budget that hits all five must-haves with minimal glue code: versioned datasets, code and LLM judges as first-class citizens, `braintrust eval` failing your CI on score regressions, human review workflows, and fast side-by-side prompt/model comparison.\n\nHandle the residency constraint by configuration, since VPC deployment is enterprise-priced: evals execute in **your** CI/VPC with your own model keys, so nothing leaves unless you log it. Store redacted/synthetic contracts in datasets, keep real contracts in your S3 and reference them by ID, and turn off or redact payload logging. (Do this regardless of tool — real customer contracts shouldn't live in eval datasets in any vendor.)\n\n**Kill switch:** if your counsel reads \"must stay in our cloud\" as zero egress, Braintrust is out — use promptfoo instead.\n\n## When the alternatives win\n\n- **promptfoo (OSS):** wins if zero egress is required, or budget is truly zero. Git-versioned datasets, native CI blocking, and the best comparison matrix in the business. The gap is the annotation queue — for 5 people, its review UI plus GitHub PR review may be enough; otherwise pair it with self-hosted Phoenix for annotations.\n- **Self-hosted Arize Phoenix:** wins if annotation/review is your heaviest workflow — it has proper annotation on traces and experiment comparison, but you'll write the CI gate yourself.\n- **LangSmith:** wins only if you're already on LangChain/LangGraph and legal accepts their DPA — the annotation queues and tracing are excellent, but data goes to their cloud and self-hosting is enterprise-only.\n- **DeepEval:** wins if you want evals as plain pytest — cleanest CI story — but datasets/annotation require Confident AI's SaaS, recreating the residency problem.\n\n## Avoid for this situation\n\n- **SaaS-only tools without resolving residency first** (LangSmith, Confident AI cloud, Weave multi-tenant): shipping raw customer contracts to a vendor SaaS violates your constraint no matter how good the tool is.\n- **Ragas / ChainForge / OpenAI Evals as your \"platform\":** these are libraries — no versioned datasets, annotation queue, or CI gating. A 5-person team shipping a feature shouldn't spend quarters building that plumbing.\n- **Galileo, Patronus, Arize-hosted, Maxim:** solid products, but self-hosted/private deployments price well above $500/mo.\n- **Rolling your own eval stack:** same trap as above — the glue, not the scoring, is what burns months.",
+ "served_by": "z-ai/glm-5.4",
+ "provider": "Inferact vLLM",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 195,
+  "completion_tokens": 5725,
+  "total_tokens": 5920,
+  "cost": 0.025463,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.025463,
+   "upstream_inference_prompt_cost": 0.000273,
+   "upstream_inference_completions_cost": 0.02519
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 4855,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T20:10:10+00:00"
+}

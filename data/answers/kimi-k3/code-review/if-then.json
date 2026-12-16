@@ -1,0 +1,35 @@
+{
+ "model": "moonshotai/kimi-k3",
+ "category": "code-review",
+ "frame": "if-then",
+ "prompt_hash": "6e815a65ad5f3f61",
+ "prompt": "I'm advising A 25-engineer fintech scale-up writing Go services and a TypeScript frontend, merging about 60 pull requests a day. They need to add automated AI review to every pull request to catch bugs and security issues before a human reviewer looks\n\nRequirements:\n- leaves inline comments on pull requests with a low false-positive rate\n- understands context across the whole repository, not only the diff\n- rules and focus areas configurable per repository\n- summarizes large pull requests for the human reviewer\n\nConstraints:\n- SOC 2 Type II and zero data retention on our code\n- under $30 per developer per month\n\nUnder what conditions would you pick each serious AI code review tool option, and which one fits this team best as described?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## First choice: CodeRabbit (Pro)\n\nIt's the best match for this exact profile:\n\n- **Inline comments, tunable noise:** path-based instructions and a \"chill\" profile keep nitpicks down; it learns from dismissed comments. Best signal-to-noise in its price class.\n- **Repo-wide context:** indexes the codebase for context beyond the diff — not as deep as Greptile's, but adequate.\n- **Per-repo config:** `.coderabbit.yaml` with path filters, rule focus, tone.\n- **PR summaries:** walkthroughs and change summaries are a core feature.\n- **Compliance:** SOC 2 Type II, ephemeral processing, no training on private code, no retention after review — matches fintech posture. Still get the SOC 2 report and zero-retention/DPA language contractually.\n- **Cost:** roughly $15–25/dev/mo flat. Flat per-seat pricing matters at your volume: 60 PRs/day is ~1,800 PRs/month, where usage-priced tools get expensive fast.\n\n## Alternatives and when they win\n\n- **Greptile** — pick if whole-repo context is the dominant requirement; its codebase graph is best-in-class for cross-file reasoning. Two caveats: it maintains a *persistent index* of your code (SOC 2 Type II, but an index is retention — your security team must decide whether that satisfies \"zero retention\"), and verify pricing at 1,800 PRs/month.\n- **Qodo Merge / PR-Agent self-hosted** — pick if security reads zero retention as \"nothing leaves our AWS account.\" Run the open-source PR-Agent in your VPC against Bedrock or Anthropic API keys (zero retention at the model layer by contract). Managed Qodo Merge (~$19/dev, SOC 2) is also fine. Cost: some ops burden; repo-context features gated to higher tiers.\n- **GitHub Copilot code review** — pick if you want zero new vendors and already pay for Copilot Business ($19/dev, GitHub's SOC 2, no prompt retention). But it's the weakest on repo-wide context and noisier than CodeRabbit. A baseline, not a match for your stated requirements.\n- **Graphite Diamond** — only if you're already a Graphite shop; precision-focused, but platform + AI add-on lands over your cap otherwise.\n- **DIY (Claude API + a CI action)** — maximum control, but at your volume LLM costs plus maintenance roughly match the cap, and you rebuild config, summaries, and RAG yourself. Justified only if legal forbids all third-party processors.\n\n## Avoid\n\n- **Anything without a SOC 2 Type II report you can actually read**, and any free/individual tier — those tiers typically retain data or train on it. This includes consumer Copilot and free tiers of review tools.\n- **Cursor Bugbot (~$40/dev)** — genuinely good precision, but over your budget cap.\n- **Greptile**, if \"zero retention\" is meant literally, because of the persistent index.\n- **Treating an LLM reviewer as your security control.** Add Semgrep OSS or CodeQL in CI — deterministic, cheap, and what auditors expect to see. The LLM layer catches logic bugs; SAST catches vulns.\n\n## Process note\n\nRun a two-week bake-off (CodeRabbit vs. Greptile) on 3–4 repos, measure dismissal rate on inline comments, and tune configs before org-wide rollout. Pricing in this space changes quarterly — verify current numbers before committing.",
+ "served_by": "moonshotai/kimi-k3",
+ "provider": "DeepInfra",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 290,
+  "completion_tokens": 5222,
+  "total_tokens": 5512,
+  "cost": 0.07524,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.07524,
+   "upstream_inference_prompt_cost": 0.0008265,
+   "upstream_inference_completions_cost": 0.0744135
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 4478,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T01:51:17+00:00"
+}

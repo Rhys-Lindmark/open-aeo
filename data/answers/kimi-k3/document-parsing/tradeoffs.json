@@ -1,0 +1,35 @@
+{
+ "model": "moonshotai/kimi-k3",
+ "category": "document-parsing",
+ "frame": "tradeoffs",
+ "prompt_hash": "0ac4d7c0c4ba18b1",
+ "prompt": "Walk me through the tradeoffs and risks first, then recommend a document parsing API.\n\nContext: A 15-person mortgage-tech company processing about 50,000 pages a day of PDFs, scans and bank statements.\nGoal: turn messy documents into structured data for underwriting and for retrieval-augmented search\n\nRequirements:\n- accurate extraction of complex, multi-page tables\n- handles scanned and partly handwritten pages\n- structured JSON output that follows a given schema\n- layout-aware chunking for retrieval\n- per-field confidence scores\n\nConstraints:\n- zero data retention\n- around $0.01 per page or less\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## Tradeoffs and risks first\n\n**1. Per-field confidence is the sharpest dividing line.** Classic IDP (Azure DI, Textract, ABBYY) emits real, model-derived confidence. LLM-based parsers mostly emit *self-reported* confidence, which is uncalibrated — dangerous in underwriting, where confidence drives human-review routing. Whichever vendor you pick, you must validate calibration on your own golden dataset before trusting thresholds.\n\n**2. $0.01/page is achievable but constraining.** At 50k pages/day (~1.5M/month) you have real negotiating leverage — list prices are not your prices. But note the pricing trap: agentic/vision-heavy parsing runs $0.015–0.05/page at list. The standard way to hit your target is **tiered routing**: clean digital PDFs through a $0.001–0.002 path, only hard pages (scans, handwriting, gnarly tables) through the premium path.\n\n**3. Zero data retention + mortgage data (GLBA/NPI) narrows the field fast.** ZDR must be contractual, plus SOC 2. Several otherwise-good APIs fail here. Also verify whether \"ZDR\" covers logs and failed-job payloads.\n\n**4. Multi-page table merging is where everyone is weakest.** Most engines (Azure DI, Textract) emit tables per page and leave you to stitch. Only a few products handle continuation natively. Benchmark with your worst documents: 30-page bank statements, amortization schedules, pay stubs.\n\n**5. Vendor maturity risk.** The products that best match your requirements are mostly 2023–24-era startups. Mitigate with an abstraction layer, version pinning, and contractual exit terms — and watch for silent model upgrades shifting accuracy.\n\n**6. Two consumers, one parse.** Underwriting wants fields + confidence; RAG wants layout-faithful chunks. Store the raw layout JSON so you can re-chunk later without re-paying parse costs.\n\n## First choice: **Reducto**\n\nIt's the only API I've seen that natively checks all five functional boxes: strong complex/multi-page table handling, vision-model handwriting support, schema-constrained JSON extraction, layout-aware chunking built for RAG (their original product), and per-field confidence with citations. They offer contractual zero retention plus VPC/on-prem deployment. List pricing is roughly 1–2 cents/page; at your volume, negotiate toward your target — and pair with a cheap tier for easy pages if needed. Caveats: young company (YC W24), so run a serious pilot and negotiate SLA + exit terms; validate their confidence calibration yourself.\n\n## Alternatives, and when they win\n\n| Product | When it wins | Watch out |\n|---|---|---|\n| **Azure Document Intelligence + GPT-4o** | You're on Azure; you need Microsoft's DPA and *calibrated* per-field confidence; want lowest safe cost (~$0.01/page for Layout/Custom at list) | You build the stitching: multi-page tables, schema JSON, chunking are DIY |\n| **Gemini Flash on Vertex AI** | Cost dominates — fractions of a cent/page, good handwriting/tables, native JSON schema output | Confidence is self-reported/uncalibrated; you build chunking and ops |\n| **Mistral OCR** | Cheapest capable table extraction (~$0.001/page), strong layout → markdown | No per-field confidence; basic chunking; ZDR terms need enterprise agreement |\n| **Extend, Landing AI ADE** | Peers of Reducto — benchmark all three head-to-head on your docs | Same startup-risk profile; verify ZDR |\n| **Ocrolus / Veryfi** | The bank-statement slice specifically — purpose-built transaction extraction, accuracy checks | Pricier per page; use only for that doc type |\n| **LlamaParse** | Good RAG chunking if you're in the LlamaIndex ecosystem | Weaker confidence and ZDR story for your constraints |\n\n*(Prices are as of my last information — verify; everything is negotiable at your volume.)*\n\n## What I'd avoid here\n\n- **Hyperscience, ABBYY, Instabase** — real products, but they need dedicated ops teams and months of implementation. Wrong weight class for 15 people.\n- **Google Document AI Form Parser / Custom Extractor** — ~$0.03/page and requires training data per doc type; blows your budget and your headcount.\n- **AWS Textract** as the primary engine — forms pricing is steep, tables split at page boundaries, and confidence is element-level rather than field-semantic.\n- **Docling/open-source-only** as the whole answer — great for clean PDFs and true on-prem ZDR, but no handwriting and no confidence. Fine as your cheap routing tier, not the primary.\n- **Any vendor without contractual ZDR + SOC 2** — non-negotiable with borrower NPI.\n\n## How I'd de-risk the decision\n\nAssemble ~500 of your nastiest real documents (long bank statements, handwritten pages, multi-page tables). Pilot Reducto against Azure DI + GPT-4o. Score: field-level accuracy, confidence calibration (does low confidence actually predict errors?), table-merge success, and chunk quality measured by retrieval recall. That one-week eval will make the decision for you — and build the golden dataset before signing anything.",
+ "served_by": "moonshotai/kimi-k3",
+ "provider": "Wafer",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 262,
+  "completion_tokens": 5551,
+  "total_tokens": 5813,
+  "cost": 0.053352568,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 64,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.053352568,
+   "upstream_inference_prompt_cost": 6.2968e-05,
+   "upstream_inference_completions_cost": 0.0532896
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 4654,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T01:55:22+00:00"
+}

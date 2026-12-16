@@ -1,0 +1,35 @@
+{
+ "model": "deepseek/deepseek-v4.1-flash-1017",
+ "category": "relational-databases",
+ "frame": "peer",
+ "prompt_hash": "5021b9de2ef61235",
+ "prompt": "You've set up a relational database for teams like this many times. What would you actually choose, from experience rather than marketing?\n\nThe team: A 10-person team building a multi-tenant logistics SaaS in Go, expecting to reach about 5 TB of data within three years.\nWhat they need: choose the primary transactional database, both the engine and how it is hosted\n\nRequirements:\n- full ACID transactions and strong consistency\n- a path to horizontal scale without hand-rolled sharding\n- read replicas in at least two regions\n- mature drivers, migration tooling and backups\n\nConstraints:\n- fully managed, because the team has no DBA\n- under $1,500 per month in the first year\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: CockroachDB Cloud Dedicated** — engine CockroachDB, hosted as CockroachDB Cloud Dedicated, not Serverless.\n\nWhy: it’s the one fully managed relational option I’d trust here that gives ACID/strong consistency, automatic range sharding/rebalancing, multi-region replicas with follower reads, managed backups, and a mature Go path via `pgx`. Design tenant keys so tenant data is co-located; use follower reads for regional read latency. Start small, 2 regions/3 nodes, and get a committed quote. If first-year data is modest it can fit under $1,500/month; at 5 TB and 3 regions it will likely exceed that. **If $1,500 is an absolute cap through 5 TB plus multi-region, I would not recommend any product — the constraints conflict.**\n\n**Main alternatives**\n- **YugabyteDB Managed**: choose if you want closer PostgreSQL compatibility than CockroachDB while still getting automatic sharding and multi-region. Validate cross-region read replica behavior and pricing.\n- **Aurora PostgreSQL Global Database** or **Cloud SQL for PostgreSQL**: choose if “no hand-rolled sharding” is aspirational rather than hard. Much more mature and cheaper; you’d use tenant/schema-per-tenant “cells” and move large tenants between clusters. It does not give automatic write sharding.\n- **Google Cloud Spanner**: technically excellent for multi-region strong consistency and automatic scale, but budget-killing here. Only if budget is several times higher.\n- **Azure Cosmos DB for PostgreSQL / Citus**: choose if you want Postgres plus sharding but can live with a weaker cross-region read-replica story; validate carefully.\n\n**Avoid**\n- **PlanetScale** for this: Vitess/MySQL sharding limits around foreign keys/cross-shard transactions and cost at 5 TB.\n- **DynamoDB/MongoDB**: wrong fit for a relational transactional logistics core and migration/tooling expectations.\n- **Self-managed Postgres/Citus**: no DBA.\n- **Neon/Supabase/serverless Postgres as primary**: fine early, but no built-in horizontal write scale/multi-region read replicas for this requirement.\n- **CockroachDB Serverless as the production primary** here: use Dedicated for predictable multi-region production; Serverless is a good dev/early prototype fit, not the safe answer for this profile.",
+ "served_by": "deepseek/deepseek-v4.1-flash-1017",
+ "provider": "Relace",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 230,
+  "completion_tokens": 7667,
+  "total_tokens": 7897,
+  "cost": 0.0007851,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0007851,
+   "upstream_inference_prompt_cost": 1.84e-05,
+   "upstream_inference_completions_cost": 0.0007667
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 7275,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T01:16:03+00:00"
+}

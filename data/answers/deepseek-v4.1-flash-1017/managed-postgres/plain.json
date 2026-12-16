@@ -1,0 +1,35 @@
+{
+ "model": "deepseek/deepseek-v4.1-flash-1017",
+ "category": "managed-postgres",
+ "frame": "plain",
+ "prompt_hash": "ea8d28c9cb30011b",
+ "prompt": "We are A 2-person indie team whose side project, a booking tool for fitness studios, just reached 300 paying customers.\n\nWe need to move to a hosted Postgres database they will not have to babysit\n\nRequirements:\n- database branching for preview environments\n- low idle cost or scale-to-zero\n- point-in-time recovery\n- the pgvector extension\n- built-in connection pooling for serverless functions\n\nConstraints:\n- under $30 per month to start\n- standard Postgres, so they can leave without rewriting queries\n\nWhich managed Postgres provider should we use?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: Neon, on the paid Launch plan — not the free tier.**\n\nIt is the best fit for all your hard requirements at this size:\n\n- **Branching for preview environments:** copy-on-write Postgres branches per PR/preview.\n- **Scale-to-zero / low idle cost:** enabled by default; set autosuspend and a spend cap.\n- **PITR:** Launch gives a short PITR window (currently ~7 days; verify current pricing).\n- **pgvector:** supported.\n- **Built-in pooling for serverless:** use Neon’s pooled connection string for serverless functions; direct connection for migrations.\n- **Standard Postgres:** core branching is infrastructure, not a query rewrite; you can leave with `pg_dump`/`pg_restore`.\n\nPricing: Launch is roughly **$19/month base plus usage**. For a 300-customer booking tool, it should stay under **$30** if compute is small and preview branches autosuspend. Watch preview branches: they can wake compute and blow the budget if left running.\n\n**Main alternatives worth considering**\n\n- **Supabase Pro:** wins if you also want auth, storage, realtime, and an admin UI. It has standard Postgres, pgvector, Supavisor pooling, and branching on Pro. But it is not scale-to-zero, and **PITR is a paid add-on**; preview branches also add compute. With strict PITR and a <$30 budget, it likely exceeds your target. Choose it only if the integrated BaaS is worth a larger budget.\n- **Vercel Postgres / Neon via Vercel:** wins if your app is already Vercel-native and you want preview-environment integration. It is Neon-backed, so similar branching/scale-to-zero/pooling characteristics, but less direct control and pricing is tied to Vercel. Verify the PITR window.\n- **Xata Postgres:** a smaller branching/serverless Postgres option worth a look only if you validate pgvector, pooling, PITR, and a clean `pg_dump` exit path. Not the default safe choice.\n\n**What I would avoid here**\n\n- **Neon free tier for production:** short PITR/quota limits; pay for Launch.\n- **Supabase Pro if PITR and <$30 are both hard requirements:** the PITR add-on and branch compute usually break the budget.\n- **Railway/Fly self-managed Postgres:** cheap, but backups, PITR, failover, pooling, and upgrades become your side project.\n- **Heroku Postgres, DigitalOcean Managed PostgreSQL, Render basic:** verify carefully; basic tiers generally do not give you the full branching + scale-to-zero + built-in pooling combo.\n- **CockroachDB, PlanetScale, Firebase, MongoDB:** not standard Postgres with pgvector; you risk a rewrite later.",
+ "served_by": "deepseek/deepseek-v4.1-flash-1017",
+ "provider": "Relace",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 200,
+  "completion_tokens": 6137,
+  "total_tokens": 6337,
+  "cost": 0.0006297,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0006297,
+   "upstream_inference_prompt_cost": 1.6e-05,
+   "upstream_inference_completions_cost": 0.0006137
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 5567,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T01:12:18+00:00"
+}

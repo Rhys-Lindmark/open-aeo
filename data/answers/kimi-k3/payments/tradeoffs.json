@@ -1,0 +1,35 @@
+{
+ "model": "moonshotai/kimi-k3",
+ "category": "payments",
+ "frame": "tradeoffs",
+ "prompt_hash": "4b8754517559fee6",
+ "prompt": "Walk me through the tradeoffs and risks first, then recommend a payments and subscription billing platform.\n\nContext: An 8-person B2B SaaS selling self-serve subscriptions to customers in about 30 countries, with no finance team.\nGoal: choose how to take payments and run subscription billing\n\nRequirements:\n- recurring billing with usage-based add-ons\n- sales tax and VAT handled across countries\n- local payment methods beyond cards\n- automatic retries and dunning for failed payments\n- a hosted customer portal for invoices and plan changes\n\nConstraints:\n- all-in fees around 3 to 5 percent are acceptable\n- minimal tax compliance work for the founders\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## Tradeoffs and risks first\n\n**The core decision: Merchant of Record (MoR) vs. you-are-the-seller.** Everything else follows from this.\n\n- **MoR (Paddle, FastSpring, Polar):** the provider is the legal seller. They register, collect, file, and remit VAT/GST/sales tax in your ~30 countries, and absorb fraud/chargeback/SCA liability. You get one payout. Cost: ~5% + fixed fee, less control, narrower payment methods, real lock-in.\n- **Processor + tax engine (Stripe Billing + Stripe Tax):** you remain the seller. Stripe *calculates and collects* tax, but **registration, filing, remittance, and audit exposure stay with you**. With no finance team, that means a managed filing service (Anrok, Sphere, Avalara — roughly $5–15k/yr) or founder time.\n\n**Key risks:**\n\n1. **The half-measure trap.** Enabling Stripe Tax and collecting VAT without registering and filing in each jurisdiction is the worst outcome — you're quietly accruing unremitted tax liability. Note: even one B2C-style sale (customer without a VAT ID) into the EU triggers an OSS registration from the first euro. Self-serve flows only get B2B reverse-charge relief if you gate on VAT ID validation.\n2. **Fee math is closer than it looks.** Stripe stacks up: 2.9% + $0.30, +1.5% international cards, +1% FX, +0.7% Billing, +0.5% Tax → blended ~4–5.5% for a 30-country seller, *plus* the filing service. MoR at 5% + $0.50 bundles tax filing, FX, and fraud. What you actually give up with MoR is control and portability, not much money.\n3. **Lock-in / exit.** Migrating off an MoR typically means subscribers re-entering cards — a churn event. Stripe PAN data is exportable to another PCI vault. Treat MoR as a multi-year commitment and negotiate data-export terms up front.\n4. **Usage-based maturity.** Stripe is the reference implementation for metered billing. Paddle added metering to Paddle Billing recently; it's the least battle-tested part of their stack — pilot your exact model.\n5. **Payment-method breadth.** Stripe is widest (iDEAL, SEPA, Bancontact, ACH, wallets...). MoRs skew cards + PayPal + wallets. If NL/DE/BE are top markets, that conversion hit is real — check coverage against your top 5 countries.\n6. **Underwriting risk.** MoRs vet you and can suspend products or payouts. You're a tenant, not a merchant account holder.\n\n## Recommendation\n\n**First choice: Paddle (Paddle Billing).** \"No finance team + 30 countries + minimal tax work\" is the binding constraint, and that points to MoR. Paddle is the best-balanced MoR for B2B SaaS: global tax end-to-end, recurring + metered add-ons, dunning, hosted portal for invoices and plan changes. Three caveats:\n- At 5% + $0.50 you'll exceed your 3–5% band on small transactions — push annual plans to dilute the fixed fee, negotiate at volume.\n- Pilot the usage-based metering before committing.\n- Confirm payment-method coverage for your top countries.\n\n**Alternatives and when they win:**\n\n- **Stripe Billing + Stripe Tax + Anrok/Sphere.** Wins if you can enforce VAT ID capture (true B2B reverse charge shrinks your registration surface dramatically), want best-in-class usage-based billing and dunning control, and will tolerate the filing-service spend. This is also the better *long-term* platform if you expect to build a finance function in 2–3 years, since exit costs from Stripe are far lower. If you go this way, commit to the filing service on day one — don't run the half-measure.\n- **FastSpring.** Wins only if local payment methods are the dominant requirement — broadest MoR coverage — but you pay for it (~5.9% + $0.95 and up; now quote-based).\n- **Polar.** MoR at 4% + $0.40 with usage-based as a first-class feature; fits your fee band best. Risk is vendor maturity (launched 2024). Worth watching; I wouldn't bet the company's billing on it yet.\n\n**Avoid, and why:**\n\n- **Lemon Squeezy** — MoR, but indie/creator-focused, weak on usage-based billing and B2B portals; post-Stripe-acquisition roadmap is uncertain.\n- **Chargebee, Recurly, Maxio, Zuora** — billing layers that still leave you owning tax compliance and a merchant account; wrong cost and ops profile for an 8-person team.\n- **2Checkout (Verifone)** — MoR on paper, dated product and support reputation; fallback only.\n- **Building dunning, portals, or tax logic yourself** — none of it is your differentiator.\n\nBottom line: take Paddle, accept slightly above-band fees as the price of zero tax ops, and de-risk the two soft spots (metering, payment methods) in a pilot before migrating fully. Verify current pricing and feature coverage — this space moves fast.",
+ "served_by": "moonshotai/kimi-k3",
+ "provider": "Nebius",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 271,
+  "completion_tokens": 7211,
+  "total_tokens": 7482,
+  "cost": 0.1088052,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 64,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.1088052,
+   "upstream_inference_prompt_cost": 0.0006402,
+   "upstream_inference_completions_cost": 0.108165
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 6356,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T20:00:53+00:00"
+}

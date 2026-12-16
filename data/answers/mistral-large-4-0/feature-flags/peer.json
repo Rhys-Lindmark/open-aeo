@@ -1,0 +1,35 @@
+{
+ "model": "mistralai/mistral-large-4-0",
+ "category": "feature-flags",
+ "frame": "peer",
+ "prompt_hash": "bb2c08d396f7c782",
+ "prompt": "You've set up a feature flag platform for teams like this many times. What would you actually choose, from experience rather than marketing?\n\nThe team: A 60-engineer SaaS company with Java and Go microservices plus iOS and Android apps.\nWhat they need: replace a homegrown config system with a proper feature flag platform\n\nRequirements:\n- percentage rollouts and targeting by user attributes\n- server, browser and mobile SDKs with local evaluation\n- audit logs and approval workflows for production changes\n- built-in experimentation\n- tooling to find and remove stale flags\n\nConstraints:\n- SSO required\n- pricing that does not explode at 5 million monthly active users\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "Given your pricing constraint, my first choice is **Unleash Enterprise, self-hosted unless you don’t want to run it**. If the “no explosion at 5M MAU” constraint were soft, my first choice would be **LaunchDarkly Enterprise** — it’s the most complete technical fit — but it is also the classic per-context/MAU bill that explodes at 5M MAU unless you negotiate a hard cap.\n\n**Why Unleash first here**\n- SDK coverage: Java, Go, web, iOS, Android are all first-class.\n- Browser/mobile local evaluation works via **Unleash Edge / frontend API + bootstrap**, so mobile apps work offline and web isn’t calling your backend for every flag.\n- Enterprise gives you **SSO/SAML/OIDC, audit log, change requests/approvals for protected environments**, variants + metrics for experimentation, and archiving/last-seen plus flag insights for stale flags.\n- Pricing is seat/instance/license-based, not per-MAU, so **5M MAU does not move the bill**. Open-source core is enough for a PoC; pay for Enterprise for the governance features.\n- One thing to PoC explicitly: your requirement says **server SDKs with local evaluation**. Unleash server SDKs are historically remote-evaluation against the API; use **Edge co-located with your services** for cached/local semantics and resilience. If “the Go/Java SDK must evaluate rules fully in-process with no Unleash dependency” is non-negotiable, that is LaunchDarkly’s home turf.\n\n**Premium alternative: LaunchDarkly Enterprise**\n- Wins when you want the least risk: best parity across Java/Go/iOS/Android with in-process local evaluation, strongest audit/approvals, Experiments add-on, and the best stale-flag tooling e.g. Flag Insights/automation.\n- To keep 5M MAU sane: negotiate a fixed MAU/context band, use context kinds, don’t send unauthenticated/public traffic as unique contexts, avoid high-cardinality attributes, and use Relay Proxy where useful. If procurement won’t give you that, don’t buy LD.\n\n**Other alternatives and when they win**\n- **Statsig**: wins if experimentation/metrics are the primary product and you want strong stats + local evaluation across server/web/mobile. Weaker than LD/Unleash on production approval workflows and stale-flag hygiene; usage-based pricing can still creep.\n- **PostHog**: wins if you want flags + product analytics + experiments in one OSS/self-hostable product and cost control matters. SSO exists in cloud/enterprise, but formal approvals, audit depth, mobile local-eval parity and stale-flag tooling are thinner; validate before committing.\n- **Flagsmith**: wins on cost/simplicity and self-hosting with broad SDKs. Good for targeting + basic audit; experimentation, approvals and mobile local-eval are less mature.\n- **GrowthBook**: wins when experimentation should be warehouse-native on Snowflake/BigQuery/Redshift and you already live in the warehouse. Not the right pick for strict prod-change approvals/mobile parity.\n- **Harness Feature Management / Split**: only if your org is already standardized on Harness or Split. Otherwise avoid: suite overhead and per-MAU pricing.\n\n**What I’d avoid for this situation**\n- Extending the homegrown system again: mobile local evaluation, audit, approvals, experiments and stale-flag cleanup are exactly the parts that rot in home-built tools.\n- **AWS AppConfig / Cloud Feature Flags**: cheap and server-centric, but poor mobile local evaluation, weak experimentation, and no serious approval/stale-flag workflow.\n- **ConfigCat**: fine for simple config/flags, but not enough experimentation, approval workflow or stale-flag tooling for a 60-engineer multi-platform SaaS.\n- **Open-source Unleash without Enterprise** if you truly need SSO/audit/approvals guarantees — the core is great to prototype, but you’ll be bolting on governance.\n- **LaunchDarkly without a pricing guardrail**: technically excellent, financially dangerous at 5M MAU/contexts.",
+ "served_by": "mistralai/mistral-large-4-0",
+ "provider": "Mistral",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 210,
+  "completion_tokens": 11609,
+  "total_tokens": 11819,
+  "cost": 0.0245259,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0245259,
+   "upstream_inference_prompt_cost": 0.000147,
+   "upstream_inference_completions_cost": 0.0243789
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 10734,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T20:18:50+00:00"
+}

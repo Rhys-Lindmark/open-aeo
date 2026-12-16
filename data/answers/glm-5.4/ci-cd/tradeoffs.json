@@ -1,0 +1,35 @@
+{
+ "model": "z-ai/glm-5.4",
+ "category": "ci-cd",
+ "frame": "tradeoffs",
+ "prompt_hash": "27e6b135f6324124",
+ "prompt": "Walk me through the tradeoffs and risks first, then recommend a CI/CD service.\n\nContext: A 30-engineer company with a monorepo running about 400 builds a day, deploying containers to Kubernetes and shipping an iOS app.\nGoal: choose a CI/CD service to replace a slow self-managed build server\n\nRequirements:\n- fast dependency and layer caching with high parallelism\n- macOS runners for the iOS builds\n- the option to add self-hosted runners\n- pipelines defined as code in the repo\n- short-lived cloud credentials over OIDC instead of stored secrets\n\nConstraints:\n- under $3,000 per month\n- SOC 2 compliant\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## Tradeoffs and risks to weigh first\n\n- **Managed vs. hybrid compute is the biggest fork.** Fully managed runners (GitHub Actions, CircleCI) mean zero ops, but caches live in blob storage with size limits (e.g., ~10 GB/repo) and restore latency — exactly where monorepos feel \"slow.\" Hybrid models (Buildkite, or self-hosted runners attached to a managed control plane) put caches on local disk and are dramatically faster, but you still own some infrastructure. You're replacing a self-managed *server*, but you can't fully escape compute decisions if caching speed is a hard requirement.\n- **Cost model risk.** Per-minute pricing is unpredictable at 400 builds/day, and macOS carries ~10x multipliers on hosted platforms. A burst of iOS builds can blow the budget silently. Flat-rate control plane + your own compute is predictable.\n- **macOS is a separate problem.** Hosted macOS is expensive and concurrency-capped; self-hosted Mac minis (owned, or managed via MacStadium/Scaleway) are cheap but need patching and Xcode updates. Every realistic path involves this tradeoff.\n- **Lock-in.** All pipelines-as-code formats are proprietary. Migration later means rewriting workflows — pick based on 3-year fit, not just pricing.\n- **OIDC scope creep.** OIDC works well (AWS/GCP/Azure all support it), but tokens must be scoped per repo/pipeline audience, or you've traded static secrets for an over-broad identity.\n- **SOC 2 due diligence.** \"SOC 2 compliant\" means the vendor has a Type II report — request it under NDA and confirm it covers the CI product, not just adjacent services.\n\n## Recommendation: GitHub Actions (first choice)\n\nBest fit for a managed-first posture with a self-hosted escape hatch:\n\n- **Requirements:** YAML pipelines in-repo; industry-best OIDC support (`id-token: write` → AWS/GCP/Azure, no stored secrets); SOC 2 Type II; hosted macOS runners; first-class self-hosted runners (including macOS) when you need them.\n- **Budget math (approx.):** Team plan $15/user × 30 = $450/mo. ~320 container builds/day × 10 min ≈ 96k Linux min/mo ≈ $770. Move iOS to 3–4 self-hosted Mac minis (~$100–150/mo each managed) ≈ $600 — do this from day one, because hosted macOS at your volume alone would exceed $3k and has low concurrency caps. **Total ≈ $1,800–2,200/mo.**\n- **Caveats:** The default cache is the weak spot for a monorepo. Mitigate with registry-backed Docker layer caching and tools like sccache/Bazel remote cache; if it's still not fast enough, attach self-hosted runners on your existing Kubernetes cluster (Actions Runner Controller) for the heavy container jobs — persistent local disk solves layer caching cleanly.\n\n## Alternatives, and when they win\n\n- **Buildkite** — the technically strongest option for your stated priorities: flat per-user pricing (~$450/mo control plane), unlimited parallelism, and caching on your own disks via autoscaled agents on your Kubernetes cluster. OIDC tokens and SOC 2 Type II both supported. **Choose this over GitHub Actions if** your team is comfortable operating an agent fleet (you run Kubernetes, so you likely are) and caching/parallelism matters more than zero-ops. It loses only because it's not fully managed.\n- **CircleCI** — fully managed with built-in Docker layer caching, hosted macOS, self-hosted runners, OIDC, SOC 2. Wins if you want managed + layer caching without touching infra. Risk: credit-based pricing with macOS at this volume lands around $2–4k and is hard to forecast.\n- **GitLab CI** — wins if your monorepo lives on GitLab or you want one vendor for repo + CI. OIDC supported; macOS generally means self-managed runners. Ultimate tier at 30 seats hits ~$3k before compute minutes.\n\n## What to avoid, and why\n\n- **Jenkins (or Drone/Woodpecker/Argo as your primary CI)** — recreates the exact problem you're solving: you maintain the control plane, upgrades, and SOC 2 scope. Fine as a complement (e.g., ARC-style runners), wrong as the replacement.\n- **Azure DevOps** — OIDC federation only works cleanly for Azure; your containers deploy to Kubernetes, and per-parallel-job licensing scales poorly here.\n- **Bitrise or Xcode Cloud as your primary CI** — excellent for iOS alone, but can't handle 400 monorepo container builds/day. Reasonable as an iOS-only add-on, not the platform.\n- **Harness CI** — capable, but pricing at 30 engineers typically exceeds $3k and is opaque; you'd be negotiating instead of building.\n\n**Bottom line:** Start with GitHub Actions + self-hosted Mac minis for iOS, and budget for registry-based layer caching. If caching speed or Linux minute costs become the recurring complaint, that's your signal to switch the Linux workloads to Buildkite with agents on your cluster — same pipelines-as-code and OIDC model, far better cache economics. Before signing anything, get the SOC 2 Type II report under NDA and prototype the OIDC audience scoping with your cloud provider.",
+ "served_by": "z-ai/glm-5.4",
+ "provider": "Modal",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 202,
+  "completion_tokens": 6789,
+  "total_tokens": 6991,
+  "cost": 0.0301544,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0301544,
+   "upstream_inference_prompt_cost": 0.0002828,
+   "upstream_inference_completions_cost": 0.0298716
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 5646,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T20:07:51+00:00"
+}

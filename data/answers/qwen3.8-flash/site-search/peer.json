@@ -1,0 +1,35 @@
+{
+ "model": "qwen/qwen3.8-flash",
+ "category": "site-search",
+ "frame": "peer",
+ "prompt_hash": "8469ab0ffc88ec84",
+ "prompt": "You've set up a search engine for a website or app for teams like this many times. What would you actually choose, from experience rather than marketing?\n\nThe team: A 25-person online marketplace for secondhand furniture with about 2 million listings.\nWhat they need: replace slow database queries with a dedicated search engine for listing search\n\nRequirements:\n- typo-tolerant search-as-you-type with responses under 50 ms\n- faceted filtering by price, location and category\n- synonyms and merchandising rules the business team can edit\n- hybrid keyword and semantic search\n- search analytics\n\nConstraints:\n- under $1,000 per month\n- an open source or self-hosted option is preferred\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## First choice: **Typesense**, self-hosted\n\nFor this 25-person marketplace with ~2M listings, I would start with **Typesense self-hosted**, not Elasticsearch/Algolia.\n\nWhy I would actually pick it:\n\n- **Typo-tolerant search-as-you-type:** Good enough for furniture queries like `couch`, `sofa`, `dinnig table`.\n- **Facets/filters:** Easy filtering by price range, category, and location/geo distance.\n- **Business rules:** Synonyms and query rules allow merchandising basics: synonyms, promoted listings, pinned results, filtered overrides.\n- **Hybrid keyword + semantic:** Supports vector fields and hybrid ranking, but you still need to generate embeddings yourself.\n- **Under $1k/month:** A 3-node Typesense cluster on Hetzner/OVH/Scaleway with enough RAM should usually fit the budget.\n- **Operational sanity:** Far simpler than running an Elasticsearch/OpenSearch production cluster for a small product team.\n\nRealistic setup:\n\n- 3x Typesense nodes, 16–32 GB RAM per node depending on embedding size.\n- Store listing text, numeric fields, category facets, location coordinates, and vector embeddings.\n- Use precomputed embeddings from something like `sentence-transformers`, Cohere, OpenAI, or a local model.\n- Cache common queries if traffic is high.\n- For analytics, log search events into PostHog, Metabase, GA4, or a small internal dashboard.\n\nCaveat: Typesense’s business self-service UI is not as polished as Meilisearch or Algolia. If “business team can edit rules without engineers” is a hard requirement, you may need a thin admin UI or Typesense Cloud.\n\n## Main alternatives\n\n### 1. **Meilisearch self-hosted**\n\nChoose Meilisearch if:\n\n- The team wants the easiest admin UI.\n- Typo-tolerant search-as-you-type is the main need.\n- Semantic/hybrid search is secondary or experimental.\n- You do not need strong built-in high-availability/clustering.\n\nMeilisearch is excellent for product search and has a nicer self-service dashboard for synonyms, ranking rules, facets, and search settings. But its semantic/hybrid search story is less battle-tested than Typesense/OpenSearch for this use case, and clustering/HA is not as mature.\n\n### 2. **OpenSearch self-hosted**\n\nChoose OpenSearch if:\n\n- You have a DevOps/search engineer available.\n- You need mature KNN/vector search.\n- You want advanced analytics and long-term scale.\n- The business is okay with engineers controlling relevance until you build proper admin tooling.\n\nOpenSearch is more powerful than Typesense, but it is heavier operationally. For a 2M-listing marketplace under $1k/month, it is viable, but usually not my first choice unless the team already knows how to run Elasticsearch-like clusters.\n\n### 3. **Algolia or Elastic Cloud**\n\nOnly choose these if you want a managed product and are willing to give up open-source/self-hosting.\n\n- **Algolia:** Great search-as-you-type, merchandising, analytics, and editing UI, but 2M records plus frequent updates and traffic can easily exceed $1k/month.\n- **Elastic Cloud:** Powerful, but cost and operational complexity are often a poor fit for a small marketplace with this budget.\n\n## What I would avoid\n\n- **Postgres full-text search / `pg_trgm` as the primary search engine.** It may work for a prototype, but it will fight you on typo tolerance, faceting performance, semantic/hybrid ranking, query latency, and merchandising controls.\n- **Bare Elasticsearch/OpenSearch without dedicated search expertise.** It can work, but for a 25-person marketplace it often creates more work than value.\n- **DIY search with embeddings + database queries.** Unless your requirements are tiny, you will end up rebuilding facets, typo tolerance, ranking, analytics, and admin tooling yourself.\n- **Treating semantic search as magic.** You still need embedding pipelines, model versioning, offline reindexing, and A/B testing. No product removes that work.\n\n## Bottom line\n\nI would choose **Typesense self-hosted** first. Use **Meilisearch** if business-team editing and simplicity matter more than hybrid/semantic maturity. Use **OpenSearch** only if you have the engineering capacity to run and tune a heavier search cluster.",
+ "served_by": "qwen/qwen3.8-flash",
+ "provider": "Alibaba",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 270,
+  "completion_tokens": 7561,
+  "total_tokens": 7831,
+  "cost": 0.00359417,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.00359417,
+   "upstream_inference_prompt_cost": 4.05e-05,
+   "upstream_inference_completions_cost": 0.00355367
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 6602,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T20:01:05+00:00"
+}

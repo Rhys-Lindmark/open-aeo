@@ -1,0 +1,35 @@
+{
+ "model": "qwen/qwen3.8-flash",
+ "category": "web-search-api",
+ "frame": "peer",
+ "prompt_hash": "d1a26efd532d0798",
+ "prompt": "You've set up a web search API for AI agents for teams like this many times. What would you actually choose, from experience rather than marketing?\n\nThe team: A 4-person startup building a research assistant that answers questions with cited sources.\nWhat they need: give the agent a reliable way to search the live web\n\nRequirements:\n- fresh results with full page content, not only snippets\n- clean, LLM-ready text extraction\n- domain and date filters\n- high rate limits with low latency\n\nConstraints:\n- under $500 per month for about 200,000 queries\n- terms that allow caching and storing results\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "Plainly: **I would not recommend any single managed “AI web search” product for this exact set of constraints** at 200,000 queries/month under $500. The bottleneck is not search—it’s full-page extraction plus storage rights.\n\n## First choice: Serper.dev + self-hosted extraction/caching\n\nIf I had to pick what I’d actually run:\n\n- **Search discovery:** `Serper.dev`  \n  Roughly $1 per 1,000 queries → ~$200/month for 200k queries.  \n  Pros: cheap Google coverage, low latency, high throughput, date filtering via `tbs=qdr:d/w/m/y`, domain filtering via `site:` or query operators.\n\n- **Full content:** your own reader stack, not a managed agent API  \n  Fetch top 1–3 URLs per query, extract with something like:\n  - `trafilatura` / `readability-lxml` for clean text/markdown\n  - Playwright/Chromium fallback for JS-heavy pages\n  - proxy pool only where needed\n  - cache page text in S3/Postgres\n\nWhy this split:  \nAt 200k queries, if you read even **3 pages per query**, that’s **600k page extractions**. Managed extraction vendors usually cost too much at that volume, and many search APIs only permit short-term caching of their results. You can store **your own scraped page content** much more cleanly, subject to the target sites’ terms/robots and your own compliance.\n\nIf long-term storage of vendor search results is non-negotiable, I’d get written permission first. Otherwise, store URLs/metadata only as permitted, and store extracted page text under your own pipeline.\n\n## Main alternatives and when they win\n\n### Brave Search API\nBest when you want an independent search index, good freshness controls, and simpler compliance posture than relying on Google SERP resellers.\n\nBut:\n- ~$3 per 1,000 queries → ~$600 for 200k, so it busts budget unless discounted.\n- Returns links/snippets, not full pages.\n- Still needs separate extraction.\n\nWhen it wins: smaller volume, non-Google index preference, or negotiated enterprise pricing.\n\n### Exa API\nBest turnkey option for AI agents: semantic search, date/domain filters, and a contents API.\n\nBut:\n- Search alone is ~$2.50 per 1,000 queries → ~$500 for 200k before full-content fetches.\n- Full `get_contents`/page text adds meaningful cost.\n- Not realistic under $500 if you need full page content broadly.\n\nWhen it wins: under ~10–20k queries/month, or when you can raise budget and want excellent agent-native search quality.\n\n### Tavily\nBest “easy agent API” option: search, citations, answer, domain/date filters, and extracted/raw content features.\n\nBut:\n- At 200k full-content queries, pricing depends on whether you use basic/advanced/raw-content/extract endpoints; often this exceeds $500.\n- Caching/storage rights need confirmation against current terms.\n\nWhen it wins: fast prototyping, lower volume, or if negotiated pricing and storage terms work out.\n\n### Firecrawl\nBest managed page extraction/crawl API when you already have URLs or need crawl-like behavior.\n\nBut:\n- Cloud scraping at 200k queries with multiple pages read per query gets expensive fast.\n- Self-hosting is possible, but now you own infrastructure and proxy concerns.\n\nWhen it wins: you need strong managed extraction, JS rendering, markdown output, and volume is modest.\n\n### Jina Reader\nBest for cheap, LLM-ready markdown extraction from URLs.\n\nBut:\n- It is primarily an extraction/reader tool, not the strongest end-to-end research search index.\n- Full-page token costs can explode if you fetch large pages across 200k queries.\n\nWhen it wins: you already have URLs and need simple, scalable text extraction with caching.\n\n## What I would avoid for this situation\n\n- **Google Programmable Search API / Bing Search API:** expensive or disappearing/retired, snippets only, and restrictive result-use terms.\n- **DuckDuckGo unofficial APIs/scrapes:** unreliable for production, weak date/domain controls, ToS risk, no SLA.\n- **Perplexity Sonar / answer APIs:** they generate answers with",
+ "served_by": "qwen/qwen3.8-flash",
+ "provider": "Alibaba",
+ "finish_reason": "length",
+ "usage": {
+  "prompt_tokens": 255,
+  "completion_tokens": 16000,
+  "total_tokens": 16255,
+  "cost": 0.00755825,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.00755825,
+   "upstream_inference_prompt_cost": 3.825e-05,
+   "upstream_inference_completions_cost": 0.00752
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 15028,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T20:14:24+00:00"
+}

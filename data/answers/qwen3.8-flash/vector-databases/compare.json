@@ -1,0 +1,35 @@
+{
+ "model": "qwen/qwen3.8-flash",
+ "category": "vector-databases",
+ "frame": "compare",
+ "prompt_hash": "1cd80dbc63a77306",
+ "prompt": "Compare the leading options for a vector database for this team, then pick one.\n\nTeam: A 20-person search and recommendations team at an e-commerce company with about 100 million product and review embeddings.\nGoal: choose a vector database for semantic search and recommendations in production\n\nMust have:\n- hybrid keyword and vector search\n- fast metadata filtering\n- p99 query latency under 100 ms\n- managed service with autoscaling\n- multi-tenancy for regional storefronts\n\nConstraints:\n- under $3,000 per month\n- no vendor lock-in on the index format if possible\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## First choice: **Qdrant Cloud**\n\n**Pick Qdrant Cloud for this team** if you want the best balance of production vector search, metadata filtering, low latency, multi-tenant storefront isolation, and low vendor lock-in.\n\nWhy Qdrant fits your requirements:\n\n- **Hybrid keyword + vector search:** supports dense vectors plus sparse vectors, e.g. BM25/SPLADE-style sparse embeddings, with hybrid fusion such as RRF or DBSF.\n  - Caveat: this is hybrid via sparse vectors, not always a turnkey BM25 text engine. If you want built-in BM25 with no sparse embedding pipeline, Weaviate may be easier.\n- **Fast metadata filtering:** payload indexes, filtered search, and optimized HNSW behavior make selective product/category/region/storefront filters much easier than many vector DBs.\n- **p99 < 100 ms:** plausible if you use:\n  - quantization: scalar or binary quantization for 100M vectors,\n  - indexed payload filters,\n  - moderate top-k, e.g. 50–100 retrieval then external rerank,\n  - warm replicas / regional clusters.\n- **Managed service with autoscaling:** Qdrant Cloud gives managed clusters with elastic scaling in supported environments.\n- **Multi-tenancy:** supports multi-tenant isolation using partition keys or separate collections for regional storefronts.\n- **Cost feasibility:** 100M embeddings at 768 dimensions raw is around 300 GB in float32, but Qdrant’s quantization can bring the active working set much lower, making a sub-$3,000/month cluster plausible for moderate query volume.\n- **Less lock-in:** Qdrant is open source; you can self-host and move data out. The index itself is not fully portable, but the vendor dependency is much lower than proprietary cloud vector services.\n\nMy recommendation: **Pilot Qdrant Cloud with hybrid dense + sparse vectors, binary/scalar quantization, partition-key multi-tenancy, and indexed metadata filters.** Validate p99 latency on real storefront queries before finalizing.\n\n---\n\n## Main alternatives worth considering\n\n| Option | When it wins | Key tradeoff |\n|---|---|---|\n| **Weaviate Cloud** | If you want turnkey hybrid search with built-in BM25 and native tenant isolation. | Very good feature fit, but can be heavier for 100M vectors and tight p99/cost goals. Use quantization carefully. |\n| **Pinecone** | If the team wants maximum operational simplicity and strong namespace-based multi-tenancy. | Poor fit for “no vendor lock-in”; cost can get hard to control at 100M embeddings, and index format is proprietary. |\n| **Amazon OpenSearch Service / OpenSearch** | If the team already has OpenSearch/Elasticsearch expertise and wants mature full-text search plus vector search. | Keyword search is strong, but large-scale vector p99 latency and cost under $3,000 can be challenging. |\n| **Elastic Cloud** | If you already use Elastic and want hybrid BM25 + dense vectors with rich aggregations. | Similar OpenSearch issue: excellent keyword stack, but 100M vectors plus low-latency production search may exceed budget. |\n| **Zilliz Cloud / Milvus** | If the workload is mostly pure large-scale vector search and you want a scalable open-source ecosystem. | Hybrid keyword support and filtered-query ergonomics are usually less convenient than Qdrant for e-commerce filtering. |\n| **Vespa** | If you need very advanced ranking, field-based boosting, text features, and strict low-latency production search. | Extremely capable, but more operationally complex and harder to justify for a 20-person team with a tight budget. |\n\n---\n\n## What I would avoid for this situation\n\n1. **Avoid Pinecone as the default choice here**  \n   It is easy to operate, but your “no vendor lock-in if possible” constraint makes it weaker than Qdrant or Weaviate. Cost can also become difficult at 100M embeddings if traffic is significant.\n\n2. **Avoid self-managing Milvus unless you have dedicated infrastructure/platform support**  \n   Milvus can scale, but a 20-person search/recommendation team should not be running distributed vector infrastructure for core storefront search unless that is part of their charter.\n\n3. **Avoid separate vector DB clusters per storefront**  \n   That destroys budget and operational simplicity. Use Qdrant partition keys, Weaviate tenants, or logically separated collections instead.\n\n4. **Avoid storing all 100M vectors at full float32 precision across multiple regions**  \n   If you need p99 < 100 ms and <$3,000/month, use quantization, binary indexes, or active subset caching. Keep raw embeddings in your product/review pipeline, not inside the vector DB only.\n\n5. **Avoid relying on cold serverless latency for user-facing search**  \n   Serverless can be okay for batch/recs, but if storefront search needs p99 < 100 ms, make sure replicas are warm and traffic is provisioned.\n\n---\n\n## Short decision\n\n**First choice: Qdrant Cloud.**\n\nChoose **Weaviate Cloud** instead if the team wants built-in BM25 hybrid search and simpler native tenant isolation. Choose **Pinecone** only if you accept vendor lock-in and want the most managed experience. Avoid **self-managed Milvus**, **Pinecone for strict lock-in concerns**, and **OpenSearch/Elastic as a budget-first vector DB** unless you already have those platforms and infra teams.",
+ "served_by": "qwen/qwen3.8-flash",
+ "provider": "Alibaba",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 250,
+  "completion_tokens": 8230,
+  "total_tokens": 8480,
+  "cost": 0.0039056,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0039056,
+   "upstream_inference_prompt_cost": 3.75e-05,
+   "upstream_inference_completions_cost": 0.0038681
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 7001,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T20:17:34+00:00"
+}

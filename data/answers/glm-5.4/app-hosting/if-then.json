@@ -1,0 +1,35 @@
+{
+ "model": "z-ai/glm-5.4",
+ "category": "app-hosting",
+ "frame": "if-then",
+ "prompt_hash": "eb2edb08bcfe9816",
+ "prompt": "I'm advising A 12-person digital agency shipping about 20 client web apps a year, mostly server-rendered React apps plus a few Python APIs. They need to standardize on one place to deploy and run client apps\n\nRequirements:\n- deploys on git push with a preview URL for every pull request\n- supports server-side rendering, background workers and cron jobs\n- managed TLS for many custom domains\n- separate projects per client, with the option to hand billing over to the client\n- instant rollbacks\n\nConstraints:\n- predictable costs with no surprise bandwidth bills\n- under $500 per month across all clients\n\nUnder what conditions would you pick each serious web app hosting platform option, and which one fits this team best as described?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## First choice: Fly.io\n\nThe economics that decide this: 20 apps/year means a **growing portfolio of mostly-idle production sites** (40+ within two years), so you need per-app costs of roughly $5–10/month, not $25+. Fly fits:\n\n- **Both stacks natively** — Next.js SSR and Python APIs are just containers; background workers are a second process group in the same app; cron via scheduled machines or a tiny supercronic process.\n- **Scale-to-zero** keeps idle client sites at ~$2–5/month. 30–40 live apps with workers ≈ $150–300/month total, comfortably under $500. Billing is CPU/RAM-based — no metered bandwidth surprises.\n- **Per-client isolation and handoff** — one app (or org) per client; you can transfer apps/orgs to a client's Fly account and their card takes over billing.\n- Managed TLS on custom domains included.\n\nGaps to close once, centrally: per-PR previews aren't native (a reusable GitHub Action with `flyctl` — create temp app, deploy, tear down — solves this for all clients), and \"instant rollback\" is redeploying the previous cached image (seconds, scriptable). Set org-level spend alerts.\n\n## Alternatives, and when they win\n\n- **Vercel** — the pick if the stack consolidates to ~all Next.js and \"workers\" really means cron jobs. Best-in-class PR previews, one-click rollback, and project transfer to client teams ($20/seat; per-client teams ≈ $400/mo for 20 clients; hard spend caps prevent bandwidth overage surprises). Loses here: no long-running workers and Python APIs are a poor fit, so you'd bolt on Trigger.dev/Inngest plus a second host — two platforms.\n- **Render** — simplest full-fit PaaS (native PR previews, workers, cron, one-click rollback, managed Postgres) with flat predictable pricing. Wins if concurrent production apps stay ≤ ~10, or if clients reimburse hosting directly (~$25/service; web + worker + DB ≈ $60/app → blows $500 at 20 apps).\n- **Cloudflare (Workers + Pages/OpenNext)** — when cost must approach zero ($5/mo account, no egress charges) and apps are Next/edge-shaped. Not yet a confident home for Python APIs and queue workers; client handoff means moving DNS zones.\n- **Coolify or Dokku on two big VPSes (Hetzner/DO)** — cheapest at scale (~$100–150 flat) and full Docker support. Only if the team wants to own ops (patching, backups, on-call) and accepts that handoff means migrating the client off your box rather than transferring billing.\n\n## Avoid\n\n- **Heroku** — great Review Apps and rollbacks, but $7+/dyno × web+worker × 20 apps plus databases lands far above $500.\n- **Netlify** — no real workers/cron story for this stack; credit-based pricing is unpredictable.\n- **AWS Amplify / App Runner, Azure App Service** — egress metering, weaker/awkward preview flows, and billing handoff forces clients into cloud accounts they don't have.\n- **Google Cloud Run** — technically strong (containers, Jobs, Scheduler, scale-to-zero), but DIY previews, load-balancer costs for custom domains, egress billing, and messy per-client handoff — only sensible if you're already GCP-centric.\n\n**Verdict:** standardize on Fly.io for all client apps. Move to Vercel only if the stack consolidates to Next.js-plus-cron; use Render when a specific client pays for their own hosting.",
+ "served_by": "z-ai/glm-5.4",
+ "provider": "Friendli",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 215,
+  "completion_tokens": 7899,
+  "total_tokens": 8114,
+  "cost": 0.0350566,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0350566,
+   "upstream_inference_prompt_cost": 0.000301,
+   "upstream_inference_completions_cost": 0.0347556
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 7657,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T20:03:20+00:00"
+}

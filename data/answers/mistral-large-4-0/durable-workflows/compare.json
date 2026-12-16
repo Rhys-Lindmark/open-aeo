@@ -1,0 +1,35 @@
+{
+ "model": "mistralai/mistral-large-4-0",
+ "category": "durable-workflows",
+ "frame": "compare",
+ "prompt_hash": "01dff1a3bf148c5c",
+ "prompt": "Compare the leading options for a durable workflow engine for this team, then pick one.\n\nTeam: A 12-person fintech backend team writing TypeScript and Go, running multi-step payout flows that call five external APIs.\nGoal: adopt a durable workflow engine so long-running, multi-step jobs survive failures\n\nMust have:\n- automatic retries with state that survives process crashes and deploys\n- waits that can last days, such as for a bank confirmation\n- a UI to inspect, retry and cancel running workflows\n- safe versioning when workflow code changes\n- either a managed cloud or a simple self-hosted setup\n\nConstraints:\n- no duplicate side effects when moving money\n- the team cannot operate a complex cluster\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: Temporal Cloud (managed).**  \nFor a 12-person TS+Go fintech team running multi-step payouts, I’d pick **Temporal** on **Temporal Cloud** rather than self-hosting. It has mature **TypeScript and Go SDKs**, durable **retries**, durable **timers/waits that can last days**, a solid **Web UI** for inspect/retry/cancel, and real **workflow versioning** for in-flight executions when code changes. Managed Cloud avoids operating the Temporal cluster, which otherwise is not “simple.”\n\nFor money movement, Temporal gives **exactly-once workflow function execution / durable replay**, but **activities are effectively at-least-once after crashes**. So do **not** rely on Temporal alone for “no duplicate side effects”: every external call—especially payout creation—must be **idempotent** via provider idempotency keys plus your own ledger/dedup check. Model each of the five APIs as an activity with explicit retry policy, timeouts, and heartbeats; use a day-long timer for the bank confirmation, then a “check status” activity. Deploy with pinned worker versions / task-queue versioning and `getVersion()`-style workflow versioning so old runs keep old code.\n\n**Main alternatives and when they win**\n\n- **AWS Step Functions** — wins if the team is already all-in on AWS and wants **zero ops** with a fully managed service. It has retries, waits up to a year, console UI, and versions/aliases. But payout logic becomes ASL/JSON state machines, payload limits and local-dev ergonomics are weaker, and versioning is less “code-like” than Temporal for a TS/Go team. Still acceptable for simpler flows; still needs idempotency keys for side effects.\n- **Inngest** — wins if the team is mostly TypeScript, wants a very fast developer loop, serverless-style durable functions, sleeps/retries/UI, and can use its cloud or a simple self-hosted container. Good for event-driven and function-shaped workflows. For money-critical payout sagas, verify Go SDK maturity, enterprise/audit features, and make idempotency mandatory.\n- **Camunda 8 / Zeebe Cloud** — wins if the workflow is really a BPMN process needing human tasks, audit trails, and process-versioning discipline. Managed Camunda avoids the cluster pain, but for five external APIs and code-centric backend dev it is usually heavier than needed.\n\n**Avoid for this situation**\n\n- **Self-hosted Temporal, Cadence, Conductor, or Zeebe clusters** — powerful, but they violate “cannot operate a complex cluster.” Temporalite/single-binary setups are fine for dev, not a production HA answer.\n- **BullMQ/Redis, SQS/SNS, or a hand-rolled DB outbox** — tempting and simple, but they make durable multi-step state, long waits, replay-safe versioning, and crash recovery harder; duplicate-side-effect risk rises.\n- **Airflow / Prefect / Dagster** — good for scheduled/batch data pipelines, not for transactional long-running money flows with code versioning.\n- **Azure Durable Functions / Google Cloud Workflows** — unless the stack is .NET or YAML-first; Go support/ergonomics are not the reason to choose them here.\n\nBottom line: **choose Temporal Cloud**, keep workers versioned, treat every external API as idempotent, and use sagas/compensations for partial payout failures.",
+ "served_by": "mistralai/mistral-large-4-0",
+ "provider": "Mistral",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 218,
+  "completion_tokens": 2882,
+  "total_tokens": 3100,
+  "cost": 0.0062048,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0062048,
+   "upstream_inference_prompt_cost": 0.0001526,
+   "upstream_inference_completions_cost": 0.0060522
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 2142,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T01:54:50+00:00"
+}

@@ -1,0 +1,35 @@
+{
+ "model": "mistralai/mistral-large-4-0",
+ "category": "open-model-inference",
+ "frame": "peer",
+ "prompt_hash": "7272d7b97d34a124",
+ "prompt": "You've set up a inference provider for open-weight models for teams like this many times. What would you actually choose, from experience rather than marketing?\n\nThe team: A 10-person startup serving an AI writing feature to about 50,000 users, roughly 2 billion tokens a month.\nWhat they need: move from a frontier model to hosted open-weight models to cut costs\n\nRequirements:\n- new open-weight models available within days of release\n- low time to first token and high throughput\n- deployment of our own fine-tuned or LoRA models\n- a standard chat-completions style API\n- dedicated endpoints as an option for steady traffic\n\nConstraints:\n- lowest possible per-token cost\n- US data residency and no training on our prompts\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: Fireworks AI as primary, with Together AI as a hot fallback.** Both expose a standard OpenAI‑compatible `…/v1/chat/completions`, so failover is just a `base_url` change in the existing SDK.\n\nI’d pick **Fireworks** as the primary because it best matches your two hardest requirements at 2B tokens/mo: day‑0/day‑1 availability of new open weights (Llama, Qwen, DeepSeek, Mistral, GLM, Kimi), and genuinely low TTFT / high throughput (Turbo tiers + speculative decoding). It also does fine‑tunes and LoRA serving, dedicated “on‑demand” deployments for steady traffic, US processing, and—with the right DPA—zero‑retention / no‑training‑on‑prompts. **Together AI** hits the same checklist and is often the better ergonomics for fine‑tunes/multi‑adapter LoRA and the broadest catalog, so I’d run it as the second provider rather than bet everything on one. At your volume, use **dedicated/reserved endpoints for the stable baseline model** (that’s where the real per‑token savings are) and keep serverless for bursts and brand‑new models.\n\n**Alternatives and when they win**\n- **Together AI as sole primary**: choose if catalog breadth and fine‑tune/LoRA workflow matter more than best‑in‑class TTFT; otherwise keep it as fallback.\n- **Baseten**: wins when you need heavy custom plumbing—many LoRAs, custom containers, complex routing, strong dedicated deployments. Loses on price and on being first with brand‑new open weights.\n- **DeepInfra / Hyperbolic / Novita / Parasail**: only as a cheap tertiary for *stable, older* open models, not for “new models within days” or deep LoRA/dedicated needs.\n- **Self‑host on RunPod / Lambda / CoreWeave, or Modal**: potentially the lowest $/token at 2B tokens, but on a 10‑person product team it’s a 24/7 SRE job, new models require *you* to deploy them, and reliability is on you. Revisit in phase 2 via reserved GPUs once you have an infra owner—or just use the providers’ dedicated endpoints, which usually get you most of the savings without the ops.\n- **AWS Bedrock / Azure AI / Vertex**: fine for compliance, but slow to add new open weights, usually not the cheapest for open‑weight tokens, and the APIs aren’t clean chat‑completions. Only if procurement forces a hyperscaler.\n\n**What I’d avoid here**\n- **Groq**: best TTFT in the market, but no meaningful custom fine‑tune/LoRA hosting and a narrow catalog—fails a core requirement despite great latency.\n- **Model‑owner APIs** (DeepSeek, DashScope/Qwen, Mistral’s own, etc.): sometimes day‑0, but US data residency and no‑training are not reliably guaranteed. Don’t send prompts there.\n- **Any endpoint without a contractual US‑residency + no‑training/zero‑retention DPA**, regardless of price—get it in the contract, not the marketing page. Pin a US region and disable logging.\n\nPractical notes for 2B tokens/mo: enable **prompt caching** (writing prompts repeat a lot), use structured output/JSON mode, negotiate a committed‑use discount on the dedicated endpoint, set conservative timeouts and automatic fallback to Together, and don’t launch a big feature the same day a hot model drops—release‑day capacity is rate‑limited everywhere. If you have many per‑user/per‑brand LoRAs, ask specifically about adapter cache warmth and cold‑start latency before committing the dedicated endpoint to them.",
+ "served_by": "mistralai/mistral-large-4-0",
+ "provider": "Mistral",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 222,
+  "completion_tokens": 4163,
+  "total_tokens": 4385,
+  "cost": 0.0088977,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0088977,
+   "upstream_inference_prompt_cost": 0.0001554,
+   "upstream_inference_completions_cost": 0.0087423
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 3358,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T20:03:44+00:00"
+}

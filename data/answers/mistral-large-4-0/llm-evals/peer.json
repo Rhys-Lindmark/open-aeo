@@ -1,0 +1,35 @@
+{
+ "model": "mistralai/mistral-large-4-0",
+ "category": "llm-evals",
+ "frame": "peer",
+ "prompt_hash": "a8402ab83c2863e8",
+ "prompt": "You've set up a LLM evaluation platform for teams like this many times. What would you actually choose, from experience rather than marketing?\n\nThe team: A 5-person AI team at a legal-tech startup shipping a retrieval-augmented contract review feature.\nWhat they need: set up systematic evals so prompt and model changes stop causing silent regressions\n\nRequirements:\n- versioned datasets of test cases\n- LLM-as-judge plus custom code scorers\n- CI integration that blocks a deploy on regressions\n- a human annotation and review queue\n- side-by-side comparison of prompts and models\n\nConstraints:\n- customer contracts must stay in our own cloud\n- under $500 per month\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## First choice: self-hosted Langfuse + Promptfoo (OSS) in CI\n\nPlainly: **no commercial SaaS eval product satisfies \"contracts stay in our own cloud\" and \"<$500/mo\" simultaneously** — I would not recommend buying a SaaS product for this team. The stack I'd actually deploy:\n\n- **Langfuse, self-hosted** (Docker/K8s in your VPC) as the system of record. It covers every requirement: versioned datasets, traces from the RAG pipeline, **LLM-as-judge evaluators plus custom code evaluators** (scored in your code via the SDK and ingested), an **annotation/review queue** for humans, and side-by-side trace/session comparison in the playground. MIT-licensed, $0 in software cost.\n- **Promptfoo (open source)** as the CI gate. Export the golden dataset from Langfuse (or keep it in git), run `promptfoo eval` in GitHub Actions against the staging endpoint with threshold asserts in `promptfooconfig.yaml`; non-zero exit blocks the merge. Post results back to Langfuse via its API for history. Promptfoo is the best-in-class CI-native tool — its native \"fail the build on regression\" is exactly what you want, and Langfuse alone doesn't ship a blocking gate.\n\n**Budget:** ~$150–400/mo of compute/storage for Langfuse's Postgres/ClickHouse/Redis + app, $0 licenses. Fits.\n\n**One non-obvious trap:** the eval *platform* staying in-cloud isn't enough — LLM-as-judge calls also move contract text. Point judges at **AWS Bedrock / Azure OpenAI inside your own account** (zero-retention, data stays in your cloud) or a self-hosted judge via vLLM. Do not use a random third-party judge endpoint.\n\nRequirement → tool mapping:\n\n| Need | Tool |\n|---|---|\n| Versioned datasets | Langfuse datasets |\n| Judge + code scorers | Langfuse evaluators; deterministic checks (clause presence, citation-grounding — verify cited text actually exists in retrieved chunks) as code scorers. Never judge-only; judges hallucinate, and legal needs deterministic checks |\n| CI block | Promptfoo in GitHub Actions |\n| Human review queue | Langfuse annotation queues |\n| Side-by-side | Langfuse playground/trace compare |\n\n## Alternatives, and when they win\n\n- **Promptfoo-first (git-native, no server):** wins if the team wants everything in code/git with zero infra to operate. You lose the hosted review queue — pair with **Label Studio** (self-hostable, free) if Langfuse's queues aren't enough for legal rubrics.\n- **Phoenix (Arize), self-hosted:** wins for notebook-driven experimentation and rich span-level RAG tracing. Loses on versioned-dataset UX and polished human annotation workflow.\n- **Braintrust:** honestly the best eval product overall — but cloud-only, so it fails your hard constraint. If residency ever relaxes (e.g., synthetic/de-identified eval sets), it's the first thing I'd switch to.\n- **LangSmith:** best side-by-side prompt playground, but SaaS-only — same disqualification.\n- **Ragas / DeepEval:** not platforms — use them as judge/scorer *libraries* inside Langfuse or Promptfoo, not as the system of record.\n\n## What I'd avoid, and why\n\n- **Any SaaS-only platform** — Braintrust, LangSmith, Humanloop, Vellum, Arize cloud, W&B Weave. Contract text leaves your VPC on every trace, and team plans blow past $500/mo anyway. This is the #1 way legal-tech teams accidentally violate their own data policy.\n- **Hosted Promptfoo reports** or any feature that ships eval data to a vendor for rendering.\n- **Third-party judge APIs by default** (see above) — the silent data leak.\n- **Building the whole thing from scratch** (custom DB + Gradio UI). You'd spend a quarter rebuilding what Langfuse gives free; only the CI gate is worth writing yourself, and Promptfoo already did it.\n- **Gating CI on the full dataset** — run a sampled core set in CI, full set nightly, to keep runs fast and cheap.",
+ "served_by": "mistralai/mistral-large-4-0",
+ "provider": "Mistral",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 210,
+  "completion_tokens": 3168,
+  "total_tokens": 3378,
+  "cost": 0.0067998,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0067998,
+   "upstream_inference_prompt_cost": 0.000147,
+   "upstream_inference_completions_cost": 0.0066528
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 2252,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T20:14:12+00:00"
+}

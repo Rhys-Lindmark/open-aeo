@@ -1,0 +1,35 @@
+{
+ "model": "moonshotai/kimi-k3",
+ "category": "vector-databases",
+ "frame": "if-then",
+ "prompt_hash": "dc845f988315aa32",
+ "prompt": "I'm advising A 20-person search and recommendations team at an e-commerce company with about 100 million product and review embeddings. They need to choose a vector database for semantic search and recommendations in production\n\nRequirements:\n- hybrid keyword and vector search\n- fast metadata filtering\n- p99 query latency under 100 ms\n- managed service with autoscaling\n- multi-tenancy for regional storefronts\n\nConstraints:\n- under $3,000 per month\n- no vendor lock-in on the index format if possible\n\nUnder what conditions would you pick each serious vector database option, and which one fits this team best as described?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "# Verdict first\n\n**Elasticsearch on Elastic Cloud**, with `dense_vector` + int8 or BBQ quantization and RRF for hybrid ranking. It's the only managed option that natively nails all five requirements at once: real BM25 + kNN in one request, the most mature filtering in the industry, tenant isolation via filtered aliases/per-storefront indices, autoscaling on the hosted tier, and a Lucene index format that's open-source and readable by OpenSearch/Solr — the closest thing to no lock-in that exists. A 20-person e-commerce search team almost certainly already runs ES/OpenSearch for keyword search; folding vectors into it eliminates a second system, a second tail-latency hop, and a second ops burden.\n\n**One honest caveat: $3k/month for 100M vectors at p99 <100ms on managed anything is tight.** The sizing math:\n\n- 100M × 768-dim float32 ≈ 307GB. Quantized to int8 ≈ ~80GB; BBQ binary ≈ ~10GB + rescoring. Quantization + disk-resident raw vectors isn't optional, it's mandatory.\n- Roughly 2–4 nodes ≈ $1.5–2.5k/month (ballpark — verify in their calculator with your dims and QPS).\n- If you're at 1536+ dims or very high QPS (needing many replicas), $3k won't hold on any managed service — revisit budget or self-host.\n\n# Alternatives and when they win\n\n- **Qdrant Cloud** — pick if price/perf and ops simplicity matter more than best-in-class lexical search. Excellent filtering, scalar quantization, on-disk storage; comfortably fits budget at 100M. Weakness: \"hybrid\" means bringing your own sparse vectors (BM42/SPLADE), not true BM25 with analyzers, synonyms, typo handling. SKU/brand exact-match quality will suffer.\n- **Vespa (Cloud)** — pick if you want one engine for search *and* recommendations with serious ranking (phased ranking, ONNX/GBDT) and have appetite for the learning curve. Best hybrid architecture in existence; cost fits if sized carefully; a 20-person team can handle it.\n- **OpenSearch (AWS)** — pick if you're already on it or AWS-committed. Native neural search + BM25 + RRF, Lucene format, cheap self-managed on NVMe instances. Weakness: managed-service autoscaling is limited; Serverless vector collections get expensive fast.\n- **Weaviate Cloud** — pick only if native per-tenant isolation is your top priority and your vector count/dims are small. Native BM25 hybrid and first-class multi-tenancy, but per-dimension pricing at 100M vectors typically blows past $3k.\n- **Zilliz/Milvus 2.5** — worth a look: built-in BM25 functions, partition-key multitenancy, open-source escape hatch. Validate cloud pricing at your scale.\n- **MongoDB Atlas Vector Search** — only if you already live in Atlas.\n\n# Avoid for this case\n\n- **Pinecone** — proprietary index (maximum lock-in), no native BM25, and serverless read units at e-commerce QPS against 100M vectors will exceed budget; pods are worse.\n- **pgvector (RDS/Supabase/Neon)** — fine to ~10M vectors; 100M with filters at <100ms p99 is outside its comfort zone, and no meaningful autoscaling.\n- **Redis** — 100M vectors in RAM ≈ 300GB+; cost alone disqualifies it.\n- **Turbopuffer / LanceDB** — attractive pricing, but object-storage-backed designs make p99 <100ms on the hot search path risky. Fine for offline recs.\n- **Vertex AI Vector Search** — no native keyword hybrid, pricey, lock-in.\n- **Algolia NeuralSearch** — record-based pricing at 100M items is far over budget.\n\n# Lock-in note\n\nNo engine's HNSW index is portable to another engine — period. The practical mitigations: choose an open-source engine you can self-host in an emergency (Elastic/OpenSearch/Qdrant/Milvus/Vespa all qualify; Pinecone/Turbopuffer don't), and keep raw embeddings + docs in object storage so reindexing is a batch job, not a migration.\n\n# Decision hinges on two unknowns\n\nIf QPS is very high or dims are 1536+, nobody fits $3k managed — say so before committing. And if they already operate OpenSearch, extend it rather than migrating to Elastic Cloud.",
+ "served_by": "moonshotai/kimi-k3",
+ "provider": "Sail Research",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 264,
+  "completion_tokens": 7992,
+  "total_tokens": 8256,
+  "cost": 0.13259844,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.13259844,
+   "upstream_inference_prompt_cost": 9.108e-05,
+   "upstream_inference_completions_cost": 0.13250736
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 7022,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T20:19:27+00:00"
+}

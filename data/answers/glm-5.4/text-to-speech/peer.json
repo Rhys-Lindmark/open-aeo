@@ -1,0 +1,35 @@
+{
+ "model": "z-ai/glm-5.4",
+ "category": "text-to-speech",
+ "frame": "peer",
+ "prompt_hash": "8d41a54bde3304a9",
+ "prompt": "You've set up a text-to-speech API for teams like this many times. What would you actually choose, from experience rather than marketing?\n\nThe team: A 6-person language-learning app company adding spoken dialogues and a live conversation partner.\nWhat they need: choose a text-to-speech API for both pre-generated lessons and real-time conversation\n\nRequirements:\n- natural, expressive voices in at least 10 languages\n- streaming with under 300 ms latency for live conversation\n- pronunciation control for vocabulary words\n- custom voices created with the speaker's consent\n- commercial usage rights for generated audio\n\nConstraints:\n- budget around $1,500 per month\n- API usable from both a mobile app and the backend\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## First choice: ElevenLabs\n\nIt's the only vendor that self-serves all five requirements at once:\n\n- **Expressiveness** is the best on the market, and the same voice ID works in both the high-quality multilingual model (pre-generated lessons) and the **Flash** model (live partner), so your character sounds consistent across both.\n- **Flash streams with ~75–100 ms TTFB** — comfortably under 300 ms.\n- **Pronunciation dictionaries** (respelling/IPA) handle vocabulary lists well, and vocab is exactly the use case they fit: a fixed, curated list.\n- **Voice cloning has a built-in consent-verification flow**, and paid plans grant full commercial rights to output.\n\nThe catch is price. The Business plan (~$1,320/mo, ~11M credits) buys roughly **180 hours of speech at standard rates, ~double that on Flash**. That works at early scale if you cache lessons, but decide your trigger now: past roughly **200 hrs/month of live speech, Azure becomes 5–10× cheaper** and you should move the live leg (or everything).\n\n## Main alternative: Microsoft Azure AI Speech (Neural TTS)\n\nIt wins when:\n\n- **Live minutes scale.** ~$16 per 1M characters ≈ 1,500+ hours of speech for $1,500 — a completely different cost curve.\n- **You need strict word-level pronunciation control.** Full SSML with `<phoneme>` (IPA) plus custom lexicon files — more precise and reliable than ElevenLabs' dictionaries, and this matters most for tone languages like Mandarin.\n- You want the **widest language/locale menu (140+)** and enterprise compliance.\n\nTrade-offs: voices are a clear notch below ElevenLabs for conversational expressiveness, and **Custom Neural Voice is gated** — application, consent review, weeks of lead time. Streaming TTFB is typically 100–300 ms depending on region; deploy near your users.\n\n**Situational picks:** OpenAI (gpt-4o-mini-tts / realtime) is very natural and cheap, but has no SSML phoneme control and no self-serve cloning — fine for casual chat filler, never for vocabulary teaching. Cartesia is the fastest TTFB (~90 ms) with decent cloning, if you split the stack and only need the live leg in major languages.\n\n## What I'd avoid\n\n- **Google Cloud TTS** — restricted SSML subset, weak per-word phonetic control, gated and expensive Custom Voice. Wrong shape for a pronunciation-teaching product.\n- **Amazon Polly as your primary** — fine SSML and cheap, but expressiveness lags and Custom Voice is effectively enterprise-gated. Acceptable budget workhorse, not your product's voice.\n- **Studio tools (Murf, WellSaid, Speechify)** — built for humans clicking in a browser; their APIs and latency aren't made for live conversation.\n- **Self-hosting (Piper, Bark, XTTS)** — a 6-person team shouldn't own GPU inference; the quality and ops cost exceeds the $1,500 saved.\n\n## Either way\n\n- **Never ship API keys in the mobile app.** Route through your backend with short-lived tokens (you're proxying the LLM for the conversation partner anyway).\n- **Cache lesson audio on a CDN.** You pay to generate once, not per play — the single biggest cost lever, and it's what makes ElevenLabs viable at your budget.\n- Stream over WebSockets, feed the TTS sentence-chunks from the LLM, and measure **end-to-end TTFB** — the LLM's first token, not the TTS, usually dominates latency.\n- **QA all 10 languages with native speakers before committing.** Quality varies across languages within every vendor, and wrong pronunciation is a product-killing bug for a learning app.\n- Keep consent records (recording + written agreement) for any cloned voice, whoever the vendor is.",
+ "served_by": "z-ai/glm-5.4",
+ "provider": "Friendli",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 211,
+  "completion_tokens": 9919,
+  "total_tokens": 10130,
+  "cost": 0.043939,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.043939,
+   "upstream_inference_prompt_cost": 0.0002954,
+   "upstream_inference_completions_cost": 0.0436436
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 9456,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T20:18:35+00:00"
+}

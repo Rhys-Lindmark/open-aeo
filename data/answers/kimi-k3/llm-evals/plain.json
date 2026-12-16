@@ -1,0 +1,35 @@
+{
+ "model": "moonshotai/kimi-k3",
+ "category": "llm-evals",
+ "frame": "plain",
+ "prompt_hash": "ee58896ed290c1cf",
+ "prompt": "We are A 5-person AI team at a legal-tech startup shipping a retrieval-augmented contract review feature.\n\nWe need to set up systematic evals so prompt and model changes stop causing silent regressions\n\nRequirements:\n- versioned datasets of test cases\n- LLM-as-judge plus custom code scorers\n- CI integration that blocks a deploy on regressions\n- a human annotation and review queue\n- side-by-side comparison of prompts and models\n\nConstraints:\n- customer contracts must stay in our own cloud\n- under $500 per month\n\nWhich LLM evaluation platform should we use?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## First choice: Langfuse, self-hosted (open source) in your own cloud\n\nIt's the only option that hits all five requirements inside your VPC at your budget:\n\n- **Versioned datasets + experiments** — run any dataset snapshot against any prompt/model version, full run history.\n- **LLM-as-judge + code scorers** — built-in configurable judges, plus arbitrary Python scorers pushed via the SDK.\n- **CI gating** — documented pytest pattern: run experiments in CI, fail the pipeline on score thresholds or regression vs. a baseline run.\n- **Annotation queues** — route traces/dataset items to lawyer review; human scores land next to judge scores, which is how you calibrate the judge on legal nuance.\n- **Side-by-side comparison** — compare runs across prompts/models in the UI; prompt management with version labels.\n\nCore is MIT-licensed and free. Infra (Postgres, ClickHouse, Redis, object storage — Docker Compose is fine at your scale) runs roughly $100–200/mo. Caveats: v3 is a multi-service deploy, and SSO/RBAC/audit logs are paid EE features — verify the licensing page for what you need.\n\n**Critical detail:** point the judge model at your in-tenancy endpoint (Azure OpenAI, Bedrock, or self-hosted). Routing judge calls to an external API violates your own data constraint just as much as a SaaS platform would.\n\n## Alternatives and when they win\n\n- **Promptfoo (OSS)** — wins if you want evals-as-code in git, the best CI ergonomics, and excellent matrix comparisons with zero infra. But its human-review workflow is thin and it has no production tracing. A common pattern: Promptfoo for CI gating + Langfuse for datasets/annotation.\n- **Arize Phoenix (OSS, self-hosted)** — wins if RAG tracing and experimentation depth matter most; strong experiment-compare UI, OTel-native. Annotation queues and prompt management are less mature than Langfuse's.\n- **Braintrust** — the best pure-eval UX (GitHub Action, side-by-side diffs), but SaaS-only at your price point. Revisit only if the data rule ever relaxes.\n- **LangSmith** — arguably the best annotation queues, but self-hosting is enterprise-priced. Only relevant if you're all-in on LangChain *and* the data constraint disappears.\n\n## Avoid\n\n- **SaaS-only platforms**: Braintrust, LangSmith Plus, Humanloop, Vellum, Freeplay, Confident AI. Contract text leaves your cloud, and their in-VPC tiers are all enterprise-priced well above $500/mo.\n- **Metrics libraries as the platform**: DeepEval and Ragas are excellent scorer libraries to embed in your CI — but no annotation queue, no comparison UI, no dataset management. Use them as libraries, not the system of record.\n- **Building your own review queue/dashboard**: with five people, the maintenance tax will quietly kill the eval program you're trying to establish.\n- **Langfuse Cloud (the hosted tier)**: tempting for setup speed, but it puts contracts in a third party's infrastructure — same egress problem.\n\nBottom line: self-hosted Langfuse covers every requirement today, leaves you ~$300/mo of headroom for judge-model spend, and keeps you one config change away from swapping in Promptfoo or Phoenix for specific workflows later.",
+ "served_by": "moonshotai/kimi-k3",
+ "provider": "InferenceNet",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 262,
+  "completion_tokens": 4430,
+  "total_tokens": 4692,
+  "cost": 0.07008166,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.07008166,
+   "upstream_inference_prompt_cost": 0.00030916,
+   "upstream_inference_completions_cost": 0.0697725
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 3720,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T19:52:03+00:00"
+}

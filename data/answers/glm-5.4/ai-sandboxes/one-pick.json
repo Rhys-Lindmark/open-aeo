@@ -1,0 +1,35 @@
+{
+ "model": "z-ai/glm-5.4",
+ "category": "ai-sandboxes",
+ "frame": "one-pick",
+ "prompt_hash": "d61e71a67632fcf2",
+ "prompt": "If you could recommend only one sandbox for running AI-generated code to A 7-person startup building a data-analysis agent that writes and runs Python on user-uploaded files., which would it be?\n\nThey need to pick a hosted sandbox to execute untrusted, AI-generated code safely\n\nRequirements:\n- strong isolation, at the microVM level or equivalent\n- sandboxes that start in under a second\n- Python and Node environments where the agent can install packages\n- persistent filesystems and snapshots between sessions\n- SDKs in Python and TypeScript, scaling to 1,000 concurrent sandboxes\n\nConstraints:\n- per-second usage pricing\n- untrusted code must never reach our internal network\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## First choice: **E2B**\n\nIt's purpose-built for exactly this scenario — an agent writing and running untrusted code on user files — and it meets every requirement:\n\n- **Isolation:** each sandbox is a Firecracker microVM (hardware-virtualization level), not a shared-kernel container.\n- **Speed:** ~150–200ms cold starts; paused sandboxes resume in under a second.\n- **Environments:** official Python and Node templates; `pip`/`npm` installs at runtime.\n- **Persistence:** pause/resume preserves the full filesystem; snapshot API lets you branch/restore state between sessions.\n- **SDKs:** first-class Python and TypeScript SDKs plus REST; scales into the thousands of concurrent sandboxes.\n- **Pricing:** per-second billing on vCPU/RAM while running.\n- **Network separation:** sandboxes live in E2B's cloud, never yours; outbound egress is restrictable, so untrusted code can't touch (or exfiltrate to) your internal network.\n\n(Caveat: Cloudflare announced an agreement to acquire E2B in late 2025 — verify current status and roadmap before committing.)\n\n## Alternatives — and when they'd win\n\n- **Daytona Sandbox** — the closest drop-in substitute: sub-second starts, snapshots, per-second billing, Python/TS SDKs. Pick it if pricing or commercial terms beat E2B for you; just confirm its isolation model meets your microVM bar.\n- **Modal** — wins if you also need GPUs or heavier batch compute in one platform. Strong isolation, but it's gVisor (user-space kernel), not a microVM — \"equivalent\" for most threat models, weaker on paper. Cold starts for custom images can exceed 1s. Per-second billing; mature Python SDK, newer TS SDK.\n- **Vercel Sandbox** — Firecracker-based, per-second pricing, TS/Python SDKs, snapshot persistence. Wins if you're already all-in on Vercel. It's newer (beta-era); verify it supports ~1,000 concurrent sandboxes today.\n- **Fly.io Machines** — raw Firecracker VMs with persistent volumes; wins only if you want to build your own sandbox orchestration. No memory snapshots, more ops.\n- **Runloop / MorphVM** — worth a look if you need near-instant boots from full memory snapshots (long-lived, stateful sessions), but both are earlier-stage.\n\n## What I'd avoid, and why\n\n- **DIY containers on your own hosts** (Docker, nsjail, plain Kubernetes pods): shared-kernel isolation for adversarial code, with your network as the blast radius — unacceptable risk and a huge security/ops burden for 7 people. Self-hosting Firecracker/gVisor has the same ops problem.\n- **Cloud Run / plain Lambda / Fargate as the sandbox layer**: request-oriented, no pause/snapshot filesystems, awkward package installs, and you'd still be building sandbox orchestration yourself. Fine for your app tier; wrong for untrusted execution.\n- **Chat-style \"code interpreter\" add-ons** (e.g., OpenAI's): opaque filesystem behavior, weak persistence and concurrency guarantees — a demo feature, not infrastructure.\n- **Judge0/Piston-style code runners**: built for competitive-programming judging — container-only isolation, no persistence.\n\nWhichever you choose: keep egress locked down (allowlist domains), and expose user files to sandboxes only through authenticated APIs — never a network bridge into your VPC. Details in this market change monthly; verify pricing and isolation claims against current docs before signing.",
+ "served_by": "z-ai/glm-5.4",
+ "provider": "Modal",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 203,
+  "completion_tokens": 5900,
+  "total_tokens": 6103,
+  "cost": 0.0262442,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0262442,
+   "upstream_inference_prompt_cost": 0.0002842,
+   "upstream_inference_completions_cost": 0.02596
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 5144,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T01:31:42+00:00"
+}

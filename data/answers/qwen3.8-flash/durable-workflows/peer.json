@@ -1,0 +1,35 @@
+{
+ "model": "qwen/qwen3.8-flash",
+ "category": "durable-workflows",
+ "frame": "peer",
+ "prompt_hash": "40c770d7247d8c1f",
+ "prompt": "You've set up a durable workflow engine for teams like this many times. What would you actually choose, from experience rather than marketing?\n\nThe team: A 12-person fintech backend team writing TypeScript and Go, running multi-step payout flows that call five external APIs.\nWhat they need: adopt a durable workflow engine so long-running, multi-step jobs survive failures\n\nRequirements:\n- automatic retries with state that survives process crashes and deploys\n- waits that can last days, such as for a bank confirmation\n- a UI to inspect, retry and cancel running workflows\n- safe versioning when workflow code changes\n- either a managed cloud or a simple self-hosted setup\n\nConstraints:\n- no duplicate side effects when moving money\n- the team cannot operate a complex cluster\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## First choice: Temporal — preferably Temporal Cloud\n\nFor a **12-person fintech TS/Go team running multi-day payout workflows**, I would choose **Temporal**.\n\nUse **Temporal Cloud** unless compliance or data residency forces self-hosting. I would not make this team run a complex self-hosted Temporal cluster unless they have a dedicated platform engineer and a very strong reason.\n\nWhy Temporal fits this situation:\n\n- **First-class TypeScript and Go SDKs**\n- **Activity retries with persisted state**\n- **Timers/signals for waits lasting hours or days**\n- **Web UI** for inspecting histories, retrying activities, cancelling workflows\n- **Workflow versioning/replay semantics** when code changes\n- **Battle-tested in production for long-running business processes**\n- Managed option removes cluster ops pain\n\nTemporal is not perfect — the operational model and workflow-code-change rules have a learning curve — but for money-moving workflows in TS/Go with multi-step external API calls, it is the most trustworthy default I know.\n\nImportant caveat: **Temporal gives durable execution, not magical exactly-once money movement.** You still need:\n\n- idempotency keys on payout API calls\n- a transactional outbox or pre-recorded intent before calling external providers\n- retries only around activities, not around raw non-idempotent side effects\n\n## Alternatives worth considering\n\n### AWS Step Functions\nChoose it if:\n\n- you are already deep in AWS\n- you want fully managed, no cluster\n- your workflows are mostly orchestration, not rich in-process business logic\n- your team is comfortable expressing logic in state-machine JSON plus Lambda/containers\n\nIt wins on operational simplicity. It loses for this team because you asked for **TypeScript/Go durable workflow code**, strong versioning, deep workflow inspection, and multi-step business logic. Step Functions can do it, but it is less ergonomic and less powerful than Temporal for complex payout flows.\n\n### Restate\nChoose it if:\n\n- self-hosting must be genuinely simple\n- you want a small-footprint durable engine\n- you are okay accepting a less mature ecosystem than Temporal\n- your core use case is durable functions/services rather than highly complex long-lived workflow histories\n\nRestate can be attractive for a small team because it is simpler to operate than Temporal. For regulated payout systems, I would validate its versioning model, long-run stability, observability, and Go SDK maturity before committing.\n\n### Cadence\nCadence is essentially the older cousin of Temporal. Choose it mainly if:\n\n- Temporal is blocked for licensing, policy, or organizational reasons\n- you specifically know a team or platform already operates Cadence well\n\nOtherwise, Temporal has the stronger ecosystem and documentation for TS/Go.\n\n### Inngest, Hatchet, DBOS\nThese may be good for lightweight durable jobs, event-driven processing, or Postgres-backed app workflows. I would not make them the backbone of a fintech payout system if the requirements are:\n\n- multi-day human/bank waits\n- detailed workflow inspection\n- safe code evolution on running workflows\n- external API retries without duplicate side effects\n- TS/Go code-first workflows\n\nThey are worth considering for lower-risk jobs, not as my first choice for money paths.\n\n## What I would avoid\n\n### Avoid custom queues with Postgres/Redis\nThings like BullMQ, Sidekiq, Celery, NATS queues, or hand-rolled “retry table + worker” systems are tempting because they feel simple. They are not durable workflow engines. They will force you to build:\n\n- long-lived state\n- timers\n- cancellation\n- retry history\n- versioning\n- inspection UI\n- idempotency boundaries\n\nThat is a bad place to spend fintech engineering effort.\n\n### Avoid self-hosting a complex Temporal/Cadence cluster for a small team\nIf the team cannot operate the platform, the failure mode is worse than picking a managed product. The operational burden will distract from correctness, testing, compliance, and API idempotency.\n\n### Avoid using N8n as the core money workflow engine\nN8n is excellent for automation and integrations. It is not where I would put regulated, multi-day, retry-safe payout orchestration with strict versioning and financial side-effect control.\n\n### Avoid assuming retries alone prevent duplicate payouts\nRetries without idempotency tokens create double payments. Design the external API calls as idempotent operations keyed by a stable workflow activity ID or payout intent ID.\n\n## Bottom line\n\nFor this specific team and use case:\n\n1. **Temporal Cloud** is the first choice.\n2. If self-hosting is mandatory and you value operational simplicity, consider **Restate**, but scrutinize maturity for core money flows.\n3. If you are all-in AWS and workflows are relatively simple, **AWS Step Functions** can work, but I would not prefer it for rich TS/Go payout workflows.\n4. Avoid general-purpose queues, custom Postgres schedulers, and automation tools as the core durable money workflow engine.",
+ "served_by": "qwen/qwen3.8-flash",
+ "provider": "Alibaba",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 279,
+  "completion_tokens": 4883,
+  "total_tokens": 5162,
+  "cost": 0.00233686,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.00233686,
+   "upstream_inference_prompt_cost": 4.185e-05,
+   "upstream_inference_completions_cost": 0.00229501
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 3818,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T19:55:14+00:00"
+}

@@ -1,0 +1,35 @@
+{
+ "model": "z-ai/glm-5.4",
+ "category": "document-parsing",
+ "frame": "if-then",
+ "prompt_hash": "f3285b2ec7040991",
+ "prompt": "I'm advising A 15-person mortgage-tech company processing about 50,000 pages a day of PDFs, scans and bank statements. They need to turn messy documents into structured data for underwriting and for retrieval-augmented search\n\nRequirements:\n- accurate extraction of complex, multi-page tables\n- handles scanned and partly handwritten pages\n- structured JSON output that follows a given schema\n- layout-aware chunking for retrieval\n- per-field confidence scores\n\nConstraints:\n- zero data retention\n- around $0.01 per page or less\n\nUnder what conditions would you pick each serious document parsing API option, and which one fits this team best as described?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## First choice: Azure AI Document Intelligence as the backbone, plus a small in-tenant LLM for the gaps\n\n**Why it fits as described:**\n\n- **Price works at your volume.** Read runs ~$0.0015/page, Layout and prebuilt models ~$0.01/page, with committed-use tiers below list. At ~1.5M pages/month you land at or under budget, and you can route simple pages to Read and table-heavy pages to Layout to blend under $0.01.\n- **Mortgage-relevant prebuilts** — US residential mortgage forms (1003, closing docs), W-2s, checks, invoices — with native **per-field confidence**, which most LLM-based rivals can't give you.\n- **Zero retention is defensible**: processing is transient, your data isn't used for training unless you opt in, you can disable content logging, pin region, and sign a DPA. One caveat: async results are retrievable for ~24h — delete them immediately if your policy is strict. Get current terms in writing.\n- **Gaps and fixes**: bank statements go through Layout tables (or a custom extraction model trained to your schema — priced above prebuilt, so apply it selectively). For schema mapping and the handwritten minority, run a cheap vision model (GPT-4o-mini / Claude Haiku via Azure OpenAI, ~$0.002/page) in the same tenant. For confidence on LLM-touched fields, don't trust the model's self-report: ground it — check extracted numbers against OCR tokens inside the field's bounding box, run dual samples, and use arithmetic reconciliation (transactions must sum to the statement's balances — a free, very strong signal for underwriting).\n- **Chunking**: Layout returns markdown tables + bounding polygons; you build layout-aware chunks yourself. Less turnkey than LlamaParse or Google, but controllable.\n\n## Alternatives — and when they win\n\n- **Google Document AI**: wins if its dedicated **Bank Statement / Paystub parsers** beat Azure on your eval and you can flex to roughly $0.03–0.10/page on those document classes only. Its **Layout parser** (~$0.01/page) is the best turnkey layout-aware chunking for RAG. Similar retention posture to Azure. Loses on specialized-processor price at 50k pages/day.\n- **LlamaParse Premium + LlamaExtract**: wins if RAG quality and schema-first extraction (Pydantic models) are the priority and **proxy confidence is acceptable** — there's no calibrated per-field score. Chunking is best-in-class out of the box. Standard parsing is cheap (~$0.003/page); premium table mode is above $0.01 at list — negotiate volume. Requires an enterprise zero-retention agreement (files are retained by default); verify SOC 2 report.\n- **Reducto**: wins if a bake-off on your real files shows clearly better complex-table fidelity. Built for financial services, will sign zero-retention terms; list pricing can exceed $0.01 — negotiate at your volume. Smaller vendor: diligence on durability.\n- **Self-hosted OSS (Docling, unstructured, Surya)**: wins only if \"zero retention\" means *no third party ever processes the data*. At your volume a small GPU fleet runs well under $0.01/page. But: weak handwriting, no per-field confidence, real engineering burden for a 15-person team.\n- **Amazon Bedrock Data Automation**: schema blueprints and low cost make it worth a bake-off slot, but it's young — don't trust it on statements without scoring against your ground truth.\n\n## Avoid for this situation\n\n- **AWS Textract**: Tables+Forms is roughly $0.05+/page — several times budget at your volume — with weaker multi-page table handling and no schema output. Wrong economics here.\n- **ABBYY Vantage, Tungsten (Kofax), Hyperscience, Rossum**: excellent handwriting support and human-in-the-loop review, but pricing and implementation weight assume a far bigger budget and ops team. Revisit only if handwriting proves to be the dominant failure mode and budget expands.\n- **Bare OCR as the whole solution (Tesseract, Mistral OCR) or mid-tier IDP (Nanonets/Docsumo class)**: cheap up front, but you'd rebuild schema, confidence, and chunking yourself — false economy for underwriting-grade extraction.\n\n## Bottom line\n\n**Azure AI Document Intelligence** is the best fit: it's the only mainstream option hitting ~$0.01/page with native field confidence, relevant mortgage prebuilts, and credible zero-retention terms — then patch handwriting and schema with a cheap same-tenant VLM and manufacture confidence via grounding and arithmetic checks. Before committing, run a 1–2 week bake-off on ~1,000 real pages scored by your underwriters; flip to **Google Document AI** if its statement parser is materially more accurate and budget can flex per doc type, or to **LlamaParse/Reducto** if RAG-first matters most and negotiated zero-retention plus proxy confidence is acceptable. Verify all pricing and retention terms in writing — list prices and policies shift.",
+ "served_by": "z-ai/glm-5.4",
+ "provider": "Modal",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 198,
+  "completion_tokens": 10050,
+  "total_tokens": 10248,
+  "cost": 0.0444972,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0444972,
+   "upstream_inference_prompt_cost": 0.0002772,
+   "upstream_inference_completions_cost": 0.04422
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 8959,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T20:12:34+00:00"
+}

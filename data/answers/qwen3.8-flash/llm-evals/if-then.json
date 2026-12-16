@@ -1,0 +1,35 @@
+{
+ "model": "qwen/qwen3.8-flash",
+ "category": "llm-evals",
+ "frame": "if-then",
+ "prompt_hash": "e639eb47ede3ea3e",
+ "prompt": "I'm advising A 5-person AI team at a legal-tech startup shipping a retrieval-augmented contract review feature. They need to set up systematic evals so prompt and model changes stop causing silent regressions\n\nRequirements:\n- versioned datasets of test cases\n- LLM-as-judge plus custom code scorers\n- CI integration that blocks a deploy on regressions\n- a human annotation and review queue\n- side-by-side comparison of prompts and models\n\nConstraints:\n- customer contracts must stay in our own cloud\n- under $500 per month\n\nUnder what conditions would you pick each serious LLM evaluation platform option, and which one fits this team best as described?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: self-hosted Langfuse as the evaluation system of record, with Promptfoo or DeepEval in CI for PR gating.**  \nI would **not** choose a managed SaaS platform if raw customer contract text will be processed or stored outside your cloud.\n\n## Platform options and when I would pick them\n\n| Option | When it wins | Fit for this team |\n|---|---|---|\n| **Langfuse, self-hosted open source** | You need versioned datasets, traces/scores, human annotation queues, experiment comparison, and strict data residency on a low budget. | **Best fit.** Run it in your VPC with Postgres/Redis/object storage. Contract data stays in your cloud. |\n| **Promptfoo** | You want a lightweight, open-source CLI for CI-side evals, custom assertions, and side-by-side prompt/model comparisons. | Good **CI layer**, not ideal as the sole system for human review/annotation. Pair it with Langfuse or Label Studio. |\n| **DeepEval** | Your team is Python/pytest-first and wants unit-test-style LLM evals, custom scorers, and CI integration. | Strong alternative or complement to Promptfoo, especially for deterministic/custom scorers. |\n| **Braintrust** | You want a dedicated LLM eval workflow: datasets, experiments, side-by-side comparisons, eval reports, team annotations. | Consider only if you can use a **self-host/on-prem/VPC deployment** or redacted data and the total cost is under budget. Managed SaaS is a poor fit here. |\n| **LangSmith** | You are heavily in LangChain/LlamaIndex and want integrated tracing + datasets + evaluations + annotation. | Usually **avoid** here: managed SaaS conflicts with “customer contracts stay in our own cloud,” and self-host/enterprise may not fit under $500/mo. |\n| **Opik or Arize Phoenix, self-hosted** | You want a LangSmith-style self-hosted observability/eval product. | Backup alternatives. Check current maturity of annotation queues and experiment comparison before committing. |\n| **Label Studio + custom CI** | Human annotation/review is the most important requirement, and you can glue evaluation code yourself. | Good if Langfuse is missing something, but more engineering effort. |\n\n## Why Langfuse + Promptfoo/DeepEval fits best\n\nYour constraints make this a “self-host open source, not managed SaaS” problem.\n\nA practical setup under $500/month could be:\n\n1. **Datasets**\n   - Store contract test cases in **Langfuse datasets**, versioned.\n   - Store the full contract text in your own bucket/database; only send excerpts/synthetic snippets to any judge model unless the judge is also in your VPC.\n\n2. **Scorers**\n   - Use **custom code scorers** first for hard checks:\n     - JSON schema validity\n     - clause coverage\n     - citation/span correctness\n     - prohibited advice\n     - confidentiality/PII checks\n   - Use **LLM-as-judge** second for qualitative scoring:\n     - factual faithfulness to contract\n     - risk identification\n     - missing clauses\n     - clarity of suggested edits\n\n3. **CI blocking**\n   - On each PR, a GitHub Actions job runs:\n     - current prompt/model\n     - baseline prompt/model\n     - deterministic scorers\n     - internal LLM judge\n   - Fail deployment if:\n     - any critical assertion fails\n     - core metric drops below threshold\n     - paired win/loss regresses beyond an agreed margin\n     - a new category of hard failure appears\n\n4. **Human annotation queue**\n   - Langfuse can store traces/scores and provide an annotation queue.\n   - Humans review:\n     - judge disagreements\n     - customer-visible failures\n     - edge-case contracts\n   - Approved examples become new regression test cases.\n\n5. **Side-by-side comparison**\n   - Langfuse for trace/experiment review.\n   - Promptfoo for quick terminal/CI tables comparing prompt/model pairs.\n\n## What I would avoid\n\n- **Hosted SaaS eval platforms that store or process raw contract text outside your cloud** unless explicitly permitted by customer/security requirements.\n- **Using hosted OpenAI/Anthropic/other external APIs as the LLM judge** unless inputs are fully synthetic, redacted, or approved for external processing. Under your own-cloud constraint, run the judge locally or use redacted snippets.\n- **Relying only on LLM-as-judge** for legal contract review; it is too noisy and can hide silent regressions.\n- **Pure aggregate metrics without baseline comparison**; you need paired, case-level regressions to stop silent quality drops.\n- **Expensive enterprise self-host if the total cost is not clearly under $500/mo**; Langfuse OSS is the safer budget choice.\n\n**Recommended decision:**  \nUse **self-hosted Langfuse** for datasets, annotations, scores, and experiment review. Add **Promptfoo** or **DeepEval** in CI for deterministic gates and PR blocking. Choose **Braintrust** or **LangSmith** only if you can get compliant self-hosted/VPC deployment and acceptable pricing.",
+ "served_by": "qwen/qwen3.8-flash",
+ "provider": "Alibaba",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 260,
+  "completion_tokens": 8523,
+  "total_tokens": 8783,
+  "cost": 0.00404481,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.00404481,
+   "upstream_inference_prompt_cost": 3.9e-05,
+   "upstream_inference_completions_cost": 0.00400581
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 7412,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T20:10:13+00:00"
+}

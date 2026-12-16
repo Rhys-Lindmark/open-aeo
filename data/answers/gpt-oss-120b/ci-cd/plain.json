@@ -1,0 +1,35 @@
+{
+ "model": "openai/gpt-oss-120b",
+ "category": "ci-cd",
+ "frame": "plain",
+ "prompt_hash": "744e14c126702364",
+ "prompt": "We are A 30-engineer company with a monorepo running about 400 builds a day, deploying containers to Kubernetes and shipping an iOS app.\n\nWe need to choose a CI/CD service to replace a slow self-managed build server\n\nRequirements:\n- fast dependency and layer caching with high parallelism\n- macOS runners for the iOS builds\n- the option to add self-hosted runners\n- pipelines defined as code in the repo\n- short-lived cloud credentials over OIDC instead of stored secrets\n\nConstraints:\n- under $3,000 per month\n- SOC 2 compliant\n\nWhich CI/CD service should we use?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**Top recommendation – GitHub Actions (GitHub Enterprise Cloud)**  \n\n| Why it fits the bill | Details |\n|----------------------|---------|\n| **macOS runners** | Hosted macOS 12/13 image pools (2‑core, 7 GB RAM). 60 min free per workflow, cheap paid minutes ($0.08 / min). |\n| **Layer / dependency caching** | Built‑in `actions/cache` with support for Docker layer caching (`setup-buildx` + `cache-to`), npm / CocoaPods / Carthage caches.  Caches live 7 days and are stored in S3‑backed GitHub storage – fast and fully managed. |\n| **High parallelism** | 20 concurrent GitHub‑hosted jobs by default (free tier); can request up to 60 concurrent for $0.008 / min per extra runner.  A 30‑engineer team with 400 daily builds easily stays < $2 500 / mo. |\n| **Self‑hosted runners** | You can spin up your own Linux, Windows or macOS agents (e.g., on‑prem servers or cheap spot VMs).  They pay only for the underlying compute. |\n| **Pipelines as code** | Workflows are plain YAML (`.github/workflows/*.yml`).  Full support for matrix builds, reusable workflows and composite actions. |\n| **OIDC short‑lived credentials** | Native `id-token: write` permission gives short‑lived JWTs that can be exchanged for AWS, GCP, Azure, HashiCorp, etc., eliminating long‑lived secrets. |\n| **SOC 2 compliance** | GitHub (Microsoft) is SOC 2 Type II certified; audit logs, data residency, and encryption meet enterprise requirements. |\n| **Cost ceiling** | Example footprint (2024 pricing): <br> • 300 h of macOS = $1 440 <br> • 800 h of Linux/Windows = $96 <br> • Cache storage ≈ $30 <br> • Self‑hosted runner VMs (e.g., 2 × c5.large) ≈ $150 <br> **Total ≈ $1 700 / mo**, comfortably under $3 k. |\n\n---\n\n### Strong alternatives (when they win)\n\n| Service | When it’s better | Key points |\n|---------|------------------|------------|\n| **Buildkite** | You already have a pool of on‑prem macOS boxes or need ultra‑low latency for huge Docker layer caches. | Self‑hosted agents only (no cloud runners), unlimited parallelism, native Docker layer cache (`buildkite-agent artifact`), OIDC via `buildkite-agent token`. SOC 2‑certified. Pricing: $250 / org + $0.008 / min for hosted agents – still well under $3 k. |\n| **CircleCI** | Preference for a “cloud‑first” platform with built‑in Docker layer caching and a generous free tier for macOS. | Hosted macOS ($0.10 / min) with `save_cache` for Docker layers, OIDC support (2023), pipelines as code. SOC 2‑compliant. Might exceed budget if you need > 300 macOS minutes per month. |\n| **GitLab CI/CD (SaaS)** | Already using GitLab for source control and want a single pane of glass. | macOS runners via shared‑runner pool (limited availability, $0.10 / min), built‑in `cache` and `artifacts`, OIDC with `CI_JOB_JWT`. SOC 2 (GitLab.com) but pricing for 400 daily builds can approach $3 k, especially for macOS usage. |\n| **Azure Pipelines** | Heavy Azure ecosystem (AKS, ACR, App Center) and you want first‑class Azure AD OIDC integration. | macOS hosted agents ($0.08 / min), built‑in Docker layer caching (`cache` task), unlimited parallelism on the free tier for Linux/Windows, self‑hosted agents optional. SOC 2‑certified. Cost is comparable to GitHub but less intuitive if you’re not already Azure‑centric. |\n\n---\n\n### What to **avoid** for this scenario\n\n| Product | Why it’s a poor fit |\n|--------|---------------------|\n| **Travis CI** | macOS support is legacy (slow start‑up, higher cost), no native OIDC (still relies on stored secrets), and the service is being sunset for many plans. |\n| **Jenkins (self‑managed)** | You’d re‑introduce the “slow self‑managed build server” you’re trying to replace. Managing macOS agents, scaling, security patches, and OIDC token handling become a large operational burden. |\n| **Bitbucket Pipelines** | No macOS runners at all (requires external agents), and OIDC support is limited to Bitbucket Cloud only. |\n| **AWS CodeBuild** | Does not offer macOS workers; you’d need a different service for iOS builds, fragmenting your pipeline. |\n\n---\n\n### Bottom line\n\n- **Primary choice:** **GitHub Actions** – it satisfies every hard requirement (macOS, caching, self‑hosted runners, OIDC, SOC 2) while staying comfortably under the $3 k/month ceiling.\n- **Consider Buildkite** if you already own macOS hardware and want to keep all builds on‑prem for speed or cost control.\n- **CircleCI / GitLab / Azure Pipelines** are viable if you have strong platform lock‑in (e.g., Azure services) or need specific UI/feature nuances, but they can become more expensive or limited on macOS capacity.\n\nProceed by setting up a pilot workflow in GitHub Actions: cache your Docker layers, test OIDC token exchange with your Kubernetes cluster (e.g., `aws-actions/configure-aws-credentials` with `role-to-assume`), and spin up a couple of self‑hosted Linux agents for the bulk of the 400 daily builds. Track usage for the first month; you’ll see you’re well within the budget and have eliminated the bottleneck of the old self‑managed server.",
+ "served_by": "openai/gpt-oss-120b",
+ "provider": "Crusoe",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 249,
+  "completion_tokens": 1552,
+  "total_tokens": 1801,
+  "cost": 0.00040045,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 48,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.00040045,
+   "upstream_inference_prompt_cost": 1.245e-05,
+   "upstream_inference_completions_cost": 0.000388
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 202,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T20:11:56+00:00"
+}

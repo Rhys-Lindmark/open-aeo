@@ -1,0 +1,35 @@
+{
+ "model": "mistralai/mistral-large-4-0",
+ "category": "site-search",
+ "frame": "if-then",
+ "prompt_hash": "6a4312db20906a80",
+ "prompt": "I'm advising A 25-person online marketplace for secondhand furniture with about 2 million listings. They need to replace slow database queries with a dedicated search engine for listing search\n\nRequirements:\n- typo-tolerant search-as-you-type with responses under 50 ms\n- faceted filtering by price, location and category\n- synonyms and merchandising rules the business team can edit\n- hybrid keyword and semantic search\n- search analytics\n\nConstraints:\n- under $1,000 per month\n- an open source or self-hosted option is preferred\n\nUnder what conditions would you pick each serious search engine for a website or app option, and which one fits this team best as described?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: Typesense, self-hosted on one well-sized VM.** It is Apache‑2.0 open source, and at 2M listings a single node (≈16–32 GB RAM, 4–8 vCPU, e.g. a Hetzner/AWS-class box ~$80–200/mo plus backups) sits comfortably under $1,000/mo while easily doing typo‑tolerant search‑as‑you‑type in the low tens of ms p95 when the index is RAM‑resident.\n\nWhy it fits this team specifically:\n- **Typo tolerance + speed:** built‑in, tunable typo tolerance; single‑node latency is routinely sub‑50 ms at this scale.\n- **Facets:** make `price`, `category`, and location filterable; Typesense handles range facets and `_geo` filtering/sorting natively.\n- **Business‑editable synonyms/merchandising:** the open‑source **Typesense Dashboard** lets non‑engineers edit synonyms and *curations* (pin/hide/override results) in a GUI — Meilisearch self‑hosted has no equivalent business UI.\n- **Hybrid keyword + semantic:** first‑class vector field; blend `vector_query` with keyword `query_by`. Self‑hosted you supply embeddings from a small local embedder (sentence‑transformers / text‑embeddings‑inference / Ollama) at index and query time — add a cheap CPU worker and still stay well under budget.\n- **Analytics:** Typesense is the only realistic self‑hosted option with a real analytics product (no‑result queries, popular queries, click events). On Typesense Cloud it’s turnkey; self‑hosted, use its analytics endpoints where present in your version, otherwise pipe query/click events to Postgres/ClickHouse + Metabase/Grafana — still far under $1k.\n\nQuick setup: `price`/`category`/`location` as filterable, `_geo` for location, weighted `search_fields`, `typo_tolerance` limits, synonyms + curation rules via dashboard, vector field for semantic, and a query‑event logger for analytics.\n\n**Main alternatives, and when they win**\n- **Meilisearch (self‑hosted, MIT):** pick when dev‑experience and dead‑simple relevance are the top priority and the “business team edits rules” requirement can be handled by engineers via the API/CI (there is no mature business GUI for synonyms/ranking rules in self‑hosted). It is extremely fast and typo‑tolerant and has 2025 hybrid/AI search, but it has **no built‑in analytics**, so you must build query logging yourself. Wins over Typesense on ease of setup; loses on business‑team editability and analytics.\n- **Elasticsearch / OpenSearch:** pick only if the team already has strong Elastic/OpenSearch expertise and expects to grow far beyond 2M docs or needs advanced relevance (function score, percolator, heavy ML). At 2M docs and 25 people it is usually the wrong call: managed clusters often exceed $1,000/mo, self‑management is ops‑heavy, typo/fuzziness can hurt latency, and synonyms/merchandising are config‑file/engineer‑only — bad for a business team editing rules.\n- **Algolia:** the best *product* for merchandising UI, analytics, and typo/facets with zero ops — but at 2M records its record + operation pricing blows past $1,000/mo and it isn’t self‑hosted. Pick it only if budget and constraints change.\n- **Vespa:** wins at very large scale (100M+ docs), strict SLAs, and ML‑heavy ranking with native hybrid — overkill and too expensive/ops‑heavy for 2M and <$1k.\n- **A vector DB alone (Pinecone, Qdrant, Weaviate, Milvus):** wins only if search were purely semantic. As the sole engine they lack typo‑tolerant keyword‑as‑you‑type, facets, and merchandising UI; at most, use one as an external vector store, which is unnecessary here.\n\n**What I would avoid here, and why**\n- **Algolia** — fails the <$1,000/mo budget at 2M records and isn’t open source/self‑hosted.\n- **Managed Elasticsearch/OpenSearch clusters** — cost and ops risk at this size; self‑managed Elastic only if the team is already expert in it.\n- **Pure vector databases as the search engine** — miss keyword typo tolerance, facets, and business merchandising.\n- **Rolling search on PostgreSQL (`tsvector`/`pg_trgm`)** — fine as a stopgap, but you’d be hand‑building facets, synonyms, merchandising, hybrid, and analytics and risking the 50 ms budget; it isn’t a dedicated search engine.\n- **Manticore/Sphinx or RediSearch as the sole engine** — only if already locked into MySQL/Redis stacks and extremely budget‑constrained; weaker semantic search, analytics, and business editing than Typesense.\n\nBottom line: **self‑hosted Typesense** is the best fit; fall back to **Meilisearch** only if the team prefers API‑driven configuration and will build its own analytics, and treat Elastic/Algolia/Vespa as out of scope for this budget, scale, and team size.",
+ "served_by": "mistralai/mistral-large-4-0",
+ "provider": "Mistral",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 210,
+  "completion_tokens": 6140,
+  "total_tokens": 6350,
+  "cost": 0.013041,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.013041,
+   "upstream_inference_prompt_cost": 0.000147,
+   "upstream_inference_completions_cost": 0.012894
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 4974,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T01:36:56+00:00"
+}

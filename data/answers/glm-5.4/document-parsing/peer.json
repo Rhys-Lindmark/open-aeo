@@ -1,0 +1,35 @@
+{
+ "model": "z-ai/glm-5.4",
+ "category": "document-parsing",
+ "frame": "peer",
+ "prompt_hash": "3dc237b644840468",
+ "prompt": "You've set up a document parsing API for teams like this many times. What would you actually choose, from experience rather than marketing?\n\nThe team: A 15-person mortgage-tech company processing about 50,000 pages a day of PDFs, scans and bank statements.\nWhat they need: turn messy documents into structured data for underwriting and for retrieval-augmented search\n\nRequirements:\n- accurate extraction of complex, multi-page tables\n- handles scanned and partly handwritten pages\n- structured JSON output that follows a given schema\n- layout-aware chunking for retrieval\n- per-field confidence scores\n\nConstraints:\n- zero data retention\n- around $0.01 per page or less\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: Azure AI Document Intelligence (Layout + prebuilt models)**\n\nAt your volume (~1.5M pages/month) it's the only mature option that hits every constraint at once:\n\n- Prebuilt bank statement / paystub / W-2 models plus the Layout model give real per-field confidence scores and table structures with bounding boxes — the bounding boxes double as the geometry for layout-aware chunking.\n- Price is ~$0.0015–0.01/page → roughly $2–3k/month, versus your ~$15k budget ceiling.\n- Zero retention is the cleanest of the hyperscalers: no training on your data, transient processing, logging can be disabled; lock it into the enterprise agreement.\n\nGaps I'd plan around rather than pretend don't exist:\n\n- It won't emit *your* JSON schema — add a cheap LLM mapping step (~$0.001/page on GPT-4o-mini via Azure OpenAI, keeping everything under one no-retention umbrella).\n- Multi-page tables come back per page and need stitching.\n- Handwriting is fine for signatures and amounts, weak for fully handwritten forms — route those pages to a VLM re-read.\n- Prebuilt bank statement coverage is uneven across small regional banks. Eval on 50 of your real statements before committing.\n\n**Alternatives, and when they win**\n\n- **LlamaParse** — if retrieval quality is the top priority. Best table→markdown in the business, has a JSON-schema extraction mode, ~$0.003–0.02/page. But no per-field confidence (a problem for underwriting), and zero-retention requires the enterprise/self-hosted tier.\n- **Reducto or Dotlitas** — modern parsers that, in my experience, beat the hyperscalers on genuinely ugly tables, near $0.01/page. Confidence scores are partial and no-retention is contractual, not default. Worth a bake-off if multi-page table fidelity is your #1 pain.\n- **Direct multimodal LLM (Gemini 2.5 Flash / GPT-4o with strict schema output)** — cheapest path to schema-exact JSON and the best handwriting handling (~$0.002–0.01/page). Use as a component with arithmetic cross-checks, not the backbone: self-reported confidence isn't calibrated, and digit hallucination on financials is real.\n- **Google Document AI** — clean JSON, per-field confidence, decent lending processors. But specialized processors run ~$0.03–0.10/page → $45k+/month at your volume. Only wins if the budget relaxes.\n\n**What I'd avoid here**\n\n- **AWS Textract** — $0.05–0.10/page once you enable tables + forms (5–10× over budget), tables break at page boundaries, no schema output.\n- **Unstructured.io** for extraction — excellent chunker, wrong tool for underwriting-grade fields; no per-field confidence. Self-host it free for the RAG side if you like it.\n- **Ocrolus / Instabase** — mortgage platforms built around storing your documents and human review loops; conflicts with zero retention and prices well above $0.01/page. Built for outsourcing ops, not your situation.\n- **Anything that trains on customer data by default** — mortgage documents are GLBA-regulated PII. Get zero retention in the DPA, not the marketing page.\n\nOne honest note: no single vendor does underwriting-grade extraction *and* RAG chunking excellently. The reason Azure is my backbone is that its layout JSON feeds both pipelines from one pass.",
+ "served_by": "z-ai/glm-5.4",
+ "provider": "Modal",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 203,
+  "completion_tokens": 7352,
+  "total_tokens": 7555,
+  "cost": 0.032633,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.032633,
+   "upstream_inference_prompt_cost": 0.0002842,
+   "upstream_inference_completions_cost": 0.0323488
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 6602,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T20:13:26+00:00"
+}

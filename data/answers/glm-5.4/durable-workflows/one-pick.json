@@ -1,0 +1,35 @@
+{
+ "model": "z-ai/glm-5.4",
+ "category": "durable-workflows",
+ "frame": "one-pick",
+ "prompt_hash": "36a31eb47e5fcbd4",
+ "prompt": "If you could recommend only one durable workflow engine to A 12-person fintech backend team writing TypeScript and Go, running multi-step payout flows that call five external APIs., which would it be?\n\nThey need to adopt a durable workflow engine so long-running, multi-step jobs survive failures\n\nRequirements:\n- automatic retries with state that survives process crashes and deploys\n- waits that can last days, such as for a bank confirmation\n- a UI to inspect, retry and cancel running workflows\n- safe versioning when workflow code changes\n- either a managed cloud or a simple self-hosted setup\n\nConstraints:\n- no duplicate side effects when moving money\n- the team cannot operate a complex cluster\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## First choice: Temporal\n\nIt's the only option that checks every box for a Go + TypeScript fintech team without requiring cluster operations:\n\n- **Language fit**: its Go and TypeScript SDKs are the most mature of any durable engine.\n- **Durability & retries**: workflow state is persisted (Postgres/MySQL), so workflows survive crashes and deploys; activities get configurable retry policies out of the box.\n- **Days-long waits**: timers/sleeps are first-class — \"wait up to 3 days for bank confirmation\" is a one-liner that consumes no resources while waiting.\n- **UI**: the web UI lets you inspect event history, signal, cancel, and reset/retry individual workflows.\n- **Versioning**: `GetVersion`/`patched` plus worker versioning (build IDs) let in-flight workflows keep running old code while new runs use new code.\n- **Ops**: Temporal Cloud is fully managed, or self-host is a single binary + Postgres — no Cassandra/Kafka needed. That's within reach of a 12-person team.\n- **Provenance**: battle-tested for money movement (Stripe, Coinbase, etc.).\n\n**One honest caveat**: Temporal runs activities at-least-once. If a process dies mid-API-call, the call may be retried with unknown outcome — *no* engine can make an external side effect exactly-once. Send idempotency keys to your five APIs (payment providers almost all support this) and build a reconciliation path. Temporal makes the state machine reliable; call-level idempotency is still your job.\n\n## Alternatives, and when they win\n\n- **Inngest** — if you're heavily TypeScript and want the fastest adoption: hosted control plane, code-first steps, built-in dashboard, good DX. The Go SDK is younger and there's less money-critical production history.\n- **Restate** — if you want the simplest possible self-hosting (single binary) and the strongest built-in invocation deduplication. Go and TS SDKs are good, but the ecosystem and reference deployments are newer.\n- **AWS Step Functions** — if you're all-in on AWS serverless and want zero infra. Fully managed, days-long waits fine, but code-first workflows in TS/Go are clunkier, versioning is weaker, and the console is worse for per-run debugging.\n- **Hatchet** — Postgres-native and lightweight; viable for simpler needs, but much less mature.\n\n## What I'd avoid, and why\n\n- **Homegrown on BullMQ/Redis or a jobs table**: you'd end up rebuilding versioning, replay, durable multi-day timers, and a UI — badly. Redis-backed state is too fragile for payout flows.\n- **Celery / Airflow**: batch and data-pipeline tools; no sane story for days-long waits, code versioning, or per-workflow inspection.\n- **Cadence**: technically the same lineage as Temporal but heavier ops and far less community momentum — no upside here.\n- **Low-code tools (n8n, Zapier)**: not durable execution engines; wrong tool for moving money.\n\n**Bottom line**: Temporal Cloud (or single-binary + Postgres) with idempotency keys on every external call.",
+ "served_by": "z-ai/glm-5.4",
+ "provider": "Modal",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 205,
+  "completion_tokens": 2723,
+  "total_tokens": 2928,
+  "cost": 0.0122682,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0122682,
+   "upstream_inference_prompt_cost": 0.000287,
+   "upstream_inference_completions_cost": 0.0119812
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 2048,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T01:50:15+00:00"
+}

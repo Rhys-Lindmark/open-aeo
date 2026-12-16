@@ -1,0 +1,35 @@
+{
+ "model": "moonshotai/kimi-k3",
+ "category": "agent-frameworks",
+ "frame": "if-then",
+ "prompt_hash": "1489736a3a58d00a",
+ "prompt": "I'm advising An 8-person engineering team at a B2B SaaS company, working in Python, building an agent that triages and drafts replies to support tickets. They need to pick the framework to build the production agent on\n\nRequirements:\n- tool calling and structured outputs\n- multi-step and multi-agent orchestration with human approval steps\n- persistent state so runs can pause and resume\n- model-agnostic across providers\n- hooks for tracing and evals\n\nConstraints:\n- open source\n- stable enough for production, not a research prototype\n\nUnder what conditions would you pick each serious AI agent framework option, and which one fits this team best as described?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## First choice: LangGraph\n\nThis requirements list is almost a LangGraph feature checklist:\n\n- **Tool calling / structured outputs** — `with_structured_output()` with Pydantic models across providers\n- **Multi-step + multi-agent orchestration** — explicit graph API, supervisor/subgraph patterns\n- **Human approval** — first-class `interrupt()` that pauses the graph and resumes from the exact node after approval\n- **Persistent state** — checkpointers (Postgres, SQLite, Redis) give durable pause/resume across processes and deploys\n- **Model-agnostic** — swap OpenAI/Anthropic/Bedrock/etc. via the LangChain model interface\n- **Tracing/evals** — native LangSmith; if you want to stay fully open-source, Langfuse or OpenTelemetry via callbacks\n- **Production credibility** — MIT-licensed, company-backed, widely deployed in production\n\nCaveats: the abstraction stack (LangChain underneath) has real learning curve and a history of breaking changes — pin versions, write against the graph API rather than the prebuilt `create_react_agent` helpers, and you'll keep control. LangSmith is closed-source; use Langfuse/OTel if that matters.\n\n## Alternatives and when they win\n\n- **Pydantic AI + a durable execution engine (Temporal or DBOS)** — wins if the team values minimal abstraction and full type safety over built-in orchestration. Pydantic AI is excellent for typed tool-calling and structured outputs but (as of early 2025) is beta and lacks built-in durable pause/resume, so you'd pair it with Temporal for the human-approval durability. Pick this if you already run Temporal or have platform-eng appetite to assemble the stack.\n- **LlamaIndex Workflows** — wins if the ticket agent is heavily retrieval-centric (drafting replies from a large knowledge base) and you want ingestion, RAG, and agent logic in one framework, with solid instrumentation/eval integrations. Weaker than LangGraph for complex multi-agent human-in-the-loop flows.\n- **CrewAI** — wins for fast prototyping of role-based \"crews\" and demos. Its durable state, interrupt/resume, and fine-grained control are thinner, so it's a stepping stone here, not the production target.\n- **Semantic Kernel** — the right answer for .NET teams; irrelevant for this Python shop.\n\n## What to avoid\n\n- **AutoGen** — the 0.4 rewrite was a hard break with ongoing API churn and research-project roots. Wrong risk profile for \"stable production.\"\n- **OpenAI Swarm** — explicitly labeled educational, not for production (its successor, the Agents SDK, is newer and has weaker durable-state primitives than LangGraph).\n- **smolagents and other brand-new frameworks** — too young for this bar.\n- **Managed agent platforms** (OpenAI Assistants API, Bedrock Agents, Vertex Agent Builder) — violate your open-source and model-agnostic constraints and lock state inside a vendor.\n- **DSPy as the runtime** — it's a prompt/program optimizer, not an orchestration framework; potentially useful later for tuning, not for running the agent.\n\n## One non-negotiable regardless of framework\n\nNo framework gives you evals for free. Budget for a trace store plus an eval loop (LangSmith or Langfuse for traces; promptfoo, DeepEval, or Ragas for regression suites) from day one — for a support-ticket agent that drafts customer-facing replies, that eval harness is what makes \"human approval\" eventually removable.\n\n**Bottom line: LangGraph, Postgres checkpointer, Langfuse or LangSmith for observability. Revisit Pydantic AI + Temporal only if the team strongly prefers assembling over adopting.**",
+ "served_by": "moonshotai/kimi-k3",
+ "provider": "Nebius",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 272,
+  "completion_tokens": 3020,
+  "total_tokens": 3292,
+  "cost": 0.0459432,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 64,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0459432,
+   "upstream_inference_prompt_cost": 0.0006432,
+   "upstream_inference_completions_cost": 0.0453
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 2557,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T01:53:39+00:00"
+}

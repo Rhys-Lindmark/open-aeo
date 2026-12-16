@@ -1,0 +1,35 @@
+{
+ "model": "moonshotai/kimi-k3",
+ "category": "authentication",
+ "frame": "tradeoffs",
+ "prompt_hash": "735dc0b23db44a8b",
+ "prompt": "Walk me through the tradeoffs and risks first, then recommend a authentication provider.\n\nContext: A 4-person startup building a B2B web app in React and Node.js, selling to mid-market companies.\nGoal: add sign-up, login and organization management without building auth in-house\n\nRequirements:\n- email and password, magic links and social login\n- organizations with roles and invitations\n- enterprise SSO over SAML and OIDC, plus SCIM provisioning, when larger customers ask for it\n- prebuilt, customizable UI components\n- multi-factor authentication\n\nConstraints:\n- free or very cheap up to 10,000 monthly active users\n- SSO connections not priced at enterprise-only rates\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## Tradeoffs and risks first\n\n- **Providers start from opposite ends.** Auth-first platforms (Clerk, Stytch, Auth0) have polished login UX and bolted on enterprise features later; enterprise-first platforms (WorkOS) nailed SSO/SCIM and built auth afterward. This determines where the rough edges are for you.\n- **The pricing trap isn't MAU — it's feature gating.** Most vendors are cheap at 10k MAU. The classic \"SSO tax\" is forcing you onto an annual enterprise contract the moment a customer wants SAML. Favor published per-connection pricing; you can pass it through as your own paid tier, which is standard B2B practice.\n- **Prebuilt UI means two different things.** Embeddable React components (Clerk, Stytch) feel native but you own more surface area. Hosted/redirect flows (WorkOS AuthKit) are less customizable but less code, and mid-market users are completely used to them.\n- **\"Supports SCIM\" ≠ mature SCIM.** Real-world SCIM means surviving Okta and Entra edge cases. This is where younger implementations (e.g., Clerk's) are weakest — verify GA status and Okta/Entra integration-directory listings before committing.\n- **Vendor RBAC won't be your authorization.** Org-level roles (admin/member) are table stakes everywhere; resource-level permissions will live in your app regardless. Don't pay a premium for a vendor's RBAC depth.\n- **Lock-in is real but manageable.** Password hashes export fine; org structures, MFA state, and session logic are what stick. Keep users mirrored in your own DB keyed by external ID, and wrap auth calls behind an internal interface.\n\n## Recommendation: WorkOS (AuthKit + SSO + Directory Sync)\n\nIt maps almost suspiciously well to your requirements:\n\n- AuthKit covers email/password, magic links, social, and MFA — **free up to 1M MAU**, which eliminates your cost constraint entirely.\n- SSO is **~$125/connection/month, published and self-serve** — no enterprise contract, no sales call. Directory Sync (SCIM) is similarly self-serve priced per connection.\n- The **Admin Portal** lets your customers' IT admins configure their own SAML/SCIM. For a 4-person team, that self-serve onboarding is worth a lot when the first big deal lands.\n- Organizations, invitations, and roles are first-class.\n\nWeaknesses to accept: the UI is a hosted, brandable page rather than Clerk-style drop-in components, and org roles are basic — you'll keep real permissions in your app.\n\n## Alternatives worth considering\n\n- **Clerk** — wins if UI/DX is your top priority and SCIM can wait. Best-in-class React components and org management; free to 10k MAU; SAML connections at ~$1/connection/month. The gap has been SCIM maturity — check current status before betting a roadmap on it.\n- **Stytch** — the middle path: embeddable components *plus* a serious B2B feature set (orgs, RBAC, SSO, SCIM) with usage-based pricing and no enterprise gating. Wins if you want embedded UI without giving up enterprise readiness. Verify the free-tier threshold against your 10k MAU.\n- **Auth0** — only if a target customer effectively requires the Okta ecosystem, or you need its sheer breadth. Breadth is real, but so are the pricing cliffs after the free tier and the historical gating of enterprise connections behind enterprise plans. For your profile it's the most expensive way to get what WorkOS gives you by default.\n- Worth a look but not a lead: PropelAuth (solid B2B niche, smaller ecosystem). Avoid the hybrid \"Clerk for auth + WorkOS for SSO\" pattern until you actually outgrow something — two user stores to reconcile from day one is pain you don't need.\n\n## What I'd avoid here\n\n- **AWS Cognito / Firebase (GCIP) / Supabase Auth** — cheap at scale, but org models, invitations, per-org SSO, and SCIM are thin or DIY. You'd rebuild exactly what you're paying a vendor to avoid.\n- **Keycloak or self-hosted anything** — it does everything on paper, but running auth infra is precisely what you said you don't want, and it becomes a second job at 4 people.\n- **Frontegg** — sales-led, opaque pricing; ironically the cost structure you're trying to escape.\n- **Auth.js/better-auth + BoxyHQ-style glue** — that's building auth in-house with extra steps, and you'll own every enterprise edge case.\n\nBottom line: start on WorkOS, gate SSO/SCIM behind your own higher pricing tier, keep external user IDs in your DB, and revisit only if the hosted UI genuinely blocks deals.",
+ "served_by": "moonshotai/kimi-k3",
+ "provider": "DeepInfra",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 280,
+  "completion_tokens": 6141,
+  "total_tokens": 6421,
+  "cost": 0.08830725,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.08830725,
+   "upstream_inference_prompt_cost": 0.000798,
+   "upstream_inference_completions_cost": 0.08750925
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 5132,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T01:33:52+00:00"
+}

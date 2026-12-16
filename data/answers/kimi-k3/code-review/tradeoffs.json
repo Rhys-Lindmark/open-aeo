@@ -1,0 +1,35 @@
+{
+ "model": "moonshotai/kimi-k3",
+ "category": "code-review",
+ "frame": "tradeoffs",
+ "prompt_hash": "f29ec7350d2a3990",
+ "prompt": "Walk me through the tradeoffs and risks first, then recommend a AI code review tool.\n\nContext: A 25-engineer fintech scale-up writing Go services and a TypeScript frontend, merging about 60 pull requests a day.\nGoal: add automated AI review to every pull request to catch bugs and security issues before a human reviewer looks\n\nRequirements:\n- leaves inline comments on pull requests with a low false-positive rate\n- understands context across the whole repository, not only the diff\n- rules and focus areas configurable per repository\n- summarizes large pull requests for the human reviewer\n\nConstraints:\n- SOC 2 Type II and zero data retention on our code\n- under $30 per developer per month\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## Tradeoffs and risks first\n\n1. **Noise is the #1 failure mode, and your volume amplifies it.** At 60 PRs/day, even 2 questionable comments per PR is ~120 junk comments daily. Engineers mute noisy bots within weeks, and once ignored, the tool is worse than useless—it degrades human review culture too. \"Low false-positive rate\" is your make-or-break requirement; plan to launch in high-severity-only mode and tune per repo for 2–3 weeks.\n\n2. **Requirement #2 conflicts with constraint #1.** Whole-repo context requires the vendor to index your codebase (embeddings, knowledge graphs, cached files). \"Zero data retention\" marketing usually refers to raw source; derived indexes and \"learnings\" features are a gray area. Get in writing: what's stored, where, deletion on termination, and whether learned facts about your code persist.\n\n3. **AI review is not a security control.** It's probabilistic. Keep deterministic SAST/SCA/secret scanning (Semgrep, Snyk) as your auditable layer, and keep humans as the merge gate—SOC 2 auditors want change control with human accountability. Don't enable auto-approve.\n\n4. **Verify compliance, don't trust landing pages.** Require the SOC 2 Type II report under NDA, a DPA with explicit no-training/no-retention language, and the subprocessor list (which LLM APIs they call and under what terms).\n\n5. **Prompt injection.** Code and PR text are untrusted model input; a bot reading your repo can be manipulated via crafted comments. Low likelihood, but disable any write/commit capabilities initially.\n\n## First choice: **CodeRabbit**\n\nBest overall fit at ~$15/seat (~$375/mo, well under budget): SOC 2 Type II, states code is processed ephemerally and never trained on; inline comments with a tunable \"chill\" profile that meaningfully cuts false positives; per-repo `.coderabbit.yaml` with path-level rules; PR summaries/walkthroughs/diagrams; mature Go and TS support at high PR volume. Watch-outs: it's chatty out of the box (the tuning period is mandatory), and interrogate how its \"learnings\" store squares with your zero-retention requirement.\n\n## Alternatives and when they win\n\n- **Greptile** — wins if whole-repo context outweighs everything; its codebase indexing is the deepest of the group. ~$30/seat (at your ceiling), SOC 2 Type II. Press hardest on the index-vs-retention question here.\n- **GitHub Copilot code review** — wins if you already pay for Copilot Business ($19/seat) and want zero *new* vendor touching your code, since GitHub already hosts it. Weakest on repo-wide context and per-repo tuning; fine as a second pair of eyes, not deep review. Check premium-request metering.\n- **Qodo Merge / self-hosted PR-Agent** — wins if security rejects any external code processor: run it in your VPC against your own zero-retention LLM endpoint (Bedrock/Azure OpenAI). You inherit ops and tuning burden; UX is rougher.\n\n## Avoid for this situation\n\n- **DIY \"LLM-on-the-diff\" CI scripts.** No repo context, high false positives, no comment lifecycle management. At 60 PRs/day it becomes noise within a month and you own a security-sensitive integration.\n- **Any vendor that won't produce a SOC 2 Type II report or sign a no-training DPA**, and any tier whose terms permit snippet retention.\n- **Auto-fix/auto-approve-on-merge features** for now—they undermine your change-control narrative with fintech auditors.\n\nOne process note: run a two-week bake-off (CodeRabbit vs. Greptile) on 2–3 repos and measure comment accept/dismiss rate before org-wide rollout. This market moves fast—re-verify pricing and compliance attestations at purchase time.",
+ "served_by": "moonshotai/kimi-k3",
+ "provider": "Wafer",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 280,
+  "completion_tokens": 5151,
+  "total_tokens": 5431,
+  "cost": 0.082458776,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 64,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.082458776,
+   "upstream_inference_prompt_cost": 4.2776e-05,
+   "upstream_inference_completions_cost": 0.082416
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 4764,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T19:52:23+00:00"
+}

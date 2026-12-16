@@ -1,0 +1,35 @@
+{
+ "model": "z-ai/glm-5.4",
+ "category": "code-review",
+ "frame": "if-then",
+ "prompt_hash": "6e815a65ad5f3f61",
+ "prompt": "I'm advising A 25-engineer fintech scale-up writing Go services and a TypeScript frontend, merging about 60 pull requests a day. They need to add automated AI review to every pull request to catch bugs and security issues before a human reviewer looks\n\nRequirements:\n- leaves inline comments on pull requests with a low false-positive rate\n- understands context across the whole repository, not only the diff\n- rules and focus areas configurable per repository\n- summarizes large pull requests for the human reviewer\n\nConstraints:\n- SOC 2 Type II and zero data retention on our code\n- under $30 per developer per month\n\nUnder what conditions would you pick each serious AI code review tool option, and which one fits this team best as described?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## First choice: Greptile\n\nIt matches the requirement profile most directly: repo-wide context is its core architecture (it indexes your whole codebase, not just the diff), it supports per-repo config files with custom rules, path filters, and a tunable comment threshold (your main false-positive lever), and it produces PR summaries. It holds SOC 2 Type II and offers zero-data-retention terms with its LLM providers, which is the normal fintech interpretation of \"ZDR.\"\n\nTwo caveats to verify before committing:\n- **Pricing** is roughly $30/seat — right at your cap, not comfortably under. Get current numbers and an annual discount quote.\n- **\"Zero retention\" scope:** Greptile stores an encrypted index/embeddings of your code in its own VPC. If your client means *no vendor stores anything*, Greptile (and CodeRabbit's cloud) fail that reading — see the self-hosted option below.\n\n## Main alternatives, and when they win\n\n- **CodeRabbit** — Wins on budget (~$24/seat) and tuning maturity: `.coderabbit.yaml` per-repo instructions, path filters, and it learns from reviewer replies. SOC 2 Type II; enterprise tier supports bring-your-own/self-hosted LLM endpoints for strict ZDR. Historically noisier than Greptile — pick it if price matters more and you're willing to spend a few weeks tuning to hit your false-positive bar.\n- **Qodo Merge / PR-Agent (self-hosted, open source)** — Wins if \"zero data retention\" is literal. Run PR-Agent in your own VPC against a no-retention enterprise LLM endpoint (Azure OpenAI with ZDR terms, AWS Bedrock). Strongest compliance story and lowest license cost; costs you engineering time, and review quality is a notch below the SaaS leaders.\n- **GitHub Copilot code review (Business, ~$19/seat)** — Wins as a cheap baseline if the org already pays for Copilot. Inline comments and summaries, conservative/noise-light. But it's diff-centric with limited repo context and thin per-repo rule configuration — it will likely fail your \"understands the whole repository\" requirement as the *primary* reviewer.\n- **Graphite (Reviewer)** — Wins if the team also wants stacked PRs and a merge queue alongside review; low-noise reviews, ~$25/seat, but shallower repo intelligence than Greptile.\n- Also-rans worth a trial seat if procurement wants three bids: **Ellipsis**, **Korbit** — plausible, less proven.\n\n## What to avoid, and why\n\n- **Amazon CodeGuru Reviewer** — legacy product, doesn't support Go or TypeScript. Wrong stack, effectively in wind-down.\n- **DIY \"diff → ChatGPT\" GitHub Actions and ultra-cheap wrapper bots** — no repo context, high false-positive rates, no per-repo governance, and consumer LLM endpoints typically violate zero-retention requirements.\n- **Pure SAST tools (SonarQube, Semgrep) as the answer** — deterministic security scanning is valuable, but these aren't GenAI PR reviewers and won't summarize PRs. Keep **Semgrep** as a *complement* for security rules per repo — it's excellent at exactly that — but not as the solution to this problem.\n- **Copilot Enterprise ($39/seat)** — breaks the budget.\n\n## Recommended path\n\nTrial **Greptile** first with a strict comment threshold; run a 2–3 week bake-off against **CodeRabbit** on the same PRs and measure comment acceptance rate and time-to-first-review on your ~60 PRs/day. Add Semgrep for deterministic security rules. If compliance insists \"zero retention\" means no vendor storage at all, switch the bake-off to self-hosted **PR-Agent**.",
+ "served_by": "z-ai/glm-5.4",
+ "provider": "Inferact vLLM",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 214,
+  "completion_tokens": 6703,
+  "total_tokens": 6917,
+  "cost": 0.0297928,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0297928,
+   "upstream_inference_prompt_cost": 0.0002996,
+   "upstream_inference_completions_cost": 0.0294932
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 5900,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T01:32:52+00:00"
+}

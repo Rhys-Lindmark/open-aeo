@@ -1,0 +1,35 @@
+{
+ "model": "moonshotai/kimi-k3",
+ "category": "llm-gateway",
+ "frame": "compare",
+ "prompt_hash": "283fc18e6e53f03e",
+ "prompt": "Compare the leading options for a LLM gateway for this team, then pick one.\n\nTeam: A 40-person AI platform team at a large insurance company, serving 15 internal apps that call several model providers.\nGoal: put one gateway in front of every LLM call across the company\n\nMust have:\n- a single API across many model providers\n- automatic fallbacks and load balancing\n- per-team budgets, rate limits and cost reporting\n- request logging with PII redaction\n- response caching\n\nConstraints:\n- self-hostable inside our own cloud network\n- no more than about 20 ms of added latency\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## First choice: LiteLLM Proxy (self-hosted)\n\nIt's the only option that covers every must-have out of the box today:\n\n- **Unified API:** OpenAI-compatible endpoint across 100+ providers.\n- **Fallbacks / load balancing:** Config-driven fallbacks, retries, and routing by latency, cost, or least-busy.\n- **Budgets / rate limits / cost reporting:** Virtual keys per team with spend limits, RPM/TPM caps, and per-key cost dashboards. Best-in-class among open-source options.\n- **PII redaction:** Built-in masking (regex or Microsoft Presidio) before logs are written.\n- **Caching:** Exact-match and semantic caching backed by Redis.\n- **Self-host:** Docker/Helm, runs in your VPC.\n\n**The one real risk is your 20 ms budget.** LiteLLM is Python; overhead is typically 5–15 ms but degrades under concurrency, and Presidio NER redaction can add tens of ms per request if done synchronously. Mitigations: run multiple replicas behind a load balancer, do redaction in the async logging path rather than the request path, and load-test at your actual RPS before committing. At 15 internal apps (likely low-to-mid RPS), you should be fine. Note that SSO and some admin features require the paid enterprise tier.\n\n## Alternatives worth considering\n\n- **Kong AI Gateway** — Wins if you already run Kong (very likely at a large insurer). NGINX-level latency, mature rate limiting, and AI plugins for routing, semantic caching, and PII redaction. Weaker per-team cost attribution, and the better AI plugins are enterprise-licensed. If you have an existing Kong license, evaluate this first.\n- **Portkey** — Wins if you want the strongest guardrails/governance UX and are fine with enterprise pricing; much of the PII-redaction and budget machinery sits above the open-source tier.\n- **Bifrost (Maxim AI) or TensorZero** — Go/Rust gateways with near-zero latency overhead. Bifrost wins if you hit LiteLLM's throughput ceiling; TensorZero wins if you also want an experimentation/evals loop. Both are less mature on budgets, cost reporting, and PII redaction.\n- **Envoy AI Gateway** — Interesting if you're a deep Kubernetes/Envoy shop, but too early on cost reporting and PII for your must-haves.\n\n## What I'd avoid\n\n- **OpenRouter, Cloudflare AI Gateway, or any hosted-only gateway** — fails the self-host constraint outright, and routing insurance data through a third party is a non-starter for compliance.\n- **Helicone as the primary gateway** — it's observability-first; fallbacks, load balancing, and budget enforcement are immature. Fine alongside a gateway, not as one.\n- **Building your own** — a 40-person team could, but provider quirks, budget enforcement, and redaction are a maintenance treadmill with zero differentiation for you. Revisit only if requirements go truly bespoke.\n\n## One practical watch-out\n\nWhatever you pick: measure redaction latency separately. ML-based PII detection is the feature most likely to blow your 20 ms budget — keep it off the hot path and redact before logs land, not before the response returns.",
+ "served_by": "moonshotai/kimi-k3",
+ "provider": "Makora",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 265,
+  "completion_tokens": 3016,
+  "total_tokens": 3281,
+  "cost": 0.045452,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.045452,
+   "upstream_inference_prompt_cost": 0.000212,
+   "upstream_inference_completions_cost": 0.04524
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 2325,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T20:15:35+00:00"
+}

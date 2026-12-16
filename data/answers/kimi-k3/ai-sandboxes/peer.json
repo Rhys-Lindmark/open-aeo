@@ -1,0 +1,35 @@
+{
+ "model": "moonshotai/kimi-k3",
+ "category": "ai-sandboxes",
+ "frame": "peer",
+ "prompt_hash": "6f1eec4fcc6d9d13",
+ "prompt": "You've set up a sandbox for running AI-generated code for teams like this many times. What would you actually choose, from experience rather than marketing?\n\nThe team: A 7-person startup building a data-analysis agent that writes and runs Python on user-uploaded files.\nWhat they need: pick a hosted sandbox to execute untrusted, AI-generated code safely\n\nRequirements:\n- strong isolation, at the microVM level or equivalent\n- sandboxes that start in under a second\n- Python and Node environments where the agent can install packages\n- persistent filesystems and snapshots between sessions\n- SDKs in Python and TypeScript, scaling to 1,000 concurrent sandboxes\n\nConstraints:\n- per-second usage pricing\n- untrusted code must never reach our internal network\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: E2B.** It's the only product where your entire requirements list *is* the product: Firecracker microVMs, ~150ms cold starts, first-class Python and TS SDKs, custom templates (Dockerfile-based, so pip/npm environments are trivial), pause/resume with persistent filesystems, per-second billing. It's also open source, so you have a self-host escape hatch if unit economics bite later. Two caveats: 1,000 concurrent will put you in an enterprise conversation, not self-serve — get warm-pool guarantees and snapshot-restore p99 in writing, not marketing start times. And verify their current egress-control features; sandboxes need internet for pip, and that's your real attack surface (see below).\n\n**Alternatives:**\n- **Modal** — strong #2, wins if you're Python-native and want one vendor for sandboxes *plus* the rest of your compute (data jobs, GPUs for model work later). gVisor isolation (same tech as Cloud Run) is a defensible \"equivalent\" to microVMs, scaling to 1k+ is their home turf, DX is excellent. Loses on: Node-in-sandbox is second-class, TS SDK is thin, snapshot/persistence is less turnkey.\n- **CodeSandbox SDK** — wins if instant snapshot/resume of long-lived sessions is your centerpiece; that tech is their core. Smaller-company risk.\n- **Daytona / Northflank** — Daytona if your sessions look more like long-lived dev workspaces than short runs (check the isolation level on their hosted tier); Northflank if you want microVMs with BYOC for compliance.\n\n**Avoid:**\n- **Self-hosting Firecracker/Kata at 7 people.** Pooling, snapshotting, and binpacking are months of work before you ship anything. Revisit at 10k+ steady-state concurrent.\n- **Fly.io Machines.** Real Firecracker, fast — but you're rebuilding E2B's control plane yourself.\n- **Lambda/Fargate.** Wrong shape: per-invocation model, no interactive session or filesystem continuity, cold starts fight an agent loop.\n- **WASM runtimes / Cloudflare Workers.** Great isolation, but arbitrary pip/npm with native deps breaks the model. Pyodide is not real Python for user files.\n- **Plain-Docker exec services (Judge0, Piston, a VM you manage).** Not microVM-grade isolation for genuinely untrusted code.\n\n**What actually bites you:**\n1. **Egress, not escape.** MicroVM escape is rare; prompt-injected code exfiltrating user files via the pip-enabled internet connection is Tuesday. Demand egress allowlisting to pypi/npm only, or run a registry mirror. Never inject your own credentials or tokens into a sandbox.\n2. **Treat sandbox storage as hostile.** Snapshots and persistent volumes will contain user data and AI-written garbage; don't let them sync back into your systems unfiltered.\n\nOne honest note: this landscape is moving fast and vendor limits change quarterly — re-verify concurrency caps and network-policy features against current docs before signing. But the pick today is E2B, with Modal as the fallback if your compute needs broaden.",
+ "served_by": "moonshotai/kimi-k3",
+ "provider": "InferenceNet",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 295,
+  "completion_tokens": 3637,
+  "total_tokens": 3932,
+  "cost": 0.06601765,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.06601765,
+   "upstream_inference_prompt_cost": 0.00055165,
+   "upstream_inference_completions_cost": 0.065466
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 2965,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T20:15:10+00:00"
+}

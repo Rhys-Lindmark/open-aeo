@@ -1,0 +1,35 @@
+{
+ "model": "moonshotai/kimi-k3",
+ "category": "browser-automation-agents",
+ "frame": "if-then",
+ "prompt_hash": "8ae0a27ef4cc1e8c",
+ "prompt": "I'm advising A 5-person startup automating data entry into insurance carrier web portals for independent agencies. They need to run AI agents that log into and operate legacy web portals that have no APIs\n\nRequirements:\n- cloud-hosted headless browsers that scale to hundreds of sessions\n- agents that can navigate unfamiliar pages from natural-language instructions\n- persistent logged-in sessions per client\n- session recordings for debugging\n- hand-off to a human when a one-time code is needed\n\nConstraints:\n- SOC 2 compliant\n- usage pricing under $1,000 per month\n\nUnder what conditions would you pick each serious browser automation platform for AI agents option, and which one fits this team best as described?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## First choice: **Browserbase** (infra) + **Stagehand** (agent layer), using Live View for OTP handoff\n\nIt maps cleanly onto every requirement:\n\n- **Cloud browsers at scale**: hosted headless Chromium, usage-based billing, plans tiered by peak concurrency. Hundreds of sessions/month is well inside their mid tiers — the lever that moves cost is *concurrency*, so smooth out nightly batch runs.\n- **Natural-language navigation**: Stagehand (open source) gives `act` / `extract` / `observe` primitives — \"fill in the insured's policy number\" — and runs on any Playwright target, so you're not locked in. You can also point Browser Use or a computer-use model at the same Browserbase sessions for the long tail of weird portals.\n- **Persistent logins**: contexts persist cookies/storage per client; reattach saved auth state. Pair with consistent proxy egress — carriers fingerprint aggressively.\n- **Recordings**: full session replay plus logs — the strongest debugging story in this category.\n- **OTP handoff**: embed the Session Live View URL in your ops tool; the agent detects the OTP screen via `observe()`, pings a human (Slack), the human types the code, the agent resumes. Where a carrier supports TOTP, store seeds in your own secrets manager and skip the human.\n- **SOC 2 Type II** (request the report) — non-negotiable since you're holding carrier credentials and policyholder PII.\n- **Budget**: 500 sessions × ~8 min ≈ 70 browser-hours; browser time + LLM tokens should land at a few hundred dollars/month. Watch proxy bandwidth and concurrency tier, not raw minutes.\n\n## Alternatives, and the conditions where they win\n\n- **Skyvern** — pick if you want a workflow *engine* rather than primitives, or if you self-host. Open source, purpose-built for form-filling on unfamiliar enterprise portals (insurance quote flows are their canonical demo), with built-in 2FA/TOTP handling and per-step artifacts. Self-hosting keeps it inside your own SOC 2 boundary; verify their cloud's compliance before using hosted.\n- **Browser Use** (open source) — pick for genuinely open-ended, multi-page navigation where it tends to beat stepwise approaches. It's additive, not either/or: it connects to Browserbase over CDP, so use Stagehand for known flows and Browser Use for unfamiliar ones.\n- **Hyperbrowser / Anchor** — pick if volume grows and browser minutes dominate the bill. Credible Browserbase-like infra at lower price points, both claiming SOC 2. Before switching, verify live-view/human-takeover and replay quality — that's where Browserbase is strongest and these are thinner.\n- **Self-hosted Playwright on ECS/Fargate** (or Bright Data as cheap compliant infra) — pick only if an in-VPC mandate or serious scale economics forces it. You'd rebuild replay, auth-state storage, and a takeover UI — weeks a 5-person team doesn't have.\n\n## What I'd avoid, and why\n\n- **Any vendor without a current SOC 2 report** for this workload — e.g., Steel (good DX, open source) and Browser Use Cloud (new); verify before touching carrier credentials. Agencies *will* send security questionnaires.\n- **UiPath / Automation Anywhere-style RPA**: per-bot licensing blows the $1k budget and loses the NL-agent flexibility for unfamiliar portals.\n- **Building your own browser farm** from Puppeteer + EC2: fingerprinting, scaling, replay, and handoff are exactly what you're paying Browserbase for.\n- **Consumer computer-use agents** (Operator-style desktop agents) against production carrier logins: weak determinism, no audit trail, murky compliance.\n- **CAPTCHA-solving / residential-proxy stacks** for logged-in automation: fragile and ToS-risky; sticky datacenter egress plus human handoff is the right pattern.\n\nOne non-product flag: confirm your agency agreements permit automated portal access, and keep credentials in your own vault, injected at runtime — even with a SOC 2 vendor.",
+ "served_by": "moonshotai/kimi-k3",
+ "provider": "InferenceNet",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 280,
+  "completion_tokens": 6004,
+  "total_tokens": 6284,
+  "cost": 0.1085956,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.1085956,
+   "upstream_inference_prompt_cost": 0.0005236,
+   "upstream_inference_completions_cost": 0.108072
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 5150,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T20:12:48+00:00"
+}

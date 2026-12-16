@@ -1,0 +1,35 @@
+{
+ "model": "qwen/qwen3.8-flash",
+ "category": "agent-frameworks",
+ "frame": "compare",
+ "prompt_hash": "1a9fbc4d62ae21f8",
+ "prompt": "Compare the leading options for a AI agent framework for this team, then pick one.\n\nTeam: An 8-person engineering team at a B2B SaaS company, working in Python, building an agent that triages and drafts replies to support tickets.\nGoal: pick the framework to build the production agent on\n\nMust have:\n- tool calling and structured outputs\n- multi-step and multi-agent orchestration with human approval steps\n- persistent state so runs can pause and resume\n- model-agnostic across providers\n- hooks for tracing and evals\n\nConstraints:\n- open source\n- stable enough for production, not a research prototype\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## First choice: **LangGraph**\n\nUse **LangGraph** as the core agent framework, with an open-source tracing/eval stack such as **OpenTelemetry + Langfuse/Phoenix** or **Arize Phoenix**. Avoid depending on LangSmith if you want the whole system to remain open source.\n\nFor an 8-person Python B2B SaaS team building a production support-ticket triage/draft agent, LangGraph is the strongest fit because it directly supports:\n\n- **Tool calling + structured outputs** via nodes, tool adapters, and Pydantic/JSON schemas.\n- **Multi-step workflows** using an explicit state graph rather than a loose agent loop.\n- **Multi-agent orchestration** with supervisor/worker, router, or handoff patterns.\n- **Human approval steps** via `interrupt()` / resume patterns — useful before sending or editing a support reply.\n- **Persistent pause/resume state** via checkpointers, e.g. Postgres or SQLite.\n- **Model agnosticism** through LangChain model adapters or custom model-call nodes.\n- **Hooks/callbacks** for tracing, logging, evals, and monitoring.\n\nIt is open source, mature enough for production if you keep to stable graph/checkpoint APIs, and gives the control you want for customer support workflows where silent errors and unapproved replies are costly.\n\nRecommended production shape:\n\n```text\nTicket intake\n  -> classify / retrieve context\n  -> draft response\n  -> human approve/edit\n  -> send / comment\n```\n\nwith a Postgres checkpointer, typed state, and human interrupt before final send.\n\n---\n\n## Main alternatives\n\n| Option | When it wins | Why not first choice here |\n|---|---|---|\n| **CrewAI** | Good for fast role-based multi-agent prototypes, e.g. “Researcher”, “Triage Agent”, “Support Drafter”. Useful when agents work mostly autonomously. | Less explicit control for durable ticket threads, human approval gates, and production state management. |\n| **AutoGen / AG2** | Good for conversational multi-agent systems, agent-to-agent chatting, human-in-the-loop research workflows, and complex collaboration patterns. | Can feel closer to an agent research framework than a deterministic workflow engine. API/orchestration churn and durability are less ideal for strict B2B production approvals. |\n| **Pydantic AI** | Excellent for typed, simple, provider-agnostic agents and structured-output workflows. Great if you want a lightweight, Pythonic agent layer. | Stronger for “one agent with tools” than for graph-based multi-agent orchestration, checkpointed pause/resume, and approval workflows. Pair with Temporal if durability is more important than agent abstractions. |\n| **Semantic Kernel** | Best if the organization is Microsoft/.NET/Azure-centric and wants enterprise plugins, connectors, governance, and agent/process abstractions. | For a pure Python SaaS team, less ergonomic. Also verify current Python maturity for your exact multi-agent + checkpointing needs. |\n| **Temporal + Pydantic AI/custom code** | Best if workflow durability, retries, SLAs, and human approvals are more important than AI-specific orchestration. Temporal is very strong for production state machines. | Not an AI agent framework by itself. You would build agent/tool/LLM logic manually or with another library. |\n\n---\n\n## What I would avoid\n\n- **Legacy LangChain AgentExecutor / simple agent loops** for production ticket handling. They can work for prototypes, but they make state, approval gates, retries, and observability less explicit than LangGraph.\n- **Over-abstracted multi-agent swarms** where every agent just talks to every other agent. For support triage/drafting, prefer a bounded workflow: router + triage tool + retrieval + draft agent + approval step.\n- **AutoGen or CrewAI as the durable state machine** if your requirements are:\n  - persistent ticket thread state,\n  - pause/resume for hours/days,\n  - explicit human approval before send,\n  - strict observability/eval.\n  They can be used as helper libraries, but they are less direct for that production control.\n- **Proprietary-only agent frameworks** if open source is a hard requirement. LangGraph’s core is open source, but you should avoid locking your tracing/evals to LangSmith if that constraint matters. Use LangGraph + OpenTelemetry/Langfuse/Phoenix instead.\n\n---\n\n## Bottom line\n\nPick **LangGraph** for this team.\n\nUse it as the orchestration and state layer, **Pydantic** for structured outputs, **OpenAI/Anthropic/local model adapters** for provider flexibility, and an open-source tracing/eval stack like **Langfuse**, **Phoenix**, or **OpenTelemetry**.\n\nIf your workflows are simpler than they seem, **Pydantic AI** may be enough. If durability is the primary concern, **Temporal + a thin agent layer** is a credible alternative. But for the exact stated requirements — production, Python, multi-agent, human approval, persistent state, model-agnostic, hooks — **LangGraph is the safest first choice**.",
+ "served_by": "qwen/qwen3.8-flash",
+ "provider": "Alibaba",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 250,
+  "completion_tokens": 3803,
+  "total_tokens": 4053,
+  "cost": 0.00182491,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.00182491,
+   "upstream_inference_prompt_cost": 3.75e-05,
+   "upstream_inference_completions_cost": 0.00178741
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 2715,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T01:37:07+00:00"
+}

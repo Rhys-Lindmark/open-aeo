@@ -1,0 +1,35 @@
+{
+ "model": "moonshotai/kimi-k3",
+ "category": "vector-databases",
+ "frame": "one-pick",
+ "prompt_hash": "ad6550ea26fd03e1",
+ "prompt": "If you could recommend only one vector database to A 20-person search and recommendations team at an e-commerce company with about 100 million product and review embeddings., which would it be?\n\nThey need to choose a vector database for semantic search and recommendations in production\n\nRequirements:\n- hybrid keyword and vector search\n- fast metadata filtering\n- p99 query latency under 100 ms\n- managed service with autoscaling\n- multi-tenancy for regional storefronts\n\nConstraints:\n- under $3,000 per month\n- no vendor lock-in on the index format if possible\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## First choice: Qdrant Cloud\n\nIt's the best fit against your specific constraint list:\n\n- **Filtering is its strength** — payload indexes with filtering inside the HNSW traversal (not post-filtering). This is what actually protects p99 < 100 ms when queries carry `region=DE + category=X + in_stock=true` at 100M vectors.\n- **Hybrid**: dense + sparse vectors with RRF/DBSF fusion in one query. Lexical relevance tooling is thinner than Elastic's, but adequate.\n- **Budget**: 100M × 768-dim fp32 is ~300 GB raw, but scalar quantization + on-disk storage of raw vectors brings RAM to roughly 100–130 GB → ~3×64 GB cluster, roughly $1.5–2.5K/mo. (If you're on 1536-dim embeddings, halve dimensions or it gets tight.)\n- **Lock-in**: engine is Apache 2.0 with portable snapshots — you can lift to self-hosted Qdrant. Closest you'll get to \"no index lock-in\" with a managed service.\n- **Multi-tenancy**: documented pattern (tenant payload field + custom sharding) works fine for tens of regional storefronts.\n\n**Watch-outs**: autoscaling is the weakest part of the story — scaling is largely API/manual-driven, so verify current capabilities. Load-test p99 with your real filter selectivity and QPS before committing.\n\n## Alternatives worth considering\n\n- **Elastic Cloud** — wins if you need mature lexical relevance (synonyms, typo tolerance, analyzers, merchandising rules) in the same system, or the team already runs Elastic. BBQ/int8 quantization tames memory; Lucene formats are portable-ish; autoscaling exists. Costs more per GB and is heavier to operate well.\n- **Weaviate Cloud** — wins if multi-tenancy is truly first-class (best native tenant model here) with built-in BM25+vector hybrid. Validate its dimension-based pricing at 100M vectors — it may exceed budget.\n- **Zilliz Cloud (managed Milvus)** — wins if you expect to 10x (DiskANN, GPU indexing) and want Apache-2.0 portability. Its BM25 hybrid support is newer.\n- **Vespa Cloud** — wins if you want one engine for search *and* recommendations with rich ML ranking and genuine autoscaling. Steepest learning curve.\n- **Pinecone serverless** — best pure autoscaling/least-ops option; loses on your lock-in constraint (proprietary index) and needs a cost POC at 100M vectors + real QPS.\n- **Turbopuffer / LanceDB** — cheapest at this scale (object-storage architecture), reasonable for recommendations; cold-cache latency spikes make them risky for interactive search p99.\n\n## What I'd avoid\n\n- **Redis vector search** — in-memory cost at 100M × 768-dim is multiples of your budget.\n- **pgvector on RDS/Aurora as the primary store** — fine to ~10–20M vectors; at 100M with filtered hybrid and p99 < 100 ms, you're signing up for constant tuning and sharding pain.\n- **Algolia/Typesense-class per-record SaaS** — priced for smaller catalogs; 100M records blows past $3K quickly.\n- **Vertex AI Vector Search, Azure AI Search, OpenSearch Serverless** — each has a gap in your exact requirements (no native keyword hybrid, manual scaling, or opaque OCU pricing) plus hyperscaler lock-in.\n- **Self-hosting anything** — you asked for managed; a 20-person team shouldn't be on-call for vector DB infrastructure.\n\n**One caveat**: pricing at the 100M scale and p99 under selective filters are exactly where vendor claims diverge from reality. Run a two-week POC on Qdrant (and one alternative) with your embeddings, filters, and QPS before signing anything — and re-run pricing calculators against your actual dimensions, since 768 vs 1536 doubles the cost math.",
+ "served_by": "moonshotai/kimi-k3",
+ "provider": "Wafer",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 254,
+  "completion_tokens": 6930,
+  "total_tokens": 7184,
+  "cost": 0.06658876,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 64,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.06658876,
+   "upstream_inference_prompt_cost": 6.076e-05,
+   "upstream_inference_completions_cost": 0.066528
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 6297,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T20:08:55+00:00"
+}

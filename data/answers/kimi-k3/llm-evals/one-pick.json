@@ -1,0 +1,35 @@
+{
+ "model": "moonshotai/kimi-k3",
+ "category": "llm-evals",
+ "frame": "one-pick",
+ "prompt_hash": "fb53cd34f9323f03",
+ "prompt": "If you could recommend only one LLM evaluation platform to A 5-person AI team at a legal-tech startup shipping a retrieval-augmented contract review feature., which would it be?\n\nThey need to set up systematic evals so prompt and model changes stop causing silent regressions\n\nRequirements:\n- versioned datasets of test cases\n- LLM-as-judge plus custom code scorers\n- CI integration that blocks a deploy on regressions\n- a human annotation and review queue\n- side-by-side comparison of prompts and models\n\nConstraints:\n- customer contracts must stay in our own cloud\n- under $500 per month\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: Langfuse, self-hosted (open source).** It's the only platform that meets all five requirements inside your own cloud for ~$0 in licensing (infra only — a single VM with Docker Compose runs Postgres/ClickHouse/Redis/MinIO, roughly $50–150/mo).\n\n- Versioned datasets: yes, datasets + versioned items, plus prompt versioning\n- LLM-as-judge + code scorers: yes — managed evaluators plus custom scores via SDK\n- Human annotation queue: yes, built in\n- Side-by-side: yes, Experiments view compares runs across prompt/model versions\n- CI gating: the one soft spot — no turnkey \"block deploy\" button, but you run dataset experiments in GitHub Actions via the SDK and fail the job on score thresholds. A day of scripting, documented in their CI cookbook.\n\nOne legal-tech caveat: self-hosting the platform isn't enough if your judge model is GPT-4 via OpenAI's public API — contract text would leave your boundary through the judge calls. Point Langfuse's evaluators at your own Azure OpenAI or Bedrock deployment.\n\n**Alternatives worth considering**\n\n- **Promptfoo** — wins if CI gating and side-by-side prompt×model matrices are your top priority. Its GitHub Action with exit-code gating is the best out-of-box, and datasets-as-YAML version naturally in git. Free/OSS. The gap: no real human annotation queue. A common and legitimate end-state is Promptfoo (CI gate) + Langfuse (datasets, annotation, tracing) — both free, complementary.\n- **LangSmith** — the most polished all-rounder, and Plus at ~$39/seat ($195/mo for five) fits budget. But SaaS means contract text leaves your cloud, and self-hosting is Enterprise-tier (far over $500). Only viable if you can fully de-identify or synthesize your eval contracts — often unrealistic for contract review.\n- **Arize Phoenix** — solid self-hosted runner-up; wins if you want OpenTelemetry-native tracing or are already in the Arize ecosystem. Annotation workflows and CI story are weaker than Langfuse's.\n- **Braintrust** — feature-for-feature it might be the best match (excellent experiments, CI, human review), but in-your-VPC deployment is enterprise-priced. Revisit if budget grows.\n\n**Avoid**\n\n- **LangSmith / Braintrust / Humanloop / Weights & Biases Weave SaaS tiers** — all violate the data-residency constraint at this price point; in-VPC deployment pushes every one of them into enterprise contracts.\n- **Ragas, DeepEval, or TruLens as \"the platform\"** — they're good metric libraries (Ragas especially for RAG faithfulness/context-recall), but none gives you annotation queues or deploy gating. Use Ragas *inside* Langfuse/Promptfoo scorers if you like its metrics.\n- **Building your own** — a five-person team shipping a product shouldn't own an eval platform too. The Langfuse self-host deploy is a day; the CI gating script is another. That's the entire build cost.\n\nBottom line: Langfuse self-hosted, judge calls routed through your in-tenant LLM endpoint, CI gating scripted via the SDK — with Promptfoo as the swap-in if turnkey CI blocking turns out to matter more than the annotation queue.",
+ "served_by": "moonshotai/kimi-k3",
+ "provider": "Particle AI",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 264,
+  "completion_tokens": 3898,
+  "total_tokens": 4162,
+  "cost": 0.04500014,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.04500014,
+   "upstream_inference_prompt_cost": 0.00060192,
+   "upstream_inference_completions_cost": 0.04439822
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 3188,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T19:47:01+00:00"
+}

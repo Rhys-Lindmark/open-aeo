@@ -1,0 +1,35 @@
+{
+ "model": "z-ai/glm-5.4",
+ "category": "site-search",
+ "frame": "plain",
+ "prompt_hash": "b76f7a26b592797a",
+ "prompt": "We are A 25-person online marketplace for secondhand furniture with about 2 million listings.\n\nWe need to replace slow database queries with a dedicated search engine for listing search\n\nRequirements:\n- typo-tolerant search-as-you-type with responses under 50 ms\n- faceted filtering by price, location and category\n- synonyms and merchandising rules the business team can edit\n- hybrid keyword and semantic search\n- search analytics\n\nConstraints:\n- under $1,000 per month\n- an open source or self-hosted option is preferred\n\nWhich search engine for a website or app should we use?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## First choice: Typesense (self-hosted)\n\nIt's the only open-source option that checks every requirement out of the box at your scale:\n\n- **Typo tolerance + search-as-you-type**: built in, prefix search by default; 2M listings fit in a few GB of RAM, so sub-50ms p99 is easy.\n- **Faceting**: native numeric/range facets for price, location, category.\n- **Synonyms and merchandising**: synonym sets and \"curation\" rules (pin/hide results per query) are editable via a simple JSON API without reindexing.\n- **Hybrid search**: built-in embedding model (no external service needed) plus reciprocal rank fusion of keyword + semantic results.\n- **Analytics**: built-in query analytics (popular searches, no-result searches, events in recent versions). Pair with your product analytics (e.g., PostHog) for click-through/funnel analysis.\n- **Cost**: a 3-node cluster on 8GB instances runs roughly $150–300/month; Typesense Cloud for 2M records also stays well under $1k.\n\nOne gap to plan for: there's no official polished dashboard for business users. The APIs are so simple that a small internal admin page for synonyms/rules is a few days of work, or use the community Typesense Dashboard.\n\n## Main alternatives\n\n- **Meilisearch** — the easiest to operate (single binary) with excellent typo tolerance and instant search. Wins if you want minimal maintenance and hybrid search is secondary. Downsides here: hybrid/vector search is newer and less mature, and there's no native curation/merchandising or solid analytics — you'd build those app-side.\n- **OpenSearch or Elasticsearch** — wins if you need deep ranking control, complex merchandising logic, or expect to grow well past 2M listings and have ops capacity. Both do BM25+kNN hybrid (RRF is free in OpenSearch; check the license tier on Elasticsearch for some AI features), rich aggregations, and Elasticsearch has a live-updating Synonyms API. Costs: heavier JVM-based ops, and the business-editable rules and analytics are DIY (no business-friendly UI).\n- **Algolia (SaaS)** — the best business-user dashboard for synonyms, rules, and merchandising, excellent typo tolerance, and NeuralSearch for hybrid. Wins if you'll relax the open-source preference. At 2M records with hybrid search, pricing typically lands at or above your $1k ceiling, which is why it's not first choice.\n\n## Avoid for this situation\n\n- **Vespa** — arguably the best hybrid search engine, but operationally far too complex for a 25-person team at this scale.\n- **Solr** — heavy, dated developer experience; vector search is bolted on; no advantage over Elastic/OpenSearch or Typesense here.\n- **Pure vector databases (Qdrant, Milvus, Weaviate)** — they're built for semantic similarity, not typo-tolerant keyword search with facets and merchandising.\n- **Postgres full-text search + pgvector** — you'd end up rebuilding typo tolerance, ranking, rules, and analytics yourself, and holding 50ms under faceted load is hard at 2M rows.\n- **DIY Elasticsearch \"because it's the default\"** — fine technically, but you'd pay a real engineering tax in tuning and maintenance versus Typesense for the same feature set.\n\n**Bottom line**: self-host Typesense; revisit OpenSearch only if you outgrow it or need custom ranking at a level Typesense can't express.",
+ "served_by": "z-ai/glm-5.4",
+ "provider": "Modal",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 188,
+  "completion_tokens": 5810,
+  "total_tokens": 5998,
+  "cost": 0.0258272,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0258272,
+   "upstream_inference_prompt_cost": 0.0002632,
+   "upstream_inference_completions_cost": 0.025564
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 5062,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T20:12:35+00:00"
+}

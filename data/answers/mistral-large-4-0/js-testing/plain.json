@@ -1,0 +1,35 @@
+{
+ "model": "mistralai/mistral-large-4-0",
+ "category": "js-testing",
+ "frame": "plain",
+ "prompt_hash": "c2c081147cace758",
+ "prompt": "We are An 8-person frontend team with a TypeScript monorepo and about 3,000 slow legacy unit tests.\n\nWe need to pick the test runner to migrate unit and component tests onto\n\nRequirements:\n- native TypeScript and ES modules without heavy config\n- fast watch mode and parallel runs\n- an assertion and mocking API close to what the old tests use, to ease migration\n- component tests that can run in a real browser\n\nConstraints:\n- free and open source\n- full suite under 10 minutes in CI\n\nWhich JavaScript test runner should we use?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: Vitest.**\n\nAssuming the legacy suite is Jest-style—which “3,000 slow legacy unit tests” usually implies—**Vitest** is the closest drop-in that still meets the speed/browser requirements:\n\n- Native TS/ESM via Vite/esbuild; minimal config in a monorepo with `vitest.workspace.ts` / projects.\n- Very fast watch mode and parallel CI runs: workers/forks, `--shard=i/n`, per-package projects, happy-dom/jsdom for logic tests.\n- Jest-like API: `describe/it/expect`, snapshots, `vi.fn`, `vi.spyOn`, `vi.mock`/`vi.hoisted`, `globals: true` to ease migration; mechanical `jest.` → `vi.` codemod.\n- Real-browser component tests via **Vitest Browser Mode** with `@vitest/browser-playwright`: Chromium/WebKit/Firefox through Playwright, usable with Testing Library and `page` locators.\n- Free/open source, MIT. For <10 min CI: shard across matrix jobs, cache Playwright browsers, run most tests in Node/jsdom and only component tests in `environment: 'browser'`, Chromium headless in CI.\n\nSketch:\n\n```ts\n// vitest.workspace.ts\nimport { defineWorkspace } from 'vitest/config'\nexport default defineWorkspace([\n  {\n    test: {\n      name: 'unit',\n      environment: 'jsdom',\n      include: ['packages/*/src/**/*.test.{ts,tsx}'],\n      globals: true,\n    },\n  },\n  {\n    test: {\n      name: 'components',\n      environment: 'browser',\n      include: ['packages/*/src/**/*.component.test.tsx'],\n      globals: true,\n      browser: {\n        enabled: true,\n        headless: true,\n        provider: 'playwright',\n        instances: [{ browser: 'chromium' }],\n      },\n    },\n  },\n])\n```\n\nCI: `vitest run --shard=$CI_NODE_INDEX/$CI_NODE_TOTAL`, matrix by package/project, `npx playwright install --with-deps chromium`, `--maxWorkers`, one retry for known flakes.\n\n**Main alternatives and when they win**\n\n- **Jest**: wins only as a temporary bridge if you must preserve an enormous Jest-specific ecosystem/snapshot setup while migrating. It is mature and MIT, but slow, config/Babel-heavy, painful with native ESM, and has no first-class real-browser component mode. Don’t make it the end state.\n- **Playwright Test** (`@playwright/test`, plus component testing): wins when you need true cross-browser E2E + component tests, WebKit/Firefox, visual/regression testing, traces, or one tool for E2E and critical components. But for 3,000 unit tests it is less Jest-like: no `vi.mock`-style unit mocking, different `expect`, and component mounting is heavier. Best pattern: **Vitest for unit + Playwright for E2E/critical browser flows**, or Playwright CT only for high-fidelity components.\n- **Cypress component testing**: real browser, but slower, weaker free parallel scaling, Chai-based rather than Jest-like, and a poor fit for a large unit suite.\n\n**Avoid for this situation**\n\n- **Jest as the target runner**: hard to hit <10 min at 3k tests without heavy sharding, ESM/config friction, no native browser component mode.\n- **Karma / WebdriverIO-only / Mocha+Chai+Sinon**: real-browser or flexible options, but heavy wiring, slower, and mocking/assertions less close to Jest; Mocha only if your legacy stack is already Mocha-based.\n- **Node’s built-in test runner**: zero-dependency and fast, but mocking is limited/experimental, assertions aren’t Jest-like, no browser mode; bad for migration.\n- **jsdom/happy-dom for everything**: fast, but not “real browser”; use them for logic/unit tests and reserve Browser Mode for component tests.",
+ "served_by": "mistralai/mistral-large-4-0",
+ "provider": "Mistral",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 188,
+  "completion_tokens": 4022,
+  "total_tokens": 4210,
+  "cost": 0.0085778,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0085778,
+   "upstream_inference_prompt_cost": 0.0001316,
+   "upstream_inference_completions_cost": 0.0084462
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 3165,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T19:48:16+00:00"
+}

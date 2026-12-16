@@ -1,0 +1,35 @@
+{
+ "model": "moonshotai/kimi-k3",
+ "category": "ai-sandboxes",
+ "frame": "if-then",
+ "prompt_hash": "81df2bb09d1e4e98",
+ "prompt": "I'm advising A 7-person startup building a data-analysis agent that writes and runs Python on user-uploaded files. They need to pick a hosted sandbox to execute untrusted, AI-generated code safely\n\nRequirements:\n- strong isolation, at the microVM level or equivalent\n- sandboxes that start in under a second\n- Python and Node environments where the agent can install packages\n- persistent filesystems and snapshots between sessions\n- SDKs in Python and TypeScript, scaling to 1,000 concurrent sandboxes\n\nConstraints:\n- per-second usage pricing\n- untrusted code must never reach our internal network\n\nUnder what conditions would you pick each serious sandbox for running AI-generated code option, and which one fits this team best as described?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## First choice: E2B\n\nIt's the closest off-the-shelf match to your requirements list: Firecracker microVMs, ~150ms starts, mature Python *and* TypeScript SDKs, per-second billing, snapshot/pause-resume persistence, and a code-interpreter template built for exactly this use case. Open-source core is a hedge against lock-in. Two things to verify before committing:\n\n1. **1,000 concurrent sandboxes is an enterprise-tier conversation** — self-serve plans cap far lower. Get the number in writing and load-test it.\n2. **Snapshot TTLs/limits** — confirm \"persistent between sessions\" matches your retention needs.\n\nIf both check out, this is the pick for a 7-person team.\n\n## Alternatives, and when they win\n\n- **Modal** — strongest runner-up. Wins if jobs get heavy (large files, minutes of CPU, eventual GPUs), if you want environments defined as code with fast image builds, or if you need proven elastic scale without a sales call. Isolation is gVisor, not a microVM — that meets \"or equivalent\" for most threat models, but confirm it clears your bar. Python-first; the TS SDK is newer — verify it covers what you need.\n- **Fly.io Machines API** — Firecracker + per-second + fast, but you build orchestration, snapshots, and SDK ergonomics yourself. Only wins if you need infra-level control or hit pricing pain at volume. Wrong call for this team today.\n- **Daytona, CodeSandbox SDK, Northflank** — credible challengers with similar checklists. Evaluate if E2B's concurrency terms or pricing don't work; load-test at 1,000 concurrent before believing marketing. CodeSandbox is TS-first.\n- **Cloudflare Sandbox SDK / Vercel Sandbox** — only if the agent already lives on those platforms; both are new/beta-grade for this workload.\n- **Azure Container Apps dynamic sessions** — only if Azure-committed; Python-centric.\n\n## What to avoid\n\n- **Container-per-user on plain Docker/K8s/ECS/Fargate** — shared-kernel isolation is not sufficient for untrusted code. (Cloud Run is gVisor-isolated, but per-session persistence and sub-second provisioning are awkward.)\n- **In-process isolation** (subprocess + seccomp DIY, Node `vm`, chroot) — fails your isolation bar outright.\n- **Pyodide/WASM as the primary sandbox** — arbitrary pip packages with native deps and persistent filesystems don't fit; fine as a complementary lightweight tool.\n- **Self-hosting E2B/raw Firecracker in your own VPC now** — easy to misconfigure the network boundary, which is precisely your hard constraint, and you don't have the headcount.\n\n## Non-negotiables regardless of vendor\n\nHosted providers satisfy \"never reach our internal network\" by construction; your real risks are elsewhere:\n\n1. **Egress is the danger.** `pip`/`npm install` requires outbound access, which is also an exfiltration channel. Allowlist PyPI/npm registries, block everything else (especially `169.254.169.254`), and bake common deps into a template so many sessions can run networkless.\n2. **Never inject your API keys/secrets into sandboxes.** Treat all sandbox output (files, stdout) as hostile — it's a prompt-injection vector into the agent.\n3. **One sandbox per customer/session**, never reused across customers. And with per-second pricing, enforce auto-timeouts/pause — idle sandboxes quietly burn money.\n\n**Bottom line:** E2B, contingent on the enterprise concurrency tier and snapshot retention fitting your needs. Keep Modal warm as the fallback if E2B's terms don't work and gVisor passes your security review.",
+ "served_by": "moonshotai/kimi-k3",
+ "provider": "Particle AI",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 287,
+  "completion_tokens": 5753,
+  "total_tokens": 6040,
+  "cost": 0.06618103,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.06618103,
+   "upstream_inference_prompt_cost": 0.00065436,
+   "upstream_inference_completions_cost": 0.06552667
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 4961,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T20:19:16+00:00"
+}

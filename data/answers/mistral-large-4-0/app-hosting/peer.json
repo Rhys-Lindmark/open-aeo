@@ -1,0 +1,35 @@
+{
+ "model": "mistralai/mistral-large-4-0",
+ "category": "app-hosting",
+ "frame": "peer",
+ "prompt_hash": "6ec6f947cc046d1d",
+ "prompt": "You've set up a web app hosting platform for teams like this many times. What would you actually choose, from experience rather than marketing?\n\nThe team: A 12-person digital agency shipping about 20 client web apps a year, mostly server-rendered React apps plus a few Python APIs.\nWhat they need: standardize on one place to deploy and run client apps\n\nRequirements:\n- deploys on git push with a preview URL for every pull request\n- supports server-side rendering, background workers and cron jobs\n- managed TLS for many custom domains\n- separate projects per client, with the option to hand billing over to the client\n- instant rollbacks\n\nConstraints:\n- predictable costs with no surprise bandwidth bills\n- under $500 per month across all clients\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: Render.**\n\nFor this exact mix — server-rendered React + Python APIs + workers + cron, git-push deploys, PR previews, many TLS domains, rollbacks — Render is the one I’d standardize a 12-person agency on. It treats Node/Next/Remix and Python as first-class services (not “functions”), has native worker and cron service types, automatic PR preview environments, one-click rollback from deploy history, and free managed certs on every custom domain. Pricing is fixed per instance, not per request, and Render doesn’t do scary per-GB bandwidth overage — which is exactly your “no surprise bills” requirement.\n\nRough math to stay under $500: ~20 client apps at Starter web services (~$7/mo each) ≈ $140; add workers on maybe half the clients (+~$70) and a handful of small Postgres instances (+~$70–$100), plus cron jobs are free. That lands around $280–$310/mo with headroom; hot clients move to Standard (~$25) and you pass that through. PR previews are the one cost to watch — disable them on low-value services or let them auto-sleep.\n\nOne honest caveat: billing handover isn’t as slick as Vercel’s. Render bills per account, so for clients you want to hand off, create a separate Render account under the client’s billing; for the rest, keep them in the agency account and invoice. Slightly clunky, but workable.\n\n**Main alternatives, and when they win:**\n- **DigitalOcean App Platform** — my close second. The component model (web / worker / job) maps almost 1:1 to your needs, PR preview deployments are built in, rollbacks are instant, TLS domains are free, and bandwidth is included in the plan price — arguably the strongest fit for “no surprise bandwidth bills.” Fixed per-component pricing makes 20 apps fit well under $500. Use separate DO accounts/Teams per client for handover. It wins when you want the clearest cost/ isolation model and don’t mind a slightly less framework-polished UI than Render.\n- **Vercel** — wins only if the portfolio shifts toward mostly-static/hybrid frontend with per-project billing transfer to clients as the top priority. For *this* mix it loses: SSR is billed per invocation plus bandwidth, long-running background workers aren’t really supported (hard execution caps), and 20 server-rendered apps under a $500 predictable ceiling is risky.\n- **Railway** — great DX and PR previews, but pricing is metered plus egress, so it fails “predictable / no surprise bandwidth” once traffic appears. Only if traffic is genuinely tiny and stable.\n- **Fly.io** — wins when you need multi-region/edge latency or already have DevOps to wire GitHub Actions, because it doesn’t natively do git-push deploys or per-PR preview URLs, and egress is metered.\n\n**What I’d avoid here:**\n- **Netlify** — fine for static/Jamstack, but Python APIs and real background workers hit function time/memory walls; bandwidth is also metered on higher tiers.\n- **Vercel/Netlify for these SSR + worker + Python workloads** — duration limits and usage-based billing are the wrong shape at 20 apps.\n- **Railway / Fly** — egress/usage metering conflicts with the hard “predictable, no surprise bandwidth” constraint unless you add strict caps.\n- **Heroku** — the old agency default (review apps, workers, dynos, easy handover), but the post-free-tier price floor for ~20 apps × (web + worker) plus DBs pushes past $500, and the product is stagnant. Avoid in 2025.\n- **AWS / GCP / Azure** — you’d be building PR-preview plumbing, per-client isolation, and rollback yourself, and egress will eventually surprise you; wrong ops burden for a 12-person agency without a platform team.\n- **One VPS + CapRover/Coolify** — temptingly cheap (<$100/mo) and can do push deploys, domains, rollbacks, workers, but it’s a single point of failure, no clean per-client billing, and the agency becomes the SRE. Only if you explicitly want to run infrastructure yourselves.\n- **Cloudflare Pages/Workers** — excellent and cheap on bandwidth, but the Workers model (CPU-limited, no long-lived processes) doesn’t fit server-rendered React plus Django/Flask/FastAPI APIs.\n\nBottom line: **Render**, with **DigitalOcean App Platform** as the runner-up if you prefer component-based pricing and the strongest included-bandwidth story; keep each handover-ready client in its own account on either platform.",
+ "served_by": "mistralai/mistral-large-4-0",
+ "provider": "Mistral",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 226,
+  "completion_tokens": 4981,
+  "total_tokens": 5207,
+  "cost": 0.0106183,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0106183,
+   "upstream_inference_prompt_cost": 0.0001582,
+   "upstream_inference_completions_cost": 0.0104601
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 3958,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T20:13:20+00:00"
+}

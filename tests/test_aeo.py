@@ -32,7 +32,7 @@ EXTRACTION = {
 }
 
 
-def fake_call(model, messages, json_mode=False, retries=4):
+def fake_call(model, messages, json_mode=False, retries=4, think=False):
     if json_mode:
         return {"text": json.dumps(EXTRACTION), "served_by": model, "provider": "fake", "usage": {}, "finish_reason": "stop"}
     return {"text": ANSWER, "served_by": model, "provider": "fake", "usage": {"cost": 0.001}, "finish_reason": "stop"}
@@ -80,7 +80,8 @@ class EndToEnd(unittest.TestCase):
         self.assertEqual(len(detail["answers"]), 2 * len(frames))
 
     def test_norm_and_squash(self):
-        self.assertEqual(aeo.norm_name("Amazon SES (Simple Email Service)"), "amazon ses")
+        self.assertEqual(aeo.norm_name("Amazon SES (Simple Email Service)"), "aws ses")
+        self.assertEqual(aeo.norm_name("Amazon Textract"), aeo.norm_name("AWS Textract"))
         self.assertEqual(aeo.norm_name("Apollo.io"), aeo.norm_name("Apollo"))
         self.assertEqual(aeo.norm_name("Next.js"), "next.js")
         self.assertIn(aeo.squash("a **bold**  claim"), aeo.squash("This is a bold claim."))

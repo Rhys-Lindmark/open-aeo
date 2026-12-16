@@ -1,0 +1,35 @@
+{
+ "model": "qwen/qwen3.8-flash",
+ "category": "js-testing",
+ "frame": "plain",
+ "prompt_hash": "c2c081147cace758",
+ "prompt": "We are An 8-person frontend team with a TypeScript monorepo and about 3,000 slow legacy unit tests.\n\nWe need to pick the test runner to migrate unit and component tests onto\n\nRequirements:\n- native TypeScript and ES modules without heavy config\n- fast watch mode and parallel runs\n- an assertion and mocking API close to what the old tests use, to ease migration\n- component tests that can run in a real browser\n\nConstraints:\n- free and open source\n- full suite under 10 minutes in CI\n\nWhich JavaScript test runner should we use?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## First choice: Vitest\n\nUse **Vitest**, with:\n\n- **Node / jsdom / happy-dom** for fast unit tests  \n- **Vitest Browser Mode + Playwright** for component tests in a real browser  \n- **Vitest workspace projects** in the monorepo to run non-browser and browser tests separately\n\nWhy Vitest fits your requirements best:\n\n- **Native TypeScript + ESM**: built on Vite, usually minimal config.\n- **Fast watch mode**: instant transforms, caching, hot reload.\n- **Parallel execution**: worker threads/processes, CI shards.\n- **Jest-like API**: `describe`, `it/test`, `expect`, `vi.fn`, `vi.mock`, `vi.spyOn`, snapshots, coverage. This eases migration from Jest-style legacy tests.\n- **Real-browser component tests**: `@vitest/browser` can run components in Chromium/Firefox/WebKit via Playwright or WebdriverIO.\n- **Free/open source**: MIT.\n- **Realistic CI under 10 minutes**: keep most tests in Node/jsdom; run only true browser component tests in browser mode.\n\n## Main alternatives\n\n### Playwright Test\n\nChoose Playwright Test if **browser/component/E2E tests dominate** and you want the strongest browser test runner.\n\nIt wins for:\n\n- cross-browser reliability\n- traces, videos, screenshots\n- visual/e2e testing\n- flaky-browser debugging\n\nBut it is less ideal as the only runner for 3,000 legacy unit tests if those are mostly Jest-style pure JS/TS logic.\n\n### Web Test Runner\n\nChoose Web Test Runner if you want **strictly browser-native, no bundler, no virtual DOM**, and are okay with more config and slower runs.\n\nIt wins when:\n\n- tests must run in the actual browser only\n- Vite/browser-mode setup feels too indirect\n- framework component tests are deeply tied to real DOM APIs\n\nDownside: less familiar Jest-style workflow, usually slower and less convenient for large mixed unit/component suites.\n\n### Jest\n\nUse Jest only if migration must be literal and immediate: many old tests run unchanged today, and ESM/browser support is not urgent.\n\nJest wins for:\n\n- legacy Jest ecosystem compatibility\n- mature community plugins\n- teams that refuse to rewrite any test APIs\n\nBut Jest is weaker for your target state because native ESM, fast watch/parallel behavior, and real-browser component testing are less pleasant than Vitest + browser mode.\n\n## Avoid for this situation\n\n### Karma\n\nAvoid **Karma** as a primary runner. It is slow, awkward with modern TypeScript/ESM, browser-launching is often flaky, and the DX is dated.\n\n### Cypress as the main runner\n\nAvoid **Cypress** as the main runner for 3,000 unit tests. Cypress is excellent for browser component/E2E testing, but it is heavier and usually slower for pure unit tests.\n\n### Mocha + Chai + Sinon hand-assembled stack\n\nAvoid unless you specifically want those APIs. It requires extra config and glue for parallel runs, TypeScript, ESM, browser tests, watch mode, and component tests. You will spend effort rebuilding things Vitest provides.\n\n## Recommended practical setup\n\n```ts\n// vitest.workspace.ts\nexport default [\n  {\n    test: {\n      name: 'unit',\n      environment: 'node', // or happy-dom/jsdom if needed\n    },\n  },\n  {\n    test: {\n      name: 'browser-components',\n      browser: {\n        enabled: true,\n        provider: 'playwright',\n        headless: true,\n        instances: [\n          { browser: 'chromium' },\n          // add firefox/webkit only if required\n        ],\n      },\n    },\n  },\n]\n```\n\n**Bottom line:** choose **Vitest**. Use **Playwright as the browser provider** for component tests. Reserve full **Playwright Test** for when browser/E2E testing becomes the dominant workload.",
+ "served_by": "qwen/qwen3.8-flash",
+ "provider": "Alibaba",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 240,
+  "completion_tokens": 3183,
+  "total_tokens": 3423,
+  "cost": 0.00153201,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.00153201,
+   "upstream_inference_prompt_cost": 3.6e-05,
+   "upstream_inference_completions_cost": 0.00149601
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 2325,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T01:50:13+00:00"
+}

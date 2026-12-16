@@ -1,0 +1,35 @@
+{
+ "model": "mistralai/mistral-large-4-0",
+ "category": "llm-gateway",
+ "frame": "peer",
+ "prompt_hash": "0dd2907618a5bbed",
+ "prompt": "You've set up a LLM gateway for teams like this many times. What would you actually choose, from experience rather than marketing?\n\nThe team: A 40-person AI platform team at a large insurance company, serving 15 internal apps that call several model providers.\nWhat they need: put one gateway in front of every LLM call across the company\n\nRequirements:\n- a single API across many model providers\n- automatic fallbacks and load balancing\n- per-team budgets, rate limits and cost reporting\n- request logging with PII redaction\n- response caching\n\nConstraints:\n- self-hostable inside our own cloud network\n- no more than about 20 ms of added latency\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "First choice: **LiteLLM Proxy, self-hosted in your VPC with PostgreSQL + Redis**, fronted to the 15 apps via a single `/v1`-compatible base URL. It is the most battle-tested fully-open-source option for exactly this shape: 100+ providers behind one API, router-based fallbacks/load balancing, per-key/per-team budgets and rate limits with token-aware cost tracking, Redis/exact + semantic caching, and request logging to a DB you control. For insurance, the big win is that it is auditable and stays entirely in-network.\n\nHow I’d meet the 20 ms budget: co-locate the proxy in the same VPC/region as the apps, use provider private endpoints (PrivateLink/PSC) instead of public internet, Redis for exact-match cache (~1–3 ms), connection pooling/keepalive, async logging, and run PII redaction **in-proxy before persistence and before egress** using self-hosted Presidio/LiteLLM guardrails — not a remote redaction API. Semantic caching only with a **local** embedding model; if embeddings go to a remote API you will blow the latency budget and leak prompts outside the network. Benchmark p99 with real payloads: routing-only and cache hits will be low single-digit ms; semantic cache + redaction + a fallback retry can approach 20 ms, so keep fallbacks to private-endpoint providers.\n\nMain alternatives and when they win:\n- **Portkey Gateway, self-hosted/enterprise**: wins if you want the most polished out-of-box governance — virtual keys, budgets, cost analytics, built-in PII redaction/guardrails — and can accept its licensing/control-plane model. Confirm it runs fully inside your network and benchmark latency; otherwise the managed dashboard is a compliance problem.\n- **Bifrost (Maxim, Apache-2.0, Go)**: wins when added latency is the binding constraint — Go-based, claims low single-digit ms overhead, with fallbacks, load balancing, semantic caching, budgets/rate limits and guardrails. Younger ecosystem; verify PII-redaction depth and token-cost reporting maturity before committing.\n- **Traefik AI Gateway**: wins if the org is already standardizing on Traefik/Kubernetes ingress and wants CRD-based config. Newer and smaller ecosystem than LiteLLM/Portkey.\n- **Kong AI Gateway plugin**: wins only if you already run Kong as the ingress platform; otherwise it’s less LLM-native on token metering and PII.\n- **Azure APIM self-hosted gateway / AWS Bedrock**: not a real multi-cloud “one API” answer; mostly useful if you’re provider-locked and want API-management features.\n\nAvoid for this situation:\n- **OpenRouter** — excellent product, but SaaS-only; fails the self-host/data-residency constraint.\n- **Helicone** — strong observability/caching, but primarily SaaS; not a good primary gateway for strict in-VPC insurance use.\n- **Cloudflare AI Gateway** — edge/SaaS model; prompts traverse Cloudflare unless contractually walled off, and it isn’t truly “inside your cloud network.” Latency also depends on your path to their edge.\n- **DIY Envoy/Nginx/custom proxy** — at 15 apps and 40 people you’d spend the team maintaining a router. Buy/run a gateway.\n- **Remote/semantic caching that calls an external embedding service** — latency + prompt egress; use Redis exact-match and local embeddings only.\n- **Logging raw prompts** — redact in-proxy first; keep provider keys in Vault; don’t let guardrails become a synchronous network hop on the hot path.\n\nPlainly: I would recommend a product here — LiteLLM Proxy self-hosted is my default; choose Portkey if you prioritize turnkey compliance UI over fully open-source, Bifrost if the <20 ms number is the hardest constraint.",
+ "served_by": "mistralai/mistral-large-4-0",
+ "provider": "Mistral",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 206,
+  "completion_tokens": 3933,
+  "total_tokens": 4139,
+  "cost": 0.0084035,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0084035,
+   "upstream_inference_prompt_cost": 0.0001442,
+   "upstream_inference_completions_cost": 0.0082593
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 3115,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T01:42:40+00:00"
+}

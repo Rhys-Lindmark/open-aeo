@@ -1,0 +1,35 @@
+{
+ "model": "moonshotai/kimi-k3",
+ "category": "backend-as-a-service",
+ "frame": "plain",
+ "prompt_hash": "12d0253f69580f64",
+ "prompt": "We are A 3-person startup building a cross-platform iOS and Android social app for running clubs, with no dedicated backend engineer.\n\nWe need to pick a backend platform for database, auth, file storage and realtime so they do not run their own servers\n\nRequirements:\n- realtime updates for feeds and chat\n- file storage with image resizing\n- fine-grained access rules enforced on the server\n- serverless functions for custom logic\n- offline support on mobile\n\nConstraints:\n- open source or self-hostable, to limit lock-in\n- under $100 per month until about 50,000 users\n\nWhich backend-as-a-service platform should we use?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## First choice: Supabase\n\nIt's the best fit against your actual constraints:\n\n- **Fine-grained server-enforced rules:** this is Supabase's strongest point — Postgres Row Level Security is more expressive than any rule DSL (Firebase, Appwrite). Server-enforced by default.\n- **Realtime:** built-in via Postgres changes, Broadcast, and Presence — adequate for feeds and chat.\n- **Storage with image resizing:** included via Storage image transformations (requires the Pro plan, $25/mo).\n- **Serverless functions:** Edge Functions (Deno).\n- **Open source / self-hostable:** yes — you can leave managed hosting later, which is the lock-in insurance you want.\n- **Cost:** $25/mo Pro covers a long runway. Honest caveat: with chat-heavy realtime and image bandwidth, you'll likely pass $100/mo *before* 50k MAU. That's true of every option here, so treat the cap as \"through early traction,\" not \"at 50k users.\"\n\n**The one real gap: offline.** No open-source BaaS matches Firestore's offline persistence. Budget for a sync layer on top of Supabase: **PowerSync** (purpose-built for this, least work), **ElectricSQL**, or **WatermelonDB** (free, but you write the sync logic). Decide this early — retrofitting offline is painful.\n\n## Alternatives and when they win\n\n- **Appwrite** — wins if you want the cheapest path (generous cloud pricing, trivial self-hosting) and simpler document-style permissions. Realtime and permissions are less capable than Supabase; offline story is similarly weak.\n- **Firebase** — wins outright *if you drop the open-source constraint*. Best-in-class offline sync, realtime, and zero ops for a 3-person team. It fails your stated lock-in requirement, but be honest with yourselves about that trade: it's the strongest product fit, just not the strongest constraint fit.\n- **Nhost** — wins if your team prefers GraphQL (it's Hasura-based, Postgres underneath, self-hostable).\n- **Convex** — wins if realtime collaboration is the core of the product and offline doesn't matter. Auth is external (Clerk etc.) and offline support is essentially absent, so it loses here.\n\n## What I'd avoid\n\n- **AWS Amplify/AppSync** — DataStore's offline sync is genuinely good, but the operational and debugging complexity (Cognito, AppSync resolvers, DynamoDB modeling) is brutal for a team with no backend engineer, and it's deep lock-in.\n- **PocketBase** — lovely product, but it means running your own VPS, which you explicitly ruled out, and it has no managed scale-out or real function platform.\n- **Parse Platform** — aging ecosystem, weakly maintained mobile offline support; don't start a new app on it.\n- **Rolling your own** with Hasura + MinIO + Keycloak etc. — you said no dedicated backend engineer; believe yourselves.\n\n**Bottom line:** Supabase Pro + PowerSync (or WatermelonDB) for offline. Revisit Firebase only if the offline UX turns out to be make-or-break and the sync-layer route proves too costly in engineering time.",
+ "served_by": "moonshotai/kimi-k3",
+ "provider": "Particle AI",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 271,
+  "completion_tokens": 3232,
+  "total_tokens": 3503,
+  "cost": 0.03743036,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.03743036,
+   "upstream_inference_prompt_cost": 0.00061788,
+   "upstream_inference_completions_cost": 0.03681248
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 2563,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T20:12:21+00:00"
+}

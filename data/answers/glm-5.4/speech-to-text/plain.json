@@ -1,0 +1,35 @@
+{
+ "model": "z-ai/glm-5.4",
+ "category": "speech-to-text",
+ "frame": "plain",
+ "prompt_hash": "b4b5186c164c3be3",
+ "prompt": "We are A 12-person startup analyzing call-center calls for healthcare clinics, about 500,000 minutes of audio a month.\n\nWe need to choose a speech-to-text API for call transcription and analytics\n\nRequirements:\n- high accuracy on noisy phone audio with varied accents\n- speaker diarization\n- both real-time streaming and batch transcription\n- custom vocabulary for medical terms\n- word-level timestamps\n\nConstraints:\n- will sign a HIPAA business associate agreement\n- under about $0.01 per minute at our volume\n\nWhich speech-to-text API should we use?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## First choice: Deepgram\n\nIt's the only vendor that hits every requirement without breaking the budget:\n\n- **Accuracy on phone audio**: models (Nova-2/Nova-3) are trained heavily on telephony data; consistently top-tier on noisy 8kHz call audio.\n- **Diarization**: built-in on single-channel audio; also supports channel separation if your calls are dual-channel (agent/caller per channel — use this if available, it's more reliable than diarization).\n- **Streaming + batch**: yes to both, with genuinely low-latency WebSocket streaming (~300ms).\n- **Custom vocabulary**: keyword/phrase boosting at request time, plus custom model training on enterprise plans — good for drug names and clinic jargon.\n- **Word-level timestamps**: yes, on every word.\n- **HIPAA**: will sign a BAA; US-region processing; contractually doesn't train on your data (there's also a zero-retention option).\n- **Price**: list is roughly $0.004–$0.009/min depending on model and streaming vs. batch, with volume discounts at your scale (~500k min/mo) — comfortably under $0.01/min. (Verify current pricing; it changes.)\n\n## Alternatives worth considering\n\n- **Google Cloud Speech-to-Text (v2/Chirp)**: Possibly the best raw accuracy on varied accents, full feature set, standard BAA. But list pricing is roughly $0.016+/min — over budget unless you negotiate committed-use pricing. Wins if you're already on GCP and get a discount under $0.01, or if your own benchmark shows Deepgram struggling with your accent mix.\n- **Microsoft Azure Speech**: Solid accuracy, BAA, custom speech models, commitment tiers cut list price (~$0.017/min) substantially. Wins if you're a Microsoft shop with existing Azure spend.\n- **Speechmatics**: Best-in-class multilingual/accent coverage, BAA available. Consider if your clinics serve heavily multilingual patient populations.\n- **AssemblyAI**: Excellent accuracy and nice analytics add-ons, but historically **no HIPAA BAA** — disqualifying for PHI unless that has changed. Verify before spending time on it.\n\n## Avoid for this use case\n\n- **OpenAI Whisper API**: No BAA, no diarization, no streaming, no custom vocabulary, segment-level (not word-level) timestamps. Fails your compliance constraint and 4 of 5 feature requirements. Azure OpenAI's Whisper adds a BAA but not the missing features.\n- **Amazon Transcribe**: Has the features and a BAA, but ~$0.024/min list is 2.4x your budget, and accuracy on noisy audio lags the newer models.\n- **Self-hosted Whisper/faster-whisper + pyannote**: Cheapest at scale, but streaming support is poor and you'd be building infra instead of product — wrong trade for a 12-person team. Revisit at several million minutes/month.\n\n## Before you commit\n\nBuild a labeled test set from ~2 hours of your real calls (representative accent mix, noise conditions) and measure WER with Deepgram vs. Google. Benchmark rankings on phone audio don't always match your specific population, and a week of evaluation is cheap insurance on a multi-thousand-dollar monthly commitment.",
+ "served_by": "z-ai/glm-5.4",
+ "provider": "Modal",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 180,
+  "completion_tokens": 5608,
+  "total_tokens": 5788,
+  "cost": 0.0249272,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0249272,
+   "upstream_inference_prompt_cost": 0.000252,
+   "upstream_inference_completions_cost": 0.0246752
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 4914,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T01:55:47+00:00"
+}

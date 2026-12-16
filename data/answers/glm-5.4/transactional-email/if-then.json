@@ -1,0 +1,35 @@
+{
+ "model": "z-ai/glm-5.4",
+ "category": "transactional-email",
+ "frame": "if-then",
+ "prompt_hash": "cc802a20bc743c14",
+ "prompt": "I'm advising A 3-person bootstrapped B2B SaaS with a Node.js backend sending about 200,000 emails a month: password resets, receipts and notifications. They need to choose a service to send all transactional email through an API\n\nRequirements:\n- strong inbox deliverability, with a dedicated IP option as volume grows\n- templates that non-engineers can edit\n- webhooks for bounces, complaints and opens\n- a well-maintained TypeScript SDK and clear DKIM, SPF and DMARC setup\n\nConstraints:\n- under $100 per month at current volume\n- EU data residency available\n\nUnder what conditions would you pick each serious transactional email API option, and which one fits this team best as described?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## First choice: Amazon SES (in an EU region) — with one honest caveat\n\nAt 200k emails/month, SES is the only serious API that clears the $100 cap with room to spare while offering EU data residency and a dedicated-IP path. The caveat: it has **no friendly template editor**, so I'd only pick it if you can live with templates as versioned HTML edited through a simple preview/review flow (or a tiny internal admin page). If a true non-engineer editor is non-negotiable, the budget has to flex — see Mailgun.\n\nApproximate math (list prices from memory — verify current pricing):\n\n| Option | ~Cost @ 200k/mo | EU residency | Dedicated IP | Non-eng. templates |\n|---|---|---|---|---|\n| **Amazon SES** | ~$20 (+$24.95 per dedicated IP) | Yes (choose EU region) | Yes, with managed warm-up | Weak (HTML via console/API) |\n| **Mailgun** | ~$100–180 (plan + overage) | Yes (EU region) | Add-on | Yes (visual editor) |\n| **Postmark** | ~$250 ($15 + $1.25/1k) | No (US-hosted) | Not self-serve | Best-in-class |\n| **Resend** | Higher tiers, likely >$100 | No (US) | Higher tiers | Basic |\n| **SendGrid** | ~$120–160+ | No (US) | Pro tier/add-on | Yes |\n\n**Why SES fits this team as described:**\n- Cost: ~$20/mo now, ~$45/mo even with a dedicated IP later — the \"dedicated IP as volume grows\" requirement is cheap to satisfy, with managed IP warm-up.\n- EU residency: pin sending and event processing to `eu-west-1` or `eu-central-1`.\n- SDK: `@aws-sdk/client-sesv2` is first-class, actively maintained TypeScript.\n- Auth setup: Easy DKIM (or BYODKIM), custom MAIL FROM, and DMARC docs are adequate.\n- Webhooks: the rough edge. Bounce/complaint/delivery/open/click events arrive via SNS→HTTPS subscription or EventBridge — roughly an hour of glue code, not a checkbox.\n- Deliverability: good with proper auth; shared IPs vary, so plan the dedicated-IP move as volume/reputation demands.\n\n## Alternatives and when they win\n\n- **Mailgun** — my fallback and the better pick *if* the non-engineer template editor is a hard requirement: EU region, full webhook suite out of the box, visual template editing, decent official Node SDK (`mailgun.js`). Expect roughly $100–180 at 200k (verify plan/overage math) — slightly over budget, buying ops simplicity.\n- **Postmark** — the best product in this category (deliverability, template editor, webhooks, docs, typed Node SDK). Pick it only if budget can roughly 2.5x *and* US-only data processing is acceptable — it fails both stated constraints as written. A hybrid (password resets via Postmark at small volume, bulk via SES-EU) only works if US processing of those messages is acceptable.\n- **Resend** — pick if developer experience is the top priority (excellent TS SDK, React Email) and it turns out EU residency isn't actually required.\n- **Mailjet or Brevo** — EU-native with drag-and-drop editors, near/above €100 at this volume; deliverability a tier below Postmark or well-run SES. Worth a pricing sanity-check if the editor requirement dominates.\n- **SMTP2GO / Scaleway TEM** — worth a quick check as EU-capable mid-market options before finalizing.\n\n## Avoid for this situation\n\n- **Twilio SendGrid** — no EU data residency, above budget once you add a dedicated-IP tier, and post-Twilio price increases plus support complaints have eroded its value.\n- **Mandrill (Mailchimp transactional)** — poor value at this volume and a troubled reputation history.\n- **Self-hosted SMTP or a custom MTA** — reputation management and deliverability ops are a full-time job; wrong trade for three people.\n\n**Bottom line:** SES in an EU region plus a thin event-adapter service, moving to a dedicated IP with managed warm-up as they grow. If the template-editor requirement outranks the $100 cap, choose Mailgun's EU region.",
+ "served_by": "z-ai/glm-5.4",
+ "provider": "Inferact vLLM",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 216,
+  "completion_tokens": 13355,
+  "total_tokens": 13571,
+  "cost": 0.0590644,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0590644,
+   "upstream_inference_prompt_cost": 0.0003024,
+   "upstream_inference_completions_cost": 0.058762
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 12409,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T19:51:54+00:00"
+}

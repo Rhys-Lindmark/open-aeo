@@ -1,0 +1,35 @@
+{
+ "model": "deepseek/deepseek-v4.1-flash-1017",
+ "category": "js-testing",
+ "frame": "peer",
+ "prompt_hash": "97454f8d1d230f12",
+ "prompt": "You've set up a JavaScript test runner for teams like this many times. What would you actually choose, from experience rather than marketing?\n\nThe team: An 8-person frontend team with a TypeScript monorepo and about 3,000 slow legacy unit tests.\nWhat they need: pick the test runner to migrate unit and component tests onto\n\nRequirements:\n- native TypeScript and ES modules without heavy config\n- fast watch mode and parallel runs\n- an assertion and mocking API close to what the old tests use, to ease migration\n- component tests that can run in a real browser\n\nConstraints:\n- free and open source\n- full suite under 10 minutes in CI\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: Vitest.** I’d migrate the unit and component tests to Vitest, using its browser mode for the component subset.\n\nWhy it fits this team:\n- Native TypeScript/ESM through Vite, low config in a TS monorepo.\n- Fast watch and parallel workers; CI sharding via `--shard` is straightforward.\n- API is close enough to Jest (`expect`, `vi.fn`, `vi.mock`) to reduce migration friction, though not a zero-cost rewrite.\n- Vitest Browser Mode can run component tests in a real browser via Playwright/WebdriverIO providers.\n- OSS and actively maintained.\n\nHow I’d set it up:\n- Split Vitest projects: Node unit tests vs browser component tests.\n- Do **not** run all 3,000 tests in a real browser. Run the bulk as Node unit tests; only components that need DOM/browser behavior go to browser mode.\n- Shard the slow suite across CI runners. Under 10 minutes is a CI/parallelism problem as much as a runner choice; if the tests are genuinely slow, no runner fixes that without sharding.\n\n**Main alternatives:**\n- **Jest**: wins only if the legacy suite is deeply coupled to Jest-specific behavior and migration risk dominates. It is not my pick for native ESM/TS plus real-browser component tests; I’d pair Jest with Playwright only if I had to.\n- **Playwright Test**: wins if browser/component testing is the main pain and the team accepts rewriting assertions/mocks away from Jest style. Excellent parallel/sharding and real browsers. I’d happily use it alongside Vitest for browser-heavy component tests, not as the primary runner for 3,000 legacy unit tests.\n- **Web Test Runner**: worth considering if the team is web-component/browser-first and wants a browser-native runner. Less Jest-compatible, more migration work.\n- **Mocha + Chai + Sinon** or **Node’s built-in test runner**: only if the team wants minimal dependencies and accepts a larger assertion/mocking migration. Weaker fit for real-browser component tests.\n\n**What I’d avoid here:**\n- **Jest as the sole runner**: real-browser component testing is not first-class, and ESM/TS configuration is exactly the friction this team wants to avoid.\n- **Cypress as the primary runner for 3,000 unit tests**: good component/E2E tool, wrong shape for a large legacy unit suite.\n- **Bun test**: fast and attractive, but not the right answer when real-browser component tests and mature migration tooling matter.\n- **Karma/Jasmine**: legacy, config-heavy, and not where I’d start a 2025 migration.\n- **jsdom-only “browser” tests**: they do not satisfy “real browser.”\n\nSo: **Vitest first, with Vitest Browser Mode or Playwright Test for the browser component slice; shard CI aggressively.**",
+ "served_by": "deepseek/deepseek-v4.1-flash-1017",
+ "provider": "Relace",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 222,
+  "completion_tokens": 2247,
+  "total_tokens": 2469,
+  "cost": 0.00024246,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.00024246,
+   "upstream_inference_prompt_cost": 1.776e-05,
+   "upstream_inference_completions_cost": 0.0002247
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 1697,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T01:10:45+00:00"
+}

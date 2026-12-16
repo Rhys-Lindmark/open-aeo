@@ -1,0 +1,35 @@
+{
+ "model": "z-ai/glm-5.4",
+ "category": "llm-tracing",
+ "frame": "one-pick",
+ "prompt_hash": "785c7aa9f22609f0",
+ "prompt": "If you could recommend only one LLM observability and tracing tool to A 15-person startup running multi-step customer support agents in production, about 1 million traces a month., which would it be?\n\nThey need to get visibility into what the agents do in production and why they fail\n\nRequirements:\n- nested traces of every LLM call, tool call and retrieval step\n- cost and latency broken down per user and per feature\n- OpenTelemetry compatibility\n- replaying a failed trace with a changed prompt\n- framework-agnostic SDKs for Python and TypeScript\n\nConstraints:\n- open source with a self-hosted option\n- under $1,000 per month if using the managed cloud\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## First choice: **Langfuse** (self-hosted)\n\nIt's the only tool that hits every requirement while being genuinely open source (MIT core).\n\n- **Nested traces** — traces → spans/generations/events, arbitrarily deep, covering LLM calls, tool calls, and retrieval steps.\n- **Cost/latency per user & feature** — traces carry `userId`, tags, and metadata; built-in cost analytics let you slice by both.\n- **OpenTelemetry** — has an OTLP ingestion endpoint that maps spans onto its trace model.\n- **Replay with changed prompt** — Playground lets you open a failed generation, edit the prompt/messages, and re-run; prompt management + versioning lets you pin the change and re-test via datasets built from failed traces.\n- **SDKs** — clean, framework-agnostic Python and TypeScript SDKs (plus wrappers for OpenAI, LangChain, etc.).\n- **Cost reality** — at ~1M traces × several steps, their managed cloud's per-unit pricing will likely blow past $1k/mo, so plan on the Docker Compose/Helm self-host from day one (~$150–400/mo of infra; 1M traces/mo is a modest ingest rate for the Postgres + ClickHouse + Redis stack). Verify current cloud pricing — it changes often.\n\n**One honest caveat:** no open-source tool does true one-click *full multi-step agent replay* (re-executing tools). Langfuse gets you per-call replay with changed prompts plus dataset-based re-runs; for full-trace re-execution you'd build a small harness either way.\n\n## Alternatives worth considering\n\n- **Arize Phoenix** — wins if you're Python-first and want the most OTel-native stack (it *is* an OpenTelemetry backend with OpenInference semantics) and the strongest built-in evals. Simplest self-host (single container). Weaker TS SDK experience, dashboards less polished for per-user cost slicing. Note: ELv2 license — source-available, not OSI-approved, though fine for internal use.\n- **Opik (Comet)** — Apache 2.0, self-hostable, Python + JS SDKs, generous hosted tier; wins if you want the cheapest viable *managed* option at your volume, or already use Comet. Younger ecosystem, fewer integrations.\n- **LangSmith** — best debugging/replay UX, but closed source with no realistic self-hosted option, so it fails your constraints outright. Only reconsider if you drop the open-source requirement (and even then, 1M traces gets expensive).\n\n## What I'd avoid\n\n- **Datadog / New Relic / Honeycomb as the trace store** — per-span pricing at tens of millions of spans/month will exceed $1k quickly, and none are open source/self-hostable.\n- **Helicone and other gateway-style tools** — they proxy individual requests; they don't model nested agent traces, retrieval spans, or per-feature cost well.\n- **Traceloop OpenLLMetry alone** — it's instrumentation, not a backend; you'd still need somewhere to send spans.\n- **W&B Weave** — not open source / not self-hostable in the way you need.\n\n**Bottom line:** Langfuse self-hosted, budget a half-day of one engineer's time per month for upkeep, and keep an eye on Opik if you'd rather pay for managed hosting under $1k.",
+ "served_by": "z-ai/glm-5.4",
+ "provider": "Friendli",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 206,
+  "completion_tokens": 5393,
+  "total_tokens": 5599,
+  "cost": 0.0240176,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0240176,
+   "upstream_inference_prompt_cost": 0.0002884,
+   "upstream_inference_completions_cost": 0.0237292
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 4882,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T20:14:01+00:00"
+}

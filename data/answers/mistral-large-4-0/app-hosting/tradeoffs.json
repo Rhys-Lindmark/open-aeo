@@ -1,0 +1,35 @@
+{
+ "model": "mistralai/mistral-large-4-0",
+ "category": "app-hosting",
+ "frame": "tradeoffs",
+ "prompt_hash": "1649fb8ab5b6cbe1",
+ "prompt": "Walk me through the tradeoffs and risks first, then recommend a web app hosting platform.\n\nContext: A 12-person digital agency shipping about 20 client web apps a year, mostly server-rendered React apps plus a few Python APIs.\nGoal: standardize on one place to deploy and run client apps\n\nRequirements:\n- deploys on git push with a preview URL for every pull request\n- supports server-side rendering, background workers and cron jobs\n- managed TLS for many custom domains\n- separate projects per client, with the option to hand billing over to the client\n- instant rollbacks\n\nConstraints:\n- predictable costs with no surprise bandwidth bills\n- under $500 per month across all clients\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**Tradeoffs and risks first.** Your constraints pull in three different directions:\n\n- **PR previews + DX** point to Vercel/Railway, but those are usage‑metered (bandwidth, invocations, image optimization) and Vercel charges **$20/user/mo** — 12 people = $240/mo before a single deploy. That alone eats half your budget and is the main “surprise bill” vector.\n- **No surprise bandwidth bills + fixed cost** point to instance‑priced platforms (Render, DigitalOcean App Platform, self‑hosted), not metered ones.\n- **True per‑client billing handover** is cleanest where a “project” can be attached to the client’s own billing account (GCP projects) or transferred (Vercel). Most PaaS “projects” are just folders inside *your* billing account.\n- **Long‑running background workers + cron** rule out Vercel/Netlify‑style serverless (time‑boxed functions). You need real processes: Render/Fly/Cloud Run/self‑hosted.\n- **Under $500 for ~20 production apps** forces consolidation: cheapest always‑on tier per web app, shared Postgres/Redis instead of a DB per client, workers only where needed, and PR previews pinned to the smallest plan with auto‑delete. Any platform where every PR spins a full‑size paid environment will blow the budget.\n\n**First choice: Render.** It hits the functional list natively and its pricing shape matches your constraints: no per‑seat fees, fixed $/mo per service (Starter ~$7, Standard ~$25), so the bill is dominated by instances rather than per‑request/per‑GB tiers. It gives git‑push deploys, **PR preview environments** (set them to the lowest plan and let them auto‑delete on PR close), **web services** for SSR (Docker/Next) plus Python APIs as separate services talking over private URLs, **Background Worker** and **Cron Job** service types, unlimited custom domains with automatic Let’s Encrypt TLS, **instant rollback** to any deploy, and **Projects** to group services per client. Rough model: 20 web apps × $7 = $140, a few workers × $7, one shared Postgres (~$19) + Redis (~$7) → roughly **$250–$450/mo**, under budget if you consolidate databases and don’t give every client its own always‑on worker. Set a spend alert for any data‑transfer overage.\n\n**The one gap:** Render has no clean “hand this project’s billing to the client.” Workarounds: stay the payer and pass costs through to clients (simplest), or give strategic clients their own Render account and deploy into it (manageable via Render’s API). If true client‑paid billing is a hard requirement, see Cloud Run below.\n\n**Alternatives, and when they win:**\n- **Google Cloud Run (+ Cloud Build, Cloud Scheduler, Run jobs):** wins when per‑client **GCP projects linked to the client’s own Cloud Billing account** is mandatory, and you need scale/VPC. Pay‑per‑request plus egress — fine under $500 at modest traffic, but wire budget alerts and min‑instances carefully. PR preview URLs per PR are not one‑click; you build them with Cloud Build triggers. Higher ops complexity for a 12‑person team.\n- **Vercel:** best DX and Next.js PR previews, and you *can* transfer a project to a client’s team. But Pro is $20/user ($240/mo here), bandwidth/image costs across 20 client domains are the surprise‑bill risk, and it has **no long‑running workers** — you’d push queues to Inngest/QStash. Only choose if you accept moving background work off‑platform and cap usage.\n- **DigitalOcean App Platform:** fixed‑price components, review apps per PR, worker components, scheduled jobs, managed domains/TLS. Simpler than Render and predictable, but less flexible than Docker; check current included bandwidth. Wins if you want DO’s fixed pricing with less config.\n- **Fly.io:** excellent for real long‑running workers, global anycast, strong Postgres, instant rollback. But **no first‑class PR preview URL** (build it in CI), egress is billed, and 20 apps + workers + DBs running 24/7 can exceed $500.\n- **Self‑hosted Coolify/Dokku/CapRover on one Hetzner/OVH VPS:** the most predictable cost of all (one fixed box, e.g. ~€40–80/mo with tens of TB included transfer), with PR previews, custom domains/TLS, workers, cron, rollbacks. Wins only if the team will own patching, backups, and uptime; the risk is you become the SRE and one box is your availability ceiling — bad if clients have SLAs.\n\n**Avoid for this situation:**\n- **Railway** — metered per‑second usage + egress; exactly the surprise‑bill shape you’re trying to avoid at 20 client apps.\n- **Netlify** — static/edge‑oriented; no real background workers.\n- **Heroku** — expensive/sleeping dynos; not a sensible default in 2025.\n- **Raw AWS/GCP (ECS/EKS)** — too much ops for 12 people; only Cloud Run/App Runner keeps it tractable.\n- **Vercel** if you insist on in‑app workers/cron and can’t cap bandwidth risk.\n- **Self‑hosting** if you have client uptime SLAs and nobody on call.\n\nBottom line: **standardize on Render** for the deploy/worker/cron/preview/rollback workflow and predictable instance pricing, consolidate shared datastores, pin previews to the cheapest plan, and handle client billing as pass‑through (or per‑client Render accounts). If “client pays the platform directly” becomes non‑negotiable, move those clients to **Cloud Run projects on the client’s billing account**.",
+ "served_by": "mistralai/mistral-large-4-0",
+ "provider": "Mistral",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 213,
+  "completion_tokens": 8499,
+  "total_tokens": 8712,
+  "cost": 0.017997,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.017997,
+   "upstream_inference_prompt_cost": 0.0001491,
+   "upstream_inference_completions_cost": 0.0178479
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 7222,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T20:00:21+00:00"
+}

@@ -1,0 +1,35 @@
+{
+ "model": "moonshotai/kimi-k3",
+ "category": "browser-automation-agents",
+ "frame": "compare",
+ "prompt_hash": "68f6110fbc54d829",
+ "prompt": "Compare the leading options for a browser automation platform for AI agents for this team, then pick one.\n\nTeam: A 5-person startup automating data entry into insurance carrier web portals for independent agencies.\nGoal: run AI agents that log into and operate legacy web portals that have no APIs\n\nMust have:\n- cloud-hosted headless browsers that scale to hundreds of sessions\n- agents that can navigate unfamiliar pages from natural-language instructions\n- persistent logged-in sessions per client\n- session recordings for debugging\n- hand-off to a human when a one-time code is needed\n\nConstraints:\n- SOC 2 compliant\n- usage pricing under $1,000 per month\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## First choice: Browserbase + Stagehand\n\nBrowserbase is the only platform that hits all five must-haves natively:\n\n- **Scale**: managed cloud headless Chrome, usage-priced per browser-hour (a few thousand hours/month lands in the low hundreds of dollars)\n- **NL agents**: Stagehand, their open-source framework, wraps Playwright with natural-language `act()`/`extract()`/`observe()` steps, plus action caching so repeat runs of the same portal get faster, cheaper, and more deterministic\n- **Persistent sessions**: Contexts API stores cookies/storage state per client across runs\n- **Recordings**: Session Inspector gives video replay + logs per run\n- **OTP hand-off**: Live View gives you a URL/iframe to drop into an internal ops tool — a human jumps in, types the code, hands control back to the agent\n- **SOC 2**: Type II per their trust page (pull the current report to confirm)\n\n## Comparison\n\n| Option | Role | When it wins / key gap |\n|---|---|---|\n| **Browserbase + Stagehand** | Infra + agent layer | Default pick; nothing to self-build |\n| **Skyvern (Cloud)** | Agent-first, form-filling focus | Wins if you want less code and native TOTP/2FA capture (may reduce hand-offs). Verify SOC 2 status before committing |\n| **Browser Use (OSS + Cloud)** | Autonomous agent loop | Wins for genuinely unscriptable long-tail portals. Less deterministic/idempotent for repetitive data entry — better as a fallback behind Stagehand |\n| **Browserless** | Raw browser infra only | Wins later, at higher volume, if you have eng time to build the agent, recordings, and hand-off yourself. You don't today |\n| **Steel.dev** | Cheaper Browserbase-like | Good DX, but no SOC 2 attestation as of my info — fails your hard constraint |\n\n## Avoid\n\n- **Self-hosting Playwright/Puppeteer on ECS/Lambda**: scaling, session persistence, recordings, and live hand-off all become your problem, and your own SOC 2 scope balloons. At 5 people, that *is* the company.\n- **OpenAI / Anthropic Computer Use APIs as the backbone**: too slow and too expensive per step for repetitive data entry, and you still need browser infra and recordings. Fine as a fallback *inside* Stagehand, not as the platform.\n- **Traditional RPA (UiPath, Automation Anywhere)**: enterprise pricing and implementation cycles; doesn't fit your budget, team size, or the NL-agent approach.\n- **Scraping-first browsers (Bright Data, etc.)**: optimized for unblocking/proxies, not authenticated persistent sessions with human takeover.\n\n## Two things to verify before signing\n\n1. **Concurrency definition.** If \"hundreds of sessions\" means hundreds per day at modest peak concurrency, you're well under $1k. If it means hundreds *simultaneous*, that pushes you into a higher tier — confirm the concurrent-browser cap on your plan.\n2. **Test the OTP flow first.** Beyond one-time codes, carrier portals throw security questions and aggressive session timeouts — the hand-off flow is the thing most likely to break in production, so prototype it in week one.",
+ "served_by": "moonshotai/kimi-k3",
+ "provider": "Nebius",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 271,
+  "completion_tokens": 4819,
+  "total_tokens": 5090,
+  "cost": 0.0729252,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 64,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0729252,
+   "upstream_inference_prompt_cost": 0.0006402,
+   "upstream_inference_completions_cost": 0.072285
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 4610,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T01:46:59+00:00"
+}

@@ -1,0 +1,35 @@
+{
+ "model": "moonshotai/kimi-k3",
+ "category": "ai-sandboxes",
+ "frame": "one-pick",
+ "prompt_hash": "d61e71a67632fcf2",
+ "prompt": "If you could recommend only one sandbox for running AI-generated code to A 7-person startup building a data-analysis agent that writes and runs Python on user-uploaded files., which would it be?\n\nThey need to pick a hosted sandbox to execute untrusted, AI-generated code safely\n\nRequirements:\n- strong isolation, at the microVM level or equivalent\n- sandboxes that start in under a second\n- Python and Node environments where the agent can install packages\n- persistent filesystems and snapshots between sessions\n- SDKs in Python and TypeScript, scaling to 1,000 concurrent sandboxes\n\nConstraints:\n- per-second usage pricing\n- untrusted code must never reach our internal network\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## First choice: E2B\n\nIt's the best fit for your exact requirements today:\n\n- **Isolation:** Firecracker microVMs per sandbox — real VM boundary, not a shared-kernel container.\n- **Startup:** ~150ms cold starts.\n- **Environments:** Custom templates (Dockerfile-based) for Python/Node with packages preinstalled; you can also install at runtime.\n- **SDKs:** Mature Python and TypeScript SDKs — this is their core use case.\n- **Persistence:** Pause/resume preserves filesystem and memory state between sessions.\n- **Pricing/scale:** Hosted, per-second billing, and they have customers running thousands of concurrent sandboxes (1,000 concurrent will require a paid tier / a conversation with them).\n- **Escape hatch:** Open-source core, so you can self-host later if compliance or cost demands it.\n\n## Alternatives worth considering\n\n- **Modal Sandboxes** — Wins if your stack is Python-first, you want one platform for sandboxes *plus* other compute (GPU jobs, batch work), and you need aggressive scaling. gVisor isolation (strong, though not a microVM), per-second billing, and good snapshot support. Its JS/TS SDK is younger than E2B's, which matters for your TypeScript requirement.\n- **Morph Cloud** — Wins if snapshotting/forking filesystem state *is* your product (e.g., branching analysis sessions). Newer, smaller vendor — more risk than E2B/Modal.\n- **Fly.io Machines** — Wins only if you want raw Firecracker with maximum control and lower unit cost at scale. But you build the orchestration, SDK, file transfer, and snapshotting yourself. Wrong trade for a 7-person team.\n\n## Avoid\n\n- **Container-based code runners (Judge0, Piston, Daytona in default mode):** shared-kernel containers don't meet your isolation bar for untrusted AI-generated code.\n- **Isolate-based platforms (Cloudflare Workers-style):** v8 isolates are solid for JS, but a poor fit for arbitrary Python + package installs + persistent filesystems.\n- **DIY Firecracker/Kata on EC2:** months of engineering you don't have, and it contradicts your \"hosted\" ask.\n\n## Two things to get right regardless of vendor\n\n1. **Egress is your real risk, not just escape.** Generated code (especially under prompt injection) can exfiltrate user files over the sandbox's open internet access. Lock egress to PyPI/npm allowlists, or preinstall packages and block network entirely. Ask E2B/Modal about firewall controls early — this is often a tier-gated feature.\n2. **Never give sandboxes credentials to your infra.** Move user files in and out via short-lived pre-signed URLs to object storage. That structurally guarantees untrusted code can't reach your internal network, even if everything else fails.",
+ "served_by": "moonshotai/kimi-k3",
+ "provider": "Nebius",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 277,
+  "completion_tokens": 2944,
+  "total_tokens": 3221,
+  "cost": 0.0448182,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 64,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0448182,
+   "upstream_inference_prompt_cost": 0.0006582,
+   "upstream_inference_completions_cost": 0.04416
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 2643,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T01:46:10+00:00"
+}

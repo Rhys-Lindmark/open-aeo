@@ -1,0 +1,35 @@
+{
+ "model": "z-ai/glm-5.4",
+ "category": "llm-tracing",
+ "frame": "compare",
+ "prompt_hash": "2433f311aadf4c43",
+ "prompt": "Compare the leading options for a LLM observability and tracing tool for this team, then pick one.\n\nTeam: A 15-person startup running multi-step customer support agents in production, about 1 million traces a month.\nGoal: get visibility into what the agents do in production and why they fail\n\nMust have:\n- nested traces of every LLM call, tool call and retrieval step\n- cost and latency broken down per user and per feature\n- OpenTelemetry compatibility\n- replaying a failed trace with a changed prompt\n- framework-agnostic SDKs for Python and TypeScript\n\nConstraints:\n- open source with a self-hosted option\n- under $1,000 per month if using the managed cloud\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## First choice: Langfuse (self-hosted)\n\nIt's the only open-source option that hits every must-have with minimal caveats:\n\n- **Nested traces**: traces → spans/generations/events capture every LLM call, tool call, and retrieval step; framework-agnostic Python and TypeScript SDKs plus drop-in OpenAI SDK/LiteLLM wrappers.\n- **Cost + latency per user/feature**: token usage is costed automatically; attach `userId`, tags (e.g., `feature=refunds`), and metadata, then slice dashboards by either.\n- **OpenTelemetry**: native OTLP ingestion following GenAI semantic conventions.\n- **Replay**: the prompt playground loads any LLM call from a failed trace, lets you change the prompt/model, and compare outputs. Whole-trace re-runs go via datasets/experiments rather than one-click replay — fine for debugging single failing steps, slightly more work for end-to-end replays.\n- **License/ops**: MIT core, standard docker-compose/Helm self-hosting (ClickHouse, Postgres, Redis, object storage — handles 1M traces/month comfortably).\n\n**Pricing reality**: Langfuse Cloud bills \"units,\" where each trace *and each observation* counts. At 1M multi-step agent traces (~10–20 observations each), managed would run into the thousands per month — over budget. So plan to self-host (~$300–500/mo infra), which the constraints allow. Managed only fits if you drop \"every\" and ingest all failures plus a sample of successes.\n\n## Alternatives worth considering\n\n- **Opik (Comet)** — Apache-2.0, self-hostable, similarly capable tracing plus strong evals/annotation and a playground. Wins if LLM-as-judge evaluation and human review are as important as tracing. Verify OTel depth and per-user cost slicing before switching — slightly less mature there.\n- **Arize Phoenix** — best open-source tool for retrieval/RAG quality analysis and evals, OTel/OpenInference-native, trivial single-container self-host. Wins if \"why it fails\" turns out to be mostly retrieval quality. Loses here because replay-with-changed-prompt isn't built in and per-user cost dashboards are weaker.\n- **Laminar / Langtrace / OpenLIT** — newer OTel-native open-source backends. Win only if you want everything in your own OTel/ClickHouse stack and are willing to build cost-per-user views yourself.\n\n## Avoid for this situation\n\n- **LangSmith** — genuinely strong tracing/replay (especially with LangGraph), but proprietary SaaS with no self-hosted option. Fails a hard constraint outright.\n- **Datadog / New Relic LLM observability** — proprietary, no self-host, and span-based pricing at 1M agent traces blows past $1k; LLM-specific features (prompt replay, token cost per user) are thinner.\n- **W&B Weave, Braintrust** — good replay/evals, but only the SDKs are open source; the platforms aren't self-hostable.\n- **Helicone** — open source and cheap, but proxy/request-centric: weak on nested agent internals, OTel, and replay. Wrong shape for multi-step agents.\n- **DIY on generic OTel backends (Jaeger/Tempo/Grafana)** — meets the OTel/self-host constraints but you'd rebuild token-cost accounting and prompt replay yourself. Not worth it for a 15-person team.\n\nOne caveat: pricing and OTel support in this category change monthly — re-verify Langfuse's unit definition and the OTel integration details against their current docs before committing.",
+ "served_by": "z-ai/glm-5.4",
+ "provider": "Friendli",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 210,
+  "completion_tokens": 9586,
+  "total_tokens": 9796,
+  "cost": 0.0424724,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0424724,
+   "upstream_inference_prompt_cost": 0.000294,
+   "upstream_inference_completions_cost": 0.0421784
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 9087,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T20:14:08+00:00"
+}

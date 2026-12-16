@@ -1,0 +1,35 @@
+{
+ "model": "mistralai/mistral-large-4-0",
+ "category": "feature-flags",
+ "frame": "tradeoffs",
+ "prompt_hash": "bda2814ad8ee63a5",
+ "prompt": "Walk me through the tradeoffs and risks first, then recommend a feature flag platform.\n\nContext: A 60-engineer SaaS company with Java and Go microservices plus iOS and Android apps.\nGoal: replace a homegrown config system with a proper feature flag platform\n\nRequirements:\n- percentage rollouts and targeting by user attributes\n- server, browser and mobile SDKs with local evaluation\n- audit logs and approval workflows for production changes\n- built-in experimentation\n- tooling to find and remove stale flags\n\nConstraints:\n- SSO required\n- pricing that does not explode at 5 million monthly active users\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## Tradeoffs and risks first\n\n- **Pricing model is the biggest trap at 5M MAU.** Vendors price differently: per-context/MAU (LaunchDarkly, Split), per-event (Statsig), seat + MAU (Unleash Cloud), or flat license (self-hosted Unleash/Flagsmith). Experimentation can multiply event volume 10–100x, so per-event pricing must be modeled on real event volume, not just MAU. Get written quotes at your real numbers; negotiate committed-use discounts and hard caps.\n- **Local evaluation vs remote.** Local evaluation (your requirement, and the right call) keeps the vendor out of the request hot path and survives outages — but flag rules ship to every client. Never put secrets or sensitive targeting logic in flag payloads; keep that server-side. Bootstrap must be cached and fast, and mobile apps carry stale flags until the next app release.\n- **Migration from homegrown.** Dual-run old and new per flag during cutover, default to the old value on SDK error, and add a kill switch for the flag platform itself. Wrap SDK calls in **OpenFeature** (open standard with providers for all major vendors) so a future vendor swap is a config change, not a rewrite.\n- **Governance.** Approval workflows only work if they match your actual change process, otherwise engineers route around them. Require approvals on production environments in the tool from day one. SSO (OIDC/SAML) and SCIM are almost always gated to top tiers — budget for the tier that includes it.\n- **Self-host vs SaaS.** Self-hosting removes MAU fees entirely but you own HA, upgrades, backups (~0.2–0.5 FTE ongoing). SaaS buys you support and SLAs at the prices above.\n- **Stale flags.** Every tool can show \"last evaluated,\" but removal means code changes across Java, Go, iOS, Android — budget recurring flag-debt sprints; mobile is the slowest.\n\n## Recommendation\n\n**First choice: Unleash, self-hosted on the Enterprise license** (or Unleash Cloud if you'd rather not operate it). It's the only option that clears every hard requirement *and* the 5M-MAU budget: percentage rollouts and attribute targeting; Java, Go, browser, iOS, and Android SDKs, all with local evaluation; audit logs; change requests/approvals and SSO on Enterprise; built-in A/B experimentation; and stale-flag reporting via flag lifecycle/insights. Self-hosted, 5M MAU costs you ~$1–2k/month in infrastructure instead of per-user fees. Risks: you own ops (use managed Kubernetes), and its experimentation is younger and less battle-tested than LaunchDarkly's — validate in a staging project first.\n\n**Alternatives and when they win:**\n- **LaunchDarkly** — wins if budget is *not* the binding constraint: best approvals, audit, experimentation, stale-flag insights, SDK breadth, and support SLAs; lowest execution risk. But at 5M contexts it's custom enterprise pricing, typically six figures/year with experimentation as an add-on. Get a quote, but expect it to break your pricing constraint.\n- **Statsig** — wins when experimentation/analytics is the center of gravity and you want SaaS with much friendlier per-event pricing (usually well under LaunchDarkly at 5M MAU, but model your event volume). Strong local-eval SDKs including mobile, SSO on paid plans, good audit log. Caveat: verify change-approval workflows on your exact tier before committing — it's the weakest of these on operational governance, and stale-flag tooling is thinner.\n- **Flagsmith** — wins if you want open-source/self-host like Unleash with a more polished UI and simpler ops: rollouts/segments, SDKs with local eval, audit log, experimentation, SSO and approvals on paid tiers (verify approvals on your tier), affordable cloud MAU pricing. Smaller community; experimentation less mature.\n- **Split / Harness FME** — wins if you're already on Harness or need the strongest flag-hygiene tooling (flag sets, impact insights) plus top-tier experimentation at scale. Priced per tracked user, custom at 5M — usually expensive, and approvals are less granular than LaunchDarkly. At 60 engineers it's likely more platform than you need.\n\n## What I'd avoid, and why\n\n- **ConfigCat** — cheap and solid rollouts/targeting, but no approval workflows, no real experimentation, no stale-flag tooling. Fails three of your requirements.\n- **Firebase Remote Config / AWS AppConfig** — config and deployment tools, not flag platforms: no audit + approvals, no experimentation, no flag hygiene.\n- **PostHog feature flags as the primary platform** — fine when flags live inside product analytics, but change governance is weak and event-based pricing at 5M MAU needs careful modeling.\n- **Open-source libraries alone (Flipper, etc.) or staying homegrown** — that's what you're moving away from: no audit, approvals, experimentation, or stale-flag tooling.\n- **Any per-request remote-evaluation architecture** — latency and vendor-outage risk in your hot path. Insist on local evaluation with caching (and a relay proxy if you ever need server-side-only flags).\n\nPractical note: regardless of vendor, put an **OpenFeature** provider layer in front of the SDK in your Java/Go services and mobile apps from day one — it makes this migration reversible and keeps your exit door open.",
+ "served_by": "mistralai/mistral-large-4-0",
+ "provider": "Mistral",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 197,
+  "completion_tokens": 8650,
+  "total_tokens": 8847,
+  "cost": 0.0183029,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0183029,
+   "upstream_inference_prompt_cost": 0.0001379,
+   "upstream_inference_completions_cost": 0.018165
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 7454,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T20:25:36+00:00"
+}

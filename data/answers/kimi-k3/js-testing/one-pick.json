@@ -1,0 +1,35 @@
+{
+ "model": "moonshotai/kimi-k3",
+ "category": "js-testing",
+ "frame": "one-pick",
+ "prompt_hash": "f96c6ae6e49cb270",
+ "prompt": "If you could recommend only one JavaScript test runner to An 8-person frontend team with a TypeScript monorepo and about 3,000 slow legacy unit tests., which would it be?\n\nThey need to pick the test runner to migrate unit and component tests onto\n\nRequirements:\n- native TypeScript and ES modules without heavy config\n- fast watch mode and parallel runs\n- an assertion and mocking API close to what the old tests use, to ease migration\n- component tests that can run in a real browser\n\nConstraints:\n- free and open source\n- full suite under 10 minutes in CI\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## First choice: Vitest\n\nIt hits every requirement:\n\n- **Native TS + ESM out of the box** — it runs on Vite's transform pipeline, so no ts-jest/babel config, and monorepo support via `projects` is built in.\n- **Fast** — HMR-based watch mode that re-runs only affected tests, parallel workers by default, and CI sharding (`--shard`). 3,000 tests under 10 minutes is comfortably achievable; the \"slow\" part of your legacy suite is likely Jest + jsdom overhead, not your code.\n- **Jest-compatible API** — `describe`/`it`/`expect`, plus `vi.fn()`, `vi.mock()`, `vi.spyOn()` as near-drop-in replacements for the Jest equivalents. Codemods exist, and most assertion code ports unchanged.\n- **Real-browser component tests** — Vitest Browser Mode runs components in actual Chromium/Firefox/WebKit via Playwright (or WebdriverIO), while your plain unit tests can stay on happy-dom for speed. One runner, both modes.\n\n## Alternatives worth considering\n\n- **Jest** — wins only if API-migration risk is your absolute top concern or you have deep snapshot/infra investment. It fails your requirements: ESM support is still bolted-on, needs heavy transform config, slower, and has no real-browser component story.\n- **Playwright Test (component testing)** — wins if you want to unify component and E2E tests in one tool and browser fidelity matters more than speed. But it's heavier per-test, CT mode is still experimental, and it's a poor fit as the runner for 3,000 unit tests. A reasonable *companion* to Vitest, not a replacement.\n- **Web Test Runner** — wins for teams shipping web components who want browser-native everything with zero abstraction. But Mocha/Chai-style assertions are further from your legacy API, and watch mode/parallelism are weaker.\n\n## What I'd avoid\n\n- **Cypress component testing** — real browser, but slow at this scale, and it's not a unit test runner. Fine for a handful of interactive specs, wrong tool for 3,000 tests.\n- **Mocha/Chai/Sinon** — clunky ESM support, fragmented config, no browser component story, and you're assembling three libraries to get what Vitest gives you natively.\n- **AVA** — ESM-native and fast, but a very different assertion style (`t.is`) that makes migration harder, and no browser mode.\n- **node:test** — promising but immature mocking, no browser support, not Jest-compatible.\n\n**Migration caveats to plan for:** `vi.mock` hoisting differs subtly from `jest.mock` (the most common porting bug), and automocking behaves differently — budget a few days for the 5–10% of tests that don't port mechanically.",
+ "served_by": "moonshotai/kimi-k3",
+ "provider": "Particle AI",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 261,
+  "completion_tokens": 1525,
+  "total_tokens": 1786,
+  "cost": 0.01796483,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.01796483,
+   "upstream_inference_prompt_cost": 0.00059508,
+   "upstream_inference_completions_cost": 0.01736975
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 916,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T20:25:38+00:00"
+}

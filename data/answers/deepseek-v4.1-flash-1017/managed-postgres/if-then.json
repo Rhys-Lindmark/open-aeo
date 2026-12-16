@@ -1,0 +1,35 @@
+{
+ "model": "deepseek/deepseek-v4.1-flash-1017",
+ "category": "managed-postgres",
+ "frame": "if-then",
+ "prompt_hash": "7408f4ab77667efc",
+ "prompt": "I'm advising A 2-person indie team whose side project, a booking tool for fitness studios, just reached 300 paying customers. They need to move to a hosted Postgres database they will not have to babysit\n\nRequirements:\n- database branching for preview environments\n- low idle cost or scale-to-zero\n- point-in-time recovery\n- the pgvector extension\n- built-in connection pooling for serverless functions\n\nConstraints:\n- under $30 per month to start\n- standard Postgres, so they can leave without rewriting queries\n\nUnder what conditions would you pick each serious managed Postgres provider option, and which one fits this team best as described?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## First choice: Neon (Launch plan, ~$19/mo)\n\nIt's the only mainstream option that hits all five requirements simultaneously at this price:\n\n- **Branching**: copy-on-write branches (cheap, fast) — one branch per PR/preview env, migration runs against the branch, schema-only or prod-derived.\n- **Scale-to-zero**: default on Launch (5-min idle); a booking tool with bursty traffic pays mostly for storage. Cold start is ~500ms — fine for API routes, test it if you add cron jobs (a heartbeat query defeats scale-to-zero).\n- **PITR**: 7-day history window on Launch (6h on Free). Sufficient to start; note it, don't assume 30 days.\n- **pgvector**: supported, standard extension.\n- **Pooling**: built-in PgBouncer endpoint — use the `-pooler` connection string for serverless/Fluid compute.\n- **Portability**: vanilla Postgres; `pg_dump` and logical replication work, so the Databricks acquisition is an ownership fact, not a lock-in fact.\n\nWatch: compute-hours are metered (300 CU-hr included), so keep the primary small; don't run production on the Free tier (no real PITR, branch caps).\n\n## Alternatives, and when they win\n\n- **Supabase (Pro, $25/mo)** — wins if the team would otherwise build auth, file storage, and realtime themselves; genuinely good DX and Supavisor pooling. Fails here: PITR is a ~$100/mo add-on, and preview branches bill compute — you blow the $30 ceiling the moment you use two of the requirements.\n- **PlanetScale Postgres** — wins when budget rises to ~$39+/mo and you want branching plus non-blocking schema changes and scale-to-zero. Extension surface is narrower; verify pgvector before committing.\n- **Xata (Postgres)** — wins if you specifically want cheap copy-on-write preview branches and are willing to bet on a smaller vendor; verify PITR window and pgvector, and stay on raw Postgres connection strings so their API features don't become dependencies.\n- **Cloud SQL (or RDS) with a shared staging DB** — wins if the team is already on GCP/AWS (credits, VPC, IAM, SOC2 story) and branching can be replaced by \"previews point at one staging database, with schema-only resets.\" Cloud SQL is ~$10/mo with PITR and managed pooling. It fails the branching requirement literally.\n- **Crunchy Bridge / Aiven** — wins when revenue justifies an SLA, VPC peering, support, and a wide extension catalogue. No branching, no scale-to-zero, and well above $30 — a \"year two\" move, not now.\n\n## Avoid for this situation\n\n- **Aurora Serverless v2**: the 0.5 ACU floor is ~$43/mo before storage — breaks budget, and no per-PR branching.\n- **Supabase Pro** as configured above: the PITR add-on makes the plan cost 4× the budget for one requirement.\n- **Heroku Postgres**: legacy, expensive for what you get, no branching, weak pooling.\n- **Fly Postgres**: effectively self-managed; contradict the \"won't babysit\" constraint.\n- **Render / Railway / DigitalOcean Managed PG**: cheap and pleasant, but no branching, thin PITR, no built-in pooler — the team would be building the preview-database story themselves within a month.\n- **PlanetScale's MySQL** (wrong engine) and anything requiring query rewrites — violates the \"leave without rewriting\" constraint.\n\n## Practical note\n\nPair Neon Launch with a weekly `pg_dump` to object storage. That gives an exit path that doesn't depend on the 7-day history window, costs cents, and takes an afternoon to set up once — the right insurance for a two-person team. Revisit at ~$3–5k MRR, when Crunchy Bridge or Neon Scale starts being worth the spend.",
+ "served_by": "deepseek/deepseek-v4.1-flash-1017",
+ "provider": "InferenceNet",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 190,
+  "completion_tokens": 3411,
+  "total_tokens": 3601,
+  "cost": 0.002397598,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.002397598,
+   "upstream_inference_prompt_cost": 1.672e-05,
+   "upstream_inference_completions_cost": 0.002380878
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 2541,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T01:12:28+00:00"
+}

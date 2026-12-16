@@ -1,0 +1,35 @@
+{
+ "model": "z-ai/glm-5.4",
+ "category": "transactional-email",
+ "frame": "tradeoffs",
+ "prompt_hash": "a44dc899f3bffcfa",
+ "prompt": "Walk me through the tradeoffs and risks first, then recommend a transactional email API.\n\nContext: A 3-person bootstrapped B2B SaaS with a Node.js backend sending about 200,000 emails a month: password resets, receipts and notifications.\nGoal: choose a service to send all transactional email through an API\n\nRequirements:\n- strong inbox deliverability, with a dedicated IP option as volume grows\n- templates that non-engineers can edit\n- webhooks for bounces, complaints and opens\n- a well-maintained TypeScript SDK and clear DKIM, SPF and DMARC setup\n\nConstraints:\n- under $100 per month at current volume\n- EU data residency available\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## Tradeoffs and risks to weigh first\n\n**Shared IPs vs. dedicated IP.** At 200k/month you don't yet have the volume to keep a dedicated IP warm reliably (most providers want 300k+/month). A dedicated IP you must warm for 4–8 weeks and babysit is usually *worse* deliverability than a well-policed shared pool. Priority: a provider whose shared pool is kept clean by strict transactional-only policies, with dedicated IPs available later.\n\n**Cheapest API vs. total cost.** SES costs ~$20/mo for your volume but you build everything around it: template editing UI, webhook plumbing via SNS, open tracking, suppression lists. For a 3-person team, engineering hours are the expensive currency — build-vs-buy usually favors buying.\n\n**Transactional-only networks vs. all-in-one providers.** Providers that mix marketing and transactional traffic on shared IPs carry reputation risk from other customers' campaigns. Transactional-only networks enforce policies that keep their IPs clean — the cost is you can't send newsletters through them (which is good hygiene anyway).\n\n**Hosted template editors vs. code templates.** A visual editor lets non-engineers ship edits without deploys, but logic lives in the provider's template language with weaker versioning/testing than code. Code-first (e.g., React Email) is the reverse. You asked for non-engineer editing, so weight accordingly.\n\n**EU \"region\" vs. EU data residency.** Verify what's actually pinned: message storage, logs, template data, and support access — not just the SMTP servers. Get a DPA; note US-owned vendors remain exposed to the CLOUD Act (mitigate with SCCs).\n\n**Deliverability is partly your job.** Even the best provider fails if you skip DMARC, ignore bounce/complaint webhooks (you must suppress hard bounces yourself), or blast stale addresses. Also: open tracking is inflated by Apple Mail Privacy Protection — treat opens as a weak signal.\n\n## Recommendation: Postmark (first choice)\n\n- **Deliverability:** best-in-class reputation for transactional mail; strictly transactional network keeps shared IPs clean. Dedicated IPs available once you qualify at higher volume (~300k+/month, extra fee).\n- **Price:** ~$15/mo for the first 10k emails + ~$1.25 per additional 10k → roughly **$40/mo at 200k**. Big headroom under $100 (covers you to ~700k).\n- **Templates:** visual editor + HTML mode, variables via Handlebars-style syntax, test sends — non-engineers can edit safely.\n- **Webhooks:** native JSON webhooks for bounces, spam complaints, opens, clicks, deliveries.\n- **SDK:** official `postmark` npm package, actively maintained, ships TypeScript types; DKIM/SPF/DMARC setup guides are clear and they enforce sender authentication.\n- **EU residency:** account-level EU data residency option (set it at signup; migrating later requires support).\n\nCaveat: transactional-only — send any marketing/newsletters elsewhere.\n\n## Alternatives worth considering\n\n- **Amazon SES** (~$20/mo at 200k): wins on raw cost and if you're already deep in AWS (IAM, SNS, EventBridge, eu-west-1). aws-sdk v3 is well-typed. You lose: real template editor, easy webhooks (SNS glue), good open tracking — significant build time.\n- **Resend**: wins on developer experience — TypeScript-first SDK, React Email. Best if engineers own templates and you value DX over non-engineer editing. At 200k you're near/over budget, and EU residency and dedicated IPs are newer/limited. Watch pricing tier math.\n- **Mailgun**: viable, EU region available, but pricing is opaque and shared-IP deliverability is inconsistent. Choose only if you also need bulk/marketing sending.\n\n## What I'd avoid here, and why\n\n- **Mandrill**: ~$160/mo at 200k (blocks of 25k at $20) — blows the budget.\n- **SendGrid**: at 200k you're at the budget ceiling, dedicated IPs cost extra, and deliverability/support reputation has been inconsistent in recent years; EU residency story is weaker than Postmark's.\n- **Brevo / Mailjet**: cheap and EU-based, but transactional deliverability and SDK quality are a step down — wrong place to gamble.\n- **Self-hosted SMTP**: IP warming, blocklists, and 24/7 ops for a 3-person team — never worth it.\n- **Mixing marketing into your transactional stream** on any provider — reputation contamination.\n\nOne caveat: pricing and regional offerings change often — verify current numbers before committing.",
+ "served_by": "z-ai/glm-5.4",
+ "provider": "Modal",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 208,
+  "completion_tokens": 4906,
+  "total_tokens": 5114,
+  "cost": 0.0218776,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0218776,
+   "upstream_inference_prompt_cost": 0.0002912,
+   "upstream_inference_completions_cost": 0.0215864
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 3915,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T01:52:01+00:00"
+}

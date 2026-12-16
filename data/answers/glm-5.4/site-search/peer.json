@@ -1,0 +1,35 @@
+{
+ "model": "z-ai/glm-5.4",
+ "category": "site-search",
+ "frame": "peer",
+ "prompt_hash": "8469ab0ffc88ec84",
+ "prompt": "You've set up a search engine for a website or app for teams like this many times. What would you actually choose, from experience rather than marketing?\n\nThe team: A 25-person online marketplace for secondhand furniture with about 2 million listings.\nWhat they need: replace slow database queries with a dedicated search engine for listing search\n\nRequirements:\n- typo-tolerant search-as-you-type with responses under 50 ms\n- faceted filtering by price, location and category\n- synonyms and merchandising rules the business team can edit\n- hybrid keyword and semantic search\n- search analytics\n\nConstraints:\n- under $1,000 per month\n- an open source or self-hosted option is preferred\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## First choice: Typesense, self-hosted\n\nThis is the closest out-of-the-box match to your list, and I'd pick it without much agonizing:\n\n- Typo tolerance and prefix (search-as-you-type) are on by default — no fuzzy-match tuning like Lucene engines need. Sub-50 ms is easy at 2M small docs.\n- Faceting on price ranges, location, category works natively.\n- Synonyms and pinned/curated results are API-managed. Vector fields with built-in auto-embedding and hybrid ranking are included in current versions — no separate embedding pipeline to run.\n- Basic analytics (top queries, no-result queries) built in.\n- Cost: 3 nodes × 16 GB (Raft quorum for HA) runs ~$150–300/month on Hetzner/DigitalOcean, or roughly $300–500 on Typesense Cloud. Comfortably under budget.\n\nHonest warts: there's no official admin dashboard, so \"the business team can edit synonyms and merchandising\" means building a small internal page over the API (a day or two of work, or a Sheet-sync script). Analytics are thin — log queries and clicks to your own warehouse for anything real. And exclude long descriptions from in-memory fields to control RAM.\n\n## Alternatives, and when they win\n\n- **Meilisearch** — if you want the simplest possible deployment (single node) and a slightly friendlier built-in dashboard for non-engineers. Wins on simplicity; loses because the open-source version has no replication (HA is a paid cloud feature) and its hybrid/vector search is much newer and less proven. For a marketplace where search is a revenue path, that HA gap matters.\n- **OpenSearch** — if someone on the team already knows Elasticsearch-style search, or you'll want deep custom ranking logic (function_score, complex boost rules). kNN + hybrid queries are solid, and it's the most mature option here. The trap: typo tolerance, relevance, and analytics all become multi-week tuning projects instead of defaults. Fine self-hosted on ~$400–600/month of instances.\n- **Algolia** — the best business-team tooling in the industry (rules, visual merchandising, great analytics, hybrid included). At 2M records you're at roughly $2,000+/month, so it's out — but if the budget triples or you only index a subset, it's the low-effort answer.\n\n## What I'd avoid here\n\n- **Algolia at this record count** — fails the budget constraint outright; the pricing unit is records and 2M is deep into it.\n- **Elasticsearch/OpenSearch as a default pick without in-house expertise** — not a bad product, but for a 25-person team it becomes a part-time job (JVM ops, mappings, relevance tuning) and you'd rebuild things Typesense gives you free.\n- **Solr** — no advantage over OpenSearch for this; slower-moving.\n- **Vespa** — powerful hybrid search, but the operational complexity is wildly out of proportion for this team size.\n- **Vector databases (Pinecone, Qdrant, Weaviate) as the primary engine** — they don't do typo tolerance, facets, sorting, or merchandising. Wrong tool for a listings marketplace.\n- **Staying on Postgres FTS + pgvector** — technically workable at 2M rows, but it's exactly the path you're trying to leave, and every feature becomes custom engineering.\n\n**Bottom line:** Typesense self-hosted, budget ~$250/month, plus a small internal admin UI for the merchandising team. Move to Algolia later if revenue justifies the SaaS premium, or to OpenSearch if you grow a real search engineering function.",
+ "served_by": "z-ai/glm-5.4",
+ "provider": "Modal",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 209,
+  "completion_tokens": 4094,
+  "total_tokens": 4303,
+  "cost": 0.0183062,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0183062,
+   "upstream_inference_prompt_cost": 0.0002926,
+   "upstream_inference_completions_cost": 0.0180136
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 3306,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T01:55:44+00:00"
+}

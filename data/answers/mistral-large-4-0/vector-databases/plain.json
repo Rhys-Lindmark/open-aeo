@@ -1,0 +1,35 @@
+{
+ "model": "mistralai/mistral-large-4-0",
+ "category": "vector-databases",
+ "frame": "plain",
+ "prompt_hash": "652c24b4e46d2230",
+ "prompt": "We are A 20-person search and recommendations team at an e-commerce company with about 100 million product and review embeddings.\n\nWe need to choose a vector database for semantic search and recommendations in production\n\nRequirements:\n- hybrid keyword and vector search\n- fast metadata filtering\n- p99 query latency under 100 ms\n- managed service with autoscaling\n- multi-tenancy for regional storefronts\n\nConstraints:\n- under $3,000 per month\n- no vendor lock-in on the index format if possible\n\nWhich vector database should we use?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: Qdrant Cloud**\n- **No lock-in:** Qdrant is Apache 2.0. You can export raw vectors and, if you ever leave, self-host the same engine with the same on-disk index format. Closed systems keep the index proprietary.\n- **Budget:** 100M embeddings with int8/scalar quantization + HNSW typically lands around **$1.5k–$2.5k/month** on Qdrant Cloud — under your $3k cap.\n- **Latency/filtering:** payload indexing + filtering during HNSW traversal is a core strength; p99 < 100 ms at 100M is achievable with the right cluster size and quantization.\n- **Hybrid:** dense + sparse vectors (SPLADE/BM25) combined with RRF fusion in one query — you add a sparse index per collection.\n- **Multi-tenancy:** one collection per regional storefront, or a `region` payload filter if you prefer a single collection.\n- **Managed/autoscaling:** managed clusters with scale-up/scale-out; query capacity scales with load.\n\n**Main alternatives, and when they win**\n- **Weaviate Cloud** — wins if you want **native BM25 + vector hybrid out of the box** (no sparse-embedding pipeline). Managed and autoscaling, open-core (BSL). Watch pricing at 100M; it can sit near the $3k ceiling.\n- **Zilliz Cloud (managed Milvus)** — wins on **true serverless autoscaling and lowest cost at 100M**. Apache 2.0, hybrid via sparse/BM25 + reranker. More operational complexity; choose if cost + autoscale is the top priority.\n- **OpenSearch Service (AWS)** — wins if you already run Lucene search or want the most mature **BM25 + ANN + pre-filtering** stack. Apache 2.0, managed. Provisioned clusters fit the budget; Serverless can exceed $3k at high QPS. **Elasticsearch Cloud** is similar but pricier and less openly licensed.\n- **Azure AI Search** — wins if you’re Azure-native. Native vector + full-text hybrid, Lucene filtering, predictable (~$2k/month at S1: 4 partitions × 2 replicas for 100M). Autoscaling is by adding units, not serverless.\n- **MongoDB Atlas** — wins if you want one datastore for transactional data + vector + text. Autoscaling (M40/M50 fits budget); hybrid via Atlas Search. SSPL, and the index isn’t portable, but the data is exportable.\n\n**Avoid for this situation**\n- **Pinecone** — proprietary index (lock-in); guaranteeing p99 < 100 ms at 100M pushes you to Standard pods near/above budget; hybrid requires you to run a sparse encoder yourself.\n- **Managed Redis/Valkey (RediSearch)** — RAM-resident; 100M vectors blows past $3k/month.\n- **pgvector on RDS/Aurora** — at 100M, p99 < 100 ms is hard to guarantee; hybrid needs manual `tsvector` joins. Avoid for this SLA despite perfect portability.\n- **Self-hosted single-node (Chroma, LanceDB, a FAISS service)** — won’t meet p99 at 100M with a 20-person team; no real autoscaling.\n- **Vespa Cloud** — excellent, but likely >$3k at 100M with real traffic and heavier to operate than needed.\n- **AlloyDB / SingleStore** — proprietary formats, higher cost, lock-in.",
+ "served_by": "mistralai/mistral-large-4-0",
+ "provider": "Mistral",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 180,
+  "completion_tokens": 12272,
+  "total_tokens": 12452,
+  "cost": 0.0258972,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0258972,
+   "upstream_inference_prompt_cost": 0.000126,
+   "upstream_inference_completions_cost": 0.0257712
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 11505,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T20:12:44+00:00"
+}

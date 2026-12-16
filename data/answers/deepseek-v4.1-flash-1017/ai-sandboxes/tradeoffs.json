@@ -1,0 +1,35 @@
+{
+ "model": "deepseek/deepseek-v4.1-flash-1017",
+ "category": "ai-sandboxes",
+ "frame": "tradeoffs",
+ "prompt_hash": "e149496d9e9b53e3",
+ "prompt": "Walk me through the tradeoffs and risks first, then recommend a sandbox for running AI-generated code.\n\nContext: A 7-person startup building a data-analysis agent that writes and runs Python on user-uploaded files.\nGoal: pick a hosted sandbox to execute untrusted, AI-generated code safely\n\nRequirements:\n- strong isolation, at the microVM level or equivalent\n- sandboxes that start in under a second\n- Python and Node environments where the agent can install packages\n- persistent filesystems and snapshots between sessions\n- SDKs in Python and TypeScript, scaling to 1,000 concurrent sandboxes\n\nConstraints:\n- per-second usage pricing\n- untrusted code must never reach our internal network\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**Tradeoffs and risks first**\n\n- **Isolation vs. startup speed:** Firecracker microVMs are the right default for untrusted AI-generated code. gVisor is a strong equivalent but not identical; plain containers/Kubernetes pods share a kernel and are the wrong default. Sub-second startup usually depends on prewarming or snapshot resume, which can accidentally preserve malicious/stale state.\n- **Persistence and snapshots:** Essential for multi-turn data analysis, but snapshots can persist malware, secrets, and user data. Require per-user/session isolation, encryption, TTLs, and no cross-tenant reuse.\n- **Package installs:** Arbitrary `pip`/`npm` is both supply-chain risk and an exfiltration path. You need egress allowlisting to package registries only, blocking RFC1918/link-local/metadata endpoints, DNS-rebinding protection, and CPU/memory/disk/time quotas.\n- **Hosted vs. internal network:** A hosted sandbox only satisfies “never reach our internal network” if there is **no VPC peering/private link** and egress is locked down. Default public internet still risks leaking uploaded user data.\n- **Per-second pricing at 1,000 concurrency:** Idle sandboxes and package installs can blow the budget. Enforce idle pause/kill, max lifetimes, and concurrency quotas.\n- **Vendor risk:** Check SDK maturity, regional capacity, snapshot consistency, concurrency contracts, and data residency. “Fast demo” is not “1,000 concurrent.”\n\n**Recommendation**\n\n**First choice: E2B.** It is the closest turnkey fit: Firecracker microVMs, sub-second starts, Python/TypeScript SDKs, Python/Node templates with package installs, persistent/resumable sandboxes and snapshots, per-second billing, and it is built for AI code execution outside your network.  \n**Condition:** require egress deny/allowlist, block private IPs/metadata, no VPC peering, per-user snapshots with TTL, and a validated 1,000-concurrent contract. If E2B cannot enforce those network controls, I would not recommend it for this threat model.\n\n**Main alternatives**\n\n- **Modal Sandboxes:** wins for Python/ML-heavy workloads, GPUs, large compute, and mature Python tooling; fast, per-second, gVisor-equivalent isolation. Weaker fit if you demand strict microVM plus Node-first simplicity; verify snapshot semantics and TS/Node support.\n- **CodeSandbox SDK:** wins for Node/dev-environment semantics and persistent VM/snapshot resume; microVM-based. Verify per-second billing and 1,000-concurrency limits.\n- **Fly.io Machines:** wins if you want Firecracker primitives, global regions, per-second billing, and will build orchestration, snapshots, and egress controls yourself. Not turnkey; needs platform engineering.\n- **Daytona:** consider only if self-hosted/open-source control matters, and only after confirming microVM/equivalent isolation and real egress/snapshot controls.\n\n**Avoid**\n\n- Plain Docker/Kubernetes/shared-kernel sandboxes for untrusted AI code.\n- Lambda/Fargate/Cloud Run as the primary engine: cold starts, no real persistent FS/snapshots, and VPC/network footguns.\n- Any sandbox with VPC peering/private access to your internal network, or without egress deny/allowlist.\n- Self-hosted Firecracker unless you have a platform team; the operational burden is real.",
+ "served_by": "deepseek/deepseek-v4.1-flash-1017",
+ "provider": "Relace",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 229,
+  "completion_tokens": 5001,
+  "total_tokens": 5230,
+  "cost": 0.00051842,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.00051842,
+   "upstream_inference_prompt_cost": 1.832e-05,
+   "upstream_inference_completions_cost": 0.0005001
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 4280,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T01:02:43+00:00"
+}

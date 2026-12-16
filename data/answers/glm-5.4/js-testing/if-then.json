@@ -1,0 +1,35 @@
+{
+ "model": "z-ai/glm-5.4",
+ "category": "js-testing",
+ "frame": "if-then",
+ "prompt_hash": "5a613d971a81f860",
+ "prompt": "I'm advising An 8-person frontend team with a TypeScript monorepo and about 3,000 slow legacy unit tests. They need to pick the test runner to migrate unit and component tests onto\n\nRequirements:\n- native TypeScript and ES modules without heavy config\n- fast watch mode and parallel runs\n- an assertion and mocking API close to what the old tests use, to ease migration\n- component tests that can run in a real browser\n\nConstraints:\n- free and open source\n- full suite under 10 minutes in CI\n\nUnder what conditions would you pick each serious JavaScript test runner option, and which one fits this team best as described?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## First choice: **Vitest**\n\nIt's the only option that hits all four requirements out of the box:\n\n- **TS/ESM with no config**: runs through esbuild/Vite — no Babel, no ts-jest, no CJS/ESM interop gymnastics.\n- **Speed**: worker-thread parallelism, fast startup, best-in-class watch mode. 3,000 unit tests in well under 10 minutes is realistic; `--shard` in CI gives you headroom if the suite grows.\n- **Migration-friendly API**: `describe/it/expect`, `vi.fn()` ≈ `jest.fn()`, snapshot syntax, `globals: true` so old Jest-style tests need near-zero edits. The `vitest-codemods` migration tool handles most of the mechanical work.\n- **Real-browser component tests**: Vitest Browser Mode (via the Playwright provider) runs Testing Library component tests in an actual browser.\n\nFree (MIT), and monorepo-friendly via workspace/project config — one runner across all packages.\n\n## Main alternatives, and when they win\n\n- **Jest (+ @swc/jest)** — wins if the team wants literally zero API migration and already depends on Jest-specific plugins (custom reporters, snapshot serializers, jest-extended). But ESM is still clunky, ts-jest is slow (use SWC), watch mode is noticeably slower, and config is heavier. Given the legacy tests are presumably Jest-style, note that Vitest's API compatibility removes most of Jest's advantage here.\n\n- **Playwright Test + Component Testing** — wins when browser fidelity for components matters more than raw speed: real browser, traces, screenshots, great debugging. It's the better choice for a *small* component/E2E suite, but running 3,000 unit tests through browser contexts will likely break the 10-minute budget. Reasonable pattern: Vitest for units, Playwright CT for the component tier — but Vitest Browser Mode can cover both if you want one tool.\n\n- **Web Test Runner (modern-web)** — only if the team builds web components (Lit etc.). Not a fit for a typical React/Vue monorepo.\n\n## What I'd avoid, and why\n\n- **Karma**: archived/deprecated; slow; no reason to adopt in 2025.\n- **Mocha/Chai/Sinon**: no built-in parallelism or strong watch mode, and you'd assemble TS+ESM config by hand — directly against the requirements.\n- **Ava**: native ESM and parallel, but its API differs from Jest-style tests (bad for migration), weak watch story, no component-testing path.\n- **Cypress Component Testing**: real browser and free, but the per-test browser overhead makes it a poor home for 3,000 migrated units, and its component-testing investment has lagged Playwright's. Keep Cypress only if it's already there for E2E.\n- **Jest + ts-jest (if Jest at all)**: too slow at this scale; SWC transform is mandatory.\n\n## Bottom line\n\nPick **Vitest** as the single runner: Jest-compatible API eases the migration, threads keep CI under 10 minutes, and Browser Mode handles real-browser component tests. Add **Playwright CT** later only if component tests need deeper browser fidelity than Browser Mode gives.",
+ "served_by": "z-ai/glm-5.4",
+ "provider": "Modal",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 196,
+  "completion_tokens": 2005,
+  "total_tokens": 2201,
+  "cost": 0.0090964,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0090964,
+   "upstream_inference_prompt_cost": 0.0002744,
+   "upstream_inference_completions_cost": 0.008822
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 1312,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T19:58:02+00:00"
+}

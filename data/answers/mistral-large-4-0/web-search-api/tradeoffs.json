@@ -1,0 +1,35 @@
+{
+ "model": "mistralai/mistral-large-4-0",
+ "category": "web-search-api",
+ "frame": "tradeoffs",
+ "prompt_hash": "4f70d9a21b11eca4",
+ "prompt": "Walk me through the tradeoffs and risks first, then recommend a web search API for AI agents.\n\nContext: A 4-person startup building a research assistant that answers questions with cited sources.\nGoal: give the agent a reliable way to search the live web\n\nRequirements:\n- fresh results with full page content, not only snippets\n- clean, LLM-ready text extraction\n- domain and date filters\n- high rate limits with low latency\n\nConstraints:\n- under $500 per month for about 200,000 queries\n- terms that allow caching and storing results\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**Tradeoffs and risks first**\n\n- **Freshness vs. coverage:** proprietary agent indexes (Tavily/Exa/Brave) are fast and LLM‑clean but can miss long‑tail pages; Google/Bing via scrapers (Serper/SerpApi) is fresher/better known but is scraping‑risk, has no full text, and often has restrictive terms/rate caps.\n- **“Full page content” is the expensive part:** search APIs mostly return snippets. True full‑text usually means either a `raw_content`/contents field (billed extra) or a second fetch step, which adds latency, anti‑bot failures, JS/paywall issues, and cost. Cap `max_results` (e.g. 5) and only fetch full text for top 1–3 URLs.\n- **Caching/terms are the biggest legal trap:** you need written confirmation that you may **cache and store results indefinitely to serve your own users**, and that the vendor will **not train on your queries/results** or forbid retention beyond ~24h. Many cheap SERP scrapers and default LLM‑search APIs fail this. Separately, even if the API allows storage, the underlying pages are still copyright/robots‑governed: cite links, store only what you need, respect robots/target‑site ToS, and don’t build a searchable index or training set.\n- **Cost at 200k queries:** average is only ~2.3 QPS, but credits multiply with depth/results/extract, and bursts matter. Model: 200k × (search credits + extract credits) must stay < $500. Aggressive caching of repeat queries is what keeps you in budget.\n- **Rate/latency:** you want sustained **≥50 rps** burst headroom and p95 roughly ≤1–2 s, plus queues/backoff/circuit‑breakers and a fallback provider so one API isn’t a SPOF.\n- **Citation quality:** deduplicate URLs, surface publish dates, allowlist primary domains (`.gov`, `.edu`, arxiv, publishers) via domain filters, and verify date filters actually work — “live web” claims vary.\n\n**First choice: Tavily.**  \nUse **Tavily Search** with `search_depth: \"advanced\"` so top results include `raw_content` (clean, near‑markdown page text), plus `include_domains` / `exclude_domains` and `time_range`/custom `start_date`–`end_date`; use Tavily **Extract** only for top URLs where `raw_content` is missing/truncated. It is built for agents, has low latency, high rate limits on paid tiers, and its terms are generally workable for caching/storing results to serve your own app — **get the exact caching/no‑training clause and a DPA in writing**. Budget check: at roughly ~$1/1k for standard search and ~2 credits when advanced/raw content is involved, 200k queries lands around **$200–$400** if you cap `max_results` (~5) and extract sparingly — verify current credit pricing and ask for a volume plan.\n\n**Alternatives, and when they win**\n\n- **Exa** — wins on **semantic recall and one‑call full text** via `contents: { text: true }`, with `includeDomains/excludeDomains` and published/crawl date filters. Use it for high‑value queries or as a reranker/second source. At 200k with full text it will likely exceed $500 unless you get a volume deal, and its storage/training terms need explicit confirmation — so don’t make it the bulk engine today.\n- **Brave Search API** — cheapest raw SERP (~$3/1k ⇒ ~$600 for 200k, borderline) with freshness filters, but **no first‑class full‑page extraction or domain filters** and uncertain cache‑retention terms; good only as a cheap fallback/diversity source if you confirm terms and pair it with your own fetcher.\n- **Linkup / You.com** — agent‑native, some have domain/date filters and content/markdown endpoints; worth a pilot if Tavily’s rate limits or pricing don’t fit, but expect cost/limits to be less predictable at 200k.\n- **Firecrawl or Jina Reader** — best **extraction layer** (markdown/structured, handles JS) to sit behind Tavily/Exa for hard pages; too expensive/slow to be the primary search at 200k full‑page fetches.\n- **Serper / SerpApi / Google CSE / Bing** — good SERP quality and sometimes cheap per query, but no full text, hard/low rate caps on affordable plans, scraping/Google ToS risk, and terms that often restrict caching/AI use. Use only as an occasional SERP fallback, never as the compliance backbone.\n\n**Avoid for this use case**\n\n- **Perplexity Sonar** — domain/date filters and citations are nice, but it returns an LLM answer rather than raw full pages; at 200k requests the per‑request fee + tokens blow past $500, and default API data‑use terms are not friendly to storing results unless you pay for enterprise zero‑retention.\n- **SerpApi/Serper/Google CSE/Bing as the primary source** — scraping risk, weak domain/date filters, no clean full‑text, low rate limits on cheap tiers, and caching/AI‑training restrictions; bad fit for a cited research product that must store results.\n- **Brave as the primary source** — fails full‑content and likely the indefinite‑caching requirement; low tiers cap RPS.\n- **Firecrawl/Jina as the search engine at 200k** — extraction is great, but per‑page credit/token cost at this volume exceeds budget and adds latency.\n- **Common Crawl / self‑hosted crawler** — free but monthly‑stale and not “live,” no filters; wrong tool for fresh cited answers.\n\n**Practical setup:** Tavily Search (`advanced`, `max_results: 5`, domain + date filters) → Tavily Extract/Firecrawl only for top URLs lacking `raw_content` → cache aggressively (terms permitting) → fallback chain Tavily → Exa → Brave with circuit breakers. Confirm pricing, rate limits, and the caching/no‑training clause in writing before committing.",
+ "served_by": "mistralai/mistral-large-4-0",
+ "provider": "Mistral",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 184,
+  "completion_tokens": 7065,
+  "total_tokens": 7249,
+  "cost": 0.0149653,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0149653,
+   "upstream_inference_prompt_cost": 0.0001288,
+   "upstream_inference_completions_cost": 0.0148365
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 5708,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T20:16:16+00:00"
+}

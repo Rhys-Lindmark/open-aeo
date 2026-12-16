@@ -1,0 +1,35 @@
+{
+ "model": "z-ai/glm-5.4",
+ "category": "transactional-email",
+ "frame": "peer",
+ "prompt_hash": "fa529381836221af",
+ "prompt": "You've set up a transactional email API for teams like this many times. What would you actually choose, from experience rather than marketing?\n\nThe team: A 3-person bootstrapped B2B SaaS with a Node.js backend sending about 200,000 emails a month: password resets, receipts and notifications.\nWhat they need: choose a service to send all transactional email through an API\n\nRequirements:\n- strong inbox deliverability, with a dedicated IP option as volume grows\n- templates that non-engineers can edit\n- webhooks for bounces, complaints and opens\n- a well-maintained TypeScript SDK and clear DKIM, SPF and DMARC setup\n\nConstraints:\n- under $100 per month at current volume\n- EU data residency available\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## The honest tension first\n\nAt 200k emails/month, nothing I'd trust with password resets and receipts ticks every box *and* stays under $100. So the real answer splits on whether the budget is fixed.\n\n## First choice: Postmark (~$250/mo at your volume — it breaks the cap, and I'd push back on the cap)\n\n- The best transactional deliverability track record: transactional-only network, vetted onboarding, no marketing senders sharing IPs.\n- Visual template editor non-engineers can actually use (Handlebars underneath for devs).\n- First-class webhooks for bounces, complaints, delivery and opens.\n- Official Node SDK with TypeScript types; the clearest DKIM/SPF/DMARC setup of any provider; EU region selectable at signup.\n- On dedicated IPs: Postmark offers them at high volume but discourages them early — correctly. At 200k/month a dedicated IP is a liability, not an asset (hard to keep warm; a good shared pool outperforms it). Skip dedicated IPs at any vendor until roughly 1M/month.\n\nWhy pay 2.5x? A failed password reset is a lost user plus support load. The ~$150/month delta is cheaper than the churn it prevents.\n\n## If $100 is genuinely fixed: Amazon SES, eu-west-1\n\n- ~$20/mo at 200k; a dedicated IP later is roughly $25/mo more if ever justified. EU residency by region choice.\n- AWS SDK v3 is TypeScript-native; bounces/complaints via SNS or HTTPS event destinations (works, clunkier than Postmark).\n- What you accept: no visual template editor — templates are HTML/JSON, so the \"non-engineers edit templates\" requirement is effectively dropped — and you own deliverability hygiene (warm-up, config sets, reputation monitoring). For three people, that's ongoing work, not one-time setup.\n\n## Alternatives worth considering\n\n- **Resend** — wins if all three of you ship code and prefer React Email over WYSIWYG. Best DX and TypeScript SDK here, good webhooks. Watch: pricing lands around or above your cap at 200k, EU residency is newer (verify current terms), dedicated IPs sit on higher plans, and non-engineer template editing is basically absent.\n- **MailerSend or Mailjet** — if an EU-headquartered vendor plus a drag-and-drop editor is the priority. Both are EU-based with visual editors and webhooks; check pricing at 200k (likely near your cap).\n\n## Avoid for this situation\n\n- **Twilio SendGrid**: fits the budget with a visual editor, but post-acquisition support decline, repeated sending incidents, shared-IP reputation variance, a dated Node SDK, and no real EU data-residency story. A 3-person team has zero leverage when it breaks.\n- **Mandrill / sending transactional through a marketing ESP's shared pool**: marketing reputation bleeds into your receipts; Mandrill's block pricing runs ~$160 at 200k anyway.\n- **Self-hosting (Postal, Postfix on a VPS)**: the $10 VPS becomes a part-time deliverability job — warm-up, blocklists, 3am bounce handling. False economy at this size.\n- **Buying a dedicated IP at this volume anywhere**: revisit near seven figures monthly.\n\nWhichever you choose: send from a subdomain (`em.example.com`) with SPF + DKIM + DMARC (start at `p=quarantine`), so corporate mail on the root domain stays insulated.",
+ "served_by": "z-ai/glm-5.4",
+ "provider": "Modal",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 221,
+  "completion_tokens": 10806,
+  "total_tokens": 11027,
+  "cost": 0.0478558,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0478558,
+   "upstream_inference_prompt_cost": 0.0003094,
+   "upstream_inference_completions_cost": 0.0475464
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 10064,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T20:06:07+00:00"
+}

@@ -1,0 +1,35 @@
+{
+ "model": "z-ai/glm-5.4",
+ "category": "text-to-speech",
+ "frame": "tradeoffs",
+ "prompt_hash": "08730112c51a8b94",
+ "prompt": "Walk me through the tradeoffs and risks first, then recommend a text-to-speech API.\n\nContext: A 6-person language-learning app company adding spoken dialogues and a live conversation partner.\nGoal: choose a text-to-speech API for both pre-generated lessons and real-time conversation\n\nRequirements:\n- natural, expressive voices in at least 10 languages\n- streaming with under 300 ms latency for live conversation\n- pronunciation control for vocabulary words\n- custom voices created with the speaker's consent\n- commercial usage rights for generated audio\n\nConstraints:\n- budget around $1,500 per month\n- API usable from both a mobile app and the backend\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "# Tradeoffs that actually drive this decision\n\n**1. Modern-gen quality vs. traditional SSML control.** The Big 3 (Azure, Google, Amazon) have deep, battle-tested SSML (`<phoneme>` IPA tags, styles, breaks) and 50–140+ languages — but their voices are less expressive, and custom voice programs are gated (applications, approvals, months, enterprise pricing). Newer vendors (ElevenLabs, Cartesia, PlayAI) have the most natural voices and instant cloning, but younger pronunciation tooling. Your requirement list — expressive voices *plus* phoneme control *plus* accessible cloning — narrows the field fast.\n\n**2. Cost per minute.** Rough math: 1 hour of speech ≈ 50–55k characters. Azure/Google neural TTS at ~$16/1M chars ≈ **$0.85/hr of audio**. ElevenLabs Business (~$1,320/mo for ~11M credits, 1 credit/char) ≈ **$6–7/hr of audio**. That's a ~7–8x spread. At your $1,500 budget, ElevenLabs buys ~200 hrs/mo of speech — likely enough, but live conversation minutes are unbounded, so you need spend caps and per-user limits.\n\n**3. Latency is mostly about architecture, not vendor.** All major APIs stream via WebSocket with ~100–400 ms time-to-first-byte. The real risks: cold starts, region routing from mobile networks, and the fact that your conversation loop (ASR → LLM → TTS) means TTS is often *not* the bottleneck. Use low-latency model tiers (e.g., ElevenLabs' Flash, Cartesia Sonic), keep sockets warm, and measure end-to-end on real devices.\n\n**4. Language depth ≠ language count.** Headline counts (29, 50, 140 languages) mask quality variance per language. You must audition voices in *your* 10 languages, especially tonal/low-resource ones, before committing.\n\n# Risks to plan for\n\n- **Voice cloning compliance:** consent must be documented and revocable (right of publicity, Tennessee's ELVIS Act, EU AI Act transparency). Keep signed consent records; label AI voices to users.\n- **Pronunciation correctness:** in a *language-teaching* product, a mispronounced word is worse than a glitch. Budget for native-speaker QA and maintain per-language pronunciation dictionaries/respellings as a fallback.\n- **Lock-in:** SSML dialects differ across vendors. Wrap TTS behind a thin internal adapter so you can swap providers per language.\n- **Mobile:** never call the TTS API directly from the app with embedded keys. Proxy through your backend (also lets you enforce quotas and cache audio).\n\n# First choice: **ElevenLabs**\n\nIt's the only vendor that plausibly meets all five requirements out of the box at your budget:\n\n- ~29 languages (Multilingual v2), best-in-class naturalness for dialogue\n- Streaming with a low-latency Flash model; TTFB typically well under 300 ms\n- Pronunciation dictionaries + IPA phoneme tags (verify support per language/model — test this before signing)\n- Instant and professional voice cloning with required speaker consent, commercially usable on paid plans\n- Business tier (~$1,300/mo, ~11M credits) fits your budget with headroom\n\n# Main alternatives — and when they win\n\n| Option | Wins when | Why not here |\n|---|---|---|\n| **Azure AI Speech** | You want 140+ locales, ~8x cheaper audio, precise SSML, enterprise compliance | Custom Neural Voice is approval-gated; voices less expressive |\n| **Google Cloud TTS / Vertex Gemini TTS** | Similar to Azure; watch Gemini TTS (promptable style) once GA-priced | Custom Voice gated; conversational quality still maturing |\n| **Amazon Polly** | You're AWS-native; solid `<phoneme>` support | Fewer natural voices; Brand Voice gated |\n| **OpenAI TTS (gpt-4o-mini-tts)** | Cheap, steerable tone for a casual-chat branch | No cloning, no phoneme control — fails 2 hard requirements |\n| **Cartesia Sonic / Deepgram Aura** | Latency is the absolute priority for live conversation | Smaller language rosters; less proven pronunciation tooling |\n\nA reasonable hybrid: **ElevenLabs for the conversation partner and custom voices, Azure or Google for bulk pre-generated lesson audio** where SSML precision and cost matter more than expressiveness. Worth it only if you outgrow ElevenLabs' credit volume.\n\n# What I'd avoid, and why\n\n- **Relying on Big-3 custom voice programs** for your cloning requirement — approval processes and pricing designed for enterprises, not a 6-person team.\n- **Self-hosted open source (XTTS-v2, Coqui, etc.)** — Coqui is defunct, the XTTS license (CPML) has commercial restrictions, and GPU ops would eat your team's capacity. Revisit at scale.\n- **Murf/WellSaid-style tools** — built for course-authoring UIs, weak real-time APIs.\n- **OS/browser TTS** as anything but an offline fallback — inconsistent quality and no control.\n- **Any unlicensed voice mimicry** (celebrity clones, Voice Library voices without checking license terms) — legal and platform-ban risk.\n\n**Bottom line:** start with ElevenLabs Business behind a backend proxy; pre-generate and cache all lesson audio (only the conversation partner needs real-time); QA pronunciation per language; keep consent records. Verify current pricing and phoneme support in your 10 languages during a two-week trial — this market moves fast and my pricing figures may have shifted.",
+ "served_by": "z-ai/glm-5.4",
+ "provider": "Inferact vLLM",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 198,
+  "completion_tokens": 7605,
+  "total_tokens": 7803,
+  "cost": 0.0337392,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0337392,
+   "upstream_inference_prompt_cost": 0.0002772,
+   "upstream_inference_completions_cost": 0.033462
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 6379,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T20:20:31+00:00"
+}

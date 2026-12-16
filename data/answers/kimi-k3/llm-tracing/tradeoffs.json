@@ -1,0 +1,35 @@
+{
+ "model": "moonshotai/kimi-k3",
+ "category": "llm-tracing",
+ "frame": "tradeoffs",
+ "prompt_hash": "fe52e3c246c5bda5",
+ "prompt": "Walk me through the tradeoffs and risks first, then recommend a LLM observability and tracing tool.\n\nContext: A 15-person startup running multi-step customer support agents in production, about 1 million traces a month.\nGoal: get visibility into what the agents do in production and why they fail\n\nRequirements:\n- nested traces of every LLM call, tool call and retrieval step\n- cost and latency broken down per user and per feature\n- OpenTelemetry compatibility\n- replaying a failed trace with a changed prompt\n- framework-agnostic SDKs for Python and TypeScript\n\nConstraints:\n- open source with a self-hosted option\n- under $1,000 per month if using the managed cloud\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## Tradeoffs and risks first\n\n**1. \"Replay\" is oversold by every vendor.** No tool deterministically re-executes your full agent graph with a changed prompt. What you actually get: open the failed LLM call in a playground, edit the prompt, re-run that one call; or add the trace to a dataset and re-run through your own harness. Tool calls with side effects (refunds, ticket updates) can't be replayed safely anyway. Budget for a dataset/eval workflow, not a magic button.\n\n**2. Pricing is per span, not per trace.** Multi-step agents generate 5–20 billable observations per trace. Your 1M traces = 5–20M units. Run that math against any vendor's pricing page before committing; this is the #1 way teams blow the budget.\n\n**3. Self-host vs. cloud is a real fork.** Support conversations contain PII. Self-hosting gives you data control but means operating a real stack (ClickHouse, Postgres, Redis for Langfuse). Cloud is faster but needs a DPA, and you should verify masking/redaction options. At your scale, self-hosting is feasible but is an ongoing ops cost for a 15-person team.\n\n**4. \"OTel compatible\" is a spectrum.** Distinguish: (a) accepts OTLP ingestion, (b) SDK built on OTel, (c) maps to standard GenAI semantic conventions. (b)+(c) means you can switch backends later without re-instrumenting. Note that scores, annotations, and prompt links never port — partial lock-in exists regardless.\n\n**5. License nuance.** Langfuse core is MIT. Arize Phoenix is ELv2 (source-available, not OSI open source). LangSmith/Braintrust/Datadog are closed; \"self-hosted\" there means enterprise contracts, typically five figures+.\n\n## Recommendation: Langfuse\n\nIt's the only option that cleanly hits every requirement:\n\n- **Nested traces**: first-class (trace → generations/spans/events, arbitrarily nested)\n- **Cost/latency per user and feature**: `user_id`, sessions, tags/metadata, built-in model pricing, dashboards sliceable by user/tag\n- **OTel**: Python SDK v3 and JS SDK are built on OpenTelemetry; OTLP ingestion endpoint exists\n- **Replay**: playground from any failed generation, prompt versioning, datasets + experiments\n- **SDKs**: framework-agnostic Python and TS, with integrations for OpenAI, LangChain, Vercel AI SDK, etc.\n- **Constraints**: MIT core, docker-compose or Helm self-host; cloud Pro is ~$59/mo base plus usage — likely a few hundred dollars/month at your volume if average nesting is moderate, but verify the unit math. If it trends past $1k, self-hosting caps costs at infra + your time.\n\nPractical path: start on cloud, instrument via the OTel-based SDK, and keep the self-host migration in your back pocket.\n\n## Alternatives and when they win\n\n- **Arize Phoenix / OpenInference**: wins if your team is ML-heavy, wants OTel-native instrumentation and evals/retrieval analysis as the center of gravity, and plans to self-host anyway. Weaker on product-style analytics (cost per user/feature). ELv2 license caveat.\n- **Helicone**: wins if your main need is cost-per-user LLM call logging with a two-line proxy change. Weaker on deep nested agent traces and replay.\n- **LangSmith**: the most polished debugging UX — wins only if you drop the open-source constraint. Self-host is enterprise-priced.\n- **DIY OTel → Grafana/Jaeger/Tempo**: wins only if you already run that stack and accept rebuilding prompt management, cost attribution, and replay yourself. Usually a poor trade at 15 people.\n\n## Avoid for this situation\n\n- **Datadog / New Relic LLM observability**: closed, and ingest+retention pricing at 1M traces/month will exceed $1k quickly; agent-level debugging is thin.\n- **LangSmith (given your constraints)**: fails open-source and affordable self-host outright.\n- **Proxy-only tracing as your sole mechanism**: a proxy sees LLM calls but not tool calls or retrieval, so your nested agent traces will be incomplete without SDK work anyway.\n- **Braintrust / W&B Weave**: good tools, but closed source — same constraint violation as LangSmith with less mature tracing UX.\n\nBefore committing, verify on current pricing/docs: Langfuse unit pricing at your real span-per-trace ratio, cloud retention limits, and PII masking configuration.",
+ "served_by": "moonshotai/kimi-k3",
+ "provider": "Particle AI",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 281,
+  "completion_tokens": 5538,
+  "total_tokens": 5819,
+  "cost": 0.0840535,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0840535,
+   "upstream_inference_prompt_cost": 0.0009835,
+   "upstream_inference_completions_cost": 0.08307
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 4574,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T20:11:43+00:00"
+}

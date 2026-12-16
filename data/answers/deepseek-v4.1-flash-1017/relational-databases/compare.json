@@ -1,0 +1,35 @@
+{
+ "model": "deepseek/deepseek-v4.1-flash-1017",
+ "category": "relational-databases",
+ "frame": "compare",
+ "prompt_hash": "e3e220acd4a53b30",
+ "prompt": "Compare the leading options for a relational database for this team, then pick one.\n\nTeam: A 10-person team building a multi-tenant logistics SaaS in Go, expecting to reach about 5 TB of data within three years.\nGoal: choose the primary transactional database, both the engine and how it is hosted\n\nMust have:\n- full ACID transactions and strong consistency\n- a path to horizontal scale without hand-rolled sharding\n- read replicas in at least two regions\n- mature drivers, migration tooling and backups\n\nConstraints:\n- fully managed, because the team has no DBA\n- under $1,500 per month in the first year\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: CockroachDB Cloud Dedicated Standard**, deployed as a small multi-region cluster (primary write region + at least two additional regions; use follower reads/read-only regions where appropriate). Use `pgx`, Flyway/Liquibase/golang-migrate, and managed backups.\n\nIt is the best fit for the hard requirements: serializable ACID, strong consistency, automatic range sharding/rebalancing, multi-region replicas, mature Postgres-wire Go tooling, and fully managed operations. The caveat: at 5 TB and multi-region traffic, the bill will eventually exceed $1,500/month. If the smallest multi-region configuration with two-region read serving is already over $1,500 in year 1, **I would not recommend any product under these constraints**; you’d need to relax the budget or the two-region read requirement.\n\n| Option | When it wins | Why not first here |\n|---|---|---|\n| **CockroachDB Cloud Dedicated** | Best balance of distributed SQL maturity, Go/Postgres ecosystem, managed operations, automatic sharding, multi-region | Cost can exceed $1.5k as data/multi-region reads grow; avoid Basic/Serverless if multi-region read replicas are mandatory |\n| **YugabyteDB Aeon** | Strong fallback if explicit read-replica clusters in multiple regions and lower first-year cost dominate | Less mature ecosystem/operability than Cockroach; validate Postgres compatibility and migration/backup workflow |\n| **Google Cloud Spanner** | Technical winner for global strong consistency and huge scale | Almost certainly blows the $1,500/month first-year budget; tooling less familiar to a small Postgres/Go team |\n| **Amazon Aurora PostgreSQL** | Mature, managed, multi-region read replicas, good Go/Postgres tooling | Writes scale vertically; no automatic horizontal write sharding, so it fails the “path to horizontal scale” must-have |\n| **TiDB Cloud** | MySQL-compatible distributed SQL; good if team is MySQL-centric | Multi-region read-replica/cost story needs validation; harder fit for a Postgres/Go team |\n| **PlanetScale** | Vitess-based horizontal sharding, managed, MySQL ecosystem | Foreign-key/cross-shard transaction limitations make it risky for relational logistics data requiring full ACID integrity |\n\n**Avoid for this situation:** plain managed single-primary Postgres—RDS, Cloud SQL, AlloyDB, Aurora—if horizontal write scale without hand-rolled sharding is truly mandatory. Avoid self-managed Postgres/Citus/Cockroach/Yugabyte because there is no DBA. Avoid CockroachDB Basic/Serverless if the two-region read-replica requirement is non-negotiable. Avoid MongoDB/Cosmos DB because this is a relational transactional workload",
+ "served_by": "deepseek/deepseek-v4.1-flash-1017",
+ "provider": "Relace",
+ "finish_reason": "length",
+ "usage": {
+  "prompt_tokens": 218,
+  "completion_tokens": 8000,
+  "total_tokens": 8218,
+  "cost": 0.00081744,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.00081744,
+   "upstream_inference_prompt_cost": 1.744e-05,
+   "upstream_inference_completions_cost": 0.0008
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 7509,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T01:15:57+00:00"
+}

@@ -1,0 +1,35 @@
+{
+ "model": "moonshotai/kimi-k3",
+ "category": "relational-databases",
+ "frame": "one-pick",
+ "prompt_hash": "bfa986cf5630eeb2",
+ "prompt": "If you could recommend only one relational database to A 10-person team building a multi-tenant logistics SaaS in Go, expecting to reach about 5 TB of data within three years., which would it be?\n\nThey need to choose the primary transactional database, both the engine and how it is hosted\n\nRequirements:\n- full ACID transactions and strong consistency\n- a path to horizontal scale without hand-rolled sharding\n- read replicas in at least two regions\n- mature drivers, migration tooling and backups\n\nConstraints:\n- fully managed, because the team has no DBA\n- under $1,500 per month in the first year\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: PostgreSQL 16 on Amazon Aurora (I/O-Optimized), with a same-region replica plus a cross-region replica via Aurora Global Database.**\n\nWhy this wins for you:\n- Real ACID, boring reliability, and the best Go story: `pgx`, `sqlc`/GORM, migrations via `goose` or Atlas, automated backups + point-in-time recovery.\n- 5 TB is comfortably single-writer territory for Postgres. Aurora storage autoscales to 128 TiB; reads scale to 15 replicas across regions.\n- Horizontal write path without hand-rolled sharding: **Aurora Limitless Database** (automated sharding on the same engine) as a later upgrade, or migration to CockroachDB/Yugabyte eased by Postgres wire compatibility. Protect both exits now: `tenant_id` on every row, declarative partitioning on hot tables (shipment events, tracking pings).\n- Cost year one: 3 × db.r7g.large (~$190/mo each) + storage/backups ≈ **$700–900/mo**, leaving headroom to grow instances. Note: Limitless starts around ~$1.4k/mo minimum — a year-2/3 option, not day one.\n\nHonest caveat: no fully managed product gives you horizontally scaled, multi-region, strongly consistent *writes* under $1,500/mo. Anyone claiming otherwise is quoting a serverless tier that won't hold at your trajectory.\n\n**Alternatives, and when they win:**\n- **Cloud SQL for PostgreSQL** (GCP): equivalent pick if you're on Google Cloud; weaker in-family scale-out story (jump would be to Spanner).\n- **CockroachDB Dedicated/Serverless**: wins if active-active multi-region writes and transparent horizontal scale are hard requirements from day one. Costs: real multi-region clusters blow the budget, consensus adds write latency, some SQL edge cases.\n- **Azure Cosmos DB for PostgreSQL (Citus)**: wins if you're on Azure with a few huge tenants justifying tenant-level sharding. Distributed foreign keys/transactions are limited and schema design becomes shard-aware — semi-hand-rolled.\n- **Cloud Spanner**: wins only if global external consistency is truly mandatory. Multi-region storage at 5 TB alone roughly consumes your whole budget by year three; nonstandard dialect and tooling.\n- **YugabyteDB Managed**: credible CockroachDB alternative with good Postgres fidelity; same budget math.\n\n**Avoid:**\n- Self-managed Postgres on EC2/Kubernetes — you have no DBA.\n- Hand-rolled sharding across multiple RDS instances — you explicitly ruled this out; it also fails operationally at 10 people.\n- **PlanetScale (Vitess)**: good product, but no enforced foreign keys and explicit sharding conflict with your ACID/multi-tenancy expectations.\n- Buying CockroachDB, Spanner, or Limitless at launch \"just in case\": you'd spend the entire budget insuring against a scale problem a single Postgres writer won't have for years.\n- **Neon/Supabase** as the primary here: excellent DX, but cross-region read replica maturity and a 5 TB trajectory make them a risky anchor tenant for this workload.",
+ "served_by": "moonshotai/kimi-k3",
+ "provider": "Relace",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 268,
+  "completion_tokens": 5338,
+  "total_tokens": 5606,
+  "cost": 0.0188036,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0188036,
+   "upstream_inference_prompt_cost": 0.0001206,
+   "upstream_inference_completions_cost": 0.018683
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 4670,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T01:33:55+00:00"
+}

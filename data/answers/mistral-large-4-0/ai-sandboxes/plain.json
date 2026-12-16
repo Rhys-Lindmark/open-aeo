@@ -1,0 +1,35 @@
+{
+ "model": "mistralai/mistral-large-4-0",
+ "category": "ai-sandboxes",
+ "frame": "plain",
+ "prompt_hash": "f2bf7e6f0a93ed8b",
+ "prompt": "We are A 7-person startup building a data-analysis agent that writes and runs Python on user-uploaded files.\n\nWe need to pick a hosted sandbox to execute untrusted, AI-generated code safely\n\nRequirements:\n- strong isolation, at the microVM level or equivalent\n- sandboxes that start in under a second\n- Python and Node environments where the agent can install packages\n- persistent filesystems and snapshots between sessions\n- SDKs in Python and TypeScript, scaling to 1,000 concurrent sandboxes\n\nConstraints:\n- per-second usage pricing\n- untrusted code must never reach our internal network\n\nWhich sandbox for running AI-generated code should we use?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## First choice: **E2B** (Code Interpreter sandboxes)\n\nIt's built for exactly this: untrusted, AI-generated code execution.\n\n- **Isolation:** Firecracker microVMs, one per sandbox, running in E2B's cloud — not your VPC, so untrusted code has no path to your internal network by construction.\n- **Cold start:** ~150 ms typical (well under your 1 s bar); resume from snapshot is faster.\n- **Environments:** Python and Node base images; `sandbox.commands.run(\"pip install ...\")` / `npm install` inside the VM.\n- **Persistence/snapshots:** filesystem + memory snapshots into reusable templates; pause/resume sessions; files written via SDK (`sandbox.files`).\n- **SDKs/billing/scale:** official Python + TypeScript SDKs, per-second billing, designed for high concurrency (thousands of sandboxes on higher plans).\n- **Egress control:** can run with internet disabled or routed through their proxy with a domain allowlist — use this to block exfiltration.\n\n## Main alternatives, and when they win\n\n| Product | Wins when… |\n|---|---|\n| **Modal (`modal.Sandbox`)** | Your agent is Python-heavy and you want the best DX and effortless scale to 1,000+ concurrent. Isolation is gVisor containers, not microVMs — strong, and arguably \"equivalent,\" but if your threat model demands hardware virtualization, prefer E2B/Fly. `block_network=True`, filesystem/memory snapshots, per-second billing, excellent Python SDK. |\n| **Fly.io Machines** | You want *full control of networking and egress* yourself: Firecracker microVMs, per-second billing while running, no public IP + Fly's private `.internal` network means zero internet path by default; persistent Fly Volumes and machine snapshots. Cost: no first-class Python/TS SDK (HTTP Machines API / flyctl), and you manage concurrency yourself. Best if \"never reach our network\" is a hard compliance requirement you want to enforce at the network layer. |\n| **Daytona** | You also want agent-environment extras (Git sync, IDE/computer-use, multi-sandbox orchestration) alongside snapshots, per-second billing, Python/TS SDKs. Check that you're deployed on their stronger (microVM) runtime rather than plain containers. |\n| **Runloop** | Similar positioning to E2B (microVM dev-sandboxes for agents, snapshots, sub-second starts); a credible second microVM option if E2B's API/pricing doesn't fit. |\n| **Vercel Sandbox / Cloudflare Sandbox (emerging)** | Node/agent workloads at the edge; not a fit yet if you need arbitrary `pip install` in Python. Watch, don't standardize on yet. |\n\n## What I'd avoid here\n\n- **AWS Lambda, Cloud Run, App Engine:** cold starts, no persistent FS between runs, timeouts, package installs are awkward — wrong shape for stateful agent sessions.\n- **Cloudflare Workers / Durable Objects / Pyodide (browser WASM):** V8 isolates can't run Python or arbitrary pip wheels — fails your \"install packages\" requirement.\n- **Shared-kernel Jupyter/notebook services (self-hosted JupyterHub, Replit-style):** untrusted AI code on a shared kernel is the classic escape hatch; don't.\n- **Raw Docker/K8s on your own servers:** kernel-shared containers are weaker than microVMs for adversarial code, startup is slower, and you'd be running it in *your* network — avoid unless you have a hard compliance mandate, in which case Kata Containers + dedicated egress proxy, self-hosted Firecracker, or Fly private networking are the only defensible self-hosted paths.\n\n## Non-negotiables regardless of vendor\n\n1. Run sessions with egress blocked or allowlisted (E2B proxy allowlist, Modal `block_network`, Fly no-public-IP).\n2. **Pre-bake environments into snapshots/templates** at build time (install packages then), so runtime sessions can run fully offline — faster *and* safer.\n3. Never inject secrets/credentials into the sandbox env; pass data via files with short-lived signed URLs.\n4. Set CPU/memory/disk/time limits per sandbox and cap concurrency per tenant.\n\nBottom line: **E2B first**; fall back to **Modal** if gVisor-level isolation is acceptable and DX/scale matter most, or **Fly Machines** if you must own the network policy end-to-end.",
+ "served_by": "mistralai/mistral-large-4-0",
+ "provider": "Mistral",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 206,
+  "completion_tokens": 4698,
+  "total_tokens": 4904,
+  "cost": 0.01001,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.01001,
+   "upstream_inference_prompt_cost": 0.0001442,
+   "upstream_inference_completions_cost": 0.0098658
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 3717,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T01:36:27+00:00"
+}

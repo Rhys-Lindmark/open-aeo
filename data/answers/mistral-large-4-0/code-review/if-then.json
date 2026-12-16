@@ -1,0 +1,35 @@
+{
+ "model": "mistralai/mistral-large-4-0",
+ "category": "code-review",
+ "frame": "if-then",
+ "prompt_hash": "6e815a65ad5f3f61",
+ "prompt": "I'm advising A 25-engineer fintech scale-up writing Go services and a TypeScript frontend, merging about 60 pull requests a day. They need to add automated AI review to every pull request to catch bugs and security issues before a human reviewer looks\n\nRequirements:\n- leaves inline comments on pull requests with a low false-positive rate\n- understands context across the whole repository, not only the diff\n- rules and focus areas configurable per repository\n- summarizes large pull requests for the human reviewer\n\nConstraints:\n- SOC 2 Type II and zero data retention on our code\n- under $30 per developer per month\n\nUnder what conditions would you pick each serious AI code review tool option, and which one fits this team best as described?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: CodeRabbit** — *provided the contract/order form explicitly says zero data retention: no code, prompts, embeddings, or review logs retained, and no training on your code.* Ask for their SOC 2 Type II report in writing. At roughly **$24/dev/mo billed annually**, 25 engineers ≈ **$600/mo**, under the $750/mo cap. It fits the described workflow best: inline PR comments with severity/path filters to suppress noise, codebase indexing so it is not diff-only, per-repo config via `.coderabbit.yaml`, and automatic PR summaries/walkthroughs for humans. For 60 PRs/day it is built for that volume. Treat AI comments as advisory; gate merges on tests/lint/SAST, not on the bot.\n\nIf CodeRabbit will not sign zero-retention at that price, **I would not recommend any hosted AI reviewer**; I’d self-host instead (below).\n\n**Alternatives and when they win**\n\n- **Greptile** — pick when *whole-repo semantic context* is the main differentiator: monorepo, cross-service Go/TypeScript call paths, architecture rules. It indexes the codebase more aggressively than most and often catches “this breaks a caller three repos over.” Config via `.greptile/config.json`. Usually around the top of your budget (~$30/dev), so verify current pricing and retention/SOC 2 terms before choosing. Choose CodeRabbit over Greptile when UX, PR summaries, false-positive controls, price, and compliance paperwork matter more than maximal context depth.\n\n- **GitHub Copilot — Copilot code review + PR summary** — pick if you are already deep in GitHub Enterprise and want native UX at **$19/dev/mo**, inside the cap. Microsoft/GitHub has strong SOC 2 posture. But code review is lighter on security-specific reasoning and repo-wide context than dedicated tools, and some summary/enterprise features sit in higher tiers. Only choose if Copilot’s data-retention settings in your tenant match “zero retention,” in writing.\n\n- **Graphite** — pick when the real bottleneck at 60 PRs/day is merge throughput and review load, and you want stacked PRs + merge queue *plus* AI review in one workflow. Its AI review is newer/less compliance-mature than CodeRabbit, so only buy it if Graphite will contractually meet zero retention and you value the merge queue highly.\n\n- **Ellipsis, Qodo PR-Agent, or a small custom bot on a zero-retention model endpoint** — pick for the strictest reading of your constraints: code never leaves your VPC/cloud. Self-host Ellipsis/PR-Agent, or run your own PR bot on AWS Bedrock/Vertex AI with zero-retention endpoints. You get real zero retention and SOC 2 boundary control, but pay in engineering time: retrieval/context, prompts, inline comment plumbing, false-positive tuning, summaries. Best when compliance is absolute and a SaaS DPA is unacceptable.\n\n**Avoid for this situation**\n\n- **Amazon CodeGuru Reviewer/Security** as the primary reviewer: historically Java/Python-centric, weaker for Go/TypeScript, not a strong repo-aware PR UX.\n- **Sourcery**: refactor/style engine, not a security/bug gate; will add noise at 60 PRs/day.\n- **SonarQube/Codacy/DeepSource as the “AI review”**: excellent deterministic CI gates, but not LLM repo-context review; use them alongside, never instead.\n- **“Paste the diff into a public chatbot” or homegrown calls to consumer LLM APIs**: violates zero-retention/SOC 2 intent, lacks repo context, and will have high false positives.\n- Any vendor whose only claim is **“we don’t train on your code.”** That is not zero retention. Require no retention of code, embeddings, prompts, and logs—or self-host.\n\n**Operational setup for low false positives:** only auto-comment on high/critical severity; ignore `vendor/`, generated files, `*.pb.go`, migrations, lockfiles, docs, and tests unless configured otherwise; let it learn from dismissed comments; require human approval for anything touching auth, payments, crypto, PII, SQL, or deserialization; keep PR summaries for reviewer triage, and put repo rules—e.g., “Go errors must be wrapped/handled,” “no raw SQL,” “secrets via KMS/Secrets Manager,” “React must not use `dangerouslySetInnerHTML`”—in the per-repo config.\n\nCaveat: pricing, SOC 2 reports, and retention terms change; verify the current DPA/report before procurement.",
+ "served_by": "mistralai/mistral-large-4-0",
+ "provider": "Mistral",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 220,
+  "completion_tokens": 3906,
+  "total_tokens": 4126,
+  "cost": 0.0083566,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0083566,
+   "upstream_inference_prompt_cost": 0.000154,
+   "upstream_inference_completions_cost": 0.0082026
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 2928,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T20:07:17+00:00"
+}

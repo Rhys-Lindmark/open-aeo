@@ -1,0 +1,35 @@
+{
+ "model": "z-ai/glm-5.4",
+ "category": "agent-memory",
+ "frame": "compare",
+ "prompt_hash": "eadc74372c4a4b4e",
+ "prompt": "Compare the leading options for a memory layer for AI agents for this team, then pick one.\n\nTeam: A 3-person startup building an AI tutor app for high school students.\nGoal: give the tutor long-term memory of each student across sessions\n\nMust have:\n- stores facts, preferences and progress across sessions\n- automatic extraction, updating and forgetting of memories\n- low-latency retrieval during a live conversation\n- strict per-user isolation and full deletion on request\n- works with any underlying model\n\nConstraints:\n- under $200 per month at 20,000 users\n- GDPR and student-privacy compliant\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## First choice: Mem0 (self-hosted open-source version)\n\nRun Mem0 OSS on Postgres + pgvector (e.g., Supabase or Hetzner, EU region), with a cheap extraction model (gpt-4o-mini or a small self-hosted Llama).\n\nWhy it fits every must-have:\n- **Cross-session facts/preferences/progress**: `add()` automatically extracts, dedupes, updates, and supersedes memories — no pipeline to build.\n- **Isolation & deletion**: memories are scoped by `user_id`; deletion is a verifiable `DELETE WHERE user_id = ...`. That auditability is exactly what you want for GDPR requests from minors' parents.\n- **Low latency**: retrieval is one embedding call + vector search (~50–150ms); prefetch at session start and it's invisible.\n- **Model-agnostic**: pluggable LLM for extraction, pluggable embedder, works with any chat model.\n- **Cost**: ~$25–50/mo hosting + roughly $20–50/mo in extraction calls at 20k users (assuming ~50–100 messages/student/month). Comfortably under $200.\n\nCaveats: extraction can occasionally hallucinate or churn memories — pin a model version, and filter out sensitive inferences about minors (health, family situations) before storing. The OSS version lags the hosted platform's features.\n\n## Alternatives worth considering\n\n| Option | Wins when |\n|---|---|\n| **Zep (Graphiti)** | Memory is heavily *temporal* — e.g., mastery levels and grade placement constantly evolving. Its temporal knowledge graph auto-invalidates stale facts (\"was in Algebra 1\" → \"now in Geometry\"). But self-hosting needs Neo4j/FalkorDB (real ops burden for 3 people), and Zep Cloud's usage-based pricing is less predictable at 20k users — verify it stays under budget. |\n| **LangMem (LangChain)** | You're already building on LangGraph/LangChain — it integrates natively. More DIY otherwise. |\n| **DIY on Supabase/pgvector** | You want maximum cost certainty and privacy auditability and can spend 1–2 weeks building extraction/consolidation/forgetting yourself. Cheapest and most controllable, but violates the \"automatic out of the box\" requirement until you build it. |\n| **Letta** | You're willing to adopt it as your *entire* agent runtime, not just a memory layer. Otherwise skip — unnecessary re-architecture. |\n\n## What I'd avoid, and why\n\n- **OpenAI ChatGPT/Assistants memory and Anthropic's memory tool**: model lock-in (violates a hard requirement), no per-user deletion API under your control, and no clean way to meet GDPR deletion obligations for your users. Non-starters here.\n- **Any hosted vendor without a signed DPA and EU processing**, given you're holding minors' data. If you use Mem0's hosted platform instead of OSS, sign the DPA and confirm EU-region processing first.\n- **Self-hosted Graphiti/Neo4j** unless temporal memory is genuinely core — the ops cost outweighs the benefit for a 3-person team.\n\n## One design note\n\nKeep structured progress (skill mastery scores) in your own database, and use the memory layer for conversational context, preferences, and softer facts. Memory layers are good at \"Maya prefers short explanations\"; mastery tracking deserves proper schema and your own logic.\n\n**Bottom line: Mem0 OSS on Supabase EU, gpt-4o-mini for extraction. Revisit Zep if evolving-fact tracking becomes a differentiator.**",
+ "served_by": "z-ai/glm-5.4",
+ "provider": "Modal",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 189,
+  "completion_tokens": 3882,
+  "total_tokens": 4071,
+  "cost": 0.0173454,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0173454,
+   "upstream_inference_prompt_cost": 0.0002646,
+   "upstream_inference_completions_cost": 0.0170808
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 3116,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T01:30:37+00:00"
+}

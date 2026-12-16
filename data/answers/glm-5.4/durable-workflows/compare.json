@@ -1,0 +1,35 @@
+{
+ "model": "z-ai/glm-5.4",
+ "category": "durable-workflows",
+ "frame": "compare",
+ "prompt_hash": "01dff1a3bf148c5c",
+ "prompt": "Compare the leading options for a durable workflow engine for this team, then pick one.\n\nTeam: A 12-person fintech backend team writing TypeScript and Go, running multi-step payout flows that call five external APIs.\nGoal: adopt a durable workflow engine so long-running, multi-step jobs survive failures\n\nMust have:\n- automatic retries with state that survives process crashes and deploys\n- waits that can last days, such as for a bank confirmation\n- a UI to inspect, retry and cancel running workflows\n- safe versioning when workflow code changes\n- either a managed cloud or a simple self-hosted setup\n\nConstraints:\n- no duplicate side effects when moving money\n- the team cannot operate a complex cluster\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## Verdict: Temporal\n\nAdopt **Temporal**, on **Temporal Cloud** if budget allows (zero cluster ops), otherwise single-node self-hosted on Postgres (no Cassandra/Elasticsearch needed at your scale). It's the only option that is first-class in **both** Go and TypeScript, and payments/payout orchestration is its canonical use case.\n\n| Must-have | Temporal | Restate | Inngest | AWS Step Functions |\n|---|---|---|---|---|\n| TS + Go SDKs | Both first-class | Both first-class | TS excellent, Go weaker | None (JSON ASL) |\n| Multi-day waits | Durable timers + Signals (up to years) | Durable sleeps/promises | Durable sleeps/event waits | Yes (standard workflows, ≤1 yr) |\n| Inspect/retry/cancel UI | Web UI / Cloud UI, full event history, cancel, signal, rerun | Bundled UI | Polished cloud dashboard | Console + redrive |\n| Safe versioning | Best-in-class: `patched()`/`getVersion` + Worker Versioning (pin old runs to old code) | Guidance, less formal tooling | Function versioning | Manual and painful |\n| Ops fit | Cloud (zero ops) or single node + Postgres | Single binary — easiest self-host anywhere | Managed; self-host is heavier (Kafka/Redis) | Fully managed, but you run Lambdas |\n\nThe one adoption cost: deterministic-workflow mental model and worker versioning discipline. For a fintech team moving money, that rigor is a feature.\n\n## When the alternatives win\n\n- **Restate** — pick it if you refuse Temporal Cloud pricing *and* want the simplest credible self-host (a single binary, journal-based recovery, automatic idempotency keys for internal calls). Trade-off: younger ecosystem, less formal versioning than Temporal's build-ID pinning.\n- **Inngest** — pick it if the orchestration code will live mostly in TypeScript and you want the best DX and a managed platform with clean event-based waits (bank confirmation arrives as an event). Trade-off: Go is the weak side; self-host has more moving parts than it looks.\n- **AWS Step Functions** — only if you're all-in on serverless AWS and never want to run a worker. You give up code-first ergonomics, local testing, and easy versioning.\n\n## Avoid for this situation\n\n- **Cadence** — Temporal's predecessor; no TypeScript SDK. No reason to choose it here.\n- **Airflow / Prefect / Dagster** — data-pipeline schedulers, not durable execution for product logic; wrong primitive for payout flows.\n- **DIY queue + cron sweeper** (BullMQ, asynq + a status table) — you'll rebuild retries, timers, versioning, and a UI badly. Multi-day timers and safe versioning are exactly the hard 20%.\n- **DBOS / Trigger.dev** — decent tools, but no Go SDK; Hatchet has Go but its durable-workflow features are young for money-moving paths.\n\n## Preventing double pays (required regardless of engine)\n\nTemporal runs activities **at-least-once** — the engine alone does not give exactly-once against external APIs. Do all three:\n\n1. **Workflow ID = payout ID** with a reject-duplicate reuse policy (or an atomic create-or-return via `WithStartWorkflowOperation`), so a retried API request can never spawn a second payout workflow.\n2. **Idempotency key per (payout ID, step)** sent to all five external APIs — stable across retries, never derived from attempt number.\n3. All side effects in activities, written off only after the provider's ack; treat every activity as retryable.\n\nModel the bank confirmation as a durable timer racing a Signal, not a polling loop.",
+ "served_by": "z-ai/glm-5.4",
+ "provider": "Modal",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 209,
+  "completion_tokens": 6907,
+  "total_tokens": 7116,
+  "cost": 0.0306834,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0306834,
+   "upstream_inference_prompt_cost": 0.0002926,
+   "upstream_inference_completions_cost": 0.0303908
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 6099,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T01:32:34+00:00"
+}

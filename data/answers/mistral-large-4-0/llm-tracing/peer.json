@@ -1,0 +1,35 @@
+{
+ "model": "mistralai/mistral-large-4-0",
+ "category": "llm-tracing",
+ "frame": "peer",
+ "prompt_hash": "1c363cb35685d518",
+ "prompt": "You've set up a LLM observability and tracing tool for teams like this many times. What would you actually choose, from experience rather than marketing?\n\nThe team: A 15-person startup running multi-step customer support agents in production, about 1 million traces a month.\nWhat they need: get visibility into what the agents do in production and why they fail\n\nRequirements:\n- nested traces of every LLM call, tool call and retrieval step\n- cost and latency broken down per user and per feature\n- OpenTelemetry compatibility\n- replaying a failed trace with a changed prompt\n- framework-agnostic SDKs for Python and TypeScript\n\nConstraints:\n- open source with a self-hosted option\n- under $1,000 per month if using the managed cloud\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## First choice: **Langfuse** (cloud Pro, or self-hosted)\n\nIt's the only product I'd actually run for this exact setup — it's the one that satisfies all your hard constraints at once:\n\n- **OSS + self-host**: MIT core, solid Docker Compose / Helm deployment (needs Postgres + Redis + ClickHouse). Cloud Pro starts at ~$29/mo and bills per ingested span; at 1M traces/mo with typical agent fan-out (~5–15 spans/trace) you land roughly $200–$600/mo — under budget. **Watch span volume**: at ~100 spans/trace you'd blow past $1k, so trim tool-call payloads.\n- **OTel**: v3 is OTel-native. Point any OTel SDK at `/api/public/otel`, or use the thin Python/TS SDKs (`@observe()` / `LangfuseSpanProcessor`). Framework-agnostic — works with OpenAI/Anthropic SDKs, Vercel AI SDK, LangChain, LlamaIndex, or raw spans.\n- **Nested traces + per-user/per-feature cost & latency**: `user_id`, `session_id`, tags/metadata on every span; dashboards filter by them; each generation records tokens + computed dollar cost and latency.\n- **Replay**: open any trace → \"send to playground\" → edit the prompt → re-run against the trace's original inputs, with prompt versioning and experiment runs alongside.\n\nCaveat: self-hosting at 1M traces/mo means properly sizing ClickHouse — don't run this on a default compose file in prod.\n\n## Alternatives, and when they win\n\n- **Arize Phoenix** (OSS, self-host): wins if evals/quality scoring matter as much as observability and you want to work in notebooks. OTel ingestion, good span UI. But per-user **dollar cost** dashboards and replay-from-trace are weaker than Langfuse, Postgres self-host chokes at your volume (you need ClickHouse), and managed Arize AX pricing is opaque — likely over $1k at 1M traces.\n- **Helicone** (OSS, self-host): wins if you want a **gateway** — caching, rate limits, fallbacks, and genuinely excellent per-user cost tracking — with tracing as a secondary concern. 1M requests fits under $1k. Weaker for deep multi-step agent traces unless you layer OTel spans on top.\n- **Comet Opik** (OSS, self-host via Docker): strong eval framework + playground replay from traces; good fallback if Langfuse's cloud pricing or self-host ops don't fit.\n- **Braintrust**: honestly the best \"replay a failed trace with a changed prompt\" UX (their Loop feature), and under $1k — but it's **SaaS-only, no self-host**, so it fails your constraint. Revisit only if you drop the OSS requirement.\n- **LangSmith**: best-in-class if you're a LangChain shop and budget allows — but it's not open source (self-host is enterprise-priced), and 15 seats × $39 + 1M traces of overage lands right around/over $1k. Skip for this team.\n\n## What I'd avoid here\n\n- **Datadog / New Relic / Splunk LLM Observability**: OTel-compatible, but span-ingestion pricing at 1M traces (× spans each) will blow the $1k budget fast.\n- **DIY on raw OTel + Jaeger/Tempo + Grafana**: meets OSS/cost/OTel, but you'd hand-build prompt versioning, replay, and per-model cost attribution. A 15-person team will sink months. If you want OTel infrastructure, run it *under* Langfuse/Phoenix instead.\n- **OpenLLMetry (Traceloop)**: use it as an instrumentation library feeding your platform, not as the platform — no replay, no prompt management, basic dashboards.\n- **Portkey**: same gateway-vs-trace-platform issue as Helicone, and weaker on agent step depth.\n- **Staying on free tiers**: Langfuse Hobby caps at ~50k units/mo, Phoenix/Arize free tiers similar — at 1M traces/mo you'll outgrow them in week one. Budget for Pro or self-host from day one.\n\n## Practical setup\n\nInstrument once via the OTel exporter (works for both Python and TS services), stamp every span with `user_id`, `session_id`, and a `feature` tag, let model callbacks capture token usage so Langfuse computes cost automatically, build two dashboards (cost/latency by user, by feature), and keep tool payloads summarized — that last point is what keeps both your bill and your self-hosted ClickHouse happy at 1M traces/month.",
+ "served_by": "mistralai/mistral-large-4-0",
+ "provider": "Mistral",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 225,
+  "completion_tokens": 5990,
+  "total_tokens": 6215,
+  "cost": 0.0127365,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0127365,
+   "upstream_inference_prompt_cost": 0.0001575,
+   "upstream_inference_completions_cost": 0.012579
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 4974,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T20:14:36+00:00"
+}

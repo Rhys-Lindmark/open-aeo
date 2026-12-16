@@ -1,0 +1,35 @@
+{
+ "model": "z-ai/glm-5.4",
+ "category": "llm-gateway",
+ "frame": "plain",
+ "prompt_hash": "66bf6aff201f562f",
+ "prompt": "We are A 40-person AI platform team at a large insurance company, serving 15 internal apps that call several model providers.\n\nWe need to put one gateway in front of every LLM call across the company\n\nRequirements:\n- a single API across many model providers\n- automatic fallbacks and load balancing\n- per-team budgets, rate limits and cost reporting\n- request logging with PII redaction\n- response caching\n\nConstraints:\n- self-hostable inside our own cloud network\n- no more than about 20 ms of added latency\n\nWhich LLM gateway should we use?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## First choice: LiteLLM Proxy (self-hosted, open source)\n\nFor a 40-person platform team at a regulated insurer, this is the default pick — it's the most complete open-source gateway and checks every requirement:\n\n- **Single API**: OpenAI-compatible interface over 100+ providers; your 15 apps integrate once.\n- **Fallbacks/load balancing**: routing strategies, weighted pools, cooldowns on failure.\n- **Budgets, rate limits, cost**: virtual keys per app/team with hard/soft budgets, RPM/TPM limits, per-request cost tracking from token usage, Prometheus metrics and spend-log exports.\n- **Logging + PII**: logging callbacks to self-hosted Langfuse/webhooks; built-in guardrail integration with Microsoft Presidio for PII masking before logging/forwarding.\n- **Caching**: exact-match and semantic caching via Redis.\n- **Self-host**: Docker/Helm into your VPC; core is MIT-licensed (SSO/audit features are paid, optional).\n\n**Latency caveat**: it's Python (FastAPI), typically adding ~10–25 ms depending on payload size and hardware. That fits your 20 ms budget *if* you deploy it in the same region/VPC as your apps, run multiple replicas, and benchmark with realistic payload sizes. If you can't hold p99 under 20 ms at your QPS, look at the next two.\n\n## Alternatives worth considering\n\n- **Portkey AI Gateway** — a lightweight TypeScript gateway with lower overhead (~single-digit ms) and nice config-as-code routing. Wins if LiteLLM's latency or Python footprint is a problem. Caveat: the polished logging/budgets/guardrails experience lives in Portkey's SaaS control plane — verify what you get self-hosted, or pair the gateway with your own logging stack.\n- **Bifrost (Maxim AI)** — Go-based, ~1 ms overhead, with fallbacks, load balancing, caching, and budget/rate-limit features. Wins on raw latency and throughput; it's a younger project, so do maturity/roadmap diligence.\n- **Kong AI Gateway** — wins if you already standardize on Kong for API management; near-zero added latency and unified governance at the edge. But token-aware cost reporting, budgets, and PII redaction are largely DIY (custom plugins/serverless functions).\n- **Azure API Management** — reasonable if you're Azure-first (token-based rate-limit policies, semantic caching), but weaker as a multi-provider abstraction.\n\n## What to avoid, and why\n\n- **Cloudflare AI Gateway, Vercel AI Gateway, OpenRouter, Unify/Martian** — SaaS-only routing. They fail your self-hosting requirement outright; for a regulated insurer, sending traffic through a third-party edge is a non-starter.\n- **Helicone** — excellent observability proxy, but not a full gateway for budgets/fallbacks/routing; you'd end up bolting on a second tool.\n- **Building your own on a generic API gateway (Apigee, Kong OSS, Envoy)** — technically feasible, but you'll rebuild token accounting, provider quirks, streaming handling, and cost tables. Your latency budget is not the scarce resource; your team's time is.\n\n## Practical notes for hitting ≤20 ms\n\n- Gateway in the same region as callers; the budget dies on network hops, not gateway processing.\n- Redis for cache and rate-limit state; 2+ replicas from day one.\n- Benchmark p95/p99 with your real payload sizes (large contexts inflate JSON parsing cost in Python gateways).\n- For PII: consider Presidio masking, but also log metadata-only by default and keep raw payloads out of logs entirely — for insurance data, less retention is the safest redaction.",
+ "served_by": "z-ai/glm-5.4",
+ "provider": "Modal",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 183,
+  "completion_tokens": 3897,
+  "total_tokens": 4080,
+  "cost": 0.017403,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.017403,
+   "upstream_inference_prompt_cost": 0.0002562,
+   "upstream_inference_completions_cost": 0.0171468
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 3112,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T19:59:03+00:00"
+}

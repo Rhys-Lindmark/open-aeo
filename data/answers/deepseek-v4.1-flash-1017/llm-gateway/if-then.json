@@ -1,0 +1,35 @@
+{
+ "model": "deepseek/deepseek-v4.1-flash-1017",
+ "category": "llm-gateway",
+ "frame": "if-then",
+ "prompt_hash": "867e29ef6f10b01c",
+ "prompt": "I'm advising A 40-person AI platform team at a large insurance company, serving 15 internal apps that call several model providers. They need to put one gateway in front of every LLM call across the company\n\nRequirements:\n- a single API across many model providers\n- automatic fallbacks and load balancing\n- per-team budgets, rate limits and cost reporting\n- request logging with PII redaction\n- response caching\n\nConstraints:\n- self-hostable inside our own cloud network\n- no more than about 20 ms of added latency\n\nUnder what conditions would you pick each serious LLM gateway option, and which one fits this team best as described?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: Portkey Enterprise self-hosted** — assuming you can buy a commercial license and self-host the control plane/data plane in your VPC. It is the best turnkey match for an insurance-grade LLM gateway: one API, provider fallbacks/load balancing, virtual keys with team budgets/rate limits, cost reporting, guardrails including PII redaction, and caching. Require a latency test with guardrails/caching enabled; keep PII redaction lightweight/regex or async for logging to stay under ~20 ms p95/p99.\n\n**Best open-source fallback: LiteLLM Proxy** — pick this if open-source/self-supported is mandatory or procurement is slow. It covers provider routing, fallbacks, load balancing, budgets/rate limits, cost tracking, caching, and logging; PII redaction is via Presidio/custom callbacks. It wins on feature coverage per dollar, but you own HA, Redis/Postgres, latency tuning, and PII-redaction correctness. It would be my first choice only after proving p95 latency and redaction.\n\n**Main alternatives and when they win:**\n- **Kong AI Gateway** — pick if Kong is already your API gateway standard. Mature auth, rate limiting, logging, plugins, low latency. Weaker/turnkey-less for LLM per-team budgets and cost reporting; you’ll build/integrate that.\n- **Envoy AI Gateway** — pick if you are Kubernetes/Envoy-native and latency is paramount. Very low overhead and strong traffic management, but budgets/cost/PII are more build-your-own.\n- **Apache APISIX AI Gateway** — similar to Kong/Envoy: pick if APISIX is already standard; good routing/rate limiting, less LLM cost governance out of the box.\n- **TrueFoundry AI Gateway** — consider as another commercial self-hosted LLM gateway if you want enterprise guardrails, budgets, cost, and support; evaluate head-to-head with Portkey.\n- **Bifrost** — consider if Go/low-latency and simple routing/caching matter more than mature governance; verify budget/PII maturity.\n- **Helicone / Langfuse** — use as observability/cost-analytics complements, not as the sole hard-policy gateway.\n\n**Avoid for this situation:**\n- **OpenRouter, Cloudflare AI Gateway, SaaS-only gateways** — not self-hostable inside your network/data-residency boundary.\n- **Generic reverse proxy or observability-only tool as the sole gateway** — you’ll reimplement provider fallback, team budgets, cost reporting, PII redaction, and caching.\n- **Inline semantic caching or heavy LLM-based PII guardrails** if <20 ms is a hard p99 requirement. Use exact-match Redis caching and redact logs asynchronously; measure p95/p99, not averages.",
+ "served_by": "deepseek/deepseek-v4.1-flash-1017",
+ "provider": "Relace",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 217,
+  "completion_tokens": 5848,
+  "total_tokens": 6065,
+  "cost": 0.00060216,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.00060216,
+   "upstream_inference_prompt_cost": 1.736e-05,
+   "upstream_inference_completions_cost": 0.0005848
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 5311,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T01:11:27+00:00"
+}

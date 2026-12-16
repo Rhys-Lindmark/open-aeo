@@ -1,0 +1,35 @@
+{
+ "model": "mistralai/mistral-large-4-0",
+ "category": "agent-memory",
+ "frame": "compare",
+ "prompt_hash": "eadc74372c4a4b4e",
+ "prompt": "Compare the leading options for a memory layer for AI agents for this team, then pick one.\n\nTeam: A 3-person startup building an AI tutor app for high school students.\nGoal: give the tutor long-term memory of each student across sessions\n\nMust have:\n- stores facts, preferences and progress across sessions\n- automatic extraction, updating and forgetting of memories\n- low-latency retrieval during a live conversation\n- strict per-user isolation and full deletion on request\n- works with any underlying model\n\nConstraints:\n- under $200 per month at 20,000 users\n- GDPR and student-privacy compliant\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice:** I would **not** buy a black-box hosted memory SaaS as the system of record for 20k students under $200/mo. My pick is a thin memory layer on **Supabase Postgres + pgvector + RLS**, with **Upstash Redis** as the hot cache and **LangMem** — or a small custom extractor — for automatic add/update/delete/forget. Any LLM sits behind your API for extraction/scoring only, so the layer stays **model-agnostic**.\n\nWhy: at 20k users you’ll likely have millions of memories. Hosted “memory” products are good, but at that scale their overage pricing usually breaks $200/mo, and student-privacy terms become the real blocker. Supabase gives you EU region, DPA/SOC 2, Postgres **RLS** for per-user isolation, cascade deletes, and pgvector for retrieval; Upstash gives low-latency EU cache; LangMem/custom jobs give extraction, conflict resolution, salience decay, TTL “forgetting,” and hard deletion.\n\n| Option | What it’s good at | When it wins | Verdict for this team |\n|---|---|---|---|\n| **Supabase pgvector + RLS + Upstash + LangMem/custom** | Cheap at 20k users; strict tenant isolation; easy GDPR erasure; model-agnostic; low-latency with cache + HNSW | Exactly this case: many users, minors, budget ceiling, live chat | **Pick this** |\n| **Mem0** managed or OSS | Purpose-built agent memory; automatic extract/update/delete; `user_id` scoping; deletion APIs; SDKs | Fastest prototype; zero-ops if you can get EU/DPA/no-training and hard spend caps | Good **pilot only**; managed likely exceeds $200 at 20k; OSS adds ops burden |\n| **Zep / Graphiti** | Temporal knowledge graph; excellent for evolving facts, conflicts, “student believed X, now Y”; timestamps | When tutoring needs temporal reasoning/graph traversal and you can afford a graph DB | Not first choice for 20k live-chat users; cost/latency/ops |\n| **Letta / MemGPT** | Stateful agent memory blocks, compaction, recall/archival memory | One long-lived agent per student where context-window management is the core problem | Weak fit for fleet-scale per-student isolation/deletion at 20k |\n| **LangGraph Platform + LangMem** | Namespaced store, auth, extraction, deletion; good if already LangChain | Teams already on LangGraph; self-host on Supabase/Render for cost | Strong alternative; managed LangGraph Cloud likely too expensive at 20k |\n| **Pinecone / Weaviate / Qdrant alone** | Excellent vector retrieval | As storage underneath a custom memory layer | Not a memory layer by itself: no automatic extraction/forgetting/deletion semantics |\n\n**Avoid for this situation**\n- **Raw vector DB as “the memory layer”** — you’d still have to build extraction, dedupe, update/forget, isolation, and deletion yourself anyway.\n- **Any vendor without EU residency, DPA/SCCs, subprocessor list, no-training terms, per-user delete, and audit logs** — disqualifying for students. Don’t put minors’ transcripts on free tiers or consumer chat products.\n- **Client-supplied `user_id` or no RLS** — cross-student leakage / IDOR risk. Enforce `user_id` server-side and in Postgres RLS; test with IDOR cases.\n- **Keeping raw transcripts/full context forever** — violates minimization/retention and makes deletion unreliable. Store distilled memories, redact PII, TTL ephemeral items.\n- **Graph traversal on the live retrieval path** — precompute/cache top-K per student at session start; target cache p50 <50–100ms, DB fallback <150–250ms. Keep the LLM out of the retrieval path; use it async for extraction/consolidation.\n- **US-only hosting for EU students**, or any LLM endpoint that trains on inputs. Prefer Azure OpenAI EU / EU-hosted providers / self-hosted OSS models, with zero-retention settings.\n\n**How the pick meets the must-haves:** memories live in a `memories` table keyed by `user_id` with RLS `user_id = current_setting('app.current_user')`, embedding index, salience score, TTL, dedupe key, and `ON DELETE CASCADE` from the user profile. Session-end worker uses LangMem/custom prompt to emit `ADD/UPDATE/DELETE/NONE` against top-K existing memories, then embeds with a cheap model. Retrieval = Redis hot top-K → pgvector cosine + metadata/recency filters. Deletion = purge DB rows, vector index entries, Redis keys, queues, analytics, and crypto-shred the per-user KMS key so backups are unreadable.\n\nBudget guardrail: Supabase Pro + modest compute/storage, Upstash EU, and batched small-model extraction/embeddings can plausibly stay under $200/mo at 20k users if you cap memories per student, cache aggressively, summarize instead of re-embedding everything, and alert on spend. Verify current pricing and sign DPAs before launch; for US schools also review FERPA/COPPA with counsel.",
+ "served_by": "mistralai/mistral-large-4-0",
+ "provider": "Mistral",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 195,
+  "completion_tokens": 7476,
+  "total_tokens": 7671,
+  "cost": 0.0158361,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0158361,
+   "upstream_inference_prompt_cost": 0.0001365,
+   "upstream_inference_completions_cost": 0.0156996
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 6342,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T20:03:44+00:00"
+}

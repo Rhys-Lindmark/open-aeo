@@ -1,0 +1,35 @@
+{
+ "model": "openai/gpt-oss-120b",
+ "category": "internal-tools",
+ "frame": "plain",
+ "prompt_hash": "23d5c3c558da58fb",
+ "prompt": "We are The operations team at a 150-person logistics company, supported by 2 developers.\n\nWe need to build admin panels and approval tools on top of a Postgres database and a few REST APIs\n\nRequirements:\n- drag-and-drop UI over SQL queries and REST endpoints\n- role-based permissions and audit logs\n- a self-hosted deployment option\n- apps kept in version control with staging and production\n\nConstraints:\n- under $1,000 per month for about 40 users\n- SSO with the company identity provider\n\nWhich internal tool builder should we use?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**Short answer – use **`Appsmith`** (self‑hosted).**  \nIt satisfies every hard requirement at a fraction of the $1 k/mo ceiling and works well for a 150‑person ops team with only two developers.\n\n---\n\n## 1️⃣ First choice – Appsmith (self‑hosted)\n\n| Feature | How Appsmith fits |\n|--------|-------------------|\n| **Drag‑and‑drop UI** | Canvas editor, pre‑built widgets (tables, forms, charts). Bind each widget to a PostgreSQL query or any REST API with a single click. |\n| **SQL + REST** | Native Postgres connector (auto‑generated CRUD queries) + generic REST datasource; you can write custom JS for complex logic. |\n| **Role‑based permissions** | App‑wide “Roles” → “Page/Widget” permissions. Granular read/write control per user group. |\n| **Audit logs** | Built‑in “App Activity” log (who edited what, when) and optional **Enterprise audit‑log** module (still available in the open‑source repo). |\n| **Self‑hosted** | Docker/K8s deployment on any VPS, AWS ECS, Azure, GCP, etc. |\n| **Version control** | **Git‑Sync** – push the entire app folder to a private repo (GitHub, GitLab, Bitbucket). Pull from `staging` → `production` branches. |\n| **SSO** | SAML 2.0, OIDC, LDAP, Azure AD, Google Workspace – all can be configured with the same IdP you already use. |\n| **Cost** | Free open‑source edition. Hosting 2‑4 vCPU + 8 GB RAM (≈ $150‑$250 / mo on a modest AWS/EKS or Hetzner VM) + a small $50‑$100 / mo support contract (optional). Well under $1 k/month even with generous usage. |\n| **Team size** | Works for 40 concurrent users; each user just gets a login, no per‑seat licensing. |\n\n**Why it’s the sweet spot**\n\n* **Developer‑friendly** – your two devs can extend any widget with JavaScript or embed custom React components; they also control the Git repo, CI/CD pipelines, and deployment scripts.  \n* **Ops‑friendly** – no SaaS lock‑in; you keep data on‑premise or in your own cloud, which satisfies any compliance requirement.  \n* **Maturity** – > 200 k stars on GitHub, active community, enterprise‑grade features (RBAC, SSO, audit) already in the OSS codebase.  \n\n---\n\n## 2️⃣ Close alternatives (when they might win)\n\n| Product | When it’s preferable |\n|---------|---------------------|\n| **Retool (Self‑hosted Enterprise)** | • If you need *out‑of‑the‑box* advanced data‑grid editing, drag‑and‑drop query builder UI, and a polished component library. <br>• Your budget can stretch to $2 k‑$3 k / mo for 40 seats (Retool’s self‑hosted pricing starts around $2 k/mo). |\n| **Budibase (Self‑hosted Community / Cloud)** | • You want a “low‑code app builder + built‑in authentication + native workflow engine” and are happy with a simpler UI. <br>• Audit‑log is basic (just “who edited”), so it’s OK when compliance is light. |\n| **ToolJet (Open source)** | • Very cheap to host (≈ $30‑$50/mo) and easy to install. <br>• Works well for straightforward CRUD forms. <br>• Falls short on granular RBAC, detailed audit logs, and SSO integrations (still work‑in‑progress). |\n| **Lowdefy** | • You prefer a YAML‑first, server‑side rendered approach and want to embed complex business logic via Node.js. <br>• Not ideal for non‑technical ops users because there’s no visual drag‑and‑drop editor. |\n| **Supabase Studio + Supabase Functions** | • If you already use Supabase as your Postgres layer and want the UI to be just a thin admin front. <br>• Still requires custom front‑end work; not a full drag‑and‑drop builder. |\n\n---\n\n## 3️⃣ What to avoid (and why)\n\n| Product | Reason to skip for your case |\n|---------|------------------------------|\n| **Microsoft Power Apps (especially the cloud version)** | Licensing is per‑user (≈ $40‑$50 / mo) → $2k‑$2.5k for 40 users. No self‑hosted option; data lives in Microsoft cloud – not ideal for a logistics firm that may need on‑prem data. |\n| **OutSystems / Mendix** | Enterprise low‑code platforms cost tens of thousands per year and are overkill for a 150‑person company with only two devs. |\n| **Metabase** (BI‑only) | Excellent for dashboards, but not built for CRUD admin panels or approval workflows. |\n| **Google AppSheet** | No self‑hosted deployment; pricing quickly exceeds $1 k/mo for 40 users, and the UI is more “form‑centric” than a full admin dashboard. |\n\n---\n\n## 4️⃣ Quick implementation checklist (if you go with Appsmith)\n\n1. **Deploy** – Docker compose on a small cloud VM (2‑CPU / 8 GB RAM).  \n2. **Connect datasources** – Postgres (using read/write roles) + any external REST API (set auth headers).  \n3. **Create roles** – `admin`, `approver`, `viewer`; assign page‑level permissions.  \n4. **Enable SSO** – Configure OIDC with your IdP (Azure AD, Okta, etc.).  \n5. **Git‑Sync** – Initialise a private repo; set `staging` and `production` branches. Use your CI pipeline to run `docker compose up -d` on each environment after merge.  \n6. **Audit** – Enable the built‑in activity log; optionally ship logs to your SIEM via webhook.  \n7. **User onboarding** – Add users to the IdP group → Appsmith auto‑provisions them.  \n\n---\n\n### TL;DR\n\n**Primary recommendation:** **Appsmith (self‑hosted)** – meets all functional, security, and cost constraints with a generous free tier and easy Git‑based deployment.\n\n**Consider only if you have extra budget or need more polished components:** **Retool (self‑hosted)**.\n\n**Avoid** the big‑ticket enterprise low‑code platforms (OutSystems, Power Apps) and SaaS‑only tools that lack self‑hosting or exceed the $1 k/mo ceiling.",
+ "served_by": "openai/gpt-oss-120b",
+ "provider": "Crusoe",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 235,
+  "completion_tokens": 1835,
+  "total_tokens": 2070,
+  "cost": 0.0004705,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 48,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0004705,
+   "upstream_inference_prompt_cost": 1.175e-05,
+   "upstream_inference_completions_cost": 0.00045875
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 362,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T20:14:40+00:00"
+}

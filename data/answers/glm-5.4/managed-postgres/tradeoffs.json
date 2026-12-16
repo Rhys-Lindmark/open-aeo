@@ -1,0 +1,35 @@
+{
+ "model": "z-ai/glm-5.4",
+ "category": "managed-postgres",
+ "frame": "tradeoffs",
+ "prompt_hash": "90da32529c928082",
+ "prompt": "Walk me through the tradeoffs and risks first, then recommend a managed Postgres provider.\n\nContext: A 2-person indie team whose side project, a booking tool for fitness studios, just reached 300 paying customers.\nGoal: move to a hosted Postgres database they will not have to babysit\n\nRequirements:\n- database branching for preview environments\n- low idle cost or scale-to-zero\n- point-in-time recovery\n- the pgvector extension\n- built-in connection pooling for serverless functions\n\nConstraints:\n- under $30 per month to start\n- standard Postgres, so they can leave without rewriting queries\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## Tradeoffs and risks that actually matter here\n\n- **\"Branching\" means different things.** Neon-style branching is an instant, copy-on-write clone of *schema + data* — perfect for preview environments. Supabase's branching is migration/schema-oriented (no prod data copy). VPS-style providers give you neither; you'd `pg_dump` into per-preview databases, which is slow and stale.\n- **Scale-to-zero buys cost, costs latency.** Waking a suspended compute adds a sub-second-to-seconds delay on the first request after idle. Fine for a booking tool's spiky traffic, but tune the idle timeout so studio staff aren't constantly hitting cold starts.\n- **Pooling caveats bite ORMs.** Built-in poolers (PgBouncer/Supavisor) run in transaction mode: no session-level features (LISTEN/NOTIFY, session `SET`, advisory locks across transactions), and prepared-statement caching in Prisma/Drizzle needs the pooled connection string configured correctly.\n- **Daily backups ≠ point-in-time recovery.** With 300 paying customers, losing a day of bookings is real. Check retention windows (often 24h on free tiers, ~7 days on paid) and *actually test a restore*.\n- **Vendor risk.** Neon was acquired by Databricks (2025); roadmaps can shift. Mitigation: everything is dumpable with `pg_dump` to vanilla Postgres, and Neon's core is open source.\n- **Bill creep.** Branches with their own compute, overages, and add-ons (e.g., PITR) can push you past $30. Set spend alerts.\n\n## First choice: **Neon (Launch plan, ~$19/mo)**\n\nIt's the only product that hits all five requirements under budget:\n\n- ✅ Instant copy-on-write **database branching**, each branch scale-to-zero\n- ✅ **Scale-to-zero** compute (autosuspend on idle)\n- ✅ **PITR** — restore to any point within roughly a week on paid plans (verify current window)\n- ✅ **pgvector** supported\n- ✅ Built-in **PgBouncer** pooled connection string for serverless functions\n- ✅ Standard Postgres wire protocol; `pg_dump`/`pg_restore` to any provider works\n\nTo de-risk: use the direct (unpooled) string for migrations and the pooled string for functions; run a weekly `pg_dump` to object storage as cheap insurance; do one trial restore before you need one.\n\n## Alternatives worth considering — and when they win\n\n- **Supabase Pro ($25/mo)** — wins if you want auth, storage, and realtime bundled, or dislike cold starts. Built-in pooling, pgvector first-class. But: branching is schema/migration-level (no instant data copies), no scale-to-zero, and PITR is a paid add-on on top of $25 that likely breaks your $30 cap.\n- **Xata** — wins if you want branching plus a generous free tier. Caveat: historically a Postgres *compatibility* layer rather than stock Postgres (verify current pgvector support), which sits awkwardly with your \"leave without rewriting\" constraint.\n- **Crunchy Bridge (~$35+/mo)** — wins only if you'd drop the branching and scale-to-zero requirements: excellent no-drama managed Postgres with PITR, pgvector, and great support.\n\n## What I'd avoid here, and why\n\n- **AWS RDS / Aurora Serverless v2, Cloud SQL** — no branching, no built-in pooling (RDS Proxy costs extra), no scale-to-zero; Aurora Serverless's minimum capacity alone (~$40+/mo) busts the budget. More knobs to babysit.\n- **PlanetScale Postgres** — young Postgres offering with limited extension support (verify pgvector), snapshot-based backups rather than true PITR, and no free tier anymore.\n- **Render / Railway / Fly Postgres, Heroku mini tiers** — VM-style managed Postgres: no branching, no scale-to-zero, PITR missing or plan-gated. You'd end up doing the babysitting you're trying to escape.\n- **Turso / Convex** — not standard Postgres; portability risk violates a core constraint.\n\n**Bottom line:** Start on Neon's Launch plan (~$19/mo, leaves headroom under $30), with weekly external `pg_dump` backups and a tested restore path. Revisit only if Databricks changes the product direction — your exit is a standard Postgres dump away.",
+ "served_by": "z-ai/glm-5.4",
+ "provider": "Friendli",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 190,
+  "completion_tokens": 6341,
+  "total_tokens": 6531,
+  "cost": 0.0281664,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0281664,
+   "upstream_inference_prompt_cost": 0.000266,
+   "upstream_inference_completions_cost": 0.0279004
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 5535,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T20:09:44+00:00"
+}

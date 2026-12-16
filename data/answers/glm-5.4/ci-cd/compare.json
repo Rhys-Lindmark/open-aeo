@@ -1,0 +1,35 @@
+{
+ "model": "z-ai/glm-5.4",
+ "category": "ci-cd",
+ "frame": "compare",
+ "prompt_hash": "94731005379ef328",
+ "prompt": "Compare the leading options for a CI/CD service for this team, then pick one.\n\nTeam: A 30-engineer company with a monorepo running about 400 builds a day, deploying containers to Kubernetes and shipping an iOS app.\nGoal: choose a CI/CD service to replace a slow self-managed build server\n\nMust have:\n- fast dependency and layer caching with high parallelism\n- macOS runners for the iOS builds\n- the option to add self-hosted runners\n- pipelines defined as code in the repo\n- short-lived cloud credentials over OIDC instead of stored secrets\n\nConstraints:\n- under $3,000 per month\n- SOC 2 compliant\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## Shortlist at a glance\n\nAssumption: your code lives on GitHub (or moving there is trivial). All four below are SOC 2 Type II, define pipelines as code in-repo, and support OIDC federation to AWS/GCP/Azure.\n\n| | **GitHub Actions** | **CircleCI** | **Buildkite** | **GitLab CI** |\n|---|---|---|---|---|\n| Caching / parallelism | Weakest natively (10 GB cache/repo); good with remote caches + registry layer caching | Strong (Docker layer caching, large caches) | Best — your infra, your cache strategy, unlimited parallelism | Good (distributed cache) |\n| Hosted macOS | Yes (M-series, priced ~10× Linux minutes) | Yes (credit-hungry) | No — bring your own Macs | Yes (Premium tiers) |\n| Self-hosted runners | Yes | Yes | Yes (it's the core model) | Yes |\n| OIDC to cloud | Best-in-class (first-party AWS/GCP/Azure actions) | Yes | Yes (smoothest for AWS) | Yes (`id_tokens`) |\n| Fit under $3k | Yes, with the runner mix below | Tight if iOS volume is high | ~$500/mo + infra you run | Yes, if already on GitLab |\n\n## First choice: GitHub Actions\n\n- **Hits every must-have with the least operational change** — you're replacing a self-managed server, so keep compute managed. Linux on hosted runners, iOS on hosted macOS (or see cost note below).\n- **OIDC is the reference implementation**: `aws-actions/configure-aws-credentials`, `google-github-actions/auth`, `azure/login`. No stored cloud secrets at all.\n- **Budget**: ~400 builds/day ≈ ~90–120k Linux minutes/mo ≈ $700–1,000. Hosted macOS at 10× is the budget risk — if iOS spend exceeds ~$1k/mo, add 2–3 self-hosted Mac minis (self-hosted minutes are free). That keeps you around $1,500–2,000/mo with headroom.\n- **Honest caveat**: native caching is GHA's weak spot for monorepos. Mitigate with BuildKit + GHCR cache backend for image layers, remote caches (Gradle/Bazel/sccache/Turbo as applicable), and monorepo path filters to avoid wasted builds. If a 2-week pilot shows poor cache hit rates, that's your signal to switch to CircleCI or Buildkite.\n\n## Alternatives worth considering\n\n- **Buildkite** — wins if you're willing to run ephemeral agents on your existing Kubernetes cluster plus a few Mac minis. Best monorepo ergonomics (dynamic pipelines, precise targeting), full control of caching, cheapest at scale (~$15/user/mo). The catch: no hosted macOS, so you own the runtime — more ops than the goal implies, though far better than one static build server.\n- **CircleCI** — wins if caching/parallelism is truly your #1 pain and you want it fully managed: native Docker layer caching and big caches beat GHA out of the box, with hosted macOS as an option. Model the credits first — iOS minutes can consume most of the budget.\n- **GitLab CI** — solid on all must-haves (SaaS M-series runners, OIDC tokens), but only makes sense if you're already on GitLab or want to consolidate source control too. Don't migrate a GitHub org just for CI.\n\n## Avoid\n\n- **Jenkins / TeamCity Cloud** — Jenkins recreates exactly the ops burden you're escaping. TeamCity Cloud has no hosted macOS (you'd self-host Macs anyway) and per-agent pricing fits poorly here.\n- **Bitbucket Pipelines** — no hosted macOS and weaker caching/parallelism; fails two must-haves outright.\n- **Azure DevOps** — technically workable (OIDC federation, hosted macOS), but clunky pipeline-as-code, a shrinking ecosystem, and its macOS offering has been in flux. Only pick it if you're already a Microsoft shop.\n- **One trap, regardless of vendor**: running all ~400 daily builds — especially iOS — on hosted macOS minutes. Use path filtering and shift iOS to self-hosted Macs once volume grows; that single decision determines whether you land at ~$1.5k or ~$5k/month.\n\n**Bottom line**: GitHub Actions with hosted Linux, OIDC everywhere, and self-hosted Mac minis for iOS as volume grows. If your code isn't on GitHub, flip to Buildkite and run agents on your existing cluster.",
+ "served_by": "z-ai/glm-5.4",
+ "provider": "Modal",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 203,
+  "completion_tokens": 6624,
+  "total_tokens": 6827,
+  "cost": 0.0294298,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0294298,
+   "upstream_inference_prompt_cost": 0.0002842,
+   "upstream_inference_completions_cost": 0.0291456
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 5643,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T01:56:10+00:00"
+}

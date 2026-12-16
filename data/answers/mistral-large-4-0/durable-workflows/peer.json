@@ -1,0 +1,35 @@
+{
+ "model": "mistralai/mistral-large-4-0",
+ "category": "durable-workflows",
+ "frame": "peer",
+ "prompt_hash": "40c770d7247d8c1f",
+ "prompt": "You've set up a durable workflow engine for teams like this many times. What would you actually choose, from experience rather than marketing?\n\nThe team: A 12-person fintech backend team writing TypeScript and Go, running multi-step payout flows that call five external APIs.\nWhat they need: adopt a durable workflow engine so long-running, multi-step jobs survive failures\n\nRequirements:\n- automatic retries with state that survives process crashes and deploys\n- waits that can last days, such as for a bank confirmation\n- a UI to inspect, retry and cancel running workflows\n- safe versioning when workflow code changes\n- either a managed cloud or a simple self-hosted setup\n\nConstraints:\n- no duplicate side effects when moving money\n- the team cannot operate a complex cluster\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: Temporal Cloud (managed).** For a 12-person fintech team, I would not run the Temporal server myself — the self-hosted cluster (history/ matching/ frontend/ visibility + Postgres/Cassandra + Elasticsearch) is exactly the “complex cluster” you said you can’t operate. Temporal Cloud gives you the durable execution, the day-long timers, the retry semantics, the inspect/retry/cancel UI, and first-class TypeScript **and** Go SDKs, without operating anything. Worker Versioning / Build IDs plus the patching API give you the safest code-versioning story of any option for workflows that live for days across deploys.\n\nIf they refuse SaaS, I’d pick a **simple self-hosted** option rather than self-hosting Temporal: **Hatchet** (Postgres-backed, TS + Go SDKs, good dashboard) or **DBOS** (workflows + transactions in one Postgres; excellent for SQL-native exactly-once reasoning, but more TS/Python-centric — check Go fit before committing).\n\n## Main alternatives, and when they win\n- **AWS Step Functions (Standard workflows)** — wins if the team is already deep in AWS and wants zero infrastructure, IAM-native API calls, and per-transition pricing. Days-long waits are fine (up to 1 year). It loses on code-first ergonomics, local testing, rich run UI, and versioning: state machines version/alias well, but your Lambda code is mutable, so you must pin Lambda versions/aliases and design for old code running mid-execution. Fine for 5-API payout flows if they accept JSON/ASL or the SDK; weaker for complex branching.\n- **DBOS (self-hosted on Postgres)** — wins when you want the *simplest possible* ops footprint (one Postgres), transparent SQL state, and exactly-once side effects expressed naturally in DB transactions. Loses on ecosystem maturity, UI richness, and Go SDK support. Best if payout workflows are TypeScript.\n- **Hatchet** — wins as a “simpler Temporal”: Postgres-only self-host or cloud, strong TS/Go SDKs, clean UI, durable timers/retries. Newer and less battle-tardened than Temporal at extreme edge cases.\n- **Restate** — wins if you like journal-based durable execution with embedded/Postgres deployment and Go/TS/Rust SDKs; good UI. Younger ecosystem.\n- Only if already committed to a cloud: **Azure Durable Functions** or **Google Cloud Workflows**. I’d avoid Durable Functions for TS/Go-heavy code because of orchestrator replay/determinism rules and .NET gravity.\n\n## What I’d avoid here\n- **Self-hosted Temporal, Camunda/Zeebe, Argo Workflows on Kubernetes** — all require operating a cluster/services (Zeebe + Elasticsearch + Operate; Argo needs K8s). Wrong fit for “cannot operate a complex cluster.”\n- **Airflow / Prefect / Dagster for the payout engine itself** — they’re schedulers/orchestrators, not durable per-execution engines with crash/replay semantics, day-long waits, signals, and run-level retry/cancel UI. Fine around the edges; wrong place to hold money-movement state.\n- **Trigger.dev / Inngest for the core payout path** — good for background jobs, emails, webhooks; not where I’d want the most battle-tested durability for moving money.\n- **Netflix Conductor / Cadence** — Conductor is aging and less code-first; between Cadence and Temporal, take Temporal.\n- **N8N / Make / Zapier** — not for durable, versioned, code-reviewed financial workflows.\n- **Homegrown “queue + cron + status column”** — this is what fails at 3am: no replay, no safe waits, easy duplicate side effects.\n\n## Non-negotiables for payouts (engine-agnostic)\nNo engine gives you true exactly-once against an external bank. Temporal/Step Functions deliver **at-least-once** activity execution with durable state; you get “no duplicate money movement” by making each external call **idempotent**: send the bank an idempotency key and enforce uniqueness in a ledger table (`UNIQUE(payment_id, operation)`). Put all five external API calls inside activities, each with its own retry policy (exponential backoff, non-retryable on 4xx), start-to-close and schedule-to-close timeouts, and heartbeats for long ones.\n\nUse **signals** for the bank confirmation webhook instead of polling, **timers** for the multi-day wait (durable, no server needed), and **queries** to feed the UI. On failure, implement explicit **compensating activities** (saga) — Temporal has no built-in rollback.\n\nVersioning discipline: adopt Worker Versioning/Build IDs; deploy new build IDs and drain old workers; never edit running workflow logic in place — use `patched`/version gates for fixes and test replays in staging (`WorkflowReplayer`). For Step Functions, pin execution to a state-machine version **and** Lambda version/alias. Alert on stuck workflows, failed activities, and delayed timers; export metrics to whatever they already use.\n\nBottom line: **Temporal Cloud** for managed; if self-hosted is mandatory, **Hatchet** or **DBOS** on Postgres — not a self-hosted Temporal/Camunda/Argo cluster.",
+ "served_by": "mistralai/mistral-large-4-0",
+ "provider": "Mistral",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 230,
+  "completion_tokens": 4206,
+  "total_tokens": 4436,
+  "cost": 0.0089936,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0089936,
+   "upstream_inference_prompt_cost": 0.000161,
+   "upstream_inference_completions_cost": 0.0088326
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 3055,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T20:27:15+00:00"
+}

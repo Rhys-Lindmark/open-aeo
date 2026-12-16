@@ -1,0 +1,35 @@
+{
+ "model": "z-ai/glm-5.4",
+ "category": "relational-databases",
+ "frame": "tradeoffs",
+ "prompt_hash": "4bcf7739080ac672",
+ "prompt": "Walk me through the tradeoffs and risks first, then recommend a relational database.\n\nContext: A 10-person team building a multi-tenant logistics SaaS in Go, expecting to reach about 5 TB of data within three years.\nGoal: choose the primary transactional database, both the engine and how it is hosted\n\nRequirements:\n- full ACID transactions and strong consistency\n- a path to horizontal scale without hand-rolled sharding\n- read replicas in at least two regions\n- mature drivers, migration tooling and backups\n\nConstraints:\n- fully managed, because the team has no DBA\n- under $1,500 per month in the first year\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "# Tradeoffs and risks first\n\n**The core triangle.** Strong ACID + horizontal scale + low cost/low ops: you get two cheaply, the third costs money or maturity. Single-writer Postgres gives you ACID, maturity, and low cost — horizontal scale is deferred. Distributed SQL (CockroachDB, YugabyteDB, TiDB) gives ACID and native sharding — at higher $/GB and with younger tooling. NoSQL gives scale cheaply but fails your relational/ACID requirements outright.\n\n**Latency and consistency subtleties.** Cross-region replicas are asynchronous → stale reads. You'll need read-your-writes routing (session pin to primary after writes) or your logistics UI will show data that \"disappeared.\" Distributed SQL fixes this with consensus writes, but then every write can pay cross-region latency unless you pin tenant data to regions.\n\n**Cost curve.** Replication multiplies storage ×2–3 across regions, plus replication egress. Year one is cheap on most options; year three at 5 TB is genuinely expensive on *all* of them — budget for that now, not just the <$1,500 year-one cap.\n\n**Lock-in and exit cost.** Migrating 5 TB is painful. The PostgreSQL wire protocol has the widest set of managed hosts and the deepest hiring pool — choosing it maximizes exit options. Managed sharding paths (Aurora Limitless, Citus) are young; don't bet year one on them, but pick a shard key (your `tenant_id`) now so the door stays open.\n\n**Ops with no DBA.** Replicas are not backups. Verify PITR windows, cross-region backup copies, and actually run a restore drill.\n\n# First choice\n\n**PostgreSQL 16 on Amazon Aurora PostgreSQL (I/O-Optimized) with Aurora Global Database.**\n\n- Full ACID, strongly consistent primary; 5 TB is trivial against Aurora's 128 TB storage limit.\n- Global Database gives a secondary cluster in a second region (add a third if needed) with orchestrated cross-region failover — the least operator-toil way to meet the two-region replica requirement.\n- Mature Go stack: `pgx`, GORM/sqlx, `golang-migrate`/Atlas, standard `pg_dump` and PITR.\n- Cost: roughly $800–1,200/month in year one (primary + secondary instance + I/O-Optimized + ~0.5–1 TB storage), depending on region. Use Aurora Serverless v2 for dev/staging.\n- Scale path without hand-rolled sharding: vertical + read scaling carries you to tens of thousands of writes/sec; beyond that, Aurora Limitless (managed sharding, PostgreSQL-compatible, but young — test it, don't start on it) or a move to CockroachDB, which your `tenant_id`-keyed design makes tractable.\n\nHonest caveat: \"path to horizontal scale\" here means a path, not day-one native sharding. If you *know* you need distributed writes from day one, skip to CockroachDB below.\n\nIf you're not an AWS shop: **Google Cloud SQL for PostgreSQL** (cross-region read replicas, manual promotion) or **Azure Database for PostgreSQL Flexible Server** are the same engine decision on a different host. AlloyDB if you're on GCP and want more headroom.\n\n# Alternatives, and when they win\n\n- **CockroachDB Cloud** (serverless → dedicated): wins when multi-region, low-latency *writes* for geographically distributed tenants is a core product requirement, or write volume is genuinely unpredictable. PostgreSQL wire protocol, so `pgx`/GORM work. Accepts higher storage costs at 5 TB and a rarer skill set.\n- **YugabyteDB (Aeon)**: Cockroach's closest peer; slightly more faithful PostgreSQL compatibility; choose if open-source governance matters to you.\n- **TiDB Cloud**: wins if the team is MySQL-protocol native; built-in sharding plus a columnar engine for reporting.\n- **Google Spanner**: wins when scale/SLA demands exceed Postgres and the budget grows. Multi-region has a real cost floor, the PostgreSQL dialect is partial, and migration tooling is thinner — overkill here.\n- **RDS PostgreSQL**: cheaper than Aurora at steady, moderate I/O; choose if fast cross-region failover isn't worth the Aurora premium.\n\n# Avoid\n\n- **DynamoDB, Cosmos DB, MongoDB Atlas, Firestore**: not relational. Limited joins, weak/absent FK enforcement, and a migration-tooling mismatch — disqualifying for constraint-heavy logistics OLTP.\n- **Self-managed anything** (Postgres/Citus/Vitess/Patroni on VMs or Kubernetes): violates your fully-managed, no-DBA constraint.\n- **PlanetScale**: 5 TB pricing is a multiple of your budget, and its Vitess lineage has a long history of not enforcing foreign keys (verify current status before considering).\n- **Neon/Supabase**: great developer experience, but no real cross-region replica story for this scale — wrong fit for these requirements.\n- **Aurora Limitless as the day-one choice**: single-region and feature-restricted today; it's your tested escape hatch, not your foundation.\n- **Oracle / SQL Server / DB2**: licensing cost and staffing mismatch for a 10-person Go team.\n- **Polyglot persistence early** (e.g., Postgres + Mongo from the start): two systems to operate with zero spare ops capacity.",
+ "served_by": "z-ai/glm-5.4",
+ "provider": "Friendli",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 200,
+  "completion_tokens": 7107,
+  "total_tokens": 7307,
+  "cost": 0.0315508,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0315508,
+   "upstream_inference_prompt_cost": 0.00028,
+   "upstream_inference_completions_cost": 0.0312708
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 6415,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T20:20:51+00:00"
+}

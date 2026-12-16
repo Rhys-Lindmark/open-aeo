@@ -1,0 +1,35 @@
+{
+ "model": "z-ai/glm-5.4",
+ "category": "ci-cd",
+ "frame": "plain",
+ "prompt_hash": "744e14c126702364",
+ "prompt": "We are A 30-engineer company with a monorepo running about 400 builds a day, deploying containers to Kubernetes and shipping an iOS app.\n\nWe need to choose a CI/CD service to replace a slow self-managed build server\n\nRequirements:\n- fast dependency and layer caching with high parallelism\n- macOS runners for the iOS builds\n- the option to add self-hosted runners\n- pipelines defined as code in the repo\n- short-lived cloud credentials over OIDC instead of stored secrets\n\nConstraints:\n- under $3,000 per month\n- SOC 2 compliant\n\nWhich CI/CD service should we use?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**Caveat:** I have no tools here, so pricing and plan details are from memory (early 2025) — verify current numbers before committing.\n\n## First choice: GitHub Actions\n(if your monorepo is on GitHub)\n\n- Pipelines as code in-repo, native OIDC federation to AWS/GCP/Azure (no stored secrets), SOC 2 Type II.\n- High parallelism via larger runners; caching via `actions/cache` and buildx cache backends for Docker layers — adequate, if less slick than CircleCI.\n- macOS M-series hosted runners included, **but at your volume hosted macOS minutes will blow the $3k budget** (80 iOS builds/day × ~20 min ≈ $5–7k/mo on hosted Mac). Mitigate: self-hosted macOS runners (Mac mini cluster or MacStadium Orka), which Actions supports natively, plus path filters so iOS builds only trigger on iOS changes.\n- With that setup, platform + Linux minutes realistically lands well under $3k.\n\n## Alternatives worth considering\n\n- **Buildkite** — wins if you'll run ephemeral agents in your own cloud (autoscaled EC2/EKS + MacStadium for macOS). Unlimited parallelism, you control caching (sccache, local registry), OIDC supported, SOC 2, per-user pricing is cheap for 30 devs. Loses if you want zero infra — you'd still run agents (though not a build *server*).\n- **CircleCI** — strongest out-of-box caching (Docker layer caching, dependency caching), macOS, OIDC, SOC 2, usage-based credits. Wins if you're not on GitHub or want managed compute everywhere; watch macOS credit burn.\n- **Semaphore** — very fast runners and good caching, macOS available; wins on raw speed, but smaller ecosystem.\n- **GitLab CI** — only if you're already on GitLab; covers all five requirements.\n\n## Avoid for this situation\n\n- **Jenkins / TeamCity** — you're escaping self-managed infrastructure; you'd inherit plugin maintenance, manual OIDC setup, and the same slow-server problem.\n- **Bitrise / Codemagic** — excellent for iOS, but iOS-centric and not built for a 400-builds/day Linux monorepo.\n- **Azure DevOps** — capable but heavier, slower-moving, and OIDC is clunkier; only if you're already a Microsoft shop.\n\n**Bottom line:** GitHub Actions with self-hosted Mac runners; Buildkite if you'd rather own the compute and want maximum monorepo control.",
+ "served_by": "z-ai/glm-5.4",
+ "provider": "PrimeIntellect",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 230,
+  "completion_tokens": 3130,
+  "total_tokens": 3360,
+  "cost": 0.012796,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.012796,
+   "upstream_inference_prompt_cost": 0.000276,
+   "upstream_inference_completions_cost": 0.01252
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 2592,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T01:51:55+00:00"
+}

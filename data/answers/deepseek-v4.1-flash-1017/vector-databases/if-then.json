@@ -1,0 +1,35 @@
+{
+ "model": "deepseek/deepseek-v4.1-flash-1017",
+ "category": "vector-databases",
+ "frame": "if-then",
+ "prompt_hash": "dc845f988315aa32",
+ "prompt": "I'm advising A 20-person search and recommendations team at an e-commerce company with about 100 million product and review embeddings. They need to choose a vector database for semantic search and recommendations in production\n\nRequirements:\n- hybrid keyword and vector search\n- fast metadata filtering\n- p99 query latency under 100 ms\n- managed service with autoscaling\n- multi-tenancy for regional storefronts\n\nConstraints:\n- under $3,000 per month\n- no vendor lock-in on the index format if possible\n\nUnder what conditions would you pick each serious vector database option, and which one fits this team best as described?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: none as described.** I would not recommend committing to any vector database against all of these constraints. The binding problem is the $3k/month budget combined with 100M embeddings, p99 <100 ms, HA/autoscaling, hybrid search, and multi-region multi-tenancy.\n\nBack-of-envelope: 100M × 768d float32 is ~307 GB raw before HNSW/graph overhead, payloads, keyword index, replicas, and quantization. A managed HA cluster with p99 <100 ms is realistically well above $3k/month; multi-region multiplies it. Also, “no vendor lock-in on index format” is not achievable with any serious vector DB: open-source engines reduce lock-in, but their index files are not portable. Plan to keep canonical vectors/metadata outside and rebuild.\n\n**Serious options and when they win**\n\n- **Vespa Cloud** — pick if complex ranking/recommendations, hybrid search, filters, multi-tenancy, autoscaling, and strict latency are the priority and budget is flexible. Technically the best fit for the full workload, but not at $3k/month and not index-portable.\n- **Elasticsearch/Elastic Cloud or AWS OpenSearch** — pick if keyword/BM25 is first-class and the team already knows the stack; hybrid kNN, filters, tenants via indices, managed autoscaling. Good if search is keyword-led. At 100M with HA and p99 <100 ms, cost is above $3k; Lucene index is not portable.\n- **Weaviate Cloud** — pick if you want turnkey BM25+vector hybrid, multi-tenancy, filters, quantization, and managed service. Good fit if budget is relaxed; likely too expensive here.\n- **Qdrant Cloud** — pick if filtering-heavy, multi-tenant, quantization-sensitive, and you can build hybrid as dense + sparse/BM25 outside Qdrant. Closest budget candidate, but keyword hybrid is not as turnkey and 100M + p99 + HA under $3k is unlikely.\n- **Zilliz Cloud / Milvus** — pick if very large scale, hybrid dense+sparse, disk/GPU options, and open-source control matter; you can pay for dedicated managed capacity or accept ops. Too costly/operationally heavy for this team at this budget.\n- **Pinecone** — pick if low-ops serverless autoscaling, namespaces for tenants, and sparse-dense hybrid are enough, and proprietary lock-in is acceptable. Not for the no-lock-in requirement; p99 and cost depend heavily on QPS.\n- **Turbopuffer** — pick if cost dominates and p99 can be relaxed; serverless vector+full-text, namespaces, object-storage economics. Proprietary and not a safe p99 <100 ms bet for all queries.\n- **pgvector/Postgres** — only if already on Postgres and scale/latency can be relaxed. Avoid for 100M with p99 <100 ms and HA.\n\n**Avoid:** Redis/Redis Enterprise for this scale (memory cost), Typesense/LanceDB for 100M + strict p99, self-hosted Milvus/Qdrant/Weaviate for a 20-person team if managed autoscaling is required, and Pinecone/Turbopuffer if lock-in is firm.\n\n**Best fit as described:** none. If forced after relaxing budget, **Vespa Cloud** is the best technical fit. If budget is hard, **Qdrant Cloud** is the closest compromise, but only with quantization, single region, low QPS, sparse/BM25 hybrid outside, and reduced HA/p99 guarantees—which is a different requirement set.",
+ "served_by": "deepseek/deepseek-v4.1-flash-1017",
+ "provider": "StepFun",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 211,
+  "completion_tokens": 6282,
+  "total_tokens": 6493,
+  "cost": 0.001900425,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.001900425,
+   "upstream_inference_prompt_cost": 1.5825e-05,
+   "upstream_inference_completions_cost": 0.0018846
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 5496,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T01:29:42+00:00"
+}

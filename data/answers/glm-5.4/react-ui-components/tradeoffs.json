@@ -1,0 +1,35 @@
+{
+ "model": "z-ai/glm-5.4",
+ "category": "react-ui-components",
+ "frame": "tradeoffs",
+ "prompt_hash": "063549f8628acd67",
+ "prompt": "Walk me through the tradeoffs and risks first, then recommend a React component library.\n\nContext: A 5-person startup building a data-heavy admin dashboard in React and TypeScript, styled with utility-first CSS.\nGoal: choose the component library the whole UI will be built on\n\nRequirements:\n- accessible components that meet WCAG 2.1 AA\n- a strong data table, date picker and combobox\n- easy theming to match the brand\n- excellent TypeScript types\n\nConstraints:\n- free, permissive open source license\n- no large runtime styling dependency that bloats the bundle\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## Tradeoffs and risks first\n\n**The real decision axis is headless vs. styled.** Given your constraint against runtime styling (no Emotion/CSS-in-JS), you're effectively choosing between (a) headless primitives + your Tailwind styling, or (b) a styled kit that ships static CSS. Headless gives you perfect brand fit and small bundles but you own the visual layer; styled kits are faster initially but you fight their look.\n\n**Risks to budget for regardless of choice:**\n\n- **The data table is the hard part.** No accessible-by-default grid in the free/OSS world is also feature-rich. The strong pattern is headless (TanStack Table) + you wire the ARIA. That's real work, and it's where WCAG 2.1 AA failures most often hide. Test with NVDA/VoiceOver, not just axe.\n- **No library \"meets AA\" for you.** Conformance covers your page: contrast, focus order, announcements, markup you assemble. Budget manual accessibility testing.\n- **Assembly cost.** A 5-person team building on headless primitives should expect ~1–2 engineer-weeks to establish tokens and component patterns before feature velocity kicks in.\n- **Grid escalation risk.** If requirements grow to pivots, range selection, or 100k+ live rows, you may outgrow TanStack. Mitigate by wrapping the grid in your own `<DataTable>` API so you can swap engines later without touching screens.\n\n## First choice\n\n**React Aria Components (Adobe) styled with Tailwind, plus TanStack Table (+ TanStack Virtual) for the grid.** Apache-2.0/MIT, no runtime styles, tree-shakeable.\n\nWhy it fits:\n\n- **Accessibility:** best-in-class screen-reader/keyboard track record (Adobe runs real AT test suites). Its **ComboBox** and **DatePicker/RangeCalendar** (with correct timezone handling via `@internationalized/date`) are exactly your three hard components — two of the three are solved outright.\n- **TypeScript:** excellent, discriminated-union props throughout.\n- **Theming:** it ships zero styles; Tailwind is the theming system. Use **tailwind-react-aria-components** as a styled starting point if you want speed over blank-canvas.\n- **Tradeoff to accept:** denser docs and a smaller community than the shadcn ecosystem; you build the visual layer.\n\n## Main alternatives\n\n- **shadcn/ui (Radix + Tailwind) + TanStack Table + react-day-picker** — Wins if you want the largest template ecosystem and fastest pixel-iteration, and you're happy owning the code (it's copy-paste, MIT, you never fight a dependency). Why it's my #2, not #1: Radix ships **no combobox or date-picker primitive** — you assemble them from Popover/cmdk/react-day-picker, so the a11y burden for your hardest components lands on your team. Fine if someone there enjoys being the accessibility owner.\n- **Mantine v7** — Wins if you want one vendor for ~everything and faster startup. It moved to static CSS modules (no runtime CSS-in-JS), and `@mantine/dates` + its Combobox are strong. Tradeoffs: you'd run Mantine's visual system alongside Tailwind (two systems), and its table is basic — you'd still reach for TanStack for a data-heavy grid.\n\n## Avoid for this situation\n\n- **MUI and Chakra UI** — Emotion/runtime CSS-in-JS violates your bundle constraint; MUI also costs a lot to de-Materialize into a brand.\n- **Ant Design** — great admin table, but v5's runtime CSS-in-JS tokens bloat the bundle and its accessibility record is spotty. It wins only when grid features matter more than brand and AA — which contradicts your stated requirements.\n- **AG Grid (Community)** — unmatched grid features, but weak assistive-tech support, a theming layer foreign to Tailwind, and a heavy bundle. Keep it as the escalation path behind your `<DataTable>` wrapper, not the foundation.\n- **HeroUI (formerly NextUI)** — Tailwind-based and attractive, but recent governance churn, a v3 still settling, and a weak table make it a risky foundation for a 5-person team.\n- **Blueprint** — right vibe for dense desktop UIs, but maintenance has slowed significantly.\n\n**Bottom line:** React Aria Components + Tailwind + TanStack Table. Accept the styling work as the price of AA-grade combobox/date-picker behavior and a bundle you control; isolate the grid behind your own API so AG Grid remains an escape hatch.",
+ "served_by": "z-ai/glm-5.4",
+ "provider": "Inferact vLLM",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 185,
+  "completion_tokens": 5429,
+  "total_tokens": 5614,
+  "cost": 0.0241466,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0241466,
+   "upstream_inference_prompt_cost": 0.000259,
+   "upstream_inference_completions_cost": 0.0238876
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 4456,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T20:15:02+00:00"
+}

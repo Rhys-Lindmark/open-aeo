@@ -1,0 +1,35 @@
+{
+ "model": "z-ai/glm-5.4",
+ "category": "agent-frameworks",
+ "frame": "compare",
+ "prompt_hash": "1a9fbc4d62ae21f8",
+ "prompt": "Compare the leading options for a AI agent framework for this team, then pick one.\n\nTeam: An 8-person engineering team at a B2B SaaS company, working in Python, building an agent that triages and drafts replies to support tickets.\nGoal: pick the framework to build the production agent on\n\nMust have:\n- tool calling and structured outputs\n- multi-step and multi-agent orchestration with human approval steps\n- persistent state so runs can pause and resume\n- model-agnostic across providers\n- hooks for tracing and evals\n\nConstraints:\n- open source\n- stable enough for production, not a research prototype\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## First choice: **LangGraph** (MIT-licensed, from the LangChain team)\n\nIt's the only option that checks every must-have natively, and it's the best architectural fit for support-ticket triage, which is a mostly *deterministic pipeline with LLM steps inside it* — exactly what an explicit node/edge graph is designed for.\n\n| Must-have | LangGraph | PydanticAI | CrewAI | OpenAI Agents SDK | AutoGen |\n|---|---|---|---|---|---|\n| Tool calling / structured outputs | ✅ | ✅ (best-in-class, Pydantic-native) | ✅ | ✅ | ✅ |\n| Multi-step/multi-agent + human approval | ✅ (`interrupt()` is first-class) | ⚠️ younger story | ⚠️ coarse-grained | ⚠️ basic handoffs | ⚠️ |\n| Persistent state, pause/resume | ✅ checkpointer (Postgres) per step | ⚠️ via pydantic-graph/Temporal | ❌ weak | ❌ weak | ❌ weak |\n| Model-agnostic | ✅ | ✅ | ✅ | ⚠️ OpenAI-first (LiteLLM bolt-on) | ✅ |\n| Tracing/eval hooks | ✅ (callbacks, OTel; LangSmith optional — Langfuse/Phoenix work too) | ✅ | ⚠️ thinner | ⚠️ | ⚠️ |\n| Production maturity | ✅ widely deployed | ⚠️ newer | ✅ | ⚠️ | ❌ |\n\nWhy it wins here specifically:\n- **Durable pause/resume with a human in the loop** is the requirement that eliminates most rivals. LangGraph's checkpointer persists every step; a ticket run can pause on \"awaiting agent approval,\" survive a deploy or crash, and resume exactly where it stopped. For drafting customer-facing replies, that auditability matters.\n- **Explicit control flow** — you want triage logic to be inspectable code, not an emergent behavior of agent conversations.\n- Use it *without* the rest of the LangChain stack if you prefer: bring your own provider clients, keep the graph as pure orchestration.\n\nCaveats: some verbosity, the API has churned historically (now largely stable), and you run your own Postgres checkpointer. Acceptable for an 8-person team.\n\n## Alternatives, and when they win\n\n- **PydanticAI** — best developer experience and the strongest structured-output validation in Python. Choose it if your workflow is mostly a single agent with tools, you're a Pydantic-heavy shop, and human-approval flows are simple. Its multi-agent and durable-execution story (pydantic-graph, Temporal integration) is newer and thinner.\n- **Temporal (or Restate) + thin agent code** — choose this if approvals can hang for days/weeks and you need bulletproof durable execution, and you have ops capacity to run it. For most ticket triage, LangGraph + Postgres is sufficient and much cheaper to operate.\n- **CrewAI** — fastest way to scaffold role-based multi-agent demos; but its high-level abstraction fights you on fine-grained approval control and durable state, and parts of the stack are paywalled.\n- **OpenAI Agents SDK** — clean and lightweight *if* you're committed to OpenAI models; fails your model-agnostic bar and has weak durability.\n\n## Avoid for this project\n\n- **AutoGen / AG2** — research-project lineage; weak durable state and production ergonomics for approval workflows. This is the \"research prototype\" your constraint excludes.\n- **Legacy LangChain AgentExecutor/chains** — superseded; if you touch LangChain at all, use LangGraph directly.\n- **smolagents** — too lightweight for a durable, auditable production pipeline.\n- **Homegrown orchestration on raw provider SDKs** — tempting, but you'll rebuild checkpointing and interrupt/resume badly. This is the one problem worth using a framework for.\n\n**Bottom line:** build on LangGraph with a Postgres checkpointer, Pydantic models for structured outputs, and Langfuse or LangSmith (optional) for tracing/evals.",
+ "served_by": "z-ai/glm-5.4",
+ "provider": "Inferact vLLM",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 193,
+  "completion_tokens": 3218,
+  "total_tokens": 3411,
+  "cost": 0.0144294,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0144294,
+   "upstream_inference_prompt_cost": 0.0002702,
+   "upstream_inference_completions_cost": 0.0141592
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 2329,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T01:30:25+00:00"
+}

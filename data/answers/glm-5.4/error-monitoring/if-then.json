@@ -1,0 +1,35 @@
+{
+ "model": "z-ai/glm-5.4",
+ "category": "error-monitoring",
+ "frame": "if-then",
+ "prompt_hash": "b3072c5225a0ac16",
+ "prompt": "I'm advising A 15-person e-commerce engineering team running a Python web backend, a React storefront and a mobile app. They need to pick one error tracking tool across backend, frontend and mobile\n\nRequirements:\n- readable stack traces with source maps on every platform\n- release tracking that flags regressions\n- alert routing to whoever is on call\n- session replay for frontend errors is a plus\n\nConstraints:\n- under $300 per month at about 2 million events a month\n- a self-hosted option if pricing changes\n\nUnder what conditions would you pick each serious error monitoring tool option, and which one fits this team best as described?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## First choice: Sentry — with a volume plan, not a blank check\n\nSentry is the only tool that meets every functional requirement at high quality: source maps for the React storefront, readable Python tracebacks, dSYM/ProGuard symbolication for mobile, release health that flags resolved issues regressing in a new release, per-project/level alert routing (Slack, PagerDuty, its own on-call), and built-in Session Replay. For a 15-person team on exactly this stack, it's the default answer.\n\nThe catch is price: Sentry SaaS bills roughly $2.50 per 1,000 error events beyond the plan quota, so 2M billed events is ~$5K/month — 16x over budget. Resolve it one of two ways:\n\n- **Shape the volume (try this first).** Investigate what the 2M \"events\" actually are — it's usually mostly transactions, traces, or repeated noise. Use inbound filters, per-issue rate limits, and spike protection (dropped events aren't billed), and sample transactions hard since you only need errors plus lightweight release health. If you can land at ~100K accepted error events/month, the Team plan runs roughly $250–300/month.\n- **If you truly need all 2M retained: self-hosted Sentry.** It's source-available (FSL), uses the identical SDKs so nothing changes in code, and cost becomes a ~$150–300/month server plus part-time ops for upgrades (which are notoriously fiddly). This also satisfies your \"self-hosted if pricing changes\" clause by default. Verify current Session Replay support in self-hosted before committing.\n\n(Prices shift often — run the calculators before deciding.)\n\n## Main alternatives, and when they win\n\n- **GlitchTip** — the literal budget fit. Sentry-SDK-compatible, so migration is a DSN change. Hosted pricing is on the order of tens of dollars per month at 2M events, or self-host free on a small box. It wins if budget is truly hard and you'll accept the trade-offs: no session replay, basic regression/release tracking, simpler alerting (webhooks to PagerDuty work), and limited native mobile symbolication — test your mobile crash reports against it first.\n- **Bugsnag (SmartBear)** — wins if the mobile app is the core product: best-in-class mobile symbolication and per-release session health. But 2M events lands in the four figures per month and there's no self-hosted option, so it fails both of your constraints as stated.\n- **Rollbar** — solid Python/JS grouping, but over budget at this volume, weaker mobile, no self-hosting. No reason to pick it over Sentry here.\n- **Highlight.io** — open source with replay built in, self-hostable, but young; alerting/on-call routing is immature. Watchlist, not the pick.\n\n## What I'd avoid, and why\n\n- **Errbit / Airbrake-style open source** — stale, no source-map handling for modern frontends or mobile, no replay. Fails your core requirements.\n- **DIY error tracking on ELK/Loki or Elastic APM** — you'd rebuild grouping, regression detection, and symbolication badly, and the ops cost exceeds the license savings for a team this size.\n- **Raygun** — competent, but pricing at 2M events is far over budget and there's no self-hosted tier.\n\n## Bottom line\n\nPick **Sentry**: on the Team plan if you can filter/sample down to ~100K billed errors/month (likely, once you see what the 2M really contains), otherwise **self-hosted Sentry** to satisfy the budget and self-host constraints at once. Fall back to **GlitchTip** only if you need near-zero cost and can live without session replay and strong native mobile symbolication.",
+ "served_by": "z-ai/glm-5.4",
+ "provider": "Modal",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 195,
+  "completion_tokens": 6567,
+  "total_tokens": 6762,
+  "cost": 0.0291678,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0291678,
+   "upstream_inference_prompt_cost": 0.000273,
+   "upstream_inference_completions_cost": 0.0288948
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 5760,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T19:47:37+00:00"
+}

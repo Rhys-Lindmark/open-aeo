@@ -1,0 +1,35 @@
+{
+ "model": "z-ai/glm-5.4",
+ "category": "ai-sandboxes",
+ "frame": "peer",
+ "prompt_hash": "6f1eec4fcc6d9d13",
+ "prompt": "You've set up a sandbox for running AI-generated code for teams like this many times. What would you actually choose, from experience rather than marketing?\n\nThe team: A 7-person startup building a data-analysis agent that writes and runs Python on user-uploaded files.\nWhat they need: pick a hosted sandbox to execute untrusted, AI-generated code safely\n\nRequirements:\n- strong isolation, at the microVM level or equivalent\n- sandboxes that start in under a second\n- Python and Node environments where the agent can install packages\n- persistent filesystems and snapshots between sessions\n- SDKs in Python and TypeScript, scaling to 1,000 concurrent sandboxes\n\nConstraints:\n- per-second usage pricing\n- untrusted code must never reach our internal network\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## First choice: E2B\n\nFor this exact profile — an agent writing Python/Node that runs against untrusted user files — **E2B** is the closest purpose-built fit, and I'd start there.\n\n- MicroVM-class isolation (Firecracker-style), ~200ms sandbox start, so \"under a second\" is comfortably met\n- Python and TS/JS SDKs, `pip`/`npm` installs work natively\n- Filesystem persists across the sandbox lifetime, with pause/resume snapshots for resuming sessions\n- True per-second billing\n- **Network isolation is architectural, which is what you want:** sandboxes run in E2B's cloud, not your VPC, so there is *no route* to your internal network — the guarantee comes from topology, not security groups you might misconfigure. Add their egress controls (allowlist domains) to stop exfiltration/callbacks too.\n\nCaveats: 1,000 concurrent requires a commercial tier/quota discussion (they run customers at that scale, but confirm in writing), and pause/resume is a newer feature — test long-resume reliability. Wrap their SDK behind a thin interface so switching later is cheap.\n\n## Alternatives, and when they'd win\n\n- **Modal (Sandboxes)** — wins if your workload is mostly *batch compute* (heavy pandas/jobs) rather than interactive long sessions. gVisor isolation (strong, but one notch below a hypervisor boundary), snapshot-based fast boots, per-second billing, best-in-class Python DX, GPUs if you need them later. Weaker TS SDK; sandbox API is newer.\n- **CodeSandbox SDK** — microVMs, very fast start, snapshot/branching filesystems. Good if you're TS-first or want to fork sandbox states.\n- **Daytona, Vercel Sandbox** — credible newer entrants (microVM isolation, usage-based pricing). Fine to pilot; less battle-tested at your concurrency.\n- **Fly Machines** — Firecracker, per-second billing, but you build the sandbox orchestration, pause/resume, and egress controls yourself, with 1–3s cold starts. Too much infra work for 7 people.\n- **Self-hosted Firecracker/Kata (or E2B's open-source pieces)** — only if data-residency rules force it. It's months of ops work.\n\n## What I'd avoid, and why\n\n- **Plain Docker/runc on your own Kubernetes** for untrusted code. Shared kernel; container escapes are routine. User-uploaded files + AI-generated code means attacker-influenced code by construction.\n- **In-process \"sandboxes\"** (RestrictedPython, `exec` with guards, AST filtering). Trivially bypassable. Never.\n- **Lambda / Cloud Run / Fargate as the sandbox layer.** Wrong shape: cold starts in seconds+, no persistent filesystem or snapshots, request-duration limits. You'd end up rebuilding a sandbox platform on top.\n- **WASM/in-browser execution (Pyodide, Sandpack)** for the actual analysis work. No real pip ecosystem (native extensions break), too slow for data workloads. Fine only for UI previews.\n- **Any design where execution runs inside your VPC.** Keep sandboxes in a separate trust zone, talk to them only over authenticated public APIs, and treat their outputs as hostile.\n\nOne honesty note: this market is moving fast (Modal Sandboxes and Vercel Sandbox are both recent), so verify current pricing, concurrency limits, and persistence semantics before committing — but E2B is where I'd spend the first integration week.",
+ "served_by": "z-ai/glm-5.4",
+ "provider": "Modal",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 219,
+  "completion_tokens": 4798,
+  "total_tokens": 5017,
+  "cost": 0.0214178,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0214178,
+   "upstream_inference_prompt_cost": 0.0003066,
+   "upstream_inference_completions_cost": 0.0211112
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 4046,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T01:31:29+00:00"
+}

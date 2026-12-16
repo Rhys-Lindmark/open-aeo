@@ -1,0 +1,35 @@
+{
+ "model": "mistralai/mistral-large-4-0",
+ "category": "llm-gateway",
+ "frame": "if-then",
+ "prompt_hash": "867e29ef6f10b01c",
+ "prompt": "I'm advising A 40-person AI platform team at a large insurance company, serving 15 internal apps that call several model providers. They need to put one gateway in front of every LLM call across the company\n\nRequirements:\n- a single API across many model providers\n- automatic fallbacks and load balancing\n- per-team budgets, rate limits and cost reporting\n- request logging with PII redaction\n- response caching\n\nConstraints:\n- self-hostable inside our own cloud network\n- no more than about 20 ms of added latency\n\nUnder what conditions would you pick each serious LLM gateway option, and which one fits this team best as described?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: Portkey Gateway, self‑hosted in your VPC.** It is the only option that hits your whole checklist natively: one OpenAI‑compatible API across providers, config‑driven fallbacks + load balancing, semantic/exact caching, per‑team “virtual keys” with budgets/rate limits and cost analytics, full request/response logging, and built‑in PII redaction. Deployed in the same region/AZ as the 15 apps with keep‑alive connections, its added overhead is low single‑digit ms — comfortably inside your 20 ms budget (the real latency is the model round‑trip). Choose the self‑hosted/Enterprise tier specifically so traffic and logs never leave your cloud, and require BYOK with keys in your own KMS/vault.\n\n**Main alternatives, and when they win**\n- **LiteLLM Proxy (OSS, self‑hosted)** — pick this if you want zero vendor dependency and maximum auditability. It gives the unified API, fallbacks/retries, load balancing, Redis/semantic caching, per‑key budgets + spend endpoints, and logging; PII redaction is done via an open‑source guardrail such as **Microsoft Presidio** wired in as an input/output guardrail, so you redact before logs *and* before egress to providers. You operate Postgres/Redis yourself and it’s Python, but at 15 internal apps / 40 users the QPS is low and in‑VPC overhead is a few ms. Best when procurement/compliance prefers pure OSS over a vendor, even self‑hosted.\n- **Bifrost (maximhq, OSS, Go)** — pick when raw gateway overhead is the top concern and you want OSS performance. Strong unified API, fallbacks, load balancing, semantic caching, and governance (virtual keys/budgets/rate limits); it’s built to keep routing overhead ~sub‑ms. Caveat: LLM‑specific guardrails/PII are plugin‑based, so redaction is less turnkey than Portkey/Presidio.\n- **Kong AI Gateway (self‑hosted)** — pick only if the company is already standardized on Kong at the API edge. It’s fast (Go), and has rate‑limiting, caching and logging plugins, but LLM fallbacks, cost budgets and PII redaction are not first‑class and you’ll bolt them on. Wins on consolidation, loses on “LLM gateway out of the box.”\n\n**What I’d avoid here**\n- **SaaS‑only aggregators/observability gateways: OpenRouter, Helicone, Cloudflare AI Gateway.** Fine for prototypes, but they send prompts/logs outside your network (data‑residency/BAA risk for an insurer) and add internet egress latency. Disqualified unless you relax the self‑host requirement.\n- **Single‑cloud model gateways: AWS Bedrock, Azure OpenAI, Vertex AI.** Great guardrails/provisioned throughput, but they don’t give you one API across *multiple* providers and they lock you to that cloud — the opposite of your requirement.\n- **DIY (Envoy/Lua/WASM, or a “retry wrapper in each app,” or MLflow’s old gateway).** A 40‑person team will burn quarters rebuilding budgets, PII redaction, semantic caching and audit logging that Portkey/LiteLLM already ship; MLflow’s gateway is effectively unmaintained. Envoy AI Gateway is promising but not yet complete for budgets/cost/PII.\n- **Letting raw PII reach external providers.** For insurance, configure redaction at gateway *input* (so third‑party models never see raw PHI/PII), use BAAs/zero‑retention where external models are unavoidable, and make logging asynchronous/batched so the hot path stays under 20 ms.\n\nPractical deployment note for the 20 ms: co‑locate the gateway in the same VPC/region as the apps, enable HTTP/2 + connection pooling, use Redis for cache/rate‑limit state in the same AZ, and do PII redaction and logging off the critical path (stream to your SIEM). On that setup both **Portkey self‑hosted** and **LiteLLM Proxy** stay well under 20 ms added; I’d shortlist those two, run a 2‑week PoC measuring p50/p95 added latency and redaction accuracy, and default to **Portkey self‑hosted** for feature completeness/support, or **LiteLLM** if OSS‑only is a hard rule.",
+ "served_by": "mistralai/mistral-large-4-0",
+ "provider": "Mistral",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 202,
+  "completion_tokens": 3385,
+  "total_tokens": 3587,
+  "cost": 0.0072499,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0072499,
+   "upstream_inference_prompt_cost": 0.0001414,
+   "upstream_inference_completions_cost": 0.0071085
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 2428,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T01:55:55+00:00"
+}

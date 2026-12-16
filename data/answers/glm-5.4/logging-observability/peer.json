@@ -1,0 +1,35 @@
+{
+ "model": "z-ai/glm-5.4",
+ "category": "logging-observability",
+ "frame": "peer",
+ "prompt_hash": "c466aa150988326d",
+ "prompt": "You've set up a observability platform for teams like this many times. What would you actually choose, from experience rather than marketing?\n\nThe team: The 6-person SRE team at an 80-person SaaS company running on Kubernetes and producing about 1 TB of logs a day.\nWhat they need: consolidate logs, metrics and traces onto one observability platform\n\nRequirements:\n- logs, metrics and traces in one place with correlation between them\n- native OpenTelemetry ingestion\n- fast queries over high-cardinality data\n- alerting and SLO tracking\n- per-source control over retention\n\nConstraints:\n- the current bill is too high, so cap spend at about $15,000 per month\n- data stored in a US region\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## First, the uncomfortable math\n\n1 TB/day is ~30 TB/month. At list prices (~$0.30–0.50/GB for logs) almost any per-GB vendor consumes your entire $15k on logs alone. In practice, teams that succeed at this budget put an **OpenTelemetry Collector** (or Fluent Bit → OTLP) at the edge and cut 60–80% of K8s log noise (debug spam, health checks, duplicate lines), shipping ~300–500 GB/day, and archive the raw stream to S3 (~$100–200/mo for 30 days). Budget for that regardless of vendor — it's part of the platform, not an optimization.\n\n## First choice: Grafana Cloud (Loki + Mimir + Tempo), behind an OTel Collector\n\n- All three signals in one Grafana, with trace↔log↔metric correlation (exemplars, derived fields); OTLP intake for all three backends; the collector gives you tail-sampling so traces stay cheap.\n- Alerting is solid and Grafana Cloud has native SLOs with error-budget burn-rate alerts.\n- Retention is configurable per signal; per-source granularity is coarser than I'd like — solve the rest at the edge by routing sources (e.g., audit logs) to different retention tiers/tenants.\n- ~12 TB/month shipped lands roughly $7–10k all-in at list rates. At your volume nobody pays list; negotiate. US regions available.\n- The stack is open source, so self-hosting later is an exit path, not a migration.\n\nHonest weaknesses: Loki is label-indexed — fast if you design labels well, weak for arbitrary-field high-cardinality log queries; Mimir punishes sloppy metric cardinality.\n\n## Alternatives, and when they win\n\n- **SigNoz** (Cloud, or self-hosted — ClickHouse underneath). The most literal \"OTel-native, one product, all three signals\" option, and ClickHouse makes ad-hoc high-cardinality queries genuinely fast. Usually cheaper. Wins when query speed and a clean open-source exit matter more than polish. Smaller vendor; SLO tracking is newer — verify it in a POC.\n- **ClickHouse Cloud + ClickStack (formerly HyperDX)**. Best $/GB and fastest queries by a wide margin; per-source retention is trivial (table TTLs). Realistically ~$4–6k/month. Wins when the cap is hard and the team will assemble: metrics and SLO tracking are immature — you'd pair it with Mimir/Grafana OSS or keep metrics elsewhere.\n- **Datadog**. Best-in-class alerting, SLO tracking, and correlation UX; OTLP intake is fine. It fits only with the same edge filtering, retention filters, usage caps, and a negotiated annual commit — unfiltered 1 TB/day is a $30–40k bill, and custom-metric cardinality billing is a known landmine. Wins when zero-assembly polish is worth the billing discipline.\n- **Observe** — worth one quote if you want Datadog-ish UX with S3-ish economics; newer model, so prove scale in a POC.\n\n## Avoid for this profile\n\n- **Splunk** (any flavor). Ingest pricing at 30 TB/month runs several multiples of your cap before metrics and traces.\n- **Elastic Cloud / self-hosted ELK / OpenSearch** at this scale. Cost aside, a 6-person team doesn't need a second distributed system to babysit. Only if you already run ES well.\n- **New Relic**. The per-GB price can fit post-filtering, but retention is set per data type account-wide — that fails your per-source retention requirement outright — and cost controls/UI have churned a lot. Shortlist only if the team already loves NRQL.\n- **Honeycomb as the primary platform.** Excellent high-cardinality exploration, but it's priced for curated events, not bulk logs, and has no real metrics/SLO engine. Great complement, wrong primary here.\n- **Building the full LGTM stack self-hosted from scratch.** Doable, but for six SREs it's another production system, not a product. Fine as a year-two optimization.\n\n## Bottom line\n\nWhichever you choose, the bill is decided at the collector, not by the vendor. Run a two-week POC: replay a real week of your 1 TB/day through the OTel Collector into two finalists, and compare shipped volume, latency on your worst real queries, and actual quotes — not list prices.",
+ "served_by": "z-ai/glm-5.4",
+ "provider": "Friendli",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 217,
+  "completion_tokens": 12983,
+  "total_tokens": 13200,
+  "cost": 0.057429,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.057429,
+   "upstream_inference_prompt_cost": 0.0003038,
+   "upstream_inference_completions_cost": 0.0571252
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 11665,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T20:12:05+00:00"
+}

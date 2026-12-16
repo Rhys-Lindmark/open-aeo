@@ -1,0 +1,35 @@
+{
+ "model": "z-ai/glm-5.4",
+ "category": "vector-databases",
+ "frame": "if-then",
+ "prompt_hash": "dc845f988315aa32",
+ "prompt": "I'm advising A 20-person search and recommendations team at an e-commerce company with about 100 million product and review embeddings. They need to choose a vector database for semantic search and recommendations in production\n\nRequirements:\n- hybrid keyword and vector search\n- fast metadata filtering\n- p99 query latency under 100 ms\n- managed service with autoscaling\n- multi-tenancy for regional storefronts\n\nConstraints:\n- under $3,000 per month\n- no vendor lock-in on the index format if possible\n\nUnder what conditions would you pick each serious vector database option, and which one fits this team best as described?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## First choice: Weaviate Cloud (serverless)\n\nIt's the best match for *this* requirement set, not just a good vector DB:\n\n- **Hybrid is native**: BM25F keyword + dense vector with configurable fusion in one query — no client-side sparse-vector plumbing.\n- **Multi-tenancy is a first-class primitive** (tenant-sharded collections, per-tenant activate/deactivate). Map each regional storefront to a tenant and you get isolation with no noisy-neighbor effects — this is exactly the pattern Weaviate was designed for.\n- **Filtering** runs on an inverted index and stays fast at high selectivity.\n- **Managed serverless** with usage-based autoscaling; p99 < 100 ms is realistic at 100M vectors with quantization.\n- **No lock-in**: BSD-3 open source; you can self-host the same engine, and indexes rebuild from raw vectors anyway.\n\nCaveat: verify cost at your actual QPS on their calculator — read units, not storage, dominate the bill.\n\n## Alternatives and when they win\n\n| Option | Pick it when... | Why it's not first |\n|---|---|---|\n| **Qdrant Cloud** | Metadata filtering is your dominant complexity (best-in-class filterable HNSW); you want the most transparent, controllable cost model (RAM-based, with strong scalar/binary quantization). | Hybrid requires generating sparse vectors yourself (FastEmbed BM25) — more plumbing; tenancy is a payload-isolation pattern rather than a native primitive. Very close second. |\n| **Zilliz Cloud (Milvus)** | Cost is the deciding variable at scale — its serverless pricing is often cheapest here; native BM25 + dense; partitions/databases suffice for tenancy. | Serverless feature surface is newer; slightly more operational knobs. Open-source core (Milvus) keeps the exit ramp. |\n| **Pinecone** | You want the most polished managed experience and strong latency SLAs, and can live with the tradeoffs. | Weakest lock-in position: closed source, proprietary index. Sparse-dense hybrid works, but keyword scoring comes from your pipeline. Read-unit costs at recommendation-level QPS can balloon — model it first. |\n| **Elasticsearch / OpenSearch** | You're consolidating onto your existing product-search stack (this team almost certainly runs keyword search on one of these). One system for BM25 + kNN + RRF, aggregations, merchandising, and existing expertise is worth real money. | At 100M vectors, even with int8/BBQ quantization you'll often land $3–6k/mo. Budget is the blocker, not capability. |\n| **Azure AI Search** | You're an Azure-centric org; hybrid + filtering are solid. | Partition sizing gets expensive at this scale; cloud-affinity decision. |\n| **Vespa Cloud** | You need sophisticated ranking/freshness (real recommendation-grade relevance) and have engineering bandwidth. | Steepest learning curve; pricing likely brushes the budget ceiling. |\n| **MongoDB Atlas Vector Search** | Your product catalog already lives in Atlas. | Adopting MongoDB just for vectors is backwards otherwise. |\n| **pgvector (Cloud SQL/AlloyDB/RDS)** | Prototyping, or <10–20M vectors with modest QPS. | At 100M vectors with a 100 ms p99 target, filtering, and autoscaling needs, it's the wrong tool — memory requirements and index maintenance become the job. |\n\n## Avoid for this situation\n\n- **Redis / RediSearch**: 100M vectors live in RAM (~300GB+ raw) → far over $3k/mo. In-memory economics don't work at this scale.\n- **DIY FAISS/HNSW**: you'd rebuild filtering, hybrid, tenancy, replication, and autoscaling — the exact things a managed service should absorb.\n- **Vertex AI Vector Search**: workable hybrid but awkward index-rebuild workflow, weaker multi-tenancy fit, and pricing that doesn't favor this profile — unless you're deeply committed to GCP.\n- **Chroma-class embedded stores**: not built to be a managed multi-tenant production service at 100M vectors. (Turbopuffer is an interesting cheap-storage wildcard worth a look, but it's young.)\n\n## Cost sanity check\n\n100M × 768-dim float32 ≈ 300 GB raw; int8 quantization ≈ 75 GB. With replication and overhead, expect roughly **$1–2.5k/mo on any of the top three** — inside budget. If your embeddings are 1536-dim, quantization or Matryoshka-style truncation becomes mandatory, not optional.\n\n**Lock-in note:** every engine's index format is disposable — the real lock-in is API and exportability. Keep raw embeddings + metadata in object storage/Parquet as your source of truth, and any migration is a rebuild, not a hostage negotiation. Choosing an open-source engine (Weaviate/Qdrant/Milvus) adds a self-hosting exit.\n\n## Recommendation\n\n**Weaviate Cloud serverless, int8-quantized, one tenant per regional storefront.** Before committing, run a two-week bake-off against Qdrant Cloud and Zilliz Cloud using replayed real traffic — p99 under 100 ms is achievable on all three, but filter selectivity and QPS mix will decide actual cost and latency, and the pricing calculators won't tell you that.",
+ "served_by": "z-ai/glm-5.4",
+ "provider": "Inferact vLLM",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 192,
+  "completion_tokens": 6921,
+  "total_tokens": 7113,
+  "cost": 0.0307212,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0307212,
+   "upstream_inference_prompt_cost": 0.0002688,
+   "upstream_inference_completions_cost": 0.0304524
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 5766,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T20:03:26+00:00"
+}

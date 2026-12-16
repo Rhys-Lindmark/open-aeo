@@ -1,0 +1,35 @@
+{
+ "model": "mistralai/mistral-large-4-0",
+ "category": "managed-postgres",
+ "frame": "if-then",
+ "prompt_hash": "7408f4ab77667efc",
+ "prompt": "I'm advising A 2-person indie team whose side project, a booking tool for fitness studios, just reached 300 paying customers. They need to move to a hosted Postgres database they will not have to babysit\n\nRequirements:\n- database branching for preview environments\n- low idle cost or scale-to-zero\n- point-in-time recovery\n- the pgvector extension\n- built-in connection pooling for serverless functions\n\nConstraints:\n- under $30 per month to start\n- standard Postgres, so they can leave without rewriting queries\n\nUnder what conditions would you pick each serious managed Postgres provider option, and which one fits this team best as described?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: Neon.** It maps 1:1 to the stated requirements and stays under $30: standard Postgres (works with `pg_dump`, Prisma, Drizzle, Knex — you can leave anytime), copy‑on‑write **branching** (instant preview branches per PR), **scale‑to‑zero** (idle cost ≈ $0; paid plans let you pin a tiny min compute if you hate cold starts), **PITR** (restore‑to‑timestamp creates a branch; retention configurable, longer on paid), **pgvector** (`CREATE EXTENSION vector`), and **built‑in pooling** (PgBouncer via the `-pooler` host, plus the `@neondatabase/serverless` driver for edge/Vercel functions).\n\nStart on **Free ($0)** to validate, but for 300 paying customers + vectors I’d go straight to **Launch (~$19/mo)** — Free’s storage/PITR/limits are too tight for prod. Watch two gotchas: branches share the project’s storage allowance (prune merged PR branches), and scale‑to‑zero means a ~0.5–1 s cold start on the first query after idle (fine for booking traffic; set `min_compute` > 0 on the prod branch if it matters). For Prisma use the pooler (`?pgbouncer=true&connection_limit=1`) or Neon’s serverless driver. Set a budget alert so storage/vectors don’t push you over $30. Prices as of early 2025 — verify current tiers.\n\n**Alternatives, and when they win**\n- **Supabase (Pro, $25/mo)** — wins if they want auth (studio logins), file storage, realtime (live class capacity) and edge functions in one vendor. Still plain Postgres underneath (direct 5432, `pg_dump`), with **branching** for previews, **pgvector**, 7‑day **PITR**, and **Supavisor** pooling (use port 6543 for serverless). It loses on your “low idle/scale‑to‑zero” line: paid projects are always‑on, and the Free tier pauses inactive projects — wrong for paying customers.\n- **Crunchy Bridge** — wins if they prefer a conventional always‑on cluster and dislike serverless cold starts: copy‑on‑write **forks**, built‑in **PgBouncer**, **PITR**, **pgvector**, small plans in the ~$10–$20 range. No scale‑to‑zero, so only if idle cost isn’t critical.\n- **Vercel Postgres (Neon‑backed)** — wins *only* if the app already lives on Vercel: preview deployments auto‑get Neon branches and usage‑based pricing can be very cheap. Otherwise use Neon directly to avoid Vercel egress/lock‑in.\n- **Nile** — wins if they want each fitness studio modeled as a tenant with tenant‑aware isolation + scale‑to‑zero + branching. Still Postgres wire/SQL, but with a multi‑tenant flavor, so slight portability caveat vs vanilla.\n- **Timescale Cloud** — only if the data becomes genuinely time‑series heavy; otherwise overkill for bookings.\n\n**Avoid, and why**\n- **AWS RDS / Aurora + RDS Proxy / Aurora DSQL**: Aurora Serverless v2’s minimum ~0.5 ACU plus storage/IO already breaks $30; no true scale‑to‑zero; “branching” is snapshot/clone, not instant previews; VPC/IAM babysitting. Aurora DSQL scales to zero but isn’t yet fully vanilla Postgres (FK/trigger limitations historically) — risky for a booking schema and against your “leave without rewriting” rule.\n- **Google Cloud SQL / Azure Flexible Server**: no real scale‑to‑zero, no native branching, no built‑in pooler (you add PgBouncer); tiny Burstable instances fit $30 but are marginal for 300 customers.\n- **DigitalOcean Managed Postgres ($15+), Railway, Render, Fly Postgres**: cheap and some have pgvector/pooler, but none give branching + scale‑to‑zero together; you still babysit backups/pooler.\n- **PlanetScale**: MySQL/Vitess, not Postgres — disqualified outright.\n- **CockroachDB / Xata as primary**: compatible‑ish but not vanilla; semantics and lock‑in risk against the portability requirement (CockroachDB cost also creeps via Request Units).\n- **Heroku Postgres / ElephantSQL**: too expensive or too limited at real scale; no branching/scale‑to‑zero/pooling.\n- **Self‑hosted (Coolify/Dokku on a $5 VPS)**: you become the babysitter — backups, failover, pooler, preview clones — exactly what they said they don’t want.\n\nNet: pick **Neon** now; revisit **Supabase Pro** only if they decide they want auth/storage/realtime bundled and accept always‑on at $25; revisit **Crunchy Bridge** if they later want to abandon serverless cold starts and stay always‑on.",
+ "served_by": "mistralai/mistral-large-4-0",
+ "provider": "Mistral",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 207,
+  "completion_tokens": 7412,
+  "total_tokens": 7619,
+  "cost": 0.0157101,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0157101,
+   "upstream_inference_prompt_cost": 0.0001449,
+   "upstream_inference_completions_cost": 0.0155652
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 6307,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T01:40:56+00:00"
+}

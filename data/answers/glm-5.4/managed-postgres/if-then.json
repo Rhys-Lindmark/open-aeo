@@ -1,0 +1,35 @@
+{
+ "model": "z-ai/glm-5.4",
+ "category": "managed-postgres",
+ "frame": "if-then",
+ "prompt_hash": "7408f4ab77667efc",
+ "prompt": "I'm advising A 2-person indie team whose side project, a booking tool for fitness studios, just reached 300 paying customers. They need to move to a hosted Postgres database they will not have to babysit\n\nRequirements:\n- database branching for preview environments\n- low idle cost or scale-to-zero\n- point-in-time recovery\n- the pgvector extension\n- built-in connection pooling for serverless functions\n\nConstraints:\n- under $30 per month to start\n- standard Postgres, so they can leave without rewriting queries\n\nUnder what conditions would you pick each serious managed Postgres provider option, and which one fits this team best as described?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## First choice: Neon (Launch plan, ~$19/mo + small PITR add-on)\n\nNeon is the only provider that hits all five requirements under $30:\n\n- **Branching**: copy-on-write data branches are its signature feature and the most mature implementation on the market — a full database branch per PR/preview environment in seconds.\n- **Scale-to-zero**: compute suspends when idle and bills per compute-hour, so a low-traffic booking app stays cheap.\n- **Pooling**: built-in PgBouncer pooled endpoint for serverless functions (use the direct endpoint for migrations; watch PgBouncer transaction-mode quirks with prepared statements in your ORM).\n- **pgvector**: supported.\n- **PITR**: available as a paid add-on billed per GB of history — a few dollars at their size. Enable it explicitly; don't confuse it with branch-based restores. Standard Postgres throughout, so exit is a `pg_dump` away.\n\nCaveats to flag: Databricks acquired Neon in May 2025; watch for pricing/direction changes, though the low lock-in mitigates this. Verify current plan pricing — it shifts often.\n\n## Alternatives, and when they win\n\n- **Supabase Pro ($25/mo)**: Pick it if the team wants an all-in-one app platform — auth, storage, realtime, auto-generated APIs — on top of Postgres. Built-in Supavisor pooler, first-class pgvector. But: no scale-to-zero, branching is newer/less mature, and true PITR is a ~$100/mo add-on that breaks the budget (Pro gives 7-day daily backups instead). Only acceptable if daily-backup granularity is tolerable.\n- **Vercel Postgres**: Neon under the hood via marketplace. Use it only if consolidating billing inside Vercel matters; otherwise go direct to Neon.\n- **Xata / Nile**: Both offer branching + scale-to-zero + cheap entry tiers. Xata's compatibility layer adds some portability risk vs. plain Postgres; Nile's per-tenant model is interesting if they later isolate each studio. Both are smaller ecosystems — honorable mentions, not my pick.\n- **PlanetScale for Postgres**: Strong company, but the Postgres product is newer; branching (deploy requests) was MySQL-first and roadmap for Postgres, and paid tiers start around $39. Recheck in a few months — not a fit today.\n\n## Avoid for this situation\n\n- **AWS RDS / Aurora Serverless**: no branching, no built-in pooler (RDS Proxy costs extra), no true scale-to-zero, plus VPC/upgrade/backup overhead — over budget and exactly the babysitting they're trying to escape.\n- **Heroku Postgres**: branching is ephemeral CI-only; pooling and PITR sit on tiers well above $30.\n- **Railway / Render / Fly.io / a $10 VPS**: fine generic Postgres, but no branching, pooling is DIY, PITR is absent or limited, and you'd rebuild the features you're paying a managed provider for. Self-hosting is the definition of babysitting.\n\n## Verdict\n\n**Neon on Launch with the PITR add-on enabled (~$20–25/mo)** covers every stated requirement with standard Postgres and a clean exit path. Keep Supabase as the fallback only if the team decides it wants an all-in-one app platform and can live with daily backups instead of true PITR.",
+ "served_by": "z-ai/glm-5.4",
+ "provider": "Modal",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 198,
+  "completion_tokens": 4221,
+  "total_tokens": 4419,
+  "cost": 0.0188496,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0188496,
+   "upstream_inference_prompt_cost": 0.0002772,
+   "upstream_inference_completions_cost": 0.0185724
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 3503,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T01:40:54+00:00"
+}

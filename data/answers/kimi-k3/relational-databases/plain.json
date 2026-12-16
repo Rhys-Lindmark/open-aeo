@@ -1,0 +1,35 @@
+{
+ "model": "moonshotai/kimi-k3",
+ "category": "relational-databases",
+ "frame": "plain",
+ "prompt_hash": "f51f91b97bf65ffd",
+ "prompt": "We are A 10-person team building a multi-tenant logistics SaaS in Go, expecting to reach about 5 TB of data within three years.\n\nWe need to choose the primary transactional database, both the engine and how it is hosted\n\nRequirements:\n- full ACID transactions and strong consistency\n- a path to horizontal scale without hand-rolled sharding\n- read replicas in at least two regions\n- mature drivers, migration tooling and backups\n\nConstraints:\n- fully managed, because the team has no DBA\n- under $1,500 per month in the first year\n\nWhich relational database should we use?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## First choice: CockroachDB (CockroachDB Cloud, fully managed)\n\nIt's the closest match to your spec, point by point:\n\n- **Postgres wire-compatible**: use `pgx` in Go, and golang-migrate / goose / Atlas all work. Mature ecosystem, minimal retraining.\n- **Serializable ACID across nodes**, horizontal scaling by adding nodes — no sharding logic in your app.\n- **Multi-region clusters** with follower reads give you low-latency reads in two+ regions; backups are managed.\n- **Budget**: start on their consumption-based tier (formerly Serverless) — a few hundred $/mo in year one. A small dedicated cluster is roughly $1k/mo for three nodes in one region; two regions roughly doubles that, so a *dedicated* two-region cluster likely breaks your $1,500 cap. Plan the tier accordingly and verify with their calculator.\n\nGotchas to design for: serializable-only isolation, so build a transaction-retry wrapper in Go from day one; strongly consistent cross-region writes pay WAN latency; storage is billed per GiB with 3x replication, so model the 5 TB year-three bill — storage may dominate.\n\n## Alternatives worth considering\n\n- **Amazon Aurora PostgreSQL + Global Database** — wins if you want the most mature, lowest-risk Postgres and can treat horizontal *write* scaling as a future path (Aurora Limitless) rather than a day-one capability. Honest reality check: 5 TB and typical SaaS write rates run fine on one large writer, and Aurora's storage is several times cheaper per GB than CockroachDB or Spanner. If \"path to horizontal\" is insurance rather than a near-term need, this is arguably the rational pick, and it's comfortably under budget.\n- **Google Cloud Spanner** — wins if you're all-in on GCP and expect the budget to grow: unmatched multi-region strong consistency. But production multi-region minimums start around $2–3k/mo, so it breaks your year-one cap, and the GoogleSQL dialect plus thinner migration tooling add friction for a small team.\n- **Azure Cosmos DB for PostgreSQL (Citus)** — only if you're on Azure and accept choosing a tenant distribution column. Great multi-tenant fit, but it's sharding you design around, which is what you said you wanted to avoid.\n- **YugabyteDB Aeon / TiDB Cloud** — credible, but thinner managed-service and tooling maturity; only with a specific reason.\n\n## Avoid\n\n- **Self-hosting Vitess, Citus, or TiDB** on VMs/Kubernetes — the heaviest operational burden in this space; violates your no-DBA constraint outright.\n- **PlanetScale** — cross-shard foreign keys and transactions carry real caveats, multi-region read support is limited, and the product/pricing has churned. Doesn't meet \"full ACID\" across a sharded fleet.\n- **Betting day one on Aurora Limitless** — promising but young; treat as an escape hatch, not a foundation.\n- **Hand-rolled sharding on RDS/Cloud SQL** — you already know why.\n\n**Bottom line:** CockroachDB Cloud on the consumption tier now, upgrading to dedicated as data and budget grow. If you decide horizontal writes are genuinely a three-year-out concern, Aurora PostgreSQL will be cheaper and simpler and you should take it instead. Pricing above is approximate and from memory — run both vendors' calculators before committing.",
+ "served_by": "moonshotai/kimi-k3",
+ "provider": "Particle AI",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 263,
+  "completion_tokens": 6275,
+  "total_tokens": 6538,
+  "cost": 0.0950455,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0950455,
+   "upstream_inference_prompt_cost": 0.0009205,
+   "upstream_inference_completions_cost": 0.094125
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 5550,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T20:11:48+00:00"
+}

@@ -1,0 +1,35 @@
+{
+ "model": "moonshotai/kimi-k3",
+ "category": "vector-databases",
+ "frame": "plain",
+ "prompt_hash": "652c24b4e46d2230",
+ "prompt": "We are A 20-person search and recommendations team at an e-commerce company with about 100 million product and review embeddings.\n\nWe need to choose a vector database for semantic search and recommendations in production\n\nRequirements:\n- hybrid keyword and vector search\n- fast metadata filtering\n- p99 query latency under 100 ms\n- managed service with autoscaling\n- multi-tenancy for regional storefronts\n\nConstraints:\n- under $3,000 per month\n- no vendor lock-in on the index format if possible\n\nWhich vector database should we use?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## First choice: **Elasticsearch on Elastic Cloud**\n\nFor this specific profile — e-commerce search team, hybrid keyword+vector, heavy filtering, multi-region tenancy, tight budget — Elastic is the best fit:\n\n- **Hybrid is native**: BM25 + HNSW kNN with RRF blending in one engine, one query, one system to operate. This is its home turf, not a bolt-on.\n- **Filtering is best-in-class** (Lucene pre-filtering with real indexes on metadata), which is what keeps p99 < 100ms realistic at 100M vectors.\n- **Budget is achievable**: with BBQ/binary quantization, 100M × ~768-dim vectors shrink to a small memory footprint; a sensibly sized deployment lands roughly in the $1.5–2.5k/month range (verify with your dims/QPS).\n- **Multi-tenancy**: index-per-region is a mature, well-understood pattern.\n- **Lock-in is lowest of the managed options**: the index is Lucene — readable by OpenSearch, so you have a real exit path. (Note: no index format is portable *across engines*; the honest mitigation is open-source engines plus keeping raw vectors in object storage. Elastic and the options below all let you do that.)\n- A 20-person search team almost certainly already has ES/OpenSearch operational skills.\n\n## Alternatives and when they win\n\n- **Qdrant Cloud** — wins if you want a purpose-built vector DB with excellent filtered-search performance, low cost at 100M (quantization is very space-efficient), and a fully open-source engine you can self-host. Weakness: its keyword side (sparse vectors/BM42) isn't real BM25, so you may end up running a separate keyword engine or accepting weaker hybrid relevance.\n- **OpenSearch (AWS OpenSearch Service)** — wins if you're all-in on AWS. Same BM25+kNN story, Apache 2.0 license, Lucene format. Rougher managed experience and autoscaling than Elastic Cloud.\n- **Weaviate Cloud** — wins if you want first-class hybrid search and *native* multi-tenancy (per-tenant shards) with minimal plumbing. Watch its dimension-based pricing — at 100M vectors it can push past your budget; get a real quote.\n- **pgvector (managed Postgres)** — only if cost absolutely dominates and you accept meaningful engineering effort: hybrid needs separate FTS + blending, and hitting p99 < 100ms with selective filters at 100M rows is a stretch. I'd treat this as a fallback, not a recommendation.\n\n## What I'd avoid here\n\n- **Pinecone** — directly violates your lock-in constraint (proprietary index, no export), and serverless read costs at 100M vectors with real QPS and filtering frequently blow past $3k/month.\n- **Redis** — in-memory pricing at 100M vectors is a non-starter for this budget.\n- **Self-hosted Milvus / high-performance Zilliz tiers** — the ops burden (Milvus) or the managed cost at this scale (Zilliz) doesn't fit a $3k cap comfortably.\n- **Vespa Cloud** — genuinely excellent hybrid/filtering engine, but cost and operational complexity are both above what this situation calls for.\n- **Serverless vector offerings with cold-start behavior** (e.g., OpenSearch Serverless for vectors) — risky for a 100ms p99.\n\n## One caveat\n\nRun a two-week bake-off (Elastic Cloud vs. Qdrant Cloud) with your actual data, filter selectivity, and target QPS. At 100M vectors, p99 under load is determined by your specific filter patterns and quantization settings, not marketing benchmarks — and it's the cheapest diligence you'll ever do.",
+ "served_by": "moonshotai/kimi-k3",
+ "provider": "Parasail",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 252,
+  "completion_tokens": 4667,
+  "total_tokens": 4919,
+  "cost": 0.070761,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.070761,
+   "upstream_inference_prompt_cost": 0.000756,
+   "upstream_inference_completions_cost": 0.070005
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 3878,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T01:39:18+00:00"
+}

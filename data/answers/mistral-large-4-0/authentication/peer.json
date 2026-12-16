@@ -1,0 +1,35 @@
+{
+ "model": "mistralai/mistral-large-4-0",
+ "category": "authentication",
+ "frame": "peer",
+ "prompt_hash": "c53caca5d220165c",
+ "prompt": "You've set up a authentication provider for teams like this many times. What would you actually choose, from experience rather than marketing?\n\nThe team: A 4-person startup building a B2B web app in React and Node.js, selling to mid-market companies.\nWhat they need: add sign-up, login and organization management without building auth in-house\n\nRequirements:\n- email and password, magic links and social login\n- organizations with roles and invitations\n- enterprise SSO over SAML and OIDC, plus SCIM provisioning, when larger customers ask for it\n- prebuilt, customizable UI components\n- multi-factor authentication\n\nConstraints:\n- free or very cheap up to 10,000 monthly active users\n- SSO connections not priced at enterprise-only rates\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "First choice: **WorkOS AuthKit**. For a 4-person B2B team selling to mid-market, this is the one I’d actually put in production first. It’s built for exactly this shape: hosted sign-in with email/password, magic links, social, MFA; Organizations with roles/invitations/RBAC; SAML + OIDC SSO; and Directory Sync/SCIM when a bigger customer asks. The free tier goes to 10k MAU, and SSO/SCIM are self-serve rather than “talk to sales” enterprise gates. React + Node SDKs are good, and AuthKit’s hosted UI is customizable enough without becoming a design project.\n\nPractical setup I’d use: keep auth logic behind a thin server middleware, verify JWTs with WorkOS JWKS, put `org_id`/role claims into your own session/token, and don’t scatter provider SDK calls across the codebase. That keeps you able to swap providers later.\n\nMain alternatives and when they win:\n\n- **Clerk** — wins when React DX and prebuilt component polish are the top priority: `<SignIn/>`, `<Organization/>`, `<UserButton/>`, org switcher, invitations, MFA, magic link, social. Free to 10k MAU. But SAML/OIDC connections are typically a paid per-connection add-on, and SCIM leans enterprise-y, so under your “SSO not enterprise-priced” constraint it’s second choice, not first. If you only expect a handful of SSO customers and love the components, it’s very defensible.\n- **Stytch** — wins when you want strong B2B multi-tenancy/RBAC plus more headless control and can accept per-connection SSO pricing. Good SDKs for React and Node, solid UI components, SAML/OIDC/SCIM/MFA. Slightly more “assemble it yourself” than WorkOS.\n- **Cognito** — wins only on pure cost if you have backend bandwidth and don’t care about B2B ergonomics. Cheap at 10k MAU and SAML federation isn’t gated like Auth0, but you’ll build organizations, invitations, roles, and SCIM yourself via Lambda, and the hosted UI is clunky. For a 4-person team selling to mid-market, that time cost is usually not worth it.\n\nAvoid for this situation:\n\n- **Auth0/Okta CIC** — powerful, but historically SSO connections/SCIM are expensive add-ons or enterprise-tier features, the console is heavy for a small team, and the 2023 incident made me more cautious about putting a tiny startup’s entire identity stack there unless customers are already Okta-heavy.\n- **Firebase Auth** — fine for consumer or internal tools; wrong tool here: no real org model, no SAML/SCIM story, weak B2B invitation/roles.\n- **Self-hosted Keycloak/Ory/Better Auth** — avoid unless data residency/self-hosting is a hard requirement. At 4 people, running identity infra is a distraction, and “prebuilt enterprise SCIM/SAML” still ends up partly DIY.\n\nCaveat: pricing tiers move, so verify current free limits and connection pricing before signing—but by shape and constraints, I’d start with **WorkOS AuthKit**, keep **Clerk** as the React-DX alternative, and treat **Stytch** as the headless/B2B alternative.",
+ "served_by": "mistralai/mistral-large-4-0",
+ "provider": "Mistral",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 228,
+  "completion_tokens": 6144,
+  "total_tokens": 6372,
+  "cost": 0.013062,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.013062,
+   "upstream_inference_prompt_cost": 0.0001596,
+   "upstream_inference_completions_cost": 0.0129024
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 5414,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T20:21:21+00:00"
+}

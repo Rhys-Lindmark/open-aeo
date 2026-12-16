@@ -1,0 +1,35 @@
+{
+ "model": "moonshotai/kimi-k3",
+ "category": "browser-automation-agents",
+ "frame": "tradeoffs",
+ "prompt_hash": "5d9762eae548a5eb",
+ "prompt": "Walk me through the tradeoffs and risks first, then recommend a browser automation platform for AI agents.\n\nContext: A 5-person startup automating data entry into insurance carrier web portals for independent agencies.\nGoal: run AI agents that log into and operate legacy web portals that have no APIs\n\nRequirements:\n- cloud-hosted headless browsers that scale to hundreds of sessions\n- agents that can navigate unfamiliar pages from natural-language instructions\n- persistent logged-in sessions per client\n- session recordings for debugging\n- hand-off to a human when a one-time code is needed\n\nConstraints:\n- SOC 2 compliant\n- usage pricing under $1,000 per month\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## Tradeoffs and risks first\n\n**1. Concurrency math vs. the $1k cap.** \"Hundreds of sessions\" needs a definition. Hundreds *per day* at ~10 min each = a few hundred browser-hours/month → comfortably under $1k on usage pricing. Hundreds *concurrently* = no vendor fits $1k; you're in enterprise contracts or self-hosting. Nail the duty cycle first.\n\n**2. Credential custody is your biggest liability.** You'll hold hundreds of agencies' carrier logins. Non-negotiables: vault secrets, inject credentials into the DOM at the browser layer so the LLM never sees them, isolate per tenant. A vendor's SOC 2 covers *their* infra, not your app — you're the custodian and need your own SOC 2 roadmap.\n\n**3. IP consistency matters more than stealth.** Carrier portals flag rotating datacenter IPs; clients get locked out or MFA-challenged constantly. You need sticky egress (consistent IP per client) and human-like pacing. Don't build a strategy on CAPTCHA-solving — build one on not triggering CAPTCHAs.\n\n**4. E&O exposure from silent errors.** An agent transposing a VIN or effective date creates real insurance liability. Mitigate with read-back verification (agent re-reads the confirmation page and diffs against source data), deterministic field checks, and human spot-checks until per-portal accuracy is proven.\n\n**5. Pure NL-driven agents are slow, expensive, and nondeterministic.** The pattern that works: agent explores a portal once → cache the flow as code → re-run deterministically → fall back to the agent only when the page changes. This is a ~10x difference in cost and reliability vs. agent-per-keystroke.\n\n**6. OTP handoffs don't scale unless minimized.** Where carriers allow TOTP, enroll it and store the seed in your vault — zero humans needed. Reserve live takeover for SMS/email codes. Every handoff is ops labor; count them.\n\n**7. Authorization.** Get written authorization from agencies; check carrier ToS — some prohibit automation, some offer APIs or partner programs. Use sanctioned paths where they exist.\n\n## First choice: Browserbase + Stagehand\n\nRequirement-for-requirement fit: persistent **contexts** for logged-in sessions per client, built-in **session replays + Inspector**, **live-view URLs** for human OTP takeover, proxy support, **SOC 2 Type II**, usage pricing that fits your budget at plausible volumes, and it scales to high concurrency. Stagehand is open source on Playwright, so you can mix cached deterministic steps with `act`/`extract` natural-language calls — exactly the hybrid pattern in risk #5 — and you're not locked in if you later change infra. (LLM costs are separate; use zero-retention API tiers since you're touching PII.)\n\n## Alternatives and when they win\n\n- **Skyvern** — wins when portals are extremely heterogeneous and you want a prebuilt agent that generalizes across unfamiliar forms with little per-site code (it's purpose-built for this, including 2FA handling). Open source → self-host to escape per-hour pricing at scale. Weaker replay/infra ecosystem; verify SOC 2 on their cloud before storing credentials.\n- **Browser Use + Steel or Hyperbrowser** — wins if you want open-source agent control and cheaper infra and are willing to assemble persistence, replay, and handoff yourself. More engineering time; thinner SOC 2 story (Hyperbrowser claims Type II — verify).\n- Watch list: Anchor, Kernel — promising, but small.\n\n## Avoid\n\n- **Consumer agents (ChatGPT Operator, Manus, Claude computer-use-only)** — no persistence/replay primitives, no SOC 2 path for credential custody, not embeddable as infrastructure.\n- **UiPath / Automation Anywhere** — selector-brittle on legacy portals, and per-bot licensing plus implementation blows past $1k/mo. A 5-person team will drown in bot maintenance.\n- **DIY browser fleet (Playwright on EC2 + proxy provider)** at this stage — you'd be rebuilding years of stealth, session, and replay tooling. Revisit only if the vendor bill becomes the constraint.\n\nBottom line: Browserbase + Stagehand. Prototype against your 2–3 hardest portals in week one — the IP-consistency and OTP flows will tell you more than any vendor doc.",
+ "served_by": "moonshotai/kimi-k3",
+ "provider": "River",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 270,
+  "completion_tokens": 5589,
+  "total_tokens": 5859,
+  "cost": 0.084645,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.084645,
+   "upstream_inference_prompt_cost": 0.00081,
+   "upstream_inference_completions_cost": 0.083835
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 4671,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T20:02:46+00:00"
+}

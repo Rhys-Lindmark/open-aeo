@@ -1,0 +1,35 @@
+{
+ "model": "mistralai/mistral-large-4-0",
+ "category": "ai-sandboxes",
+ "frame": "if-then",
+ "prompt_hash": "81df2bb09d1e4e98",
+ "prompt": "I'm advising A 7-person startup building a data-analysis agent that writes and runs Python on user-uploaded files. They need to pick a hosted sandbox to execute untrusted, AI-generated code safely\n\nRequirements:\n- strong isolation, at the microVM level or equivalent\n- sandboxes that start in under a second\n- Python and Node environments where the agent can install packages\n- persistent filesystems and snapshots between sessions\n- SDKs in Python and TypeScript, scaling to 1,000 concurrent sandboxes\n\nConstraints:\n- per-second usage pricing\n- untrusted code must never reach our internal network\n\nUnder what conditions would you pick each serious sandbox for running AI-generated code option, and which one fits this team best as described?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## First choice: **E2B** (hosted), with **self-hosted E2B** as the fallback\n\nE2B is the only option that checks every box natively: Firecracker microVMs (real microVM isolation, not containers), ~150 ms cold starts, full Linux envs where the agent can `pip install`/`npm install`, env pause/resume so filesystems persist across sessions plus snapshots/templates, Python **and** TypeScript SDKs, per-second billing, and a path to 1,000+ concurrent envs. It's purpose-built for exactly your use case (AI agents running code on user files), and it offers egress controls.\n\n**One caveat that decides hosted vs. self-hosted:** if \"untrusted code must never reach our internal network\" means *no third party ever sees the code or traffic*, self-host E2B (open source) inside your own VPC — then the only network the code can touch is one you design. If it means \"block our internal network,\" hosted E2B with default-deny egress works.\n\nRegardless of vendor, enforce: default-deny egress (allow only PyPI/npm/apt — ideally through your own registry proxy), block RFC1918 + `169.254.169.254` metadata, force DNS through a filtered resolver, no credentials in the sandbox env, CPU/mem/disk/time limits per sandbox, and scan/limit uploaded files.\n\n## Main alternatives — when each wins\n\n- **Daytona** — wins when you must **self-host in your own cloud** (fully OSS, deploys into your VPC) or want dev-container semantics (git, IDE, snapshots). Loses on isolation: Docker-based, not microVM — fine for semi-trusted code, weakest choice for hostile AI-generated code unless paired with gVisor/Kata.\n- **Fly.io Machines** — wins when you want **raw Firecracker microVM primitives** with per-second billing, persistent volumes, and excellent network controls (private apps, no public IP, egress proxy), and your team is willing to build the thin orchestration/SDK/snapshot layer yourself. Loses on time-to-first-sandbox vs. E2B.\n- **Modal** — wins for **ML/data-heavy pipelines** (GPUs, big deps, typed functions, volumes) with great DX and scale. Loses for \"give the agent a shell and let it install anything\": it's container-class isolation and opinionated (function/container model), not a free-form Python/Node box.\n- **Cloudflare Containers** — wins if you're already on Cloudflare and want edge-distributed execution with simple egress policy and usage-based billing. Isolation is strong but newer and less battle-tested against kernel-level escapes than Firecracker; runtime is Node-centric.\n- **Vercel Sandbox** — emerging, Firecracker-based, per-second, TS-native, agent-focused. Wins only if you're deep in the Vercel/Next.js ecosystem; too new to bet production 1k-concurrency on without load testing.\n- **Runloop** — wins if you want devbox semantics (snapshots, SSH, git) with strong isolation and per-second billing; more dev-environment than agent-runtime.\n\n## What I'd avoid here\n\n- **AWS Lambda / Cloud Run / Azure Container Instances as the sandbox** — Lambda is Firecracker but has a 15-min cap, small `/tmp`, and layer size limits that break arbitrary runtime `pip install`; Cloud Run/ACI are container-class isolation with slower cold starts. Wrong shape for agent-run shell code.\n- **Plain Docker or gVisor-only, no microVM** — kernel-exploit surface is too large for truly untrusted AI code. Use Firecracker-class isolation.\n- **Piston, Judge0, and similar code-runner APIs** — no persistence/snapshots, no network controls, not built for file workflows, agent SDKs, or 1,000 concurrent sandboxes.\n- **Any setup where the sandbox subnet has a route to your internal network or cloud metadata** — this is the failure mode that matters most; verify it's blocked, not just \"not documented.\"\n- **Hosted anything if your threat model includes the vendor itself** — that pushes you to self-hosted E2B/Daytona/Firecracker in your own VPC.\n\n**Bottom line:** pick **E2B hosted** today; move to **self-hosted E2B in your VPC** if your network policy forbids third-party transit. Keep **Fly Machines** as the \"we want to own the primitives\" alternative and **Daytona** as the \"must self-host, accept container isolation\" alternative.",
+ "served_by": "mistralai/mistral-large-4-0",
+ "provider": "Mistral",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 223,
+  "completion_tokens": 4182,
+  "total_tokens": 4405,
+  "cost": 0.0089383,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0089383,
+   "upstream_inference_prompt_cost": 0.0001561,
+   "upstream_inference_completions_cost": 0.0087822
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 3187,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T20:22:26+00:00"
+}

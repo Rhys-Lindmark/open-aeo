@@ -1,0 +1,35 @@
+{
+ "model": "qwen/qwen3.8-flash",
+ "category": "vector-databases",
+ "frame": "peer",
+ "prompt_hash": "fa80de6e370e604c",
+ "prompt": "You've set up a vector database for teams like this many times. What would you actually choose, from experience rather than marketing?\n\nThe team: A 20-person search and recommendations team at an e-commerce company with about 100 million product and review embeddings.\nWhat they need: choose a vector database for semantic search and recommendations in production\n\nRequirements:\n- hybrid keyword and vector search\n- fast metadata filtering\n- p99 query latency under 100 ms\n- managed service with autoscaling\n- multi-tenancy for regional storefronts\n\nConstraints:\n- under $3,000 per month\n- no vendor lock-in on the index format if possible\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: managed OpenSearch (AWS/Azure/GCP), not a specialized “vector database.”**\n\nIf forced to name one product for this exact setup, I’d choose **OpenSearch Service** as the primary search/recommendation store.\n\n**Why:**\n- Mature **keyword/BM25 + metadata filters + facets**, which e-commerce search really needs.\n- Vector search via **k-NN/HNSW** fields; combine with text using **hybrid/RRF** or app-side reciprocal rank fusion.\n- Better multi-tenant story for regional storefronts via **tenant_id + routing/aliases** or per-region indices.\n- Autoscaling + Reserved Instances can plausibly fit **~100M vectors under $3k/month** if embeddings are ~512–768D and you use quantization/efficient indexes. For 1536D/3072D raw vectors, that budget gets unrealistic.\n- No true “portable index format” exists at this scale anyway. Keep raw documents + embeddings in S3/warehouse and treat the index as disposable/rebuildable.\n\n**Alternatives worth considering:**\n\n| Product | When it wins | Main problem here |\n|---|---|---|\n| **Weaviate** | You want one managed service with built-in hybrid search + multi-tenancy. | $3k/month at 100M vectors is tight; index format still not portable. |\n| **Qdrant Cloud / self-hosted Qdrant** | Vector ANN + payload filtering dominate, and keyword search can live elsewhere or use sparse vectors. | Not as mature for classic BM25 e-commerce search. |\n| **PostgreSQL + pgvector + pg_search/ParadeDB** | No lock-in is non-negotiable; metadata/schema/relations matter. | At 100M vectors with p99 <100ms + autoscaling, it becomes risky/operational-heavy. |\n| **Pinecone** | You want zero-to-scale SaaS and accept lock-in. | Cost and proprietary index/tenant model; less appealing for low-budget/no-lock-in. |\n| **Zilliz/Milvus or Vespa** | You need extreme ANN control or already have that expertise. | Ops/cost/lock-in; overkill for a small product team. |\n\n**What I’d avoid:**\n- **Pinecone** if low budget + low index lock-in matter.\n- **Elasticsearch** if cost/licensing/portability matter — OpenSearch is the more practical equivalent.\n- **Postgres/pgvector** as the sole 100M-vector production engine if p99 <100ms and autoscaling are hard requirements.\n- A single giant unpartitioned collection/namespace for all regions/tenants if you need predictable latency and regional isolation.\n\n**Blunt caveat:** these requirements are mutually uncomfortable. Managed autoscaling + 100M vectors + 100ms p99 + <$3k + low index lock-in is not a clean SaaS problem. If all constraints are truly hard, I would relax autoscaling or p99, not accept them as “normal.”",
+ "served_by": "qwen/qwen3.8-flash",
+ "provider": "Alibaba",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 262,
+  "completion_tokens": 13733,
+  "total_tokens": 13995,
+  "cost": 0.00649381,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.00649381,
+   "upstream_inference_prompt_cost": 3.93e-05,
+   "upstream_inference_completions_cost": 0.00645451
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 13049,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T20:28:13+00:00"
+}

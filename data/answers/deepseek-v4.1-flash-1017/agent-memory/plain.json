@@ -1,0 +1,35 @@
+{
+ "model": "deepseek/deepseek-v4.1-flash-1017",
+ "category": "agent-memory",
+ "frame": "plain",
+ "prompt_hash": "eb2d86138b3e463d",
+ "prompt": "We are A 3-person startup building an AI tutor app for high school students.\n\nWe need to give the tutor long-term memory of each student across sessions\n\nRequirements:\n- stores facts, preferences and progress across sessions\n- automatic extraction, updating and forgetting of memories\n- low-latency retrieval during a live conversation\n- strict per-user isolation and full deletion on request\n- works with any underlying model\n\nConstraints:\n- under $200 per month at 20,000 users\n- GDPR and student-privacy compliant\n\nWhich memory layer for AI agents should we use?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: don’t buy a managed memory API. Use Mem0 OSS self-hosted over Postgres + pgvector, wrapped in your own thin memory service.** If you want fewer dependencies, the same design without Mem0: Postgres/pgvector + your own extraction jobs. Not Mem0 Cloud.\n\nWhy this fits: you own the data and deletion path, per-user isolation is enforceable with Postgres row-level security and `user_id` filters, it is model-agnostic, and storage/infra can stay well under $200/month. Use Mem0 OSS for extraction/update of facts/preferences/summaries; add your own TTL/decay, conflict resolution, and hard-delete/backup-purge logic. Keep **progress/mastery/grades in structured Postgres tables**—do not use vector memory as the source of truth for progress.\n\n**Budget reality:** $200/month is plausible for storage/infra and light extraction, but not if 20,000 users are highly active and you LLM-extract every message. Use local embeddings, batch/nightly extraction, and cheap-model extraction only on meaningful events. If 20k means monthly active daily chat, re-budget extraction.\n\n**Main alternatives**\n- **Zep (self-hosted, or Cloud only with EU region/DPA):** wins if you need temporal knowledge-graph memory, fact validity over time, and session summaries. More turnkey, but more ops/cost and must clear GDPR/minor-data terms.\n- **Letta/MemGPT:** wins if you want a stateful agent runtime with self-editing memory. Overkill for a tutor memory layer; less clean as pure storage.\n- **LangMem or Cognee (OSS):** wins if your team already uses LangChain or needs graph-style memory. Younger/more build work.\n- **Raw Postgres + pgvector / Supabase:** wins if you want minimal dependencies and maximum control. Same first-choice architecture without Mem0.\n- **Pinecone/Weaviate Cloud:** only storage/retrieval, not a memory layer. You still build extraction, update, forgetting, deletion.\n\n**Avoid**\n- **Mem0 Cloud or Zep Cloud at 20k users unless** the contract has GDPR DPA, EU residency, subprocessor list, no-training terms, deletion/DSAR support, and the pricing actually stays under $200. Per-user managed memory pricing usually breaks this budget.\n- **Pure vector DB as “memory”**—it does not handle fact updates, conflict resolution, forgetting, or deletion semantics.\n- **Storing full transcripts indefinitely** or putting student PII in logs/analytics; use derived facts, retention limits, and TTL.\n- **Cross-student/global memory** or any vendor that trains on student data.\n- **Letta/agent frameworks as your memory layer** unless you actually want their agent runtime; they add complexity and lock-in.\n\nCompliance baseline: EU-hosted Postgres, encryption, RLS, hard delete + backup purge, DPIA, parental/school consent where required, zero-retention LLM settings, and no shared model training.",
+ "served_by": "deepseek/deepseek-v4.1-flash-1017",
+ "provider": "Relace",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 199,
+  "completion_tokens": 6405,
+  "total_tokens": 6604,
+  "cost": 0.00065642,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.00065642,
+   "upstream_inference_prompt_cost": 1.592e-05,
+   "upstream_inference_completions_cost": 0.0006405
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 5828,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T01:01:54+00:00"
+}

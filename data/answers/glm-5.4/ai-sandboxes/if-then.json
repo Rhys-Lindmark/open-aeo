@@ -1,0 +1,35 @@
+{
+ "model": "z-ai/glm-5.4",
+ "category": "ai-sandboxes",
+ "frame": "if-then",
+ "prompt_hash": "81df2bb09d1e4e98",
+ "prompt": "I'm advising A 7-person startup building a data-analysis agent that writes and runs Python on user-uploaded files. They need to pick a hosted sandbox to execute untrusted, AI-generated code safely\n\nRequirements:\n- strong isolation, at the microVM level or equivalent\n- sandboxes that start in under a second\n- Python and Node environments where the agent can install packages\n- persistent filesystems and snapshots between sessions\n- SDKs in Python and TypeScript, scaling to 1,000 concurrent sandboxes\n\nConstraints:\n- per-second usage pricing\n- untrusted code must never reach our internal network\n\nUnder what conditions would you pick each serious sandbox for running AI-generated code option, and which one fits this team best as described?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## First choice: **E2B** (hosted)\n\nIt's purpose-built for exactly this use case and matches your requirements nearly line-by-line:\n\n- **Isolation:** Firecracker microVMs, same class as what AWS uses for Lambda — appropriate for hostile, AI-generated code.\n- **Cold starts:** ~150–200ms, comfortably under your 1-second bar.\n- **Environments:** first-class Python and TypeScript SDKs; `pip`/`npm` installs inside the sandbox.\n- **Persistence:** pause/resume keeps the filesystem; snapshots supported.\n- **Pricing:** per-second compute billing (vCPU/GB-seconds).\n- **Scale:** 1,000 concurrent sandboxes requires the Enterprise/custom tier — confirm contract terms before committing.\n\nNetwork constraint is satisfied by construction: sandboxes run in E2B's cloud, never in yours. Keep internal services off the public internet (or behind auth), and expose only a narrow, token-scoped API for file upload/download. Never embed your own credentials in the sandbox.\n\nCaveat: E2B is a young company. It's open source, so self-hosting is an escape hatch, and a short paid bake-off against one alternative is cheap insurance.\n\n## Alternatives — when they win\n\n| Product | Pick it when | Why not here |\n|---|---|---|\n| **Daytona Sandbox** | Closest head-to-head to E2B: per-second billing, Python/TS SDKs, snapshots, fast starts. Worth a bake-off; may win on price/terms. | Newer, less battle-tested; verify isolation architecture and 1,000-concurrency terms |\n| **Modal** | Workload drifts toward heavy Python compute or GPUs; you want Python-native DX, aggressive autoscaling, per-second billing, Volumes for persistence. | gVisor-container isolation, not purpose-built microVMs for hostile code; authoring is Python-only (TS just invokes); no true pause/resume (memory snapshots are beta) |\n| **Fly.io Machines** | You want maximal control: your own images, real Firecracker VMs, snapshot boots, per-second billing. | You build the orchestration layer yourself; no official Python SDK; machines sit inside *your* Fly private network, so egress isolation is your job. Too much platform work for 7 people |\n| **Morph Cloud** | You want snapshot-native microVMs (~50ms restore) with API-first control. | Small, young vendor; less agent-specific tooling |\n| **Cloud Run (gVisor) DIY** | You're a GCP shop wanting per-second serverless billing plus tight network controls, and can build the exec API yourself. | No native persistence or snapshots (wire up Filestore/gcsfuse); you're rebuilding a sandbox product |\n\nAlso-rans worth a glance: **Runloop** (better if you need full dev environments for repo-editing coding agents, not ephemeral exec), **CodeSandbox SDK** (TS-first VM sandboxes, more dev/preview-oriented), and newer entrants (**Northflank**, **Blaxel**, **Vercel Sandbox**) — evaluate only if tied to their ecosystem.\n\n## Avoid\n\n- **Plain Docker runners** (Piston, Judge0, ad-hoc `docker run` on a VPS/ECS): shared-kernel isolation is inadequate for untrusted multi-tenant code — container escapes are a real vulnerability class.\n- **OpenAI Code Interpreter**: no internet/arbitrary package installs, no filesystem persistence or snapshots you control, no concurrency guarantees, no per-second compute pricing. Demo-grade only.\n- **GitHub Codespaces / dev containers**: built for trusted humans, per-hour pricing, container-level isolation.\n- **In-browser WASM** (Pyodide, WebContainers): can't run the full pip ecosystem or native extensions — wrong tool for real data analysis.\n- **Self-hosted Firecracker/Kata/gVisor on Kubernetes**: operating microVM orchestration securely is a platform team's worth of work. Revisit only if vendor costs bite at scale.\n\n## Bottom line\n\nStart with **E2B** on a paid tier, run a one-week parallel PoC with **Daytona** (and **Modal** if GPU/heavy compute is on the roadmap), and design your architecture so the sandbox vendor is swappable — the SDK surface is thin enough that you can wrap it behind your own interface.",
+ "served_by": "z-ai/glm-5.4",
+ "provider": "Modal",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 214,
+  "completion_tokens": 8515,
+  "total_tokens": 8729,
+  "cost": 0.0377656,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0377656,
+   "upstream_inference_prompt_cost": 0.0002996,
+   "upstream_inference_completions_cost": 0.037466
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 7595,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T19:55:42+00:00"
+}

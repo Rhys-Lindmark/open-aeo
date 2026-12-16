@@ -1,0 +1,35 @@
+{
+ "model": "qwen/qwen3.8-flash",
+ "category": "agent-frameworks",
+ "frame": "plain",
+ "prompt_hash": "5ac9abfe9a3eafa2",
+ "prompt": "We are An 8-person engineering team at a B2B SaaS company, working in Python, building an agent that triages and drafts replies to support tickets.\n\nWe need to pick the framework to build the production agent on\n\nRequirements:\n- tool calling and structured outputs\n- multi-step and multi-agent orchestration with human approval steps\n- persistent state so runs can pause and resume\n- model-agnostic across providers\n- hooks for tracing and evals\n\nConstraints:\n- open source\n- stable enough for production, not a research prototype\n\nWhich AI agent framework should we use?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## First choice: **LangGraph** (Python)\n\nUse **LangGraph** as the agent orchestration layer, with **LangChain model/tool integrations**, a durable checkpointer such as **Postgres**, and open-source tracing/eval tooling such as **LangFuse**, **Arize Phoenix**, or **OpenTelemetry**.\n\nIt fits your requirements most directly:\n\n- **Tool calling + structured outputs**: via LangChain provider integrations, Pydantic schemas, or provider-native structured output.\n- **Multi-step / multi-agent orchestration**: LangGraph is explicitly built for stateful graphs, subgraphs, supervisor patterns, branching, retries, and parallel work.\n- **Human approval steps**: built-in interrupts / breakpoints let you pause for approval and resume later.\n- **Persistent state**: checkpointers persist run state, so runs can survive restarts and resume from approved/named steps.\n- **Model-agnostic**: can work across OpenAI, Anthropic, Google, Groq, local models, etc., through LangChain or direct provider SDKs.\n- **Hooks for tracing/evals**: callback system plus integration with LangFuse/Phoenix/OpenTelemetry. Do not rely on **LangSmith** as your only tracing layer if open-source neutrality matters.\n\nCaveats: LangGraph has a graph/state-machine learning curve, and production reliability depends on idempotent tools, a durable checkpointer, and clear graph design. Use Postgres/Redis, not in-memory checkpoints, in production.\n\n---\n\n## Main alternatives worth considering\n\n### 1. **Temporal**\nBest when durability of long-running business workflows is more important than agent-specific features.\n\nTemporal wins if you need:\n\n- enterprise-grade retry/replay semantics,\n- SLAs, timeouts, versioning, and auditability,\n- workflows that must survive infrastructure restarts,\n- strong integration with databases, queues, and external systems.\n\nWeakness: it is not AI-native. You would build the agent loop around Temporal workflows/activities yourself or wrap LangGraph inside it.\n\n---\n\n### 2. **Semantic Kernel / Microsoft Agent Framework**\nBest for Microsoft/enterprise stacks.\n\nConsider if you are:\n\n- heavily invested in .NET/Azure,\n- already using Semantic Kernel,\n- need kernel functions, enterprise telemetry, dependency injection, and planner-like patterns.\n\nWeakness: less momentum and less production-focused Python orchestration than LangGraph for this use case.\n\n---\n\n### 3. **CrewAI**\nBest for fast role-based multi-agent prototypes.\n\nConsider if your workflow is simple:\n\n- agent “crew” with roles,\n- quick collaboration loops,\n- less need for deterministic state, human gates, and production-grade pause/resume.\n\nWeakness: weaker control over low-level state, checkpoints, deterministic orchestration, and production graph semantics compared with LangGraph.\n\n---\n\n### 4. **Pydantic AI**\nBest for simple, typed, single-agent or small tool-using agents.\n\nConsider if you care most about:\n\n- excellent developer experience,\n- typed dependencies,\n- clean structured outputs,\n- provider-agnostic model calls.\n\nWeakness: not as mature for complex multi-agent graphs, human approval interrupts, and persistent pause/resume workflows.\n\n---\n\n### 5. **OpenAI Agents SDK**\nBest only if OpenAI is not just the primary model but the preferred platform.\n\nConsider if you want:\n\n- built-in sessions, tracing, guardrails, handoffs,\n- strong OpenAI integration,\n- simpler adoption if provider lock is acceptable.\n\nWeakness: model-agnostic and durable cross-provider orchestration are less aligned with your stated production constraint.\n\n---\n\n## What I would avoid\n\n- **LangChain’s classic `AgentExecutor` for production control**: it can be too implicit and hard to debug. If using LangChain, use **LangGraph** for orchestration instead.\n- **AutoGen as the sole production orchestrator for this use case**: useful for conversation-driven multi-agent experiments, but less ideal when you need deterministic state, auditability, human approval gates, and durable production workflows.\n- **Building your own agent loop from scratch unless the workflow is extremely simple**: you will reimplement tool orchestration, state persistence, retries, tracing, approvals, and model routing.\n- **LangSmith as a required dependency**: LangSmith is useful, but it is not open source. If tracing must be open-source-first, prefer **LangFuse**, **Phoenix**, or **OpenTelemetry**.\n\n---\n\n## Recommended stack\n\nUse:\n\n1. **LangGraph** for orchestration, state, approvals, and graph control.\n2. **LangChain model/tool integrations** or direct provider SDKs for model-agnostic calls.\n3. **Postgres checkpointer** for persistent pause/resume.\n4. **LangFuse** or **Arize Phoenix** for tracing and eval hooks.\n5. **Temporal** later only if you need stronger workflow durability across external services.",
+ "served_by": "qwen/qwen3.8-flash",
+ "provider": "Alibaba",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 241,
+  "completion_tokens": 3948,
+  "total_tokens": 4189,
+  "cost": 0.00189171,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.00189171,
+   "upstream_inference_prompt_cost": 3.615e-05,
+   "upstream_inference_completions_cost": 0.00185556
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 2895,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T20:22:21+00:00"
+}

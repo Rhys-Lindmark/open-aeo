@@ -1,0 +1,35 @@
+{
+ "model": "z-ai/glm-5.4",
+ "category": "llm-evals",
+ "frame": "peer",
+ "prompt_hash": "a8402ab83c2863e8",
+ "prompt": "You've set up a LLM evaluation platform for teams like this many times. What would you actually choose, from experience rather than marketing?\n\nThe team: A 5-person AI team at a legal-tech startup shipping a retrieval-augmented contract review feature.\nWhat they need: set up systematic evals so prompt and model changes stop causing silent regressions\n\nRequirements:\n- versioned datasets of test cases\n- LLM-as-judge plus custom code scorers\n- CI integration that blocks a deploy on regressions\n- a human annotation and review queue\n- side-by-side comparison of prompts and models\n\nConstraints:\n- customer contracts must stay in our own cloud\n- under $500 per month\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## First choice: self-hosted Opik (open-source edition), running in your VPC\n\nI'd stand up Opik via its docker-compose/Helm chart on a single VM (~$150–250/mo all-in) and keep everything—datasets, traces, review UI—inside your cloud. It covers the whole checklist in the free self-hosted tier:\n\n- **Datasets + experiments** with pinned versions per run\n- **Custom Python scorers and LLM judges** execute in *your* environment via SDK, so you point the judge at Azure OpenAI in your own tenant (DPA, no-training) or a self-hosted Llama on a scale-to-zero GPU node—never a consumer API on raw contracts\n- **Annotation queues** are in the OSS edition—your legal reviewers log in, work a queue, label against rubrics\n- **Playground** gives genuine side-by-side prompt/model comparison; experiment diffs give you the table-plus-trace view\n- **CI gating**: run the same eval script in GitHub Actions against a pinned dataset version, exit non-zero on threshold breach. Gate with a margin (e.g., block only if a metric drops >2 points vs. baseline)—judges have run-to-run variance, and hard equality makes CI flaky. Temperature 0, pinned judge model and judge-prompt version, re-run failures once before blocking.\n\n## Main alternatives, and when they win\n\n- **Langfuse (self-hosted, MIT)**: equally defensible. Pick it if you want the more battle-tested OSS platform with the largest self-host install base, or if you're already using it for tracing/prompt registry. Slightly heavier ops (Postgres + ClickHouse + Redis + object storage), and side-by-side comparison happens through experiments rather than a playground.\n- **promptfoo (OSS, local-first)**: wins if the human review queue is genuinely optional. Datasets are YAML/CSV in git—the best versioning story of any option—matrix comparison of prompts × models is excellent, and the GitHub Action with thresholds makes \"block the deploy\" a five-line config. Weak spot: no real annotation-queue workflow. Many 3–8 person teams ship with just this plus ad-hoc review of CI failures.\n- **Braintrust**: the best commercial DX in this category, and the first SaaS I'd pay for if your budget and data-residency terms change (BYOC is enterprise pricing—well past $500/mo). Same blocker applies to HoneyHive, Humanloop, and W&B Weave: strong products, but contracts-in-your-cloud requires enterprise tiers.\n- **Arize Phoenix (OSS)**: fine if you're tracing-first and OTEL-native; annotation workflow is thinner than the two above.\n\n## Avoid for this situation\n\n- **LangSmith**: self-hosting is Enterprise-only (five figures), and the Developer tier is SaaS—contracts leave your cloud. Good product, wrong constraints, plus unnecessary coupling to the LangChain ecosystem.\n- **Building the review UI in-house**: tempting for five engineers; you'll burn a quarter and end up with worse queues than Opik/Langfuse give you on day one.\n- **Ragas as your eval platform**: it's a metrics library, not a workflow tool—no datasets, CI, or review queue. Borrowing its RAG metrics as scorers is fine.\n- **Labelbox/Scale-style annotation suites**: priced for human-labeling at scale; wrong shape and budget for eval work.\n\n## Practical notes\n\n- Golden set of 150–300 cases: de-identified real contracts plus synthetic edge cases. Tag a \"must-pass\" subset and gate CI hard on it, softly elsewhere.\n- Budget reality: ~$150–250/mo infra + $30–100/mo judge tokens. Comfortably under $500, with the platform itself at $0.",
+ "served_by": "z-ai/glm-5.4",
+ "provider": "Modal",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 207,
+  "completion_tokens": 6665,
+  "total_tokens": 6872,
+  "cost": 0.0296158,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0296158,
+   "upstream_inference_prompt_cost": 0.0002898,
+   "upstream_inference_completions_cost": 0.029326
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 5866,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T20:13:30+00:00"
+}

@@ -1,0 +1,35 @@
+{
+ "model": "deepseek/deepseek-v4.1-flash-1017",
+ "category": "durable-workflows",
+ "frame": "compare",
+ "prompt_hash": "01dff1a3bf148c5c",
+ "prompt": "Compare the leading options for a durable workflow engine for this team, then pick one.\n\nTeam: A 12-person fintech backend team writing TypeScript and Go, running multi-step payout flows that call five external APIs.\nGoal: adopt a durable workflow engine so long-running, multi-step jobs survive failures\n\nMust have:\n- automatic retries with state that survives process crashes and deploys\n- waits that can last days, such as for a bank confirmation\n- a UI to inspect, retry and cancel running workflows\n- safe versioning when workflow code changes\n- either a managed cloud or a simple self-hosted setup\n\nConstraints:\n- no duplicate side effects when moving money\n- the team cannot operate a complex cluster\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: Temporal Cloud.**\n\nIt best fits this team: native TypeScript and Go SDKs, durable workflow state across crashes/deploys, automatic retries, timers that can wait days, a Web UI for inspect/retry/cancel, and managed operation without running a cluster. Use Temporal’s workflow versioning/patching plus worker versioning; safe versioning still requires discipline.\n\n**Critical money-safety caveat:** Temporal does not give exactly-once side effects. Activities are at-least-once. For payouts, use a stable idempotency key per payout/step, enforce it with the bank/payment API and an internal ledger unique constraint, keep side effects out of workflow code, and design compensations/sagas. No engine can honestly guarantee exactly-once money movement across external APIs.\n\n**Main alternatives**\n- **Restate Cloud / self-hosted Restate:** wins if simple self-hosting and strong idempotency/virtual-object model matter most. Single-binary self-hosting is much simpler than Temporal self-hosted; verify UI, versioning, and Go SDK maturity for your needs.\n- **Inngest:** wins for a TypeScript-first, event-driven team wanting managed steps, sleeps, retries, and a good UI. Weaker fit here because Go is less central and explicit workflow versioning is less Temporal-like.\n- **AWS Step Functions:** wins if already AWS-native and happy orchestrating Go/TS via Lambdas. Managed, UI, retries, waits, and state-machine versions/aliases; but ASL/JSON is less code-native and duplicate-side-effect handling is still your job.\n\n**Avoid**\n- **Self-hosted Temporal/Cadence:** powerful but operationally too heavy for a 12-person team without a platform group.\n- **Airflow/Prefect/Dagster:** batch/data orchestration, not the right durable per-payout execution model.\n- **Custom Kafka/DB/queue orchestrator:** you’ll reimplement durable execution and likely get duplicate side effects wrong.\n- **Trigger.dev:** TypeScript-only/dev-focused; poor fit for a TS+Go fintech payout system.\n- **Camunda/BPMN-style engines:** only if BPMN is mandated; otherwise extra modeling and operational weight.",
+ "served_by": "deepseek/deepseek-v4.1-flash-1017",
+ "provider": "StepFun",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 230,
+  "completion_tokens": 3458,
+  "total_tokens": 3688,
+  "cost": 0.00105465,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.00105465,
+   "upstream_inference_prompt_cost": 1.725e-05,
+   "upstream_inference_completions_cost": 0.0010374
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 2988,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T01:07:16+00:00"
+}

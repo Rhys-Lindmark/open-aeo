@@ -1,0 +1,35 @@
+{
+ "model": "z-ai/glm-5.4",
+ "category": "llm-gateway",
+ "frame": "tradeoffs",
+ "prompt_hash": "26380650e31d134b",
+ "prompt": "Walk me through the tradeoffs and risks first, then recommend a LLM gateway.\n\nContext: A 40-person AI platform team at a large insurance company, serving 15 internal apps that call several model providers.\nGoal: put one gateway in front of every LLM call across the company\n\nRequirements:\n- a single API across many model providers\n- automatic fallbacks and load balancing\n- per-team budgets, rate limits and cost reporting\n- request logging with PII redaction\n- response caching\n\nConstraints:\n- self-hostable inside our own cloud network\n- no more than about 20 ms of added latency\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## Tradeoffs and risks (these apply to any gateway you pick)\n\n- **Features on the hot path vs. your 20 ms budget.** Budget/rate-limit checks add a Redis lookup (~1–3 ms). PII redaction is the real danger: regex/dictionary masking is fast; NER-style detection (e.g., Presidio) can add tens of milliseconds. Redact logs asynchronously; mask prompts *before* the provider only where compliance truly requires it. Semantic caching also puts an embedding call on the request path — keep exact-match caching on-path, semantic off-path.\n- **p99, not p50, is what breaks SLAs.** Python-based proxies can show low medians but memory/GIL-driven tail spikes under load or with large prompts. Validate with realistic payloads, streaming on, logging on.\n- **You're creating a new critical-path service.** If the gateway dies, 15 apps die. Budget for multi-AZ HA, circuit breakers, timeouts, on-call, and a documented break-glass path (direct-provider credentials for emergencies). This is the largest real cost — a fraction of an FTE, forever.\n- **Cache leakage.** Response caching across teams can leak one policyholder's data into another app's answer. Namespace cache keys by app/team/user.\n- **Fallback ≠ equivalence.** \"Equivalent\" models differ in quality, safety behavior, and tool-calling. Define explicit fallback tiers per use case; use jittered retries and idempotency guards to avoid duplicate side effects.\n- **Cost accounting drift.** Gateway token estimates won't match provider billing, especially with streaming. Reconcile monthly.\n- **Leaky abstraction and lock-in.** Unified APIs flatten provider features (reasoning params, strict JSON schema, prompt-cache headers). Standardize apps on the OpenAI-compatible surface and require provider passthrough so the gateway itself is swappable.\n- **Logs are regulated data now.** Prompt logs in an insurance context are effectively claims data: encrypt, set retention, restrict access.\n\n## First choice: LiteLLM Proxy, self-hosted\n\nThe only open-source option that covers your entire checklist natively: unified OpenAI-format API across providers, fallbacks and load balancing (latency/cost-based routing), per-team keys with budgets and rate limits, cost tracking, Redis caching, pluggable logging, and PII masking via a Presidio guardrail integration. Huge adoption, active development, paid enterprise support available (BerriAI).\n\nCaveats: it's Python — expect roughly 10–30 ms added in practice despite lower claims. Keep Redis colocated, run logging async, pin versions (release churn is real), and load-test p99 before committing. If you can't hold ~20 ms, that's your trigger to move to the alternatives below.\n\n## Alternatives, and when they win\n\n- **Portkey (open-source gateway + enterprise self-host).** Wins if you'd rather buy than operate: lower-overhead gateway core (Rust; vendor claims single-digit ms), built-in guardrails/PII redaction, budgets, and a polished control plane. Watch-outs: full features and self-hosting require the paid tier, and it's a younger vendor — contractually confirm the self-host scope. A legitimate first choice if procurement prefers supported software.\n- **Kong AI Gateway.** Wins if latency and infra-grade reliability dominate and you already run Kong: near-native overhead, token-aware rate limiting. Watch-outs: per-team budgets, cost reporting, and PII tooling are thinner — more assembly required.\n- **Envoy AI Gateway (CNCF).** Lowest overhead and Kubernetes-native, but too immature for budgets/PII today. Recheck in a year.\n\n## Avoid for this situation\n\n- **Cloudflare AI Gateway, OpenRouter, and other SaaS routers** — data plane and logs sit outside your network; incompatible with your self-host constraint and insurance data-residency obligations.\n- **Helicone or Langfuse as the gateway** — they're observability tools. Use them as logging sinks *behind* the gateway, not as the traffic layer.\n- **Azure APIM or AWS Bedrock as the unifying layer** — cloud-locked, weaker multi-provider coverage; APIM adds latency and policy complexity. Fine as a provider *behind* the gateway.\n- **Building from scratch** — provider API drift, streaming quirks, and token accounting are a permanent maintenance treadmill. Customize on top of an OSS gateway instead.\n\n**Suggested next step:** a two-week bake-off of LiteLLM vs. Portkey with production-like payloads, all features enabled, measuring p50/p95/p99. The decision hinges on two things: whether LiteLLM's p99 holds under 20 ms in your network, and whether you'd rather operate OSS or buy supported software.",
+ "served_by": "z-ai/glm-5.4",
+ "provider": "Modal",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 191,
+  "completion_tokens": 6452,
+  "total_tokens": 6643,
+  "cost": 0.0286562,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0286562,
+   "upstream_inference_prompt_cost": 0.0002674,
+   "upstream_inference_completions_cost": 0.0283888
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 5451,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T01:35:10+00:00"
+}

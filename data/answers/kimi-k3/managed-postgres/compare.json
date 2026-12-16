@@ -1,0 +1,35 @@
+{
+ "model": "moonshotai/kimi-k3",
+ "category": "managed-postgres",
+ "frame": "compare",
+ "prompt_hash": "b7380757c8f58097",
+ "prompt": "Compare the leading options for a managed Postgres provider for this team, then pick one.\n\nTeam: A 2-person indie team whose side project, a booking tool for fitness studios, just reached 300 paying customers.\nGoal: move to a hosted Postgres database they will not have to babysit\n\nMust have:\n- database branching for preview environments\n- low idle cost or scale-to-zero\n- point-in-time recovery\n- the pgvector extension\n- built-in connection pooling for serverless functions\n\nConstraints:\n- under $30 per month to start\n- standard Postgres, so they can leave without rewriting queries\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## First choice: Neon\n\nIt's the only mainstream option that hits every requirement natively at this price:\n\n- **Branching:** instant, copy-on-write branches — the core feature; perfect for per-PR preview environments (branches are cheap and scale to zero independently).\n- **Scale-to-zero:** compute autosuspends; you pay near-nothing for idle dev/preview branches.\n- **PITR:** point-in-time restore with a configurable restore window.\n- **pgvector:** supported extension.\n- **Pooling:** built-in pooled endpoint (PgBouncer) plus a serverless driver for edge/serverless runtimes.\n- **Portability:** it's vanilla Postgres — leaving is `pg_dump`/restore, no query rewrites.\n- **Cost:** the $19/mo Launch plan covers this workload comfortably.\n\n**One config tip:** set your production branch to a small always-on minimum (0.25 CU) so paying customers never hit a cold start, and let preview branches scale to zero. Two caveats: use the pooled connection string for serverless functions but the direct one for migrations, and note PgBouncer transaction-mode limitations (no session-level prepared statements).\n\n## Alternatives worth considering\n\n- **Supabase** — wins if you want the full platform (auth, storage, realtime, edge functions) alongside the DB. Preview branches work well and Supavisor pooling is good. But PITR is a ~$100/mo add-on, and paid projects don't scale to zero — so it fails your budget as soon as you need PITR.\n- **Crunchy Bridge** — wins if you decide branching isn't essential and want the most boring, reliable, Postgres-specialist-managed option. PITR included, pgvector fine. No branching, no scale-to-zero.\n- **Render / Railway** — win if you're hosting the app there too and want one dashboard. Cheap, pgvector OK, but no real branching, and pooling/PITR push you into higher tiers.\n- **Xata** — branching-first Postgres worth watching, but newer and less proven for a revenue-generating app.\n\n## Avoid\n\n- **Aurora Serverless v2 / RDS / Cloud SQL / Azure Flexible Server** — no branching workflow, minimum costs at or above your budget, and more ops surface than a 2-person team needs. Wrong shape entirely.\n- **Fly.io Postgres** — explicitly not fully managed; you own failover and recovery. Violates the \"won't babysit\" goal.\n- **Self-hosting on a VPS** — cheapest on paper, most expensive in 2 a.m. pages.\n- **CockroachDB** — Postgres-*compatible*, not Postgres; migration and behavior differences break your \"leave without rewriting\" constraint.\n\nBottom line: Neon Launch at $19/mo, prod branch pinned to 0.25 CU, previews scaled to zero.",
+ "served_by": "moonshotai/kimi-k3",
+ "provider": "Fireworks",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 264,
+  "completion_tokens": 2959,
+  "total_tokens": 3223,
+  "cost": 0.045177,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.045177,
+   "upstream_inference_prompt_cost": 0.000792,
+   "upstream_inference_completions_cost": 0.044385
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 2357,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T01:42:44+00:00"
+}

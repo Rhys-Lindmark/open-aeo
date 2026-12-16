@@ -1,0 +1,35 @@
+{
+ "model": "openai/gpt-oss-120b",
+ "category": "vector-databases",
+ "frame": "one-pick",
+ "prompt_hash": "ad6550ea26fd03e1",
+ "prompt": "If you could recommend only one vector database to A 20-person search and recommendations team at an e-commerce company with about 100 million product and review embeddings., which would it be?\n\nThey need to choose a vector database for semantic search and recommendations in production\n\nRequirements:\n- hybrid keyword and vector search\n- fast metadata filtering\n- p99 query latency under 100 ms\n- managed service with autoscaling\n- multi-tenancy for regional storefronts\n\nConstraints:\n- under $3,000 per month\n- no vendor lock-in on the index format if possible\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**My recommendation – first choice:** **Weaviate Cloud (managed SaaS)**  \n\n| Why it fits the checklist | Quick notes |\n|---------------------------|-------------|\n| **Hybrid keyword + vector search** | Built‑in BM25 + HNSW (or IVF) with a single query DSL (`nearVector` + `where` or `nearText` + `bm25`). |\n| **Fast metadata filtering** | Payload (schema) fields are indexed as scalar filters (exact, range, text). Filtering is done before the ANN stage, keeping p99 < 100 ms at 100 M vectors (Weaviate’s benchmark ≈ 30 ms on a m5.large × 4). |\n| **Managed, auto‑scaling** | “Scale‑to‑zero” for idle collections, automatic replica scaling on load, and TLS‑protected endpoints. |\n| **Multi‑tenancy** | Separate **classes** per storefront (or one class with a `tenantId` field and per‑tenant auth). ACLs are enforced at the class level, so regional stores stay isolated. |\n| **Cost ≤ $3 k/mo** | Approx. **$0.79 / M objects** storage + query‑units. For 100 M objects → ~ $80 / mo; even with generous query traffic you stay well under the $3 k ceiling (the pricing page shows a “large‑scale” tier at $1 500 /mo for 500 M vectors). |\n| **Low vendor lock‑in** | Weaviate is fully open‑source (Apache 2). You can dump the data (`export` command) and spin up a self‑hosted instance or move to any Kubernetes‑compatible platform without re‑indexing. |\n| **Team friendliness** | GraphQL + REST + Python SDK, schema‑as‑code, and a UI console; the 20‑person team can prototype without diving into low‑level ANN parameters. |\n\n---\n\n## Main alternatives (when they win)\n\n| Product | When it’s a better fit | Caveats |\n|---------|------------------------|---------|\n| **Pinecone** (managed) | • Need ultra‑tight SLAs (99.99 % uptime) <br>• Very mature vector‑only query optimizer that consistently hits sub‑50 ms p99 on 100 M vectors <br>• Already using Pinecone‑compatible SDKs in the codebase | • Proprietary index format → export → re‑ingest required to leave the platform <br>• Slightly higher price (≈ $1.2 / M vectors + query units) – can still fit $3 k but leaves less headroom |\n| **Qdrant Cloud** | • Preference for an open‑source stack that can be moved on‑prem later <br>• Need payload‑level filters on complex JSON objects (nested filters) <br>• Want cheaper “pay‑as‑you‑go” (≈ $0.15 / M vectors) | • Hybrid search is newer (BM25 + HNSW) – still solid but not as battle‑tested at 100 M scale as Weaviate/Pinecone <br>• Multi‑tenant isolation requires careful collection design |\n| **Amazon OpenSearch Service + k‑NN plugin** | • Stack already on AWS, want IAM‑based security and single‑vPC deployment <br>• Want to combine full‑text Lucene features (synonyms, analyzers) with ANN | • Scaling to 100 M vectors needs a dedicated dedicated‑master + data nodes; operational cost can balloon > $3 k/mo <br>• k‑NN plugin lags behind dedicated vector DBs for recall‑latency trade‑offs |\n| **Azure Cognitive Search** (vector preview) | • Entire platform lives in Azure and you need integrated Cognitive Skills pipeline | • Vector preview is limited (no IVF‑PQ, only flat) → latency may exceed 100 ms at 100 M; pricing per‑search unit can push you beyond budget |\n| **Zilliz Cloud (Milvus)** | • Want the latest Milvus 2.x features (scalar indexing, RAG pipelines) and are comfortable with its ecosystem | • Managed plans are currently priced per‑node; a 4‑node cluster to meet 100 ms latency typically costs > $4 k/mo. Also less mature multi‑tenant ACL model. |\n\n---\n\n## What to **avoid** in this context and why\n\n| Technology | Reason to skip |\n|------------|----------------|\n| **Self‑hosted Milvus / Elasticsearch + k‑NN** | Operational overhead (node failures, shard rebalancing, backup/restore). Scaling a 100 M vector index to hit p99 < 100 ms reliably requires a 3‑node cluster with persistent storage, which will chew most of the $3 k budget and demand a dedicated SRE. |\n| **Pure‑vector services without keyword support** (e.g., basic Pinecone “vector‑only” mode, Faiss‑as‑a‑service) | The team needs hybrid search; adding a separate keyword index (e.g., Elasticsearch) creates a complex sync pipeline and adds latency. |\n| **Highly experimental DBs** (e.g., Vespa Cloud early‑access, Typesense vector beta) | Not yet proven at 100 M scale for p99 < 100 ms; limited documentation on multi‑tenant security. |\n| **Vendor‑locked, proprietary export formats** (e.g., older versions of Pinecone, proprietary Cloud‑Only offerings) | If you ever need to migrate (e.g., cost‑optimisation, regulation), you would have to re‑ingest all 100 M vectors – a painful, time‑consuming operation. |\n\n---\n\n### TL;DR\n\n- **Pick Weaviate Cloud** for the sweet spot of performance, hybrid capability, built‑in metadata filtering, clean multi‑tenant model, open‑source portability, and a price tag that stays comfortably under $3 k/month.\n- Keep **Pinecone** in mind if you need the absolute lowest latency and a commercial SLA, accepting vendor lock‑in.\n- Consider **Qdrant Cloud** if you want the cheapest option and plan to move to on‑prem later.\n- Avoid self‑hosting large vector stacks or any solution that forces you to stitch together separate keyword and vector engines – the ops and latency costs will quickly eat your budget and timeline.",
+ "served_by": "openai/gpt-oss-120b",
+ "provider": "Amazon Bedrock",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 235,
+  "completion_tokens": 1938,
+  "total_tokens": 2173,
+  "cost": 0.00119805,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.00119805,
+   "upstream_inference_prompt_cost": 3.525e-05,
+   "upstream_inference_completions_cost": 0.0011628
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T19:54:24+00:00"
+}

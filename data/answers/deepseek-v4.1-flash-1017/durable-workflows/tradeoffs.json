@@ -1,0 +1,35 @@
+{
+ "model": "deepseek/deepseek-v4.1-flash-1017",
+ "category": "durable-workflows",
+ "frame": "tradeoffs",
+ "prompt_hash": "f0d45fb06c460ab3",
+ "prompt": "Walk me through the tradeoffs and risks first, then recommend a durable workflow engine.\n\nContext: A 12-person fintech backend team writing TypeScript and Go, running multi-step payout flows that call five external APIs.\nGoal: adopt a durable workflow engine so long-running, multi-step jobs survive failures\n\nRequirements:\n- automatic retries with state that survives process crashes and deploys\n- waits that can last days, such as for a bank confirmation\n- a UI to inspect, retry and cancel running workflows\n- safe versioning when workflow code changes\n- either a managed cloud or a simple self-hosted setup\n\nConstraints:\n- no duplicate side effects when moving money\n- the team cannot operate a complex cluster\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## Tradeoffs and risks first\n\n- **Durable engines give at-least-once activity execution, not exactly-once money movement.** Any external API call can succeed and then time out; the engine may retry it. You must make every money-moving step idempotent: stable idempotency key per payout/step, internal ledger/outbox with unique constraints, and reconciliation. Do not put HTTP calls or side effects in workflow code; put them in activities.\n- **Versioning is the sharp edge.** Long waits mean old workflow histories can replay for days/weeks after deploys. Changing workflow code naively can break replay. Use worker versioning/patching from day one, keep old workers until old runs drain, and test replay in CI.\n- **The UI is operational tooling, not reconciliation.** Inspect/retry/cancel is necessary but not enough. You still need alerts, payout search attributes, audit logs, and manual-review paths.\n- **Managed removes cluster ops, not all ops.** You still deploy/monitor workers, tune retries/timeouts, manage payload retention/security, and handle SDK upgrades.\n- **Long timers and retained histories have cost/compliance implications.** Payout data in workflow history should be minimized/encrypted with retention aligned to policy.\n- **Self-hosted “durable workflow” can be deceptively complex.** Temporal/Cadence self-hosted are not simple single-process setups. If you cannot operate a cluster, managed is the safer default.\n\n## First choice: **Temporal Cloud** with the Go and TypeScript SDKs\n\nUse **Temporal Cloud** for this team. It best fits the requirements: code-first durable workflows in **Go** and **TypeScript**, durable timers for days-long bank waits, automatic retries, persisted state across crashes/deploys, Web UI for inspect/retry/cancel, and **Worker Versioning** for safe workflow-code changes. Managed Cloud avoids the complex Temporal cluster operation that would violate your constraints.\n\nGuardrails for payouts:\n- One workflow per payout, workflow ID = payout ID.\n- All five external APIs wrapped in activities with explicit timeouts, retry policies, and **stable idempotency keys**.\n- Bank confirmation modeled as a durable timer plus signal/webhook, not a sleeping process.\n- Money-moving activities must be idempotent and reconciled against an internal ledger.\n- Use Worker Versioning and keep old worker deployments until old workflows finish.\n- Use Search Attributes for payout ID/status and restrict UI/RBAC access.\n\n## Main alternatives worth considering\n\n- **AWS Step Functions** — wins if you are AWS-native and want a fully managed state machine with console, retries, long waits, and versioning via aliases. Tradeoff: JSON state-machine orchestration plus Lambda/ECS for logic; less code-first than Temporal for Go/TS; payload limits and local-dev ergonomics. Still requires idempotent Lambda/API calls.\n- **Inngest** — wins if the team is TypeScript-first, event-driven, and wants simpler managed durable functions with a good UI. Validate Go SDK maturity, versioning behavior, and self-host story before using it for payouts.\n- **Restate** — wins if you truly need a simpler self-hosted/cloud durable-execution option with TS/Go SDKs and durable timers. Evaluate its UI, versioning, and operational/audit maturity for regulated money movement before committing.\n- **Temporal self-hosted** — only if data residency/compliance forbids managed cloud and you have platform capacity. It is not a “simple self-hosted” choice.\n\n## Avoid for this situation\n\n- **Airflow / Prefect / Dagster**: batch/scheduler-oriented; not per-payout durable execution with safe replay and long-lived workflow versioning. High duplicate-side-effect risk for money movement.\n- **Celery + Redis/RabbitMQ or custom cron/DB status columns**: no durable history, timers, versioning, or usable workflow UI; hard to reconcile and easy to duplicate.\n- **Kafka + hand-rolled state machine**: possible, but you are building the workflow engine, UI, retries, timers, and versioning yourself.\n- **Cadence**: similar lineage to Temporal but weaker TS fit and more ops burden; not the right bet for a small team.\n- **Self-hosted Temporal/Cadence without a platform team**: violates “cannot operate a complex cluster.”\n- **Any claim of exactly-once external side effects**: design for idempotency and reconciliation instead.",
+ "served_by": "deepseek/deepseek-v4.1-flash-1017",
+ "provider": "Relace",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 229,
+  "completion_tokens": 5309,
+  "total_tokens": 5538,
+  "cost": 0.00054922,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.00054922,
+   "upstream_inference_prompt_cost": 1.832e-05,
+   "upstream_inference_completions_cost": 0.0005309
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 4411,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T01:07:48+00:00"
+}

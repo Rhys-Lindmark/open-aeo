@@ -1,0 +1,35 @@
+{
+ "model": "qwen/qwen3.8-flash",
+ "category": "site-search",
+ "frame": "tradeoffs",
+ "prompt_hash": "af832dd0f98a9379",
+ "prompt": "Walk me through the tradeoffs and risks first, then recommend a search engine for a website or app.\n\nContext: A 25-person online marketplace for secondhand furniture with about 2 million listings.\nGoal: replace slow database queries with a dedicated search engine for listing search\n\nRequirements:\n- typo-tolerant search-as-you-type with responses under 50 ms\n- faceted filtering by price, location and category\n- synonyms and merchandising rules the business team can edit\n- hybrid keyword and semantic search\n- search analytics\n\nConstraints:\n- under $1,000 per month\n- an open source or self-hosted option is preferred\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## Tradeoffs and risks\n\n- **50 ms p50/p95 is strict.** Self-hosting can fit the budget, but you need replicas, SSDs, warm caches, and colocated networking. In-memory engines are easier than heavy Lucene clusters.\n- **Hybrid search adds latency and complexity.** Semantic search needs embeddings. Use local models or cached embeddings; a remote embedding API can blow the 50 ms budget.\n- **Business-editable merchandising is the hidden cost.** Typesense/Meilisearch expose synonyms and ranking via APIs, but a non-developer UI may still need to be built. Elasticsearch/OpenSearch are stronger here but heavier operationally.\n- **Search analytics is usually not “turnkey” in open source.** Expect to send search logs to Grafana/OpenTelemetry/Kibana rather than relying on the engine alone.\n- **Index consistency matters.** You now have a second copy of listing data. You need CDC/queues/webhooks for create/update/delete and eventual-consistency handling.\n- **2M listings are small, but vectors/facets are not free.** Price, location, and category filters plus vector fields increase RAM/CPU. Start with 16–32 GB nodes per search instance.\n\n## First choice: Typesense self-hosted\n\n**Recommendation:** Use **Typesense** as the primary search engine, self-hosted, with a thin admin UI for business users.\n\nWhy it fits:\n\n- Fast typo-tolerant search-as-you-type.\n- Good faceting/filtering for price, location, category.\n- First-class APIs for **synonyms**, **overrides**, and merchandising rules.\n- Supports vector/semantic search for hybrid keyword + semantic ranking.\n- Operationally much lighter than Elasticsearch/OpenSearch.\n- Self-hosting 1–3 nodes can comfortably stay under **$1,000/month**.\n\nPractical deployment:\n\n- Start with **3 nodes, 16–32 GB RAM, SSDs**, behind a load balancer.\n- Use a `listings` collection with:\n  - full-text fields: title, description, brand\n  - facets: category, location\n  - numeric/geofilter fields: price, latitude/longitude\n  - vector field for semantic search\n- Use **Typesense overrides** for merchandising and **synonyms** API for business terms.\n- Cache query embeddings or run local embedding inference.\n- Ship search logs to **Grafana/Loki/OpenTelemetry** for analytics.\n\nMain caveat: Typesense does not give you a fully polished business merchandising console out of the box. You may need to build a small internal UI around its APIs.\n\n## Main alternatives\n\n| Product | When it wins | Why not first choice |\n|---|---|---|\n| **Meilisearch self-hosted** | Fastest simple typo + hybrid search; easiest to operate; MIT license | Less mature merchandising/overrides and business analytics UI |\n| **OpenSearch self-hosted** | You need robust analytics, complex ranking, security, and mature facets | Heavier ops; harder to guarantee 50 ms p95 with a small team |\n| **Elasticsearch / Kibana** | Best “complete platform” for search, analytics, rules, and UIs | License less friendly than open source; operationally and financially heavier |\n| **Algolia / Elastic Cloud / Typesense Cloud / Meilisearch Cloud** | Managed simplicity and business-facing UI | Budget risk, vendor lock-in, and not open-source self-hosted |\n\n## What to avoid\n\n- **PostgreSQL/MySQL full-text search as the main product search.** It will likely reproduce your slow-query problem and lacks strong typo/facet/merch/hybrid ergonomics.\n- **Query-time remote embedding APIs** unless heavily cached.\n- **A one-node production search engine** if availability matters.\n- **Managed Algolia/Elastic Cloud under a hard $1k cap**, especially with 2M listings and growth uncertainty.\n- **Elasticsearch if strict open source matters**; prefer **OpenSearch** as the Apache-licensed alternative.\n\n**Bottom line:** choose **Typesense self-hosted** for the best balance of speed, open-source control, faceting, synonyms/overrides, semantic search, and budget. If business merchandising UI must be fully turnkey today, the realistic tradeoff is accepting extra ops complexity with **OpenSearch/Elasticsearch** or paying for managed services.",
+ "served_by": "qwen/qwen3.8-flash",
+ "provider": "Alibaba",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 257,
+  "completion_tokens": 9245,
+  "total_tokens": 9502,
+  "cost": 0.0043837,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0043837,
+   "upstream_inference_prompt_cost": 3.855e-05,
+   "upstream_inference_completions_cost": 0.00434515
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 8290,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T20:19:54+00:00"
+}

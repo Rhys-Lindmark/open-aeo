@@ -1,0 +1,35 @@
+{
+ "model": "moonshotai/kimi-k3",
+ "category": "site-search",
+ "frame": "if-then",
+ "prompt_hash": "6a4312db20906a80",
+ "prompt": "I'm advising A 25-person online marketplace for secondhand furniture with about 2 million listings. They need to replace slow database queries with a dedicated search engine for listing search\n\nRequirements:\n- typo-tolerant search-as-you-type with responses under 50 ms\n- faceted filtering by price, location and category\n- synonyms and merchandising rules the business team can edit\n- hybrid keyword and semantic search\n- search analytics\n\nConstraints:\n- under $1,000 per month\n- an open source or self-hosted option is preferred\n\nUnder what conditions would you pick each serious search engine for a website or app option, and which one fits this team best as described?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## First choice: Typesense (self-hosted)\n\nTypesense fits this brief almost exactly, and 2M listings is a small corpus for it.\n\n- **Speed/typo tolerance:** In-memory index with prefix search and typo tolerance as core defaults — a single 32GB node will serve search-as-you-type well under 50 ms at this size, with headroom.\n- **Faceting/geo:** Numeric facets (price), string facets (category), and native geo filtering/sorting for location are all first-class.\n- **Synonyms/merchandising:** Synonyms and overrides (pin, hide, curate results) are API-managed; Typesense Cloud's dashboard and the community open-source dashboard give non-technical editors a UI.\n- **Hybrid search:** Built in since v0.25 — auto-generated embeddings (local models or OpenAI) combined with keyword ranking via rank fusion.\n- **Analytics:** Built-in query analytics (top queries, no-hit searches) since v0.25.\n- **Cost:** One 32GB VM runs ~$50–200/month depending on provider; Typesense Cloud at this size also fits comfortably. Either way, far under $1,000.\n\nOne licensing note: Typesense is GPLv3, which is fine for self-hosting behind your own API — it only bites if you distribute modified source.\n\n## Alternatives, and when they win\n\n- **Meilisearch** — Pick it if MIT licensing is a hard requirement, or you want the lowest RAM footprint (disk-based) and arguably the cleanest developer experience. It loses here on weaker self-hosted analytics and a thinner merchandising-editing story, and its semantic search requires external embedders (OpenAI, Ollama) rather than built-in models.\n- **OpenSearch / Elasticsearch** — Wins only if the company already operates a cluster, needs heavy log analytics alongside search, or expects 10–50x growth. For this team it's a poor fit: hitting <50 ms typeahead requires real tuning (fuzzy + edge n-grams + `search_as_you_type`), there's no business-user merchandising UI, no turnkey search analytics, and the \"free\" license gets repaid in engineer time.\n- **Algolia** — Functionally the *best* match (superior merchandising UI, analytics, zero ops), but it's closed source and 2M records plus marketplace query volume will blow well past $1,000/month. Keep it in mind as the exit ramp if the business team's editing experience proves to be the real bottleneck.\n\n## Avoid for this situation\n\n- **Solr, Vespa** — Powerful, but the ops burden and learning curve are wrong for a 25-person company; no merchandising UI; massive overkill at 2M documents.\n- **Vector-first stores (Qdrant, Milvus, Pinecone, Weaviate)** — Faceting, typo tolerance, and merchandising aren't their job. Hybrid retrieval alone doesn't make a marketplace search engine.\n- **Staying in Postgres (tsvector + pgvector + pg_trgm)** — Cheapest and defensible, but it recreates the original pain: no editable synonyms/merchandising UI, no analytics, and sub-50 ms typo-tolerant typeahead needs significant tuning.\n\n## One honest caveat\n\nThe weakest link in the self-hosted recommendation is the **business-team editing experience** — it's good, not Algolia-grade. Before committing, have an actual merchandiser trial the Typesense dashboard (cloud trial) or community dashboard against their real workflow (adding a synonym, pinning a promoted listing). If it's a genuine blocker, build a thin internal admin page over Typesense's API — a few days of work — rather than switching engines.",
+ "served_by": "moonshotai/kimi-k3",
+ "provider": "Parasail",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 276,
+  "completion_tokens": 4467,
+  "total_tokens": 4743,
+  "cost": 0.067833,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.067833,
+   "upstream_inference_prompt_cost": 0.000828,
+   "upstream_inference_completions_cost": 0.067005
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 3697,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T20:08:23+00:00"
+}

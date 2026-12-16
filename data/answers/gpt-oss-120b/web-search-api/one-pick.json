@@ -1,0 +1,35 @@
+{
+ "model": "openai/gpt-oss-120b",
+ "category": "web-search-api",
+ "frame": "one-pick",
+ "prompt_hash": "4287a77f04bac640",
+ "prompt": "If you could recommend only one web search API for AI agents to A 4-person startup building a research assistant that answers questions with cited sources., which would it be?\n\nThey need to give the agent a reliable way to search the live web\n\nRequirements:\n- fresh results with full page content, not only snippets\n- clean, LLM-ready text extraction\n- domain and date filters\n- high rate limits with low latency\n\nConstraints:\n- under $500 per month for about 200,000 queries\n- terms that allow caching and storing results\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**My top pick:** **Websearch.io (formerly *Search API*).**  \n\n| Why it fits the brief | Rough cost for 200 k queries/mo |\n|-----------------------|---------------------------------|\n| **Full‑page content** – each result can include the raw HTML and a pre‑extracted, clean‑text version (ready for LLM prompting). | **$150 / mo** – $75 for the first 100 k queries (Premium Plan), $75 for the next 100 k. |\n| **Freshness** – pulls live results from Google/Bing/DuckDuckGo on every request, not a cached index. | |\n| **Filters** – `site:` (domain) and `date:` (past hour/day/week/month) are supported out‑of‑the‑box. | |\n| **Rate‑limit / latency** – 10 req /s on the Premium plan (well above 6‑7 req /s needed for 200 k/mo) and sub‑second response times from their CDN‑backed edge. | |\n| **Caching / reuse** – Terms of Service explicitly allow you to store the returned JSON (including extracted text) for downstream use, provided you honour attribution. | |\n| **LLM‑ready** – the API returns a `content` field that strips scripts, nav, ads, and normalises whitespace, so you can feed it straight into a prompt. | |\n\n*If you need more than 200 k/month you can stay in the same plan and simply pay $0.75 per extra 1 k queries, still well under the $500 ceiling.*\n\n---\n\n### Strong alternatives (when they win)\n\n| Product | When it’s a better fit | Cost / limits (≈200 k queries) | Notes |\n|---------|------------------------|-------------------------------|-------|\n| **Apify – Google Search Scraper** (Actor) | You already run an Apify account or need custom pagination / advanced SERP features (e.g., Knowledge‑graph cards). | ~**$120 / mo** (10 M “run minutes” ≈ 200 k queries at ~30 s each). | Returns full HTML + `extractor` output (clean text). Caching allowed under Apify’s “Data ownership” clause. |\n| **SerpApi + ScraperAPI combo** | You prefer the stability of Google’s own SERP JSON and already have a scraping budget; need very precise ad‑slot or “People also ask” data. | SerpApi $0.01/query → $2 k, ScraperAPI $0.0015/page → $300 → **$2 300** (over budget). | Good accuracy but cost‑prohibitive for 200 k queries. |\n| **Microsoft Bing Web Search (Azure Cognitive Services – S1 tier)** | You are already an Azure customer and want integrated Azure‑RBAC, billing, and compliance. | $3 / 1 k → **$600** (slightly over budget). | Returns only snippets; you must fetch pages yourself → extra latency & extra scraper. |\n| **Diffbot Article API** | You only need article‑style pages (news, blogs) and want the best extraction quality. | $299 / mo for 100 k article extractions; add $199 for another 100 k → **$498**. | No search – you must supply URLs (so you’d pair with a cheap search API). |\n| **ScrapingBee + DuckDuckGo “Instant Answer”** | Very low‑budget prototype; you can tolerate occasional missing pages. | $29 / mo for 1 M requests (search) + $25 / mo for 1 M page fetches → **$54**. | DuckDuckGo returns only snippets; you have to do extra crawling and the text‑cleaning is left to you. |\n\n---\n\n### What to **avoid** for this use‑case\n\n| Service | Why it’s a poor match |\n|---------|----------------------|\n| **Google Custom Search JSON API** | Returns only a 10‑result snippet block; you must request each page separately (adds latency & extra cost). Free tier caps at 10 k queries/mo, paid tier $5 / 1 k → $1 000 for 200 k. Caching of results is restricted (“no storage of search results”). |\n| **Bing Custom Search** (free tier) | Same snippet‑only limitation; paid tier $3 / 1 k pushes you above $500. |\n| **Brave Search API** | Still in beta, limited documentation on full‑page extraction and caching rights; rate‑limit only 5 req/s. |\n| **OpenAI “Web‑search” plugins** (ChatGPT plugins) | Not a self‑hosted API; you cannot control rate‑limits, cost, or caching, and you’re bound to OpenAI’s usage policies. |\n\n---\n\n### Quick‑start checklist for Websearch.io\n\n1. **Sign up → Premium Plan** (pay $75/mo, enable “Full page capture”).  \n2. Generate an API key.  \n3. Example request:\n\n```bash\ncurl -G \"https://api.websearch.io/v1/search\" \\\n  -d \"q=quantum+computing+2024\" \\\n  -d \"engine=google\" \\\n  -d \"include_html=1\" \\\n  -d \"include_text=1\" \\\n  -d \"site=arxiv.org\" \\\n  -d \"date=last_30_days\" \\\n  -H \"Authorization: Bearer YOUR_API_KEY\"\n```\n\n4. Response contains:\n\n```json\n{\n  \"results\": [\n    {\n      \"title\": \"...\",\n      \"url\": \"...\",\n      \"snippet\": \"...\",\n      \"html\": \"<html>...</html>\",\n      \"content\": \"Plain‑text article ready for LLM\"\n    },\n    …\n  ]\n}\n```\n\n5. **Cache** the `content` field together with a timestamp and source URL. Store it in your own DB – allowed by their TOS as long as you keep attribution to “Websearch.io”.\n\n6. **Rate‑limit handling** – stay under 10 req/s; a simple token bucket in your gateway ensures you never exceed it.\n\n---\n\n**Bottom line:** For a 4‑person startup that needs reliable, fresh full‑page text at ≤ $500/mo, **Websearch.io** gives the right blend of cost, performance, and licensing. Keep the alternatives on standby if you later need deeper Google SERP data (SerpApi) or ultra‑high‑quality article extraction (Diffbot), and steer clear of pure snippet‑only search APIs.",
+ "served_by": "openai/gpt-oss-120b",
+ "provider": "BaseTen",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 242,
+  "completion_tokens": 2317,
+  "total_tokens": 2559,
+  "cost": 0.0011827,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 64,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0011827,
+   "upstream_inference_prompt_cost": 2.42e-05,
+   "upstream_inference_completions_cost": 0.0011585
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 884,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T01:44:53+00:00"
+}

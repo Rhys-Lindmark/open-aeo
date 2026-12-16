@@ -1,0 +1,35 @@
+{
+ "model": "z-ai/glm-5.4",
+ "category": "llm-tracing",
+ "frame": "tradeoffs",
+ "prompt_hash": "fe52e3c246c5bda5",
+ "prompt": "Walk me through the tradeoffs and risks first, then recommend a LLM observability and tracing tool.\n\nContext: A 15-person startup running multi-step customer support agents in production, about 1 million traces a month.\nGoal: get visibility into what the agents do in production and why they fail\n\nRequirements:\n- nested traces of every LLM call, tool call and retrieval step\n- cost and latency broken down per user and per feature\n- OpenTelemetry compatibility\n- replaying a failed trace with a changed prompt\n- framework-agnostic SDKs for Python and TypeScript\n\nConstraints:\n- open source with a self-hosted option\n- under $1,000 per month if using the managed cloud\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## Tradeoffs to weigh\n\n- **Where you capture data.** SDK/OTel instrumentation gives you true nested agent structure (agent → LLM call / tool call / retrieval). Gateway proxies (e.g., Helicone) capture raw API calls with near-zero code but see a flat list of requests, not a trace tree. Your requirement #1 forces the instrumentation route.\n- **Managed vs. self-hosted.** Managed saves ops time; self-hosting keeps customer PII (support tickets = full prompts) in your VPC and caps cost. Modern stacks need Postgres + ClickHouse + Redis — small but nonzero ops burden for a 15-person team.\n- **Pricing model matters more than list price.** 1M traces × ~20–40 spans per agent run = 20–40M observations/month. Tools priced per span/event get expensive fast; tools priced per trace+observation stay cheap. Check retention windows too.\n- **\"Replay\" is never truly deterministic.** Tool and retrieval steps hit external state that has changed. Realistically you get: re-run this LLM call (or chain) with the same inputs and a modified prompt via a playground. Set expectations accordingly.\n- **Attribution is your job.** Framework-agnostic means you must stamp `user_id` and a feature tag on every trace yourself. Miss it early and per-user cost data is unrecoverable retroactively.\n\n## Risks\n\n- **PII in traces**: full prompts and retrieved documents will sit in the observability store. You need masking/redaction and access control; self-hosting mitigates this.\n- **Volume**: \"every call, no sampling\" at your scale means tens of millions of spans/month. Verify storage cost and retention before committing — failure analysis degrades badly under head-based sampling.\n- **Token-cost drift**: cost dashboards depend on maintained model pricing tables; they lag new model releases.\n- **Maturity/licensing**: Langfuse's core is MIT but some features are enterprise-licensed; Laminar is excellent but young. Using OTel semantics throughout keeps exit costs low.\n\n## First choice: **Langfuse**\n\nIt's the only tool that hits all five requirements plus both constraints:\n\n- **Open source (MIT core), self-hostable** via Docker Compose; managed cloud available.\n- **Nested traces** (trace → spans/generations), framework-agnostic **Python and TypeScript SDKs**, plus an **OTLP endpoint** so you can also send standard OpenTelemetry/OpenLLMetry spans to it.\n- **Cost and latency** computed per observation and trace, sliceable by `user_id`, tags, and metadata → per-user and per-feature dashboards work out of the box.\n- **Replay**: pull a failed trace's inputs into the Playground with a changed prompt version, or add traces to a dataset and run experiments. Not full deterministic pipeline replay — nothing offers that.\n- **Cost**: pricing counts traces + observations; at your volume expect low-to-mid hundreds of dollars/month on the managed cloud, or roughly $200–500/month of infra self-hosted. Both fit under $1k. Verify with their calculator and check the retention limit on your plan.\n\n## Alternatives, and when they win\n\n- **Laminar** — cleanest OpenTelemetry-native span model, Apache-2.0, self-hostable, Python + TS SDKs, cheap. Choose it if you want pure OTel semantics and a simpler stack; accept a younger project with a smaller community and thinner docs.\n- **Arize Phoenix** — easiest self-host (pip or Docker), OTLP + OpenInference instrumentation, strongest evaluation/RAG-quality analytics. Choose it if eval and retrieval-quality analysis matter more than per-user product analytics; per-user cost rollups and replay-from-trace are more DIY there. Note the Elastic License (fine for internal use).\n- **Helicone** — wins if you'd rather capture at a gateway with zero instrumentation and want caching/rate-limit controls. But it's request-level logging, not nested agent traces — it fails your requirements #1 and #4 as stated.\n\n## What I'd avoid here, and why\n\n- **LangSmith, W&B Weave, Braintrust** — best-in-class replay and eval UX, but proprietary with self-hosting only at enterprise tiers. Fails your open-source/self-host constraint outright.\n- **Datadog LLM Observability, Honeycomb, New Relic** — proprietary; at 20–40M spans/month you'd likely blow past $1k; no prompt-replay workflow. Fails two constraints.\n- **Full DIY (OpenLLMetry + Jaeger/ClickHouse)** — fully open and flexible, but you'd rebuild cost rollups, prompt linking, and replay yourself. A poor use of engineering time at 15 people, though OpenLLMetry itself is worth using *as instrumentation* exported into Langfuse.\n\n**Bottom line**: Langfuse, instrumented via its SDKs or OpenLLMetry over OTLP, with `user_id` + feature tags set at trace creation and PII masking enabled from day one. Keep your instrumentation in OTel semantics so switching backends to Laminar or Phoenix later stays cheap.",
+ "served_by": "z-ai/glm-5.4",
+ "provider": "Modal",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 209,
+  "completion_tokens": 7179,
+  "total_tokens": 7388,
+  "cost": 0.0318802,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0318802,
+   "upstream_inference_prompt_cost": 0.0002926,
+   "upstream_inference_completions_cost": 0.0315876
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 6098,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T01:54:17+00:00"
+}

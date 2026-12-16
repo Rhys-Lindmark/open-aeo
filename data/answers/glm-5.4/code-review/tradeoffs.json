@@ -1,0 +1,35 @@
+{
+ "model": "z-ai/glm-5.4",
+ "category": "code-review",
+ "frame": "tradeoffs",
+ "prompt_hash": "f29ec7350d2a3990",
+ "prompt": "Walk me through the tradeoffs and risks first, then recommend a AI code review tool.\n\nContext: A 25-engineer fintech scale-up writing Go services and a TypeScript frontend, merging about 60 pull requests a day.\nGoal: add automated AI review to every pull request to catch bugs and security issues before a human reviewer looks\n\nRequirements:\n- leaves inline comments on pull requests with a low false-positive rate\n- understands context across the whole repository, not only the diff\n- rules and focus areas configurable per repository\n- summarizes large pull requests for the human reviewer\n\nConstraints:\n- SOC 2 Type II and zero data retention on our code\n- under $30 per developer per month\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## Tradeoffs and risks to weigh first\n\n- **Noise vs. coverage.** Aggressive settings catch more real bugs but generate more false positives; in a 60-PR/day shop, even a 10% junk rate destroys trust and reviewers start ignoring the bot entirely. Plan to tune rules per repo for 2–4 weeks before relying on it.\n- **\"Zero retention\" is more than the vendor's claim.** Code goes to the vendor *and* their LLM provider, and most tools store embeddings of your repo in a vector index. You need ZDR to cover model calls (provider ZDR endpoints, no-training terms) *and* the indexed code. Verify the SOC 2 report actually scopes the review product, and get the subprocessor list.\n- **Pricing model matters at your volume.** 60 PRs/day ≈ 1,300 PRs/month. Per-PR or token-metered pricing can blow past $30/dev on large PRs with full-repo context; per-seat is predictable. Do the math on your real PR sizes.\n- **Automation bias.** Once AI reviews every PR, humans skim. Keep human review mandatory for payment/auth/ledger paths and make clear the bot is a pre-filter, not the reviewer of record.\n- **Non-determinism.** Same diff, different comments on re-runs. Fine for bug-catching, not for compliance evidence — keep deterministic SAST/SCA/secret scanning (Semgrep, gitleaks, Dependabot) regardless; AI review is a complement, not a replacement.\n- **Config sprawl.** Per-repo rules in a proprietary format = lock-in and maintenance. Assign ownership before rollout.\n\n## First choice: Greptile\n\nBest fit for your requirements: its core strength is **whole-repo context** (it indexes the codebase, not just the diff), inline comments are comparatively low-noise, rules and focus areas are configurable per repo (including custom instructions and in-code annotations), and it produces PR summaries. SOC 2 Type II; enterprise zero-retention arrangements are negotiable — get them in the contract, covering the vector index too. Caveat: list pricing is roughly at your $30/seat ceiling — negotiate at 25 seats and confirm the pricing model before committing.\n\n## Alternatives worth considering\n\n- **CodeRabbit** — wins on price (well under $30/seat), speed of setup, and solid per-repo config (`.coderabbit.yaml`, path filters, instructions). Tradeoff: historically noisier and shallower repo context than Greptile. Verify their ZDR mode covers your bar before using in fintech.\n- **Qodo PR-Agent (open source, self-hosted)** — wins if zero retention must be airtight rather than contractual: run it in your VPC against model endpoints with ZDR terms (e.g., OpenAI ZDR agreement or AWS Bedrock). Excellent per-repo config, token costs are low. Tradeoff: you operate it; less polished than SaaS.\n- **GitHub Copilot Code Review** — wins on procurement simplicity ($19/seat, GitHub's SOC 2, native inline comments). But it's weak on full-repo context and per-repo configurability, and doesn't offer strict zero-retention — it fails two of your hard requirements, so I wouldn't make it the primary tool.\n- **Semgrep / SonarQube (self-hosted)** — not AI reviewers, but the deterministic security layer your auditors will expect. Zero-retention is trivial when self-hosted. Add alongside whichever AI tool you pick.\n\n## Avoid for this situation\n\n- **Amazon CodeGuru Reviewer** — weak/no support for Go and TypeScript workflows; legacy product.\n- **Bito and similar browser-plugin reviewers** — unclear data practices, generally no SOC 2 or ZDR commitments; disqualifying for a fintech.\n- **DIY scripts piping diffs into ChatGPT/Claude APIs without enterprise terms** — no DPA, no retention guarantees, no audit trail.\n- **Any per-PR-priced tool** at 1,300 PRs/month, and **any auto-fix/auto-merge workflow** — keep humans in the loop on money-touching code.\n\n## Before signing (1-hour checklist)\n\n1. SOC 2 Type II report — confirm scope includes the review product.\n2. ZDR addendum covering prompts, completions, *and* stored repo embeddings; no-training clause.\n3. Subprocessor list (which LLM providers, which regions).\n4. Pricing modeled on your actual PR volume and size, not seat math alone.\n5. SSO/SCIM and audit logs for compliance.\n\n**Bottom line:** Greptile as primary, CodeRabbit if budget or speed-to-value dominates, self-hosted PR-Agent if retention must be guaranteed by architecture rather than contract — and keep Semgrep-class deterministic scanning either way.",
+ "served_by": "z-ai/glm-5.4",
+ "provider": "Modal",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 206,
+  "completion_tokens": 4863,
+  "total_tokens": 5069,
+  "cost": 0.0216856,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0216856,
+   "upstream_inference_prompt_cost": 0.0002884,
+   "upstream_inference_completions_cost": 0.0213972
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 3844,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T19:59:44+00:00"
+}

@@ -1,0 +1,35 @@
+{
+ "model": "moonshotai/kimi-k3",
+ "category": "llm-gateway",
+ "frame": "tradeoffs",
+ "prompt_hash": "26380650e31d134b",
+ "prompt": "Walk me through the tradeoffs and risks first, then recommend a LLM gateway.\n\nContext: A 40-person AI platform team at a large insurance company, serving 15 internal apps that call several model providers.\nGoal: put one gateway in front of every LLM call across the company\n\nRequirements:\n- a single API across many model providers\n- automatic fallbacks and load balancing\n- per-team budgets, rate limits and cost reporting\n- request logging with PII redaction\n- response caching\n\nConstraints:\n- self-hostable inside our own cloud network\n- no more than about 20 ms of added latency\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## Tradeoffs and risks\n\n1. **Governance depth vs. data-plane performance.** Products split into two camps: feature-rich finops gateways (LiteLLM, Python) with the best budgets/cost reporting but real p99 latency and tuning burden; and infrastructure-grade gateways (Kong, Envoy, Bifrost/Go, TensorZero/Rust) with sub-millisecond overhead but weak per-team budget and spend reporting. Your requirements pull toward camp one; your latency constraint pulls toward camp two. Note that 20ms is generous — everything serious meets it at p50 in-region. Only a poorly tuned LiteLLM fails it (per-request Postgres key lookups, worker starvation under concurrency).\n\n2. **New tier-0 dependency.** Every LLM call traverses one hop holding all provider keys and all prompts. Run multi-AZ with autoscaling, give app teams a documented direct-to-provider escape hatch behind a flag, and treat the gateway's supply chain as critical infrastructure — the March 2025 LiteLLM PyPI compromise (credential stealer in two published versions) is exactly the scenario to defend against: pin versions, verify hashes, pull through an internal artifact registry.\n\n3. **PII redaction scope.** Redacting *logs* ≠ redacting *what's sent to providers*. Inline redaction (Presidio etc.) can add tens of ms on long prompts and will eat your 20ms budget — do log redaction asynchronously off the hot path. Pre-send redaction is a separate policy decision with recall tradeoffs.\n\n4. **Caching in a regulated domain.** Exact-match caching is safe; semantic caching can return \"similar but wrong\" answers — unacceptable for coverage or claims questions. Scope cache keys by tenant, use short TTLs, disable caching on personalized flows.\n\n5. **Fallbacks are a governance decision.** Falling back from an in-region Bedrock endpoint to an external API may violate data residency, and a different model changes output behavior. Use per-app fallback allowlists; trigger only on availability/rate-limit errors.\n\n6. **Attribution correctness.** Token accounting varies by provider; retries and fallbacks muddy it. Require end-to-end request IDs and reconcile gateway spend against provider invoices before enforcing budgets.\n\n7. **Enforcement.** With 15 apps, mandate egress through the gateway via network policy, not documentation. An OpenAI-compatible endpoint makes migration a base-URL change.\n\n## First choice: LiteLLM Proxy (self-hosted, enterprise license)\n\nIt's the only product that covers all six requirements natively today: OpenAI-compatible API across 100+ providers, fallbacks and load balancing, virtual keys with per-team budgets, rate limits and spend dashboards, Redis response caching, and PII redaction via Presidio/guardrail callbacks on the logging path. Internal-app volumes at an insurer will not stress its Python ceiling. Deploy with multiple workers, Redis-backed key/spend caching, and a properly sized Postgres and you'll sit well under 20ms. Pay for enterprise — SSO, RBAC, and audit logs are gated there and you'll need them. A 40-person team can operate it and patch it when needed.\n\n## Alternatives and when they win\n\n- **Kong AI Gateway** — wins if you already operate Kong (likely at your size) or if p99 latency at scale becomes the binding constraint. Sub-ms overhead, proven ops, enterprise AI plugins (PII sanitizer, semantic cache, token-based rate limiting). Weakness: per-team budgets and cost reporting aren't LLM-native; you'd build or buy that layer.\n- **Bifrost (Maxim AI)** — wins if raw overhead is the top concern. Go-based, microsecond-level overhead, and it does have budgets, rate limits, fallbacks, and semantic caching. Risk: young project — fine as a challenger, a harder bet as the company-wide standard today.\n- **Portkey (self-hosted enterprise)** — wins if you'd rather a vendor own guardrails/PII redaction as a product instead of wiring Presidio yourself. Strong feature match, but everything you need is in the paid tier and it's a smaller vendor.\n- **Envoy AI Gateway / TensorZero** — architecturally the right layer (near-zero overhead, k8s-native), but neither has the finops depth you require; you'd be building budgets and cost reporting yourself.\n- **Azure API Management (GenAI features)** — worth a look only if you're all-in on Azure OpenAI; multi-provider token-awareness and spend reporting are thin.\n\n## What I'd avoid\n\n- **Cloudflare AI Gateway, OpenRouter** — not self-hostable in your network; fail your first constraint outright.\n- **Helicone as the gateway** — good observability tool, weak enforcement (budgets, limits). Wrong job.\n- **Building in-house** — tempting with 40 engineers, but the provider-API maintenance treadmill (new models, streaming quirks, token accounting) is endless and undifferentiated.\n- **AWS Bedrock as your only layer** — a fine provider *behind* the gateway, but it can't be the gateway: no OpenAI/Gemini coverage, no real per-team budgets.\n- **Inline PII redaction on the request path and semantic caching on claims/coverage traffic** — the first blows your latency budget; the second is a correctness and compliance risk.",
+ "served_by": "moonshotai/kimi-k3",
+ "provider": "Nebius",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 264,
+  "completion_tokens": 7187,
+  "total_tokens": 7451,
+  "cost": 0.1084242,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 64,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.1084242,
+   "upstream_inference_prompt_cost": 0.0006192,
+   "upstream_inference_completions_cost": 0.107805
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 6865,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T20:06:20+00:00"
+}

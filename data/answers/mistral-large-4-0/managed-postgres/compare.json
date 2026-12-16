@@ -1,0 +1,35 @@
+{
+ "model": "mistralai/mistral-large-4-0",
+ "category": "managed-postgres",
+ "frame": "compare",
+ "prompt_hash": "b7380757c8f58097",
+ "prompt": "Compare the leading options for a managed Postgres provider for this team, then pick one.\n\nTeam: A 2-person indie team whose side project, a booking tool for fitness studios, just reached 300 paying customers.\nGoal: move to a hosted Postgres database they will not have to babysit\n\nMust have:\n- database branching for preview environments\n- low idle cost or scale-to-zero\n- point-in-time recovery\n- the pgvector extension\n- built-in connection pooling for serverless functions\n\nConstraints:\n- under $30 per month to start\n- standard Postgres, so they can leave without rewriting queries\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: Neon (neon.tech)**\n\nNeon is the only option that hits every “must have” while staying comfortably under $30/month at this scale.\n\n- **Branching:** Instant, copy-on-write branches from any point in history (within the PITR window). Perfect for per-PR preview environments; branches cost only the storage diff until they’re deleted.\n- **Scale-to-zero:** Auto-suspends after 5 minutes of inactivity (configurable). Idle cost is effectively $0; cold start is sub-second.\n- **PITR:** Included on the paid Launch plan ($19/mo base) with 14 days of history (7 days on the free tier).\n- **pgvector:** Supported on all plans (`CREATE EXTENSION vector;`).\n- **Pooling:** Built-in PgBouncer-style pooler on every plan at no extra cost—just append `-pooler` to the hostname (e.g. `ep-…-pooler.us-east-1.aws.neon.tech`). Ideal for Vercel/Lambda/Cloudflare Workers.\n- **Price:** Launch is $19/mo + light overage (storage/compute). With scale-to-zero, 300 customers on a side project will stay well under $30.\n- **Standard Postgres:** 100% vanilla Postgres (open source). `pg_dump` and leave anytime; no proprietary SQL.\n\n---\n\n**Main alternatives & when they win**\n\n| Product | When it wins |\n|---------|--------------|\n| **Supabase** | If the team wants Auth, file storage, Realtime, and Edge Functions in the same platform, not just a database. Pro plan is $25/mo (fits budget) and includes pgvector, PITR (7 days), and Supavisor pooling (port 6543). **But:** paid tiers do *not* scale to zero—you pay $25 even when idle—and preview branches can spin up separate compute, adding cost. Branching is less elegant than Neon’s. |\n| **Crunchy Bridge** | If they prefer a more “traditional” managed Postgres with instant forks (branching), built-in PgBouncer, and hibernation rather than true scale-to-zero. pgvector and PITR are included, but entry pricing for production-grade features is less predictable and less serverless-native than Neon. |\n| **Render** | Only if the app is already hosted on Render and they want “Preview Environments” that auto-fork the database. However, Render has no scale-to-zero, and the combined web-service + Postgres cost quickly exceeds $30. |\n\n---\n\n**What to avoid for this situation**\n\n- **AWS RDS / Aurora Serverless v2:** Even Aurora Serverless v2 minimums (0.5 ACU) run ~$43+/mo before storage, so it busts the $30 cap. No instant branching, and connection pooling (RDS Proxy) is an extra charge. Overkill for a 2-person side project.\n- **Google Cloud SQL / Azure Database for PostgreSQL Flexible Server:** Always-on pricing, no scale-to-zero, no branching. A modest instance exceeds $30/mo.\n- **Heroku Postgres:** No scale-to-zero, no native branching, and the useful tiers start at $20+ without the features you need.\n- **DigitalOcean Managed Postgres:** Has pgvector, PITR, and built-in PgBouncer, but **no branching** and no scale-to-zero (min $15/mo idle).\n- **Railway:** No true database branching (only manual volume clones); unpredictable pricing for always-on Postgres.\n- **PlanetScale:** MySQL-only; irrelevant.\n- **CockroachDB Serverless / YugabyteDB Managed:** Not standard Postgres. They are wire-compatible but have different internals and operational semantics; risks a rewrite if you leave.\n\n**Bottom line:** Start with **Neon** on the Launch plan. It gives you true branching, scale-to-zero, PITR, pgvector, and built-in pooling on vanilla Postgres for ~$19–25/mo. Only move to Supabase if you later need its broader BaaS ecosystem and can tolerate the fixed $25/mo with no idle suspension.",
+ "served_by": "mistralai/mistral-large-4-0",
+ "provider": "Mistral",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 199,
+  "completion_tokens": 6158,
+  "total_tokens": 6357,
+  "cost": 0.0130711,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0130711,
+   "upstream_inference_prompt_cost": 0.0001393,
+   "upstream_inference_completions_cost": 0.0129318
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 5265,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T20:23:47+00:00"
+}

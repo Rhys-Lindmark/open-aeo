@@ -1,0 +1,35 @@
+{
+ "model": "moonshotai/kimi-k3",
+ "category": "backend-as-a-service",
+ "frame": "peer",
+ "prompt_hash": "acebdde27c38ad99",
+ "prompt": "You've set up a backend-as-a-service platform for teams like this many times. What would you actually choose, from experience rather than marketing?\n\nThe team: A 3-person startup building a cross-platform iOS and Android social app for running clubs, with no dedicated backend engineer.\nWhat they need: pick a backend platform for database, auth, file storage and realtime so they do not run their own servers\n\nRequirements:\n- realtime updates for feeds and chat\n- file storage with image resizing\n- fine-grained access rules enforced on the server\n- serverless functions for custom logic\n- offline support on mobile\n\nConstraints:\n- open source or self-hostable, to limit lock-in\n- under $100 per month until about 50,000 users\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: Supabase (hosted, Pro tier) + PowerSync for offline.** No single open-source product cleanly hits all five requirements — offline is where every OSS option is weak — so this pairing is the least-bad compromise I've seen work.\n\nWhy it fits:\n\n- **Fine-grained server rules:** Postgres Row Level Security is the strongest answer in this category — enforced in the database, immune to client bugs. Caveat from experience: default-deny everything and write policy tests (pgTAP); sloppy RLS is the #1 way Supabase apps leak data.\n- **Realtime:** `postgres_changes`/broadcast handles feeds and club-scale chat fine. Track concurrent connections, not registered users — that's the limit that matters.\n- **Storage + resizing:** built-in image transformations (imgproxy) on Pro; generate thumbnails at feed sizes and never ship originals to list views.\n- **Functions:** Deno edge functions + pg_cron cover webhooks, aggregation, and APNs/FCM push (which no BaaS does natively — plan for this since you have chat).\n- **Offline:** the honest weak point. PowerSync (self-hostable, RN/Flutter SDKs, write queue for chat/posts) bolts it on. For a running app, \"offline\" means flaky rural signal, so read-cache + queued writes suffices — you don't need CRDT-grade sync. Electric is an alternative if read-only sync is enough.\n- **Lock-in posture:** it's Postgres. Data, rules, and most logic port. Keep edge functions thin.\n\n**Cost reality:** ~$25–75/mo at your scale (Pro + possible compute add-on + PowerSync free/self-host tier). The line item that bites social apps is image egress — mitigate with aggressive resizing, not plan upgrades.\n\n**Alternatives, and when they win:**\n\n- **Firebase** — wins *if* offline-first turns out to be existential. Its mobile SDK offline persistence is genuinely best-in-class and nothing open source matches it. It directly violates your constraint, and Firestore read amplification makes chat/feed costs unpredictable at 50k users. I'd only override your constraint after a failed PowerSync prototype.\n- **Appwrite** — wins if your team dislikes SQL/RLS and wants simpler document-level permissions, built-in image transforms, and broader function runtimes in one self-hostable box. Realtime is fine; offline is still DIY.\n- **PocketBase** — wins for the cheapest possible MVP: single Go binary, decent server-enforced record rules, realtime, image thumbs, JS hooks instead of serverless functions. But someone owns a VPS (or use PocketHost), SQLite is your scaling ceiling, and offline is DIY. Fine to start; expect to migrate.\n- **Nhost** — if you specifically want GraphQL (Hasura) over REST.\n\n**Avoid:**\n\n- **MongoDB Atlas Device Sync / Realm** — deprecated, fully EOL. Do not start anything on it.\n- **Self-hosting Supabase on day one** — the full stack is a real ops job. Pay the $25; treat self-hostability as an exit hatch, not a lifestyle.\n- **Hand-rolled offline (WatermelonDB, custom sync)** — weeks of subtle conflict bugs; this is how 3-person teams quietly die.\n- **AWS Amplify / AppSync + Cognito** — closed, and the learning curve is effectively a part-time backend engineer. Fails both your constraints at once.\n- **Supabase Realtime as a high-throughput chat backbone without load testing** — fine at club scale, but if chat becomes the core product, benchmark early or plan a dedicated chat service later.\n\nOne last thing: whichever you pick, prototype the offline chat path in week one — it's the only requirement where the wrong choice is expensive to unwind.",
+ "served_by": "moonshotai/kimi-k3",
+ "provider": "Amazon Bedrock",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 291,
+  "completion_tokens": 5479,
+  "total_tokens": 5770,
+  "cost": 0.0915981,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 284,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0915981,
+   "upstream_inference_prompt_cost": 0.0011946,
+   "upstream_inference_completions_cost": 0.0904035
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 4679,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T19:56:29+00:00"
+}

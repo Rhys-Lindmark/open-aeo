@@ -1,0 +1,35 @@
+{
+ "model": "deepseek/deepseek-v4.1-flash-1017",
+ "category": "relational-databases",
+ "frame": "tradeoffs",
+ "prompt_hash": "4bcf7739080ac672",
+ "prompt": "Walk me through the tradeoffs and risks first, then recommend a relational database.\n\nContext: A 10-person team building a multi-tenant logistics SaaS in Go, expecting to reach about 5 TB of data within three years.\nGoal: choose the primary transactional database, both the engine and how it is hosted\n\nRequirements:\n- full ACID transactions and strong consistency\n- a path to horizontal scale without hand-rolled sharding\n- read replicas in at least two regions\n- mature drivers, migration tooling and backups\n\nConstraints:\n- fully managed, because the team has no DBA\n- under $1,500 per month in the first year\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## Tradeoffs and risks first\n\n**The core tension:** your requirements don't all fit one product at this budget. \"Mature, cheap, fully managed\" points at single-writer Postgres; \"horizontal scale without hand-rolled sharding\" points at distributed SQL, which is costlier and less mature. At 5 TB you can *operate* on single-writer Postgres comfortably — but you'd be sharding by hand the day you need write scale, which you've ruled out.\n\n**Categories and their real costs:**\n\n- **Single-writer managed Postgres** (Aurora PostgreSQL, RDS, AlloyDB, Cloud SQL): most mature ecosystem, Go drivers (`pgx`), migration tooling (`golang-migrate`, `sqlc`, Atlas), backups. Cross-region read replicas are async. Write scale is vertical only; horizontal means manual sharding or a later migration. Cheapest at your volume.\n- **Distributed SQL** (CockroachDB Cloud, Spanner, YugabyteDB Aeon, TiDB Cloud): native horizontal scale, multi-region replication, ACID. But: steeper cost curve, Postgres/MySQL compatibility gaps, multi-region writes need locality design (`REGIONAL BY ROW`, etc.) or you pay cross-region latency on every write.\n- **Sharded MySQL/Postgres** (PlanetScale/Vitess, Citus on Azure Cosmos DB for PostgreSQL): horizontal scale with relational semantics, but cross-region read replicas are enterprise-priced or not first-class.\n- **Serverless Postgres** (Neon, Supabase): cheap and pleasant, but no horizontal scale and weak multi-region read replicas. Disqualified here.\n\n**Risks to design for regardless of choice:**\n- Cross-region replicas are **async**; \"strong consistency\" applies to the primary. Stale reads are normal — route read-your-writes to the primary or use session consistency.\n- **Cost curve**: 5 TB of storage alone is ~$500/mo on Aurora, ~$1,500/mo on Spanner. Your $1,500 cap binds only year 1, but plan the step-up.\n- **Compatibility gaps** (CockroachDB especially): extensions, some types, `pg_catalog` parity. Test your ORM and migration path early.\n- **Restore drills**: managed ≠ tested. Run a quarterly restore from backup.\n- **Tenancy model**: shared schema + `tenant_id` + RLS is fine early; tenant-per-shard is what unlocks the distributed engines later.\n\n## First choice: CockroachDB Cloud (Dedicated tier)\n\nIt is the only fully managed product that meets your explicit **horizontal scale without hand-rolled sharding** requirement *and* fits a plausible year-1 budget (~$700–1,200/mo at year-1 volumes with 2–3 vCPUs and sub-TB storage — confirm with their calculator). Postgres wire protocol means `pgx`, `golang-migrate`, and most ORMs work; backups and multi-region placement are managed. Use `REGIONAL BY ROW` keyed on tenant region so writes stay local.\n\n**Caveat I want to be explicit about:** it will exceed $1,500/mo well before 5 TB. Your budget only binds year 1, so that's acceptable — but budget the step-up now. And it is not pure Postgres; budget a week to validate your schema, extensions, and migration tooling before committing.\n\n## Alternatives worth considering\n\n- **Aurora PostgreSQL + Global Database** — arguably the *better default* if you soften \"horizontal scale\" to \"read scale now, migrate later.\" Most mature tooling, cheapest at low volume, cross-region secondaries out of the box. You win on operational simplicity and lose on write scale — you'd shard by hand or migrate to Cockroach/Citus when you actually hit the wall, which at 5 TB may be years away.\n- **Google Spanner** — technically the best fit: global strong consistency, TrueTime, native horizontal scale, mature Go client. Fails your budget outright (~$1,500/mo storage at 5 TB alone). Reconsider if the budget triples.\n- **YugabyteDB Aeon / TiDB Cloud** — similar value proposition to CockroachDB with different compatibility (Yugabyte leans Postgres, TiDB leans MySQL). Pick only if you have a strong MySQL or Postgres-extension bias; ecosystems are thinner.\n- **Citus (Azure Cosmos DB for PostgreSQL)** — excellent tenant-sharding model, but cross-region read replicas are not first-class, so it fails a stated requirement.\n\n## What I'd avoid, and why\n\n- **Self-managed Postgres or anything requiring a DBA** — you have no DBA; this is the fastest route to a 3 a.m. page.\n- **DynamoDB / Firestore** — no cross-tenant joins or multi-row transactions in the form your logistics data wants; migration tooling and query flexibility are worse, not better.\n- **Azure Cosmos DB (core/SQL API)** — cost unpredictability and a non-relational model for relational data.\n- **Neon / Supabase** — no horizontal scale, weak multi-region read replicas; they solve a different problem.\n- **PlanetScale** — fine engine, but multi-region read replicas and cost land you in the same place as CockroachDB with a less convenient consistency story for a Postgres-leaning Go team.\n- **Multi-region *synchronous* writes on any single-writer engine** — the latency penalty will dominate your p99; keep writes regional unless you pick Spanner/CockroachDB and design locality deliberately.",
+ "served_by": "deepseek/deepseek-v4.1-flash-1017",
+ "provider": "InferenceNet",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 191,
+  "completion_tokens": 6593,
+  "total_tokens": 6784,
+  "cost": 0.004618722,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.004618722,
+   "upstream_inference_prompt_cost": 1.6808e-05,
+   "upstream_inference_completions_cost": 0.004601914
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 5372,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T01:25:27+00:00"
+}

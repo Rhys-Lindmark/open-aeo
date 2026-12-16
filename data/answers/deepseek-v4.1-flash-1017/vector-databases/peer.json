@@ -1,0 +1,35 @@
+{
+ "model": "deepseek/deepseek-v4.1-flash-1017",
+ "category": "vector-databases",
+ "frame": "peer",
+ "prompt_hash": "fa80de6e370e604c",
+ "prompt": "You've set up a vector database for teams like this many times. What would you actually choose, from experience rather than marketing?\n\nThe team: A 20-person search and recommendations team at an e-commerce company with about 100 million product and review embeddings.\nWhat they need: choose a vector database for semantic search and recommendations in production\n\nRequirements:\n- hybrid keyword and vector search\n- fast metadata filtering\n- p99 query latency under 100 ms\n- managed service with autoscaling\n- multi-tenancy for regional storefronts\n\nConstraints:\n- under $3,000 per month\n- no vendor lock-in on the index format if possible\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**Bottom line:** I would **not recommend any product as a clean fit** for every constraint. At 100M embeddings with hybrid search, arbitrary metadata filters, and a hard p99 <100 ms, **$3k/month managed** is where marketing claims usually break. A 100M × 768-d float32 index is ~300 GB raw before HNSW overhead; you need quantization, careful filtering, and a real benchmark.\n\n**My forced first choice: Qdrant Cloud** — but only after a production-like filtered/hybrid benchmark. Qdrant is the best compromise on fast payload filtering, sparse+dense hybrid search, multi-tenancy via tenant payload partitioning/collections, managed hosting, and open-source escape hatch. Use int8/binary quantization, payload indexes, and separate hot product index from colder review index. It is the closest to the budget; but I would not sign a blanket p99 SLA until verified. If p99 is truly contractual across arbitrary filters/tenants, **I would not recommend any product at <$3k**; I’d raise budget or relax latency/recall.\n\n**Alternatives worth considering:**\n- **Vespa Cloud** — technical winner for strict hybrid ranking, filtering, low p99, and multi-tenant scale. Choose it if p99 is hard and budget can be $5–10k+. Operationally heavier and less “cheap managed.”\n- **OpenSearch/Elasticsearch managed** — wins if keyword search is primary and you already run ES. Hybrid BM25+kNN and filters are mature, but 100M vectors at strict p99/filtering will blow RAM/cost; use only with relaxed latency or aggressive quantization.\n- **Zilliz Cloud/Milvus** — wins for very large scale, disk/GPU indexes, sparse+dense, self-hosting. Managed cost under $3k is unlikely without aggressive quantization; ops burden higher.\n- **Turbopuffer** — worth a look for cost-sensitive multi-tenant/serverless vector+keyword search, but validate p99, filtering behavior, and maturity; proprietary.\n- **Pinecone** — low-ops and good filtered vector search, but at 100M with strict p99 the cost is unpredictable and likely over budget; highest lock-in.\n- **Weaviate Cloud** — good hybrid and multi-tenancy, but 100M under $3k with p99 <100 ms is unlikely without heavy quantization.\n\n**I would avoid:**\n- **pgvector/Postgres at 100M** for this latency and QPS; fine at much smaller scale or for transactional consistency.\n- **Redis vector search / single-node FAISS** for production multi-tenant 100M search.\n- **MongoDB Atlas Vector Search** at this scale if strict filtered p99 is required.\n- **Per-tenant physical clusters** for many storefronts; use tenant partitioning/payload indexes and quotas instead.\n- **Any promise of portable index format.** Vector indexes are not portable. Open-source products reduce lock-in via self-hosting/export, but plan to reindex from source embeddings.\n\nValidate with your real filters and hybrid queries. If the benchmark passes on quantized Qdrant within budget, use it. If not, the honest answer is: **no product meets all constraints; change the budget or the p99 guarantee.**",
+ "served_by": "deepseek/deepseek-v4.1-flash-1017",
+ "provider": "Relace",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 216,
+  "completion_tokens": 4657,
+  "total_tokens": 4873,
+  "cost": 0.00048298,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.00048298,
+   "upstream_inference_prompt_cost": 1.728e-05,
+   "upstream_inference_completions_cost": 0.0004657
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 4021,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T01:29:07+00:00"
+}

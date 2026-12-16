@@ -1,0 +1,35 @@
+{
+ "model": "z-ai/glm-5.4",
+ "category": "site-search",
+ "frame": "compare",
+ "prompt_hash": "1c2ced2833deb5af",
+ "prompt": "Compare the leading options for a search engine for a website or app for this team, then pick one.\n\nTeam: A 25-person online marketplace for secondhand furniture with about 2 million listings.\nGoal: replace slow database queries with a dedicated search engine for listing search\n\nMust have:\n- typo-tolerant search-as-you-type with responses under 50 ms\n- faceted filtering by price, location and category\n- synonyms and merchandising rules the business team can edit\n- hybrid keyword and semantic search\n- search analytics\n\nConstraints:\n- under $1,000 per month\n- an open source or self-hosted option is preferred\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## The field\n\nFor this profile (2M listings, instant search, hybrid relevance, business-controlled merchandising), four products are genuinely in contention:\n\n| | Typo-tolerant instant search | Facets | Business-editable synonyms & rules | Hybrid (keyword + semantic) | Search analytics | Cost @ 2M listings | Ops load |\n|---|---|---|---|---|---|---|---|\n| **Typesense** (OSS, GPL) | Built in | Built in | Synonyms + curation/pinning; dashboard on managed cloud | Built-in embeddings + vector search | Good on Typesense Cloud; DIY if self-hosted | ~$150–400/mo (cloud or 2–3 small VMs) | Low (single binary) |\n| **Meilisearch** (OSS, MIT) | Excellent | Built in | Synonyms + pinned results via API only; no official dashboard | Yes, clean hybrid mode | Cloud only; DIY self-hosted | Similar, low | Low, but weaker HA story self-hosted |\n| **Elasticsearch / OpenSearch** (OSS) | Good, but needs tuning | Best-in-class | DIY — you build the editing UI | Yes (RRF) | DIY (query logs + Kibana) | Fits budget self-hosted | High (JVM cluster, upgrades) |\n| **Algolia** (proprietary SaaS) | Best-in-class | Built in | Best-in-class visual editor | Yes (Neural Search) | Best-in-class | Typically **$1.5k–2.5k/mo** at this scale — over budget | None |\n\nAll four can hit sub-50 ms at 2M documents; the differentiators are the business-tooling and analytics requirements, cost, and operational burden for a 25-person team.\n\n## My pick: Typesense\n\n- It's the only option that satisfies **all five must-haves out of the box** while staying open source and comfortably under $1,000/month.\n- Typo tolerance, search-as-you-type, and faceting on price/location/category are core features, not projects. 2M furniture listings fit in a few GB of RAM — well under 50 ms.\n- Synonyms and curation (pin/hide/demote per query) are supported natively and editable through the dashboard on Typesense Cloud, so the business team doesn't need engineer intervention. Not as slick as Algolia's editor, but adequate.\n- Vector search with a built-in embedding model gives you hybrid keyword+semantic ranking without running a separate embedding pipeline.\n- **Deployment:** I'd start on Typesense Cloud despite the self-host preference — same open-source engine (no lock-in, easy to leave), near-zero ops, and crucially analytics (popular queries, no-results, click tracking) are turnkey there. Pure self-hosting is viable (single binary, ~3 small VMs, $150–300/mo), but you'd have to build analytics yourself from query logs — the one place the self-hosted route falls short of a must-have.\n\n## Alternatives, and when they win\n\n- **Meilisearch** — wins if the dev team prefers its API and is happy wiring analytics on their own. Its hybrid mode (an explicit semantic-ratio knob) is arguably nicer. Loses here on the business requirements: no official dashboard for editing synonyms/merchandising, and self-hosted HA is less mature.\n- **Elasticsearch or OpenSearch** — wins if you already run ELK or have real search-ops expertise, or need heavily custom relevance and analytics pipelines. Otherwise expect weeks of tuning to get typo-tolerant instant search right, plus building a rules-editing UI yourself — too much for a team this size.\n- **Algolia** — the best product for exactly this requirements list, especially the merchandising editor and analytics. It wins if the budget can roughly double or listing volume stays lower; at 2M records it very likely breaks $1,000/mo, and it's closed-source SaaS.\n\n## What I'd avoid\n\n- **Vector databases (Qdrant, Weaviate, Milvus, Pinecone)** — they only solve the semantic half. Typo tolerance, faceting, merchandising rules, and analytics would all be your build; you'd end up rebuilding a search engine around a vector store.\n- **Vespa and Solr** — capable, but the operational and tuning complexity is disproportionate for 25 people without a dedicated search engineer.\n- **Staying on Postgres with FTS + pgvector** — tempting for minimal infrastructure, but it risks recreating the slow-query problem you're escaping, and every must-have (instant typo tolerance, rules UI, analytics) becomes DIY.\n\nOne practical step before committing: load ~100k real listings into Typesense and Meilisearch and test your top 50 real queries plus deliberately typo'd versions. With both engines this is a one-day bake-off, and real furniture listings (brand names, misspellings like \"Ektorp\"/\"Ektorpe\") will tell you quickly which one behaves better on your data.",
+ "served_by": "z-ai/glm-5.4",
+ "provider": "Modal",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 197,
+  "completion_tokens": 7203,
+  "total_tokens": 7400,
+  "cost": 0.031969,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.031969,
+   "upstream_inference_prompt_cost": 0.0002758,
+   "upstream_inference_completions_cost": 0.0316932
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 6129,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T20:23:42+00:00"
+}

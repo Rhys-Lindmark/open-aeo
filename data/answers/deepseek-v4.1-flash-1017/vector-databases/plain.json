@@ -1,0 +1,35 @@
+{
+ "model": "deepseek/deepseek-v4.1-flash-1017",
+ "category": "vector-databases",
+ "frame": "plain",
+ "prompt_hash": "652c24b4e46d2230",
+ "prompt": "We are A 20-person search and recommendations team at an e-commerce company with about 100 million product and review embeddings.\n\nWe need to choose a vector database for semantic search and recommendations in production\n\nRequirements:\n- hybrid keyword and vector search\n- fast metadata filtering\n- p99 query latency under 100 ms\n- managed service with autoscaling\n- multi-tenancy for regional storefronts\n\nConstraints:\n- under $3,000 per month\n- no vendor lock-in on the index format if possible\n\nWhich vector database should we use?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: Qdrant Cloud**, with two conditions: you quantize aggressively and you benchmark it at your real QPS/filter selectivity before signing. Use int8 or binary quantization, sparse-vector hybrid search (BM25/SPLADE sparse + dense with RRF), and payload/collection partitioning by region/tenant. Qdrant is the best fit here because it has strong metadata filtering, multi-tenancy via payload partitioning, managed autoscaling, hybrid sparse+dense support, and an open-source/self-host escape hatch. Caveat: Qdrant does not give you turnkey native BM25 tokenization; you must own the lexical/sparse pipeline. Also, 100M × 768-d float32 is ~300 GB raw before index overhead—full precision will not fit under $3k/month. The budget only works with quantization and modest-to-moderate QPS.\n\n**If Qdrant fails the p99 benchmark, I would not recommend any managed vector DB as meeting all constraints at 100M under $3k/month.** You would need to raise budget, relax p99, reduce QPS/top-k, or split keyword and vector systems.\n\n**Main alternatives**\n- **Weaviate Cloud**: wins when you want native BM25+vector hybrid and native multi-tenant isolation with less custom pipeline work. Likely exceeds $3k at 100M; consider if turnkey hybrid/multi-tenancy outweighs budget.\n- **Zilliz Cloud / Milvus**: wins for very large scale, quantization, GPU options, and open-source flexibility. Consider if Qdrant’s filtering/latency is insufficient; managed cost may exceed budget.\n- **Vespa Cloud**: wins for strict p99, complex ranking, hybrid search, and large-scale filtering. Usually overkill and over budget; choose only if latency/ranking quality is worth >$3k and added complexity.\n- **Pinecone**: wins for low-ops fully managed simplicity and namespaces. Loses on index-format lock-in and less predictable cost at high QPS/100M; only choose if lock-in is acceptable.\n- **Turbopuffer**: wins on cheap serverless/S3-backed vector+keyword for cost-sensitive workloads. Only if p99 can be looser than 100 ms.\n- **Elasticsearch/OpenSearch**: wins if you already run Elastic and keyword search is primary. Not a good primary vector engine for 100M with p99 <100 ms under $3k.\n\n**Avoid**\n- **pgvector/Postgres** as the primary store for 100M embeddings with hybrid/filtering and p99 <100 ms under $3k: memory/cost/latency will not hold.\n- **Redis** as the primary 100M-vector DB: RAM cost is too high and hybrid/filtering are weaker.\n- **Elasticsearch/OpenSearch as the primary vector engine** for this specific budget/latency profile.\n- **Pinecone/Turbopuffer if index-format portability is a hard requirement**: they are proprietary. Note that no managed vector DB gives a truly portable index format; Qdrant/Milvus/Weaviate are open source, so keep vectors + metadata in your own source of truth and be ready to rebuild/self-host.\n\nBottom line: **Use Qdrant Cloud, quantized and regionally partitioned, contingent on a 100M-vector p99 benchmark.** If it cannot hit p99 under $3k, no managed product in this class will; move to Vespa/Weaviate with a higher budget or split keyword and vector stacks.",
+ "served_by": "deepseek/deepseek-v4.1-flash-1017",
+ "provider": "Relace",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 195,
+  "completion_tokens": 4600,
+  "total_tokens": 4795,
+  "cost": 0.0004756,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0004756,
+   "upstream_inference_prompt_cost": 1.56e-05,
+   "upstream_inference_completions_cost": 0.00046
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 3886,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T01:28:42+00:00"
+}

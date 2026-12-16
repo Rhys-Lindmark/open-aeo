@@ -1,0 +1,35 @@
+{
+ "model": "mistralai/mistral-large-4-0",
+ "category": "site-search",
+ "frame": "tradeoffs",
+ "prompt_hash": "af832dd0f98a9379",
+ "prompt": "Walk me through the tradeoffs and risks first, then recommend a search engine for a website or app.\n\nContext: A 25-person online marketplace for secondhand furniture with about 2 million listings.\nGoal: replace slow database queries with a dedicated search engine for listing search\n\nRequirements:\n- typo-tolerant search-as-you-type with responses under 50 ms\n- faceted filtering by price, location and category\n- synonyms and merchandising rules the business team can edit\n- hybrid keyword and semantic search\n- search analytics\n\nConstraints:\n- under $1,000 per month\n- an open source or self-hosted option is preferred\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## Tradeoffs and risks first\n\n- **Self-hosting = you own the pager.** At 25 people, search downtime directly kills marketplace conversion. A single node is a single point of failure — budget for a small cluster or primary + replica plus automated snapshots. Even then, you own patching, upgrades, backups, and security.\n- **RAM is the latency budget.** 2M listings is small, but add semantic vectors and you’re looking at roughly: text/facets ~1–3 GB + 384-dim vectors ~3 GB (768-dim ~6 GB) + engine overhead. Size for 16–32 GB RAM or you’ll miss the <50 ms bar via eviction/disk. **Measure p95/p99 at peak with your real query mix, filter pushdown, and only the attributes you return.**\n- **Hybrid search quality is your embedding pipeline, not the engine.** Neither engine embeds for you. Pick a model (self-hosted `bge-small`/`all-MiniLM-L6-v2` for batch, or a cheap API for the initial 2M), store vectors in the engine, and tune keyword↔semantic weight. A model change at 2M docs = full re-embed/re-index — plan that job.\n- **Index↔database sync is the silent killer.** Dual-write drifts. Use an outbox/CDC (e.g., Debezium) or a queue + upsert pipeline, and shadow-run the engine next to the DB before cutover.\n- **Business-editable merchandising is a production risk.** A bad synonym or pin can zero out a category. Need staging, audit, test queries, and rollback — via a real UI, not raw API calls.\n- **Analytics require instrumentation.** The engine aggregates, but your frontend must send impression/click/conversion events. Alert on zero-result and no-hit queries — that’s where revenue leaks.\n- **Typo tolerance trades precision on short queries** (e.g., “sofa” vs “sofa bed”). Tune minimum word size / exactness ranking.\n- **Cost shape matters.** Fixed-cost self-hosted VMs safely fit <$1,000/mo at this size; usage-priced SaaS (records + requests) does not at 2M records.\n- **License:** prefer Apache-2.0/MIT (Typesense, OpenSearch, Meilisearch) over Elasticsearch’s SSPL/Elastic license if “open source” is a real requirement.\n\n## First choice: **Typesense, self-hosted** (Apache-2.0)\n\nIt’s the only option that hits every requirement maturely today: typo-tolerant sub-50 ms search at 2M docs, fast facets, synonyms **and** curations (pin/hide/bury) editable by non-devs in the open-source **Typesense Dashboard**, **stable hybrid keyword+vector search** (`hybrid_search` / `vector_query` with tunable weights), and **built-in analytics** (top queries, no-results, CTR via its events API).\n\nRough cost: 3 × 16 GB / 4 vCPU nodes on Hetzner/DO/OVH ≈ **$150–300/mo** all-in (single 32 GB node ~$120/mo works but is a SPOF — don’t). Well under budget. Embed with a locally hosted 384-dim model for batch backfill; incremental updates on listing edits.\n\nCaveats: it’s memory-hungry (vectors), you build the embedding pipeline, analytics still need your frontend events, and you must tune hybrid weights. Run a cluster, not one box.\n\n## Main alternatives, and when they win\n\n- **Meilisearch (MIT, self-hosted)** — wins when you want the simplest ops, lowest memory (~half of Typesense), and best-in-class typo tolerance/dev experience (~2 × 16 GB ≈ $80–160/mo). It loses on your two explicit requirements: **no built-in analytics** (wire your own events) and merch rules are API-only, so the business team needs a thin custom admin UI. Its vector/hybrid search",
+ "served_by": "mistralai/mistral-large-4-0",
+ "provider": "Mistral",
+ "finish_reason": "error",
+ "usage": {
+  "prompt_tokens": 226,
+  "completion_tokens": 6831,
+  "total_tokens": 7057,
+  "cost": 0,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0145033,
+   "upstream_inference_prompt_cost": 0.0001582,
+   "upstream_inference_completions_cost": 0.0143451
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 5963,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T19:47:11+00:00"
+}

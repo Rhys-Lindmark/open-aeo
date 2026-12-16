@@ -1,0 +1,35 @@
+{
+ "model": "z-ai/glm-5.4",
+ "category": "app-hosting",
+ "frame": "tradeoffs",
+ "prompt_hash": "1649fb8ab5b6cbe1",
+ "prompt": "Walk me through the tradeoffs and risks first, then recommend a web app hosting platform.\n\nContext: A 12-person digital agency shipping about 20 client web apps a year, mostly server-rendered React apps plus a few Python APIs.\nGoal: standardize on one place to deploy and run client apps\n\nRequirements:\n- deploys on git push with a preview URL for every pull request\n- supports server-side rendering, background workers and cron jobs\n- managed TLS for many custom domains\n- separate projects per client, with the option to hand billing over to the client\n- instant rollbacks\n\nConstraints:\n- predictable costs with no surprise bandwidth bills\n- under $500 per month across all clients\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## The core tradeoffs\n\nThree tensions shape this decision:\n\n1. **Preview-per-PR vs. long-running workers.** Git-push deploys with per-PR previews and instant rollback are native to serverless platforms (Vercel, Cloudflare, Netlify). Long-running workers and cron are native to container/dyno platforms (Render, Heroku, Fly.io). Almost nobody does both well — Heroku is the exception, and you pay for it.\n2. **Usage-based vs. flat pricing.** Usage-based is cheap for 20 low-traffic client sites but is where surprise bandwidth bills live (mitigable with spend caps, not free on all platforms). Flat per-instance pricing is predictable but you pay 24/7 per app.\n3. **\"One platform\" + billing handover.** Handover is cleanest on Vercel (project transfer to client's team) and Heroku (app ownership transfer); clunkiest on Cloudflare (custom domains drag zones into it) and nonexistent in practice on raw IaaS.\n\n## Candidates and their risks\n\n- **Vercel** — Best-in-class PR previews, instant rollbacks, unlimited custom domains with managed TLS, per-client projects, and a real project-transfer handover flow. Python functions work fine for small APIs. **Risks:** long-running background workers don't fit serverless (use Trigger.dev, Inngest, or QStash for queues); usage-based pricing needs spend caps; strongest value assumes Next.js.\n- **Render** — Background workers, cron, managed Postgres, instant rollbacks, flat ~$7/instance pricing that fits $500 easily. **Risk:** no automatic per-PR preview environments — you'd build ephemeral environments via their API in CI. Billing handover is manual.\n- **Heroku** — The only platform that natively checks every box: pipelines give review apps per PR, worker dynos, Scheduler, ACM TLS, instant rollback, app transfer to client accounts. **Risks:** ~$400–600/mo at 20 apps with workers and Postgres (brushes your ceiling), eco dynos sleep, and the platform is stagnant.\n- **Cloudflare (Pages/Workers)** — Zero egress charges kills the bandwidth-bill risk entirely; cron triggers and Queues handle background work. **Risks:** Next.js via OpenNext has rough edges, Python Workers are immature, and per-client handover is awkward.\n- **Fly.io / Google Cloud Run** — Cheapest and most flexible, but per-PR previews and rollbacks-as-a-workflow are DIY via CI. You become a platform team.\n\n## Recommendation\n\n**First choice: Vercel (Team Pro), with queue-style workloads delegated to Trigger.dev or Upstash.**\n\n- Budget: ~$20/seat × 5–8 developer seats = $100–160/mo, plus worker tooling. Twenty low-traffic client sites stay within included allotments; set spend caps per project to hard-stop surprises. Comfortably under $500.\n- Handover model: run active development in your agency team; at launch, transfer the project to a client-owned team so they pay their own bill — this also means your $500 covers *active development*, not all 20 apps forever.\n- Honest caveat: if your backlog is dominated by queue-consuming workers rather than SSR, **flip to Render** and accept building preview environments in CI. If every-box-native matters more than money, **Heroku** still works — just budget near your ceiling.\n\n## What to avoid, and why\n\n- **Netlify** — same overage risk as Vercel, but weaker for SSR React and no first-class Python functions. Dominated here.\n- **AWS Amplify** — confusing pricing with real surprise-bill vectors (Lambda@Edge, CloudFront), and workers/cron fall outside its scope into raw AWS.\n- **Self-hosted (Coolify/Dokku on DigitalOcean droplets)** — the bill is predictable but you've hired yourselves as a 24/7 platform team for 20 client SLAs. Labor cost exceeds savings.\n- **Kubernetes or any raw-IaaS setup** — overkill for 20 small apps; the ops tax never pays back.\n\nOne-line rule: SSR-heavy portfolio → Vercel; worker-heavy → Render; money-no-object and want-everything-native → Heroku. Verify current pricing before committing — all of these vendors change plans frequently.",
+ "served_by": "z-ai/glm-5.4",
+ "provider": "Inferact vLLM",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 207,
+  "completion_tokens": 7107,
+  "total_tokens": 7314,
+  "cost": 0.0315606,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0315606,
+   "upstream_inference_prompt_cost": 0.0002898,
+   "upstream_inference_completions_cost": 0.0312708
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 6185,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T20:25:44+00:00"
+}

@@ -1,0 +1,35 @@
+{
+ "model": "mistralai/mistral-large-4-0",
+ "category": "app-hosting",
+ "frame": "plain",
+ "prompt_hash": "ea308249a47b24ea",
+ "prompt": "We are A 12-person digital agency shipping about 20 client web apps a year, mostly server-rendered React apps plus a few Python APIs.\n\nWe need to standardize on one place to deploy and run client apps\n\nRequirements:\n- deploys on git push with a preview URL for every pull request\n- supports server-side rendering, background workers and cron jobs\n- managed TLS for many custom domains\n- separate projects per client, with the option to hand billing over to the client\n- instant rollbacks\n\nConstraints:\n- predictable costs with no surprise bandwidth bills\n- under $500 per month across all clients\n\nWhich web app hosting platform should we use?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: Render.** It’s the only mainstream managed platform that hits every functional requirement in one place — git push deploys, automatic PR preview URLs, SSR (Node/Next/Python), **Background Workers**, **Cron Jobs**, managed TLS on unlimited custom domains, per‑client grouping via **Projects/workspaces**, instant rollback from deploy history, and workspaces/services that can be handed to a client account for billing. Pricing is flat per service (e.g. Starter ~$7/mo), which is far more predictable than per‑request/per‑GB platforms.\n\nStaying under $500: put each client in one project, one small web service per app, one managed Postgres per client (schemas per app) or a shared instance, and only add a dedicated worker where truly needed. Roughly 20 × (web $7 + DB $7) ≈ $280–$400 — fits. If every client needs its own always‑on worker + DB, *no* managed PaaS stays under $500; that’s when you switch to the self‑hosted option below. (Prices change — verify current tiers.)\n\n**Main alternatives, and when they win**\n- **Railway** — simplest ops, PR previews, domains, workers/cron as services in one project, project transfer for handover. Wins when you want the least maintenance and traffic is spiky *if* you set hard spend caps/alerts (it stops instead of surprise‑billing). Loses on egress metering if caps are misconfigured.\n- **Coolify** (or Dokku/CapRover) **on Hetzner/OVH** — best answer if $500 is a hard ceiling and “no surprise bandwidth” is non‑negotiable: VPS bandwidth is effectively unmetered, and Coolify gives git push, PR previews, rollbacks, Let’s Encrypt domains, workers/cron and per‑project isolation for well under $500 total. Wins on cost predictability; loses on you doing patching/backups/scaling and on clean per‑client billing handover (you invoice clients, or later move them to their own server/account).\n- **Cloudflare Pages + Workers + Queues + Cron Triggers** — wins when bandwidth is the biggest cost driver: Cloudflare charges **no egress**, free TLS/many domains, Pages gives PR previews and rollbacks, Workers Paid is cheap. Use with an external DB (Neon/Supabase/PlanetScale). Loses on long‑running Python (use Workers or an external runtime), external DB cost, and per‑client billing handover (run one Cloudflare account per client, managed via API/Terraform).\n- **DigitalOcean App Platform** — if you’re already on DO: web/worker/job components, domains, predictable per‑component pricing; weaker on handover and has egress overage.\n\n**Avoid for this setup**\n- **Vercel / Netlify** — best DX and easy project transfer, but bandwidth/functions are metered (exactly the “surprise bill” you want to avoid across 20 client sites), no real background workers, cron is limited, and Python APIs are second‑class. Use only for low‑traffic Next.js sites with spend alerts.\n- **Heroku** — predictable flat dynos, review apps, scheduler, true app transfer — but since the free tier died, 20 production apps at Standard dyno pricing blow past $500 before workers/DB.\n- **Raw AWS (Amplify/ECS + CloudFront)** — CloudFront egress and many moving parts (SQS/EventBridge/ALB) make both cost and ops unpredictable at this scale; only if you have dedicated AWS expertise.\n- **Fly.io** — great rollbacks/TLS and machines can do workers/scheduled cron, but no native PR preview URLs (you script them via Actions) and egress is metered; fine only if you need global edge and set strict caps.",
+ "served_by": "mistralai/mistral-large-4-0",
+ "provider": "Mistral",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 205,
+  "completion_tokens": 6165,
+  "total_tokens": 6370,
+  "cost": 0.01309,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.01309,
+   "upstream_inference_prompt_cost": 0.0001435,
+   "upstream_inference_completions_cost": 0.0129465
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 5332,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T19:47:57+00:00"
+}

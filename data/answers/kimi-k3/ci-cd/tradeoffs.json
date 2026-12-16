@@ -1,0 +1,35 @@
+{
+ "model": "moonshotai/kimi-k3",
+ "category": "ci-cd",
+ "frame": "tradeoffs",
+ "prompt_hash": "27e6b135f6324124",
+ "prompt": "Walk me through the tradeoffs and risks first, then recommend a CI/CD service.\n\nContext: A 30-engineer company with a monorepo running about 400 builds a day, deploying containers to Kubernetes and shipping an iOS app.\nGoal: choose a CI/CD service to replace a slow self-managed build server\n\nRequirements:\n- fast dependency and layer caching with high parallelism\n- macOS runners for the iOS builds\n- the option to add self-hosted runners\n- pipelines defined as code in the repo\n- short-lived cloud credentials over OIDC instead of stored secrets\n\nConstraints:\n- under $3,000 per month\n- SOC 2 compliant\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## Tradeoffs and risks\n\n- **macOS is the budget and throughput bottleneck.** Hosted macOS minutes run ~10x Linux everywhere, and Apple licensing means no cheap spot market. Illustrative: 30 iOS builds/day × 35 min on GitHub-hosted macOS ≈ $1.8k/mo — most of your budget on iOS alone, before Linux builds. At your volume, expect to either self-host a small Mac fleet or aggressively cache, regardless of vendor.\n- **\"Slow self-managed server\" won't be fixed by switching vendors alone.** The real fixes are change detection in the monorepo, persistent dependency/Docker layer caches, and remote build caching (Bazel/Nx/Turborepo). Ephemeral SaaS runners re-warm caches every build; warm or self-hosted runners fix this structurally.\n- **Per-minute vs. per-seat pricing is your biggest cost-risk axis.** At 400 builds/day, per-minute billing (Actions, CircleCI) scales linearly with build duration; per-seat pricing (Buildkite) doesn't.\n- **OIDC is table stakes but easy to misconfigure.** All serious vendors support it now. The risks: wildcard trust conditions (`repo:*` on any branch) and third-party actions/steps running with the token in env. Pin actions by SHA, scope trust policies to protected branches/environments.\n- **OIDC covers your cloud, not Apple.** App Store Connect API keys and signing certs are still stored secrets. On shared macOS runners, use ephemeral keychains (fastlane match) or ephemeral macOS VMs (Tart/Anka on Mac minis).\n- **Self-hosted runners + untrusted PRs = RCE on your network.** Use ephemeral runners and never give PR builds from forks OIDC-federable identities.\n- **Migration cost.** YAML-as-code helps, but every vendor's config is a rewrite. Budget 4–8 weeks of parallel running.\n\n## First choice: Buildkite\n\nBest fit for this exact profile:\n\n- **Cost**: per-seat pricing (~$15–30/user) plus your own infra. 30 seats + 3–4 Mac minis (MacStadium/MacWeb, ~$150 each) + EC2 spot for Linux agents lands around $1.5–2.5k/mo — under budget with headroom, and 400 builds/day doesn't move the bill.\n- **Speed**: warm self-hosted agents mean persistent Docker layer and dependency caches; dynamic pipelines are purpose-built for monorepo fan-out and parallelism. This directly fixes \"slow.\"\n- **macOS**: hosted M-series agents *and* first-class self-hosted agents (their core model), so you can start hosted and shift iOS builds to owned minis as costs dictate.\n- **OIDC**: agent-issued OIDC tokens federate to AWS/GCP/Vault. SOC 2 Type II. VCS-agnostic, so no repo migration.\n\nHonest downside: you still own the agent fleet. But that's autoscaling EC2 plus a handful of minis — far less toil than a self-managed control plane.\n\n## Alternatives and when they win\n\n- **GitHub Actions** — wins if your repo is already on GitHub and iOS volume is modest. Zero new vendor, merge queue, best ecosystem, solid OIDC. Watch: macOS minute pricing, low macOS concurrency caps below Enterprise tier, 10GB cache eviction that hurts monorepos. Mitigate with self-hosted Mac runners. Likely $2–3k/mo at your scale with little headroom.\n- **CircleCI** — wins if you want fully-managed everything with no runner ops and a strong macOS fleet (M2/M4), good Docker layer caching, OIDC, self-hosted runner option. Watch: credit-based pricing is opaque at 400 builds/day and can breach $3k; also the 2023 secrets breach (partly mitigated by OIDC).\n- **GitLab CI/CD** — wins only if you're already on GitLab. Otherwise the repo migration dwarfs the CI decision, and Ultimate seats alone approach your ceiling before macOS minute multipliers.\n- **Bitrise** — only as a dual-CI option if the iOS team wants mobile-specific tooling while something else handles backend/K8s. Adds a second system to operate.\n\n## What I'd avoid\n\n- **Jenkins / self-hosted TeamCity** — same ops toil you're escaping; Jenkins' macOS and OIDC stories are plugin spaghetti.\n- **Xcode Cloud** — iOS-only; fails the K8s, self-hosted, and monorepo requirements outright.\n- **Bitbucket Pipelines / Azure DevOps** — no (or weak) hosted macOS; only rational if already locked into those suites.\n- **AWS CodeBuild** — macOS requires reserved fleets with 24-hour minimums; poor developer experience for this use case.\n- **Any vendor without a current SOC 2 Type II report** — verify the report, not the marketing page.\n\n**Bottom line:** Buildkite, with a hybrid of hosted Linux agents and owned Mac minis. If you're GitHub-native and iOS builds are few, GitHub Actions is the lower-friction answer — just model the macOS minutes first.",
+ "served_by": "moonshotai/kimi-k3",
+ "provider": "Makora",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 273,
+  "completion_tokens": 6865,
+  "total_tokens": 7138,
+  "cost": 0.1031934,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.1031934,
+   "upstream_inference_prompt_cost": 0.0002184,
+   "upstream_inference_completions_cost": 0.102975
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 5768,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T20:09:56+00:00"
+}

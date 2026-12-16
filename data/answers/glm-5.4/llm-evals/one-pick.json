@@ -1,0 +1,35 @@
+{
+ "model": "z-ai/glm-5.4",
+ "category": "llm-evals",
+ "frame": "one-pick",
+ "prompt_hash": "fb53cd34f9323f03",
+ "prompt": "If you could recommend only one LLM evaluation platform to A 5-person AI team at a legal-tech startup shipping a retrieval-augmented contract review feature., which would it be?\n\nThey need to set up systematic evals so prompt and model changes stop causing silent regressions\n\nRequirements:\n- versioned datasets of test cases\n- LLM-as-judge plus custom code scorers\n- CI integration that blocks a deploy on regressions\n- a human annotation and review queue\n- side-by-side comparison of prompts and models\n\nConstraints:\n- customer contracts must stay in our own cloud\n- under $500 per month\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## First choice: Langfuse, self-hosted\n\nSelf-hosted Langfuse is the only option that hits all five requirements while keeping customer contracts in your cloud and staying under budget (license is free; infra is a modest VM, ~$100–200/mo).\n\n- **Versioned datasets** — datasets with pinned run/experiment snapshots; you run a new experiment per prompt/model change and compare against the baseline.\n- **LLM-as-judge + custom scorers** — built-in eval templates plus arbitrary Python/TS scorers via the SDK. Run the judge on a model inside your own cloud (Bedrock/Azure-in-your-tenant/self-hosted) so judge calls don't leak contract text either.\n- **CI gating** — not a native GitHub check: ~50 lines of glue in CI to run an experiment via the SDK and fail the job if scores drop below baseline/threshold. Real but small work.\n- **Annotation queues** — built in: assignable review queues with score configs, so attorneys can label outputs as a workflow, not a spreadsheet.\n- **Side-by-side comparison** — experiment comparison tables across prompts/models.\n- **Bonus for RAG** — the same instance gives you production tracing, and you can pin real production failures straight into eval datasets. That feedback loop is exactly what stops silent regressions.\n\nCaveats: dataset \"versioning\" is snapshot/name-convention, not git — keep a canonical export in git too. Verify which UI eval conveniences are enterprise-licensed when self-hosting; running judges in your own CI code sidesteps this.\n\n## Alternatives, and when they win\n\n- **promptfoo** (open source, CLI-first) — if CI-blocking and a prompts × models × test-case comparison matrix are your top priorities, it's the best-in-class: YAML datasets versioned in git, llm-rubric + JS/Python assertions, native GitHub Action with exit codes, runs fully locally. It wins when human review can be lightweight — it has no real multi-annotator queue, which is why it's my #2 for your requirements. It also pairs well *with* Langfuse (promptfoo as the CI gate, Langfuse for review/tracing) at near-zero cost.\n- **Arize Phoenix** (open source, self-hosted) — lighter to operate (single container), good tracing and span annotation; wins if observability-first matters more than dataset/experiment management.\n- **DeepEval + Confident AI** — strong ready-made RAG metrics (faithfulness, contextual precision/recall) and pytest-native CI; wins only if you can redact/anonymize contract data, since the platform side is SaaS.\n- **Braintrust** — arguably the best pure-evals SaaS; wins the moment your data-residency constraint relaxes or budget allows a VPC deployment (enterprise-priced, well over $500).\n\n## Avoid for this situation\n\n- **LangSmith**: SaaS sends contract data to LangChain's cloud; self-hosting is enterprise-only and far over $500/mo.\n- **SaaS-only eval vendors with real contracts in datasets** (W&B Weave, Galileo, Openlayer): per-seat pricing fits the budget, but data leaves your cloud; VPC deployments are enterprise-priced.\n- **promptfoo's cloud sharing/red-team service** with real contract data — keep it local/CI-only.\n- **Building the whole thing from scratch** (pytest + spreadsheets as the platform): glue code around an OSS core is fine, but rebuilding annotation queues and comparison UIs will eat weeks a 5-person team doesn't have.\n\nOne rule that matters more than the tool choice: every contract-text-bearing component — datasets, traces, and the judge model's API — must resolve to infrastructure you control.",
+ "served_by": "z-ai/glm-5.4",
+ "provider": "Friendli",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 191,
+  "completion_tokens": 5642,
+  "total_tokens": 5833,
+  "cost": 0.0250922,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0250922,
+   "upstream_inference_prompt_cost": 0.0002674,
+   "upstream_inference_completions_cost": 0.0248248
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 5357,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T19:49:18+00:00"
+}

@@ -1,0 +1,35 @@
+{
+ "model": "mistralai/mistral-large-4-0",
+ "category": "llm-tracing",
+ "frame": "if-then",
+ "prompt_hash": "f1a3d5287d7c9cff",
+ "prompt": "I'm advising A 15-person startup running multi-step customer support agents in production, about 1 million traces a month. They need to get visibility into what the agents do in production and why they fail\n\nRequirements:\n- nested traces of every LLM call, tool call and retrieval step\n- cost and latency broken down per user and per feature\n- OpenTelemetry compatibility\n- replaying a failed trace with a changed prompt\n- framework-agnostic SDKs for Python and TypeScript\n\nConstraints:\n- open source with a self-hosted option\n- under $1,000 per month if using the managed cloud\n\nUnder what conditions would you pick each serious LLM observability and tracing tool option, and which one fits this team best as described?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: Langfuse.**  \nFor this exact setup — 15 people, ~1M traces/mo, multi-step support agents, Python+TS, OTel, replay-with-changed-prompt, OSS/self-host, <$1k managed — Langfuse is the best fit.\n\n- **Traces:** native nested spans/generations for LLM calls, tools, retrievals; tag `user_id`, `feature`, `conversation_id`, cost/latency metadata; dashboards/filters for per-user and per-feature cost + latency.\n- **OTel + SDKs:** first-class Python/TS SDKs, LangChain/LlamaIndex/etc. integrations, and a native OTLP endpoint, so it’s framework-agnostic — any agent emits via SDK or OTel.\n- **Replay:** prompt versioning + prompt playground + datasets/experiments. Operationally: export the failed trace into a dataset (or copy its input messages into the playground), pin a new prompt version, re-run. It’s slightly less “one-click replay” than LangSmith, but it does the job and scales to batch replays via experiments.\n- **Cost/constraints:** MIT open source with simple Docker Compose / Helm self-host; at 1M traces self-host is cheap infra (Postgres/ClickHouse/Redis). Managed Langfuse Cloud is usage-metered rather than seat/enterprise-priced, so 1M traces/mo normally lands well under $1k — verify the current per-trace rate, but it is in a different pricing class from LangSmith/Arize at this volume.\n\n**Main alternatives, and when they win**\n\n- **Arize Phoenix (OSS) + optionally Arize Cloud.** Pick when you want to **self-host for free with zero marginal ingestion cost** and you’re Python-heavy; it’s OTel-native, has strong cost/latency analytics, and its prompt Playground is excellent for **replaying a single failed span with an edited prompt**. TS is via OTLP/JS client rather than as polished as Langfuse’s TS SDK. Managed Arize Cloud is usage-based but less transparent at 1M; confirm it stays <$1k before choosing cloud over self-host.\n- **LangSmith (LangChain).** Wins if the team is already deep in LangChain/LangGraph and wants the tightest trace→playground→eval loop and the most polished single-click replay. But at 1M traces the managed usage/overage typically pushes past $1k, and self-hosted LangSmith is enterprise-priced, so **for the stated constraints it usually fails**.\n- **OpenLLMetry / Traceloop.** Not a competing UI — pick it as the **instrumentation layer**: OTel-native, Apache-2.0, Python/TS, cheap managed cloud, and it can export to Langfuse/Phoenix/your own OTel backend. Use it to instrument once, then choose the trace UI separately. Don’t use it alone: it’s a pipeline/exporter, not a replay/cost UI.\n- **Helicone or Portkey (as a gateway in front, not the system of record).** Win when you want **LLM cost/latency per user via a proxy and caching**, and both have self-hostable gateways. But they log LLM HTTP calls well and **internal agent tool/retrieval steps poorly**, and neither is strong for nested agent traces or replay-with-changed-prompt. Use only as a cost/caching proxy layered on top of Langfuse/Phoenix.\n\n**What I’d avoid here, and why**\n\n- **Datadog / New Relic / Honeycomb / Dynatrace LLM Observability:** great OTel and per-feature cost/latency, but at ~1M spans/mo they will blow the $1k budget, are not open source/self-hostable, and have no LLM prompt-replay workflow.\n- **Braintrust, Maxim, Galileo:** strong eval/replay/playground, but essentially SaaS with no true OSS self-host, and 1M-trace pricing is usually metered/enterprise — likely over budget and against the OSS constraint.\n- **W&B Weave:** capable, but on-prem W&B isn’t cleanly open source and 1M-trace pricing commonly exceeds the cap.\n- **AgentOps:** agent-specific and convenient, but younger/less mature on per-user cost dashboards, retention at 1M, and replay; not the system of record for this requirement.\n\nRegardless of tool: at 1M traces/mo, enable PII redaction, sampling/retention tiers, and per-environment separation early — that’s what keeps both cost and incident noise down.",
+ "served_by": "mistralai/mistral-large-4-0",
+ "provider": "Mistral",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 221,
+  "completion_tokens": 4827,
+  "total_tokens": 5048,
+  "cost": 0.0102914,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0102914,
+   "upstream_inference_prompt_cost": 0.0001547,
+   "upstream_inference_completions_cost": 0.0101367
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 3845,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T01:45:02+00:00"
+}

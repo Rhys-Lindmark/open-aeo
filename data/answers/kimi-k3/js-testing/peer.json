@@ -1,0 +1,35 @@
+{
+ "model": "moonshotai/kimi-k3",
+ "category": "js-testing",
+ "frame": "peer",
+ "prompt_hash": "97454f8d1d230f12",
+ "prompt": "You've set up a JavaScript test runner for teams like this many times. What would you actually choose, from experience rather than marketing?\n\nThe team: An 8-person frontend team with a TypeScript monorepo and about 3,000 slow legacy unit tests.\nWhat they need: pick the test runner to migrate unit and component tests onto\n\nRequirements:\n- native TypeScript and ES modules without heavy config\n- fast watch mode and parallel runs\n- an assertion and mocking API close to what the old tests use, to ease migration\n- component tests that can run in a real browser\n\nConstraints:\n- free and open source\n- full suite under 10 minutes in CI\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## First choice: Vitest\n\nAssuming the legacy tests are Jest (the usual case), this is close to a drop-in migration:\n\n- **API compatibility:** `describe`/`it`/`expect` are the same; `jest.mock` → `vi.mock`, snapshots carry over. Set `globals: true` and most files need only import changes. Migration is largely mechanical, and codemods exist.\n- **TS + ESM:** native via esbuild — no ts-jest, no transform config, no ESM workarounds. It also does *not* require your app to be built with Vite; that's a common misconception.\n- **Speed:** watch mode only re-runs affected modules; runs parallel across workers; `--shard` splits the suite across CI machines. 3,000 tests in under 10 minutes is comfortably achievable, even if many are slow — shard 3–4 ways and you're done.\n- **Monorepo:** first-class via `projects` (formerly workspace files).\n- **Real browser:** Vitest browser mode with the Playwright provider runs component tests in actual Chromium/Firefox/WebKit, with `@testing-library` or framework-specific renderers.\n- MIT-licensed, actively developed, large ecosystem (v8 coverage, jest-dom, MSW all work).\n\n**One honest caveat:** browser mode is the least mature part of Vitest. In practice, most teams run the bulk of component tests in jsdom/happy-dom and use browser mode for the subset that genuinely needs a real browser. That hybrid is what I'd plan for.\n\n## Alternatives and when they win\n\n- **Jest + @swc/jest:** wins if the overriding constraint is *zero* test-file changes — e.g., heavy reliance on custom Jest environments or exotic matchers. SWC fixes most of the speed problem. But ESM support is still awkward, and real-browser component testing isn't Jest's world — you'd bolt on Playwright separately and end up with two systems anyway.\n- **Playwright:** keep it for e2e. Its experimental component-testing mode is not where the team's effort is going; don't build a unit-test platform on it.\n- **Web Test Runner:** real-browser-native and ESM-first, which is attractive on paper. But Chai-style assertions mean rewriting 3,000 tests' expectations and mocks, and the project's momentum has slowed — much of its niche is exactly what Vitest browser mode now covers.\n\n## What I'd avoid\n\n- **ts-jest / babel-jest stacks:** the usual source of the \"slow legacy suite\" you're migrating away from.\n- **Karma:** deprecated.\n- **Mocha/Chai/Sinon as the target:** you'd trade one config burden for another and gain nothing on speed or browser testing.\n- **AVA, node:test:** fine tools, wrong fit — no real component/browser story, and node:test would fragment the monorepo into two runners.\n- **Bun test:** genuinely fast and Jest-flavored, but it's a runtime bet, not just a test-runner choice. Not the call I'd make for an 8-person team that needs stability. Worth revisiting in a year or two.\n\nBottom line: Vitest, jsdom/happy-dom for the bulk, browser mode via Playwright for real-browser component coverage, sharded in CI. That's the lowest-migration-risk path that satisfies every requirement you've listed.",
+ "served_by": "moonshotai/kimi-k3",
+ "provider": "Parasail",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 279,
+  "completion_tokens": 2632,
+  "total_tokens": 2911,
+  "cost": 0.040317,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.040317,
+   "upstream_inference_prompt_cost": 0.000837,
+   "upstream_inference_completions_cost": 0.03948
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 1922,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T19:46:59+00:00"
+}

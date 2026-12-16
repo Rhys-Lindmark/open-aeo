@@ -1,0 +1,35 @@
+{
+ "model": "z-ai/glm-5.4",
+ "category": "backend-as-a-service",
+ "frame": "peer",
+ "prompt_hash": "acebdde27c38ad99",
+ "prompt": "You've set up a backend-as-a-service platform for teams like this many times. What would you actually choose, from experience rather than marketing?\n\nThe team: A 3-person startup building a cross-platform iOS and Android social app for running clubs, with no dedicated backend engineer.\nWhat they need: pick a backend platform for database, auth, file storage and realtime so they do not run their own servers\n\nRequirements:\n- realtime updates for feeds and chat\n- file storage with image resizing\n- fine-grained access rules enforced on the server\n- serverless functions for custom logic\n- offline support on mobile\n\nConstraints:\n- open source or self-hostable, to limit lock-in\n- under $100 per month until about 50,000 users\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: Supabase.** I'd pick it without much hesitation for this exact profile.\n\n**Why it fits, requirement by requirement:**\n- **Fine-grained rules:** Postgres Row Level Security is the best rules engine in any BaaS. It's enforced in the database itself — stronger than app-layer checks — and relationship-based rules (\"can see posts for clubs I'm a member of\") are a natural join in a policy, not a fight.\n- **Realtime:** Postgres changes + broadcast channels are fine for feeds and workable for chat at your scale.\n- **Storage:** Built-in image transforms (resize/crop on the fly) via the storage API.\n- **Functions:** Deno Edge Functions for custom logic (push notifications, feed fan-out, webhooks).\n- **Lock-in:** This is the real reason. Your data is plain Postgres, auth users are a table, files are S3-compatible. If you leave, you take everything. That's not true of any other option here.\n- **Cost:** Pro plan is $25/mo; at 50k users you'll realistically land at $25–60/mo if you're disciplined about realtime message volume and image sizes.\n\n**The honest weakness:** no offline sync SDK. You build offline yourself — TanStack Query cache + optimistic writes covers feed reads and most writes acceptably; chat queues outgoing messages locally. If offline-first becomes truly non-negotiable later, PowerSync layers offline sync onto Supabase. For a running-club app (connectivity is usually fine outdoors), I wouldn't let this block the choice, but go in eyes-open.\n\n**Alternatives worth considering:**\n- **Nhost** — Hasura + Postgres. Wins if the team prefers GraphQL; Hasura's permission system is nearly as expressive as RLS, subscriptions are solid, image resizing included. Smaller ecosystem, fewer mobile examples.\n- **Appwrite** — Wins if you want the cheapest managed tier ($15) or an easier self-host story in principle. Loses on the rules engine: permissions are role/per-document based, so club-scoped access rules get clunky. Self-host is ~10+ Docker containers.\n- **PocketBase** — Wins on simplicity and cost: one Go binary, ~$10/mo on Fly.io, surprisingly expressive per-collection rules, built-in thumbnails. But single-node SQLite is a real ceiling for a social app heading to 50k users, \"functions\" are server-side JS hooks rather than serverless, and you are now the ops person. Great for MVP-to-10k; I wouldn't make it the default here.\n\n**Avoid:**\n- **Firebase** — say it plainly: it has the best offline mobile SDK and realtime story in the business, and if your open-source constraint disappeared it would be a close call. But it fails your hard constraint: closed source, not self-hostable, proprietary NoSQL and rules language, and pricing that can spike unpredictably. Choosing it means accepting permanent lock-in.\n- **AWS Amplify** — not meaningfully self-hostable, and the glue across Cognito/AppSync/Lambda/IAM is exactly the backend complexity a team with no backend engineer should not take on. Opaque billing across many services.\n- **Parse Server, Backendless** — either you're running a stale self-hosted stack with no portability advantage over Supabase, or you're locked into a small vendor. No reason to pick these in 2025.\n\n**Bottom line:** Supabase Pro ($25/mo) with careful RLS policies and a small offline-caching layer. Write tests against your RLS policies — misconfigured policies are the one way this setup silently leaks data.",
+ "served_by": "z-ai/glm-5.4",
+ "provider": "Modal",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 218,
+  "completion_tokens": 2938,
+  "total_tokens": 3156,
+  "cost": 0.0132324,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0132324,
+   "upstream_inference_prompt_cost": 0.0003052,
+   "upstream_inference_completions_cost": 0.0129272
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 2171,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T01:48:33+00:00"
+}

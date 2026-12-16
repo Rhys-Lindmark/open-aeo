@@ -1,0 +1,35 @@
+{
+ "model": "deepseek/deepseek-v4.1-flash-1017",
+ "category": "ai-sandboxes",
+ "frame": "plain",
+ "prompt_hash": "f2bf7e6f0a93ed8b",
+ "prompt": "We are A 7-person startup building a data-analysis agent that writes and runs Python on user-uploaded files.\n\nWe need to pick a hosted sandbox to execute untrusted, AI-generated code safely\n\nRequirements:\n- strong isolation, at the microVM level or equivalent\n- sandboxes that start in under a second\n- Python and Node environments where the agent can install packages\n- persistent filesystems and snapshots between sessions\n- SDKs in Python and TypeScript, scaling to 1,000 concurrent sandboxes\n\nConstraints:\n- per-second usage pricing\n- untrusted code must never reach our internal network\n\nWhich sandbox for running AI-generated code should we use?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: E2B.** It is the closest fit for an AI-code sandbox at a 7-person startup: Firecracker microVM isolation, sub-second sandbox starts, Python and TypeScript SDKs, Python/Node templates with `pip`/`npm`, pause/resume plus filesystem snapshots, and per-second usage billing. Use it with a custom template and network lockdown.\n\n**Conditions before committing:** run a POC that proves (1) ~1,000 concurrent sandboxes under your quota, (2) snapshot/persistence semantics, and (3) default-deny egress to your private network. Put sandboxes in a separate vendor account/network with **no VPC peering/private link**, block RFC1918/link-local/cloud-metadata endpoints, and allow package installs only through an egress proxy to PyPI/npm if needed.\n\n**Alternatives worth considering:**\n- **Runloop** — good if you need more durable “devbox” workflows, snapshots, and Python/TS SDKs. Wins when E2B’s persistence/workflow model is too limited; verify microVM isolation and egress controls.\n- **Daytona** — consider if you want open-source/self-hostable control or better cost leverage. Wins for control; verify the isolation mode is microVM-equivalent and that egress can be locked down.\n- **Modal Sandboxes** — strong if your stack is Python-first and you already use Modal. Wins on Python ecosystem and compute integration; verify sub-second starts, TS SDK maturity, and snapshot semantics.\n- **Fly.io Machines** — only if you have platform engineering bandwidth. Firecracker microVMs and fast starts, but you build the sandbox orchestration, SDK layer, snapshots, and security controls yourself.\n- **CodeSandbox SDK** — plausible if you are TS-first; less compelling if Python is first-class.\n\n**Avoid for this use case:**\n- **Plain Docker/Kubernetes containers** for untrusted AI code — shared kernel; escape risk is not acceptable.\n- **AWS Lambda / Cloud Functions / Cloud Run** — no real persistent filesystem/snapshots, package-install friction, time limits, and not designed as interactive sandboxes.\n- **Browser/WASM sandboxes** — fine for some Python, but package compatibility and Node support will bite you.\n- **Replit/Codespaces-style dev environments** — not built as your untrusted-code isolation boundary and usually not priced/controlled for 1,000 ephemeral sandboxes.\n- Any vendor where you cannot enforce **default-deny egress / no private-network routes**; that is a hard gate, not a nice-to-have.",
+ "served_by": "deepseek/deepseek-v4.1-flash-1017",
+ "provider": "Relace",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 221,
+  "completion_tokens": 3839,
+  "total_tokens": 4060,
+  "cost": 0.00040158,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.00040158,
+   "upstream_inference_prompt_cost": 1.768e-05,
+   "upstream_inference_completions_cost": 0.0003839
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 3372,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T01:02:19+00:00"
+}

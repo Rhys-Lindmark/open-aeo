@@ -1,0 +1,35 @@
+{
+ "model": "z-ai/glm-5.4",
+ "category": "backend-as-a-service",
+ "frame": "if-then",
+ "prompt_hash": "8434cb12a4d7ff24",
+ "prompt": "I'm advising A 3-person startup building a cross-platform iOS and Android social app for running clubs, with no dedicated backend engineer. They need to pick a backend platform for database, auth, file storage and realtime so they do not run their own servers\n\nRequirements:\n- realtime updates for feeds and chat\n- file storage with image resizing\n- fine-grained access rules enforced on the server\n- serverless functions for custom logic\n- offline support on mobile\n\nConstraints:\n- open source or self-hostable, to limit lock-in\n- under $100 per month until about 50,000 users\n\nUnder what conditions would you pick each serious backend-as-a-service platform option, and which one fits this team best as described?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## First choice: Supabase (managed)\n\nIt's the only option that hits every requirement *and* the open-source/self-hostable constraint, without you running servers.\n\n- **Fine-grained server rules:** Postgres Row Level Security — as expressive as anything on the market.\n- **Realtime:** Postgres changes, Broadcast, and Presence channels cover feeds and chat.\n- **Storage:** built-in image resizing/transformation on URLs (full features on the $25/mo Pro plan).\n- **Functions:** Deno-based edge functions for custom logic.\n- **Cost:** Pro plan + usage stays comfortably under $100/mo at 50k users (image egress is the only wildcard).\n- **Lock-in:** Apache-licensed and self-hostable, and your data is plain Postgres — the best exit story of any BaaS.\n\n**The one weak spot:** no first-party offline sync. Fix with PowerSync (Postgres-to-SQLite sync on device, has a free tier) or a simpler local cache (e.g., persisted React Query/WatermelonDB) if \"offline\" just means reading cached feeds and queueing messages. If they later discover they need heavy offline-first sync (e.g., GPS run recording in dead zones), revisit Firebase.\n\n## Alternatives, and when they win\n\n- **Firebase (Firestore + Auth + Storage + Cloud Functions)** — Wins if the team drops the open-source requirement and offline support is the top priority: Firestore's built-in offline persistence is best-in-class, and Flutter/RN SDKs are the most polished. Image resizing needs the \"Resize Images\" extension (a Cloud Function). Watch per-read pricing — poorly designed feeds can blow past $100/mo, and you're fully locked in. This is the runner-up purely because it fails a stated constraint.\n- **Nhost** — Wins if the team prefers GraphQL: Hasura permissions are excellent for fine-grained rules, storage includes image resizing, functions included. Open-source and self-hostable, but a smaller ecosystem and smaller company risk.\n- **Appwrite** — Wins if they want fully OSS with a simple managed cloud (roughly $15/member/mo) and are happy with its simpler row-level permissions and weaker complex-query story. Fine for v1; relational queries won't match Postgres.\n- **PocketBase** — Only if they'd accept running one tiny VPS (~$5/mo) despite saying they won't: single Go binary with auth, realtime, thumbnails, and API rules. It violates the \"no servers\" constraint and is single-node SQLite, so it's an MVP play, not the 50k-user plan.\n\n## Avoid\n\n- **AWS Amplify/AppSync + Cognito:** the worst DX for a team with no backend engineer (IAM/Cognito debugging will eat weeks), with lock-in but none of Firebase's simplicity payoff.\n- **MongoDB Atlas Device SDK (Realm):** being sunset (deprecated 2024) — dead end.\n- **Self-hosting anything (Supabase, Parse, Appwrite) from day one:** you become the ops team; keep self-hosting as an exit hatch, not the starting point.\n- **Stream/Sendbird for chat now:** great products, but the cost scales badly against this budget and neither meets the OSS constraint; revisit only if chat becomes the core differentiator.\n\n**Bottom line:** Supabase + PowerSync for offline, ~$25–75/mo at this scale. Switch to Firebase only if built-in offline sync turns out to be the make-or-break feature and they accept lock-in.",
+ "served_by": "z-ai/glm-5.4",
+ "provider": "Modal",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 213,
+  "completion_tokens": 4414,
+  "total_tokens": 4627,
+  "cost": 0.0197198,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0197198,
+   "upstream_inference_prompt_cost": 0.0002982,
+   "upstream_inference_completions_cost": 0.0194216
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 3676,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T19:58:18+00:00"
+}

@@ -1,0 +1,35 @@
+{
+ "model": "mistralai/mistral-large-4-0",
+ "category": "document-parsing",
+ "frame": "if-then",
+ "prompt_hash": "f3285b2ec7040991",
+ "prompt": "I'm advising A 15-person mortgage-tech company processing about 50,000 pages a day of PDFs, scans and bank statements. They need to turn messy documents into structured data for underwriting and for retrieval-augmented search\n\nRequirements:\n- accurate extraction of complex, multi-page tables\n- handles scanned and partly handwritten pages\n- structured JSON output that follows a given schema\n- layout-aware chunking for retrieval\n- per-field confidence scores\n\nConstraints:\n- zero data retention\n- around $0.01 per page or less\n\nUnder what conditions would you pick each serious document parsing API option, and which one fits this team best as described?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: a two‑tier pipeline, not a single “analyze” call.** At 50k pages/day (~1.5M pages/mo) your $0.01/page cap is ~$15k/mo. That budget rules out list‑price “extract forms/tables” tiers (AWS Textract AnalyzeDocument, Azure custom neural) for the whole volume, but it is enough for: **cheap layout/OCR for most pages + a zero‑retention VLM only on hard pages.**\n\n- **Tier 1 (bulk, printed/scanned):** self‑host **Unstructured** (open source) or **IBM Docling** in your own VPC → layout‑aware elements/chunks, table extraction, page+bbox metadata. Zero retention by construction (data never leaves your cloud); cost ≈ compute, well under $0.01/page. If you’d rather not operate anything, use **Mistral OCR**, **Reducto**, or **LlamaParse** as the API — but only after their DPA contractually confirms no retention/no training.\n- **Tier 2 (handwritten, messy multi‑page tables, low‑confidence fields):** a **zero‑retention VLM API with structured output + Batch** — OpenAI (Batch API, JSON schema), Anthropic Claude, or Gemini on Vertex with no‑retention set — emitting your JSON schema **with a 0–1 confidence per field** and a `needs_review` flag. Fuse: take VLM JSON wherever Tier‑1 confidence < ~0.8; keep Tier‑1 chunks for RAG. Calibrate the LLM’s self‑reported confidence on a labeled set and add rule checks (totals reconcile, dates/SSN formats); route <0.8 to human review (normal for underwriting).\n\nIf you insist on **one managed parsing API**, the best single‑vendor fit is **Azure AI Document Intelligence**: strong handwriting in the Read model, mortgage prebuilts (1003/1004), custom neural models for schema + native per‑field confidence, block/geometry output for layout chunking, and a credible BAA/zero‑retention/CMK/private‑endpoint posture — **only if** a committed‑use discount at 1.5M pp/mo lands ≤$0.01/page; otherwise it busts the budget.\n\n**Main alternatives and when they win**\n- **Google Document AI:** win if you’re already on GCP and want specialized processors (Form Parser, Bank Statement Parser) + Document OCR + custom extractor with per‑entity confidence; CMEK/VPC‑SC/no‑training is solid. Weaker than Azure on handwriting; price needs a commit at your volume.\n- **AWS Textract / AnalyzeLending:** win if you’re AWS‑centric and want Lending APIs (1003/1008), natural‑language “Queries,” and block‑level confidence/geometry for chunking. Loses here: forms/tables list price is far above $0.01/page and handwriting is the weakest of the clouds.\n- **Reducto / LlamaParse / Mistral OCR (managed parsing APIs):** win when you want one‑call high‑accuracy tables → markdown/JSON + bboxes (good for chunking) at low per‑page cost, and you accept a vendor DPA with zero retention (verify per vendor; LlamaParse/Unstructured managed clouds retain unless private deploy). Reducto/LlamaParse “agentic” modes can map to schema and give confidence; Mistral OCR gives structure/bbox but you add confidence downstream.\n- **Frontier VLM alone (OpenAI/Anthropic/Google):** best raw accuracy on handwritten + complex tables, but as the *whole* volume at 50k ppd it exceeds $0.01/page unless images are small and you use cheap/Batch models — which hurts exactly the cases you care about. Use selectively (Tier 2), not wholesale.\n\n**Avoid**\n- **Ocrolus, Lendable, Heron, DocVelocity, Informative Research** as the parsing layer: mortgage *workflow*/asset‑verification products, not schema‑driven parsing APIs; opaque pricing typically >$0.01/page and retention is not zero by default.\n- **Rossum, Veryfi, Klippa, Nanonets** for underwriting docs: invoice/receipt‑centric; weak on handwritten mortgage pages and multi‑page bank‑statement tables (fine for AP, not here).\n- **Nougat/Marker as the sole parser** for scans/handwriting: strong on clean academic PDFs, not bank statements; no native schema/confidence.\n- **OCR‑only (DetectDocumentText/Read) + regex:** no tables, no confidence, no handwriting — fails the spec.\n- **Any vendor without a signed DPA/BAA stating:** no retention of inputs/outputs, no training on your data, deletion SLA for transient data, data residency, CMK, subprocessor list, SOC 2/FedRAMP/HITRUST as relevant, plus GLBA/Safeguards and lender (Fannie/Freddie) data‑handling clauses. “Zero retention” must be contractual, not a marketing line. Also embed in‑VPC (e.g., BGE/GTE) rather than a retention‑ambiguous embedding SaaS.\n\nPractical notes: render PDF pages to ~150–200 DPI JPEG before any VLM (token cost dominates); chunk at ~300–800 tokens keeping table rows intact and storing `doc_id, page, bbox, field_confidence` in metadata; dedup/caching helps a lot since many statement pages repeat. Prices/retention terms change — re‑verify current per‑page pricing and the DPA before committing.",
+ "served_by": "mistralai/mistral-large-4-0",
+ "provider": "Mistral",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 205,
+  "completion_tokens": 8920,
+  "total_tokens": 9125,
+  "cost": 0.0188755,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0188755,
+   "upstream_inference_prompt_cost": 0.0001435,
+   "upstream_inference_completions_cost": 0.018732
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 7705,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T19:57:59+00:00"
+}

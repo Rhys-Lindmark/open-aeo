@@ -1,0 +1,35 @@
+{
+ "model": "z-ai/glm-5.4",
+ "category": "llm-tracing",
+ "frame": "if-then",
+ "prompt_hash": "f1a3d5287d7c9cff",
+ "prompt": "I'm advising A 15-person startup running multi-step customer support agents in production, about 1 million traces a month. They need to get visibility into what the agents do in production and why they fail\n\nRequirements:\n- nested traces of every LLM call, tool call and retrieval step\n- cost and latency broken down per user and per feature\n- OpenTelemetry compatibility\n- replaying a failed trace with a changed prompt\n- framework-agnostic SDKs for Python and TypeScript\n\nConstraints:\n- open source with a self-hosted option\n- under $1,000 per month if using the managed cloud\n\nUnder what conditions would you pick each serious LLM observability and tracing tool option, and which one fits this team best as described?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## First choice: Langfuse\n\nIt hits every requirement as written:\n\n- **Nested traces**: trace → span/generation/event tree covers LLM calls, tools, and retrievers natively.\n- **Cost/latency per user and feature**: `userId` on every trace, tags/metadata for features, filterable cost and latency dashboards.\n- **OpenTelemetry**: v3 SDKs are built on OTel and it exposes an OTLP ingestion endpoint, so you can instrument with plain OTel if you want.\n- **Replay**: Playground lets you load a trace's LLM step, edit the prompt, and re-run against the same model.\n- **SDKs**: framework-agnostic Python and TypeScript.\n- **License/cost**: MIT core, self-hostable (Docker/K8s: Postgres + ClickHouse + Redis + blob store). Cloud pricing is per observation (~$0.50/1k units above the included tier) — roughly $500/mo at 1M units, but see the pricing caveat below.\n\n## Main alternatives — when they win\n\n- **Opik (Comet)** — closest all-around competitor. Apache 2.0, self-hostable, Python/TS SDKs, OTel support, strong evals and a playground with trace replay. Wins if you want heavier experimentation/eval workflows or prefer its self-host stack. Check its per-unit cloud pricing against your volume.\n- **Arize Phoenix** — OpenTelemetry-native (OpenInference conventions), very cheap/light to self-host (single container), strongest-in-class for evals, drift, and production monitoring. Wins if evaluation and model-quality monitoring matter as much as tracing; slightly weaker on per-user cost analytics UX.\n- **LangSmith** — best-in-class debugging UI, annotation queues, human-in-the-loop, and trace replay in the playground. Wins **only if** you're deeply committed to LangChain/LangGraph *and* willing to relax the open-source requirement — it's closed source, self-hosting is enterprise-only, and span-based usage pricing at 1M multi-step traces is unpredictable against the $1k cap.\n- **Braintrust** — wins if eval-driven development is the primary workflow and tracing is secondary; closed source, so it fails the OSS constraint as a primary tool.\n- **DIY: OpenTelemetry (GenAI semantic conventions or OpenInference) → OTel Collector → Grafana/ClickHouse/Tempo** — fully open source, trivially under budget, zero lock-in. Wins only if you have platform capacity to build cost dashboards and replay tooling yourself; for a 15-person startup, that's usually a distraction.\n\n## What I'd avoid here\n\n- **Datadog LLM Observability / Honeycomb / New Relic AI add-ons** — closed source, no prompt-replay workflow, and pricing that scales badly with high-volume spans; they're APM-first, not agent-debugging-first.\n- **Weights & Biases Weave** — closed source and gets expensive at 1M traces/month; self-hosting is enterprise-only.\n- **Gateway-proxy-first tools (Helicone, Portkey) as your primary tracer** — fine for single-call logging and cost control, but nested multi-step agent semantics and OTel-native exports are weaker than the three above. Portkey's gateway is worth a look separately if you later want routing/fallbacks, not as the answer to this brief.\n- **Framework-native tracing only** (e.g., LlamaIndex callbacks) — violates framework-agnosticism and locks you in.\n\n## Two caveats before you commit\n\n1. **Do the unit math.** Managed pricing counts *observations*, not traces. 1M multi-step traces at 5–10 observations each can blow past $1k/mo on any managed tier. Mitigations: sample successful traces, keep failed traces at 100%, or self-host (Langfuse/Opik self-hosted costs roughly a few hundred dollars/month of infra at this scale). This is exactly why the OSS/self-host requirement matters — it's your cost escape valve.\n2. **\"Replay the full agent run with a changed prompt\" doesn't fully exist anywhere.** Langfuse, Opik, Phoenix, and LangSmith all replay *individual LLM steps* in a playground. Re-executing an entire nested agent trace with a modified prompt requires a re-run harness in your own app (or a dataset-based re-run). Budget a small engineering task for that regardless of vendor.\n\n**Bottom line**: Langfuse, self-hosted or on cloud with sampling, instrumented via OpenTelemetry so you can swap backends later; Opik and Phoenix as the backups to prototype in a week-long bake-off.",
+ "served_by": "z-ai/glm-5.4",
+ "provider": "Modal",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 217,
+  "completion_tokens": 6038,
+  "total_tokens": 6255,
+  "cost": 0.026871,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.026871,
+   "upstream_inference_prompt_cost": 0.0003038,
+   "upstream_inference_completions_cost": 0.0265672
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 5057,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T20:01:22+00:00"
+}

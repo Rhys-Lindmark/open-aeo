@@ -1,0 +1,35 @@
+{
+ "model": "deepseek/deepseek-v4.1-flash-1017",
+ "category": "agent-frameworks",
+ "frame": "peer",
+ "prompt_hash": "a9cf4ec75981a237",
+ "prompt": "You've set up a AI agent framework for teams like this many times. What would you actually choose, from experience rather than marketing?\n\nThe team: An 8-person engineering team at a B2B SaaS company, working in Python, building an agent that triages and drafts replies to support tickets.\nWhat they need: pick the framework to build the production agent on\n\nRequirements:\n- tool calling and structured outputs\n- multi-step and multi-agent orchestration with human approval steps\n- persistent state so runs can pause and resume\n- model-agnostic across providers\n- hooks for tracing and evals\n\nConstraints:\n- open source\n- stable enough for production, not a research prototype\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: LangGraph (open-source core), used as the orchestration/state layer — not “all of LangChain.”**  \nFor this team and this use case, it has the fewest gaps against the full requirements: Python-first, graph/subgraph orchestration, tool calling, structured outputs via Pydantic/`with_structured_output`, Postgres checkpointer for pause/resume, `interrupt()` for human approval, model-agnostic through LangChain integrations or LiteLLM, and tracing/eval hooks via callbacks/OpenTelemetry/Langfuse/LangSmith. It is production-usable if you pin versions and keep a thin abstraction around models/tools. I would not build on legacy LangChain `AgentExecutor`.\n\n**Recommended shape:** LangGraph + Postgres checkpointer + Pydantic schemas + LiteLLM/provider adapters + Langfuse or OTel-based tracing/evals. Use subgraphs for triage/draft/review agents and explicit approval nodes.\n\n**Main alternatives, and when they win:**\n- **Temporal + Pydantic AI (or a small custom agent loop):** wins when durability, retries, auditability, and long-running human approvals are the dominant concern, or the team already operates Temporal. More engineering than LangGraph, but a stronger workflow foundation. Pydantic AI gives typed tools/structured outputs and provider flexibility; Temporal gives pause/resume and signals.\n- **Pydantic AI alone / with pydantic-graph:** wins for simpler, strongly typed single-agent or lightly multi-step flows. Great output schemas and model-agnostic design; less batteries-included for complex multi-agent durable approvals than LangGraph/Temporal.\n- **Haystack:** worth considering if the team is pipeline/RAG-heavy and wants a mature DAG-style framework; less compelling for this human-in-loop, multi-agent stateful workflow.\n\n**I would avoid for this situation:**\n- **CrewAI:** fast demos, but the abstractions hide control and are not where I’d put a production B2B support path with durable approvals and evals.\n- **AutoGen/AG2:** too research/prototype-flavored and API-churny for this production requirement.\n- **OpenAI Agents SDK/Assistants as the primary runtime:** fine if OpenAI-only, but this requirement is explicitly model-agnostic and durable/human-in-loop; don’t make it the core.\n- **Raw LangChain `AgentExecutor`/legacy chains:** weak fit for durable state, interrupts, and production observability.\n- **No-code agent builders (Dify/Flowise, etc.) as the core support agent:** hard to version, test, audit, and integrate cleanly into a SaaS product.",
+ "served_by": "deepseek/deepseek-v4.1-flash-1017",
+ "provider": "Relace",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 223,
+  "completion_tokens": 2494,
+  "total_tokens": 2717,
+  "cost": 0.00026724,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.00026724,
+   "upstream_inference_prompt_cost": 1.784e-05,
+   "upstream_inference_completions_cost": 0.0002494
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 1943,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T01:01:36+00:00"
+}

@@ -1,0 +1,35 @@
+{
+ "model": "z-ai/glm-5.4",
+ "category": "agent-memory",
+ "frame": "plain",
+ "prompt_hash": "eb2d86138b3e463d",
+ "prompt": "We are A 3-person startup building an AI tutor app for high school students.\n\nWe need to give the tutor long-term memory of each student across sessions\n\nRequirements:\n- stores facts, preferences and progress across sessions\n- automatic extraction, updating and forgetting of memories\n- low-latency retrieval during a live conversation\n- strict per-user isolation and full deletion on request\n- works with any underlying model\n\nConstraints:\n- under $200 per month at 20,000 users\n- GDPR and student-privacy compliant\n\nWhich memory layer for AI agents should we use?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## First choice: self-hosted **Mem0** (open source) on **Postgres + pgvector**, in your own cloud account (EU region)\n\nWhy it fits:\n- **Automatic extraction, updating, forgetting**: built-in LLM extraction pipeline with ADD / UPDATE / DELETE operations, so stale facts get superseded or dropped.\n- **Model-agnostic**: swap in any LLM/embedder (Claude Haiku, GPT-4o-mini, Gemini Flash, Ollama) via config.\n- **Isolation & deletion**: memories scoped by `user_id`; a delete-all-for-user API satisfies erasure requests; one Postgres instance means one datastore to purge (add row-level security as belt-and-braces).\n- **Latency**: retrieval is a single filtered vector query (~10–50 ms). Run extraction **async** after each turn/session end so it's off the live path.\n- **Cost**: the memory layer itself is nearly free — a small Postgres is $20–60/mo. The real cost driver is extraction LLM calls: 20k users × ~8 sessions/mo × small-model extraction lands roughly $100–150/mo with a mini-class model and session-end batching. Tight, but under $200.\n\nCaveat: Mem0's abstraction is thin — if its extraction prompts fight you, the DIY version below is the same architecture.\n\n## Alternatives worth considering\n\n- **Graphiti** (Zep's open-source temporal knowledge graph) — **wins when** you need time-aware memory: facts with validity intervals (\"struggled with fractions in Sept\" superseded by \"mastered in Nov\"), relationship reasoning over a student's history. Costs: Neo4j/FalkorDB ops and slower graph queries — more than a 3-person team needs at v1.\n- **LangMem** (LangChain) — **wins only if** you're already building the tutor agent on LangGraph; then memory is native. Otherwise it drags in the whole LangGraph runtime.\n- **DIY on plain Postgres + pgvector** — genuinely viable, and nearly what Mem0 does internally: table of `(user_id, fact, type, embedding, created_at, superseded_at)`, your own extraction prompt, filtered vector search. Pick this if you want zero abstraction and maximum control over GDPR deletion; pick Mem0 if you want the pipeline prebuilt.\n\n## Avoid\n\n- **Managed memory SaaS at paid tiers** (Zep Cloud, Mem0 platform) — per-user/usage pricing will exceed $200 at 20k users, and sending K-12 student PII to an extra processor complicates GDPR/FERPA (DPAs, subprocessor lists).\n- **Vendor-hosted memory** (OpenAI Assistants memory, ChatGPT-style memory) — model lock-in, weaker per-user deletion guarantees, and consumer terms unsuitable for minors' data.\n- **Full agent frameworks** (Letta/MemGPT) just for memory — overkill; you need the memory slice, not the runtime.\n- **Confusing a vector DB with a memory layer** (Pinecone/Weaviate/Qdrant cloud) — they store vectors; extraction/update/forget logic is still yours to build, and a managed cluster adds cost. pgvector on Postgres you already need is enough at this scale.\n- **Context-stuffing** (raw chat history or rolling summary only) — cost grows with history and cross-session recall degrades.\n\n## Compliance quick notes\n\n- EU-region hosting; DPA with your model API provider (major providers offer no-training terms).\n- Cascade deletion: memories → embeddings → caches → logs, plus a documented backup-expiry policy.\n- Parental-consent rules for minors (GDPR Art. 8 in the EU; FERPA if serving US schools).\n\n**Bottom line:** self-hosted Mem0 OSS on Postgres+pgvector, or the equivalent DIY on pgvector, with async extraction on a cheap model. Everything else either busts the budget, adds a data processor, or locks you to one model.",
+ "served_by": "z-ai/glm-5.4",
+ "provider": "Inferact vLLM",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 180,
+  "completion_tokens": 4983,
+  "total_tokens": 5163,
+  "cost": 0.0221772,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0221772,
+   "upstream_inference_prompt_cost": 0.000252,
+   "upstream_inference_completions_cost": 0.0219252
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 4136,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T01:31:00+00:00"
+}

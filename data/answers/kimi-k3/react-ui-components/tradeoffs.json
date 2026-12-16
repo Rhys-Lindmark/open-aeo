@@ -1,0 +1,35 @@
+{
+ "model": "moonshotai/kimi-k3",
+ "category": "react-ui-components",
+ "frame": "tradeoffs",
+ "prompt_hash": "063549f8628acd67",
+ "prompt": "Walk me through the tradeoffs and risks first, then recommend a React component library.\n\nContext: A 5-person startup building a data-heavy admin dashboard in React and TypeScript, styled with utility-first CSS.\nGoal: choose the component library the whole UI will be built on\n\nRequirements:\n- accessible components that meet WCAG 2.1 AA\n- a strong data table, date picker and combobox\n- easy theming to match the brand\n- excellent TypeScript types\n\nConstraints:\n- free, permissive open source license\n- no large runtime styling dependency that bloats the bundle\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## Tradeoffs and risks\n\n- **Own the code vs. depend on a library.** shadcn/ui copies components into your repo (full control, perfect brand fit) but you maintain them; a dependency like React Aria gets upstream fixes but constrains markup. For a 5-person team, diff-based upgrades are the hidden cost of the copy-paste model — partially offset because shadcn components are thin styling layers over Radix primitives, so a11y fixes still flow via `npm update`.\n- **Accessibility is a property of your composed app, not the library.** Radix/React Aria give you WAI-ARIA-compliant primitives, but you can still fail WCAG 2.1 AA through theme contrast, missing labels, or broken focus order in custom composites. Budget for axe in CI regardless of choice.\n- **The data grid is where \"free and permissive\" runs out.** No styled, MIT-licensed grid with grouping/pivoting/Excel export exists — those features are exactly what MUI X Pro and AG Grid Enterprise charge for. The standard free answer is headless logic (TanStack Table) that you style yourself. If your roadmap needs pivots or Excel export in year two, decide that budget now.\n- **Runtime CSS-in-JS conflicts with your constraints twice**: bundle weight (Emotion/cssinjs) *and* fighting Tailwind as a second styling system. This eliminates most \"batteries-included\" kits.\n- **Assembly cost.** Headless approaches mean you (or shadcn's templates) wire up the Combobox and Date Picker. That's days of work now in exchange for no migration pain later — usually the right trade for a product you'll live in for years.\n\n## Recommendation: shadcn/ui (Radix UI + Tailwind) with TanStack Table\n\n- **License**: MIT across the stack (shadcn/ui, Radix, TanStack, react-day-picker, cmdk).\n- **Bundle**: zero runtime styling — Tailwind compiles at build time; components live in your repo and tree-shake naturally.\n- **Accessibility**: Radix primitives follow the WAI-ARIA authoring practices; strong focus/keyboard management out of the box.\n- **TypeScript**: Radix and TanStack types are best-in-class.\n- **Theming**: edit CSS variables and Tailwind tokens — the easiest brand matching available, since you own the markup.\n- **The three hard components**: Table = TanStack Table (shadcn ships an integration recipe; add TanStack Virtual for large datasets) — this is the strongest free option. Combobox = Command (cmdk) + Popover pattern, solid. Date Picker = react-day-picker — the weakest of the three: fine for dates/ranges, weak on time selection and non-Gregorian calendars. If dates get serious, drop in React Aria's date components under the same Tailwind styling; they compose cleanly.\n\n## Alternatives — when they win\n\n- **React Aria Components (Apache-2.0)**: wins if accessibility/i18n is your top differentiator (best date picker and combobox behavior available, unmatched locale handling) and you'd rather depend on a maintained library than own component code. Pair with TanStack Table for heavy grids.\n- **Mantine v7 (MIT)**: wins if you want one vendor, everything included, MVP in weeks. No runtime styling engine in v7, good dates/combobox — but you accept Mantine's theming system (a second paradigm alongside Tailwind), a basic core table, and good-not-great a11y.\n- **Base UI (MUI's headless reboot)**: promising and Tailwind-friendly, but component coverage is still thin — watch list, not foundation.\n\n## Avoid for this situation\n\n- **MUI Core + MUI X**: Emotion runtime violates your bundle constraint, and the Data Grid features a data-heavy dashboard will want (row grouping, pinning, aggregation) sit behind a commercial license — a trap you'll feel in year two.\n- **Ant Design**: runtime cssinjs, heavy bundle, weakest accessibility of the majors, theming fights Tailwind.\n- **Chakra UI**: same runtime-styling objection; v3 still imposes its own styling paradigm on a utility-first codebase.\n- **AG Grid as your foundation**: it's a grid, not a component library; theming clashes with Tailwind, and the enterprise paywall sits on exactly your future features. Acceptable later as a specialist grid *if* you budget for it.\n\nOne caveat on the first choice: run an axe audit on your themed components early — Radix gets you ARIA-correct, but AA contrast in *your* brand palette is on you.",
+ "served_by": "moonshotai/kimi-k3",
+ "provider": "Wafer",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 260,
+  "completion_tokens": 5270,
+  "total_tokens": 5530,
+  "cost": 0.050654416,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 64,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.050654416,
+   "upstream_inference_prompt_cost": 6.2416e-05,
+   "upstream_inference_completions_cost": 0.050592
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 4702,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T19:48:02+00:00"
+}

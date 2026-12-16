@@ -1,0 +1,35 @@
+{
+ "model": "z-ai/glm-5.4",
+ "category": "relational-databases",
+ "frame": "one-pick",
+ "prompt_hash": "bfa986cf5630eeb2",
+ "prompt": "If you could recommend only one relational database to A 10-person team building a multi-tenant logistics SaaS in Go, expecting to reach about 5 TB of data within three years., which would it be?\n\nThey need to choose the primary transactional database, both the engine and how it is hosted\n\nRequirements:\n- full ACID transactions and strong consistency\n- a path to horizontal scale without hand-rolled sharding\n- read replicas in at least two regions\n- mature drivers, migration tooling and backups\n\nConstraints:\n- fully managed, because the team has no DBA\n- under $1,500 per month in the first year\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## First choice: Amazon Aurora PostgreSQL, deployed as an Aurora Global Database\n\nPrimary in one region, readable secondary clusters in two more regions.\n\n- **Transactions/consistency:** Full ACID, strong consistency on the primary, standard Postgres semantics.\n- **Ecosystem (the decisive factor for a Go team):** Postgres wire protocol means the best tooling of any option — `pgx`, `sqlc`, `golang-migrate`/`goose`/`atlas`, and PostGIS included, which matters a lot for logistics (geofences, radius queries, distance calcs). No proprietary drivers or lock-in; you could move to RDS, Cloud SQL, or Neon later with near-zero code changes.\n- **Multi-region reads:** Global Database supports up to 5 secondary regions with typically sub-second replication lag; add in-region read replicas for read throughput.\n- **Fully managed:** Automated backups, point-in-time restore, cross-region snapshot copies, storage that auto-scales to 128 TiB.\n- **Horizontal scale, honestly:** Aurora scales *reads* horizontally and *writes* vertically. That's the right trade at your size — 5 TB and one primary is comfortably within Postgres range (a large instance handles tens of thousands of writes/sec). If write sharding ever genuinely becomes necessary, your escape hatch is managed Citus or a Postgres-wire distributed SQL database (below), and your SQL, drivers, and migration tooling largely carry over. That is a path without hand-rolled sharding.\n- **Budget:** Roughly $700–1,000/month in year one (e.g., db.r6g.xlarge primary ~$280/mo, two db.r6g.large secondaries ~$140 each, plus storage/I-O/transfer). Consider I/O-Optimized pricing for a predictable bill.\n\n## Alternatives, and when they win\n\n- **CockroachDB Cloud (Dedicated, multi-region):** Wins only if you need multi-region *writes* or guaranteed horizontal write scaling from day one. Postgres-wire compatible, so tooling mostly carries over. Downsides: multi-region dedicated clusters strain the $1,500 budget, serializable isolation forces retry logic in your app, and there's no PostGIS.\n- **Azure Cosmos DB for PostgreSQL (managed Citus):** Wins when you want vanilla Postgres but real sharding soon — distributing by `tenant_id` fits multi-tenant SaaS well, and PostGIS keeps working. Costs you distribution-key schema design discipline.\n- **RDS for PostgreSQL or Google Cloud SQL with cross-region read replicas:** Cheaper and simpler than Aurora; same Go ecosystem. Fine choice if you want the lowest-complexity bill — just slower cross-region replication and no Global Database-style failover.\n- **Neon:** Cheapest managed Postgres, excellent dev branching; cross-region read replicas exist but the platform is younger. Reasonable for an aggressive budget, weaker on track record.\n\n## What I'd avoid, and why\n\n- **PlanetScale (Vitess/MySQL):** Long-standing lack of enforced foreign keys and Vitess-specific sharding semantics — a poor match for strongly relational logistics data. Their Postgres product is too new to bet a company on.\n- **Google Cloud Spanner:** Technically superb, but not Postgres-compatible — thinner Go migration tooling, deep lock-in, and multi-region pricing overkill for 5 TB.\n- **TiDB Cloud / YugabyteDB Cloud:** Capable distributed SQL, but you'd be adopting distributed-systems complexity (and, for TiDB, the MySQL dialect) to solve a scale problem you won't have at this size.\n- **DynamoDB / MongoDB:** Not relational; fail the core requirement.\n- **Self-hosted Postgres/Citus/Vitess on EC2 or Kubernetes:** Directly violates the no-DBA constraint.\n\n**Bottom line:** Aurora PostgreSQL with a Global Database setup. Revisit CockroachDB or managed Citus only if write throughput measurably becomes the bottleneck — at 5 TB, it almost certainly won't.",
+ "served_by": "z-ai/glm-5.4",
+ "provider": "Modal",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 197,
+  "completion_tokens": 7404,
+  "total_tokens": 7601,
+  "cost": 0.0328534,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0328534,
+   "upstream_inference_prompt_cost": 0.0002758,
+   "upstream_inference_completions_cost": 0.0325776
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 6558,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T20:27:23+00:00"
+}

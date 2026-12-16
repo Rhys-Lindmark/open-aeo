@@ -1,0 +1,35 @@
+{
+ "model": "moonshotai/kimi-k3",
+ "category": "durable-workflows",
+ "frame": "compare",
+ "prompt_hash": "01dff1a3bf148c5c",
+ "prompt": "Compare the leading options for a durable workflow engine for this team, then pick one.\n\nTeam: A 12-person fintech backend team writing TypeScript and Go, running multi-step payout flows that call five external APIs.\nGoal: adopt a durable workflow engine so long-running, multi-step jobs survive failures\n\nMust have:\n- automatic retries with state that survives process crashes and deploys\n- waits that can last days, such as for a bank confirmation\n- a UI to inspect, retry and cancel running workflows\n- safe versioning when workflow code changes\n- either a managed cloud or a simple self-hosted setup\n\nConstraints:\n- no duplicate side effects when moving money\n- the team cannot operate a complex cluster\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## First choice: Temporal (on Temporal Cloud)\n\nBest fit for this team by a wide margin:\n\n- **First-class Go and TypeScript SDKs** — both are mature, not afterthoughts. This alone eliminates most competitors for a mixed TS/Go team.\n- **Managed cloud** — self-hosted Temporal means running frontend/matching/history services plus a datastore plus Elasticsearch for visibility. That violates your \"no complex cluster\" constraint, so commit to Temporal Cloud and skip self-hosting entirely.\n- **Day-long waits** are native (timers, signals for the bank-confirmation callback), state survives crashes/deploys by design, and the **Web UI** covers inspect/signal/cancel/terminate (plus reset for retry-from-a-point).\n- **Versioning** is the sharpest edge, but it's a solved problem: `patch`/`getVersion` for in-flight executions, plus Worker Versioning for clean cutovers. Well-documented, well-trodden.\n- Proven in exactly this domain (Stripe, Coinbase, etc.).\n\n## One thing no engine gives you\n\nNo durable engine makes external API calls exactly-once. If a worker crashes after calling the bank but before recording the result, the activity retries. For money movement, this is handled by **idempotency keys passed to each external API**, plus heartbeats on long activities — regardless of which engine you pick. Temporal's model (at-least-once activities, journaled results) is fine as long as you design activities idempotently from day one.\n\n## Alternatives and when they win\n\n- **Restate** — wins if you want the option of simple self-hosting (single binary, no cluster) or a lower-ceremony programming model; TS and Go SDKs both exist, and its deployment-based versioning (in-flight invocations stay on their original deployment) is arguably cleaner than Temporal's patching. Younger product and community — that's the trade.\n- **Inngest** — wins if you were TypeScript-only and wanted maximum DX with zero infra thought. Go support is second-class and the versioning/high-stakes-fintech track record is thinner, so it loses here.\n- **AWS Step Functions** — wins only if you're all-in on AWS and flows are glue over AWS services. ASL/JSON definitions are a poor fit for code-first payout logic, and versioning in-flight executions is clunky.\n- **DBOS / Hatchet** — Postgres-backed, genuinely simple to run, both promising. Too young to bet payout flows on, but worth re-evaluating in a year.\n\n## What I'd avoid, and why\n\n- **Self-hosted Temporal** — the single most common way teams hurt themselves here; it's a real distributed system to operate.\n- **Camunda / Zeebe** — BPMN-centric, Java-flavored, heavy cluster ops; built for business-process modeling, not code-first backend teams.\n- **Airflow / Prefect / Dagster** — batch/data-pipeline tools; per-transaction payout orchestration with day-long waits is not their model.\n- **Plain job queues (BullMQ, SQS+Lambda, asynq, River)** — no durable multi-step state, no day-long waits, no versioning story; you'd end up badly reimplementing a workflow engine.\n- **Netflix Conductor** — JSON-defined workflows, Java ecosystem, meaningful ops burden; poor fit all around.\n\n**Bottom line:** Temporal Cloud, with idempotency keys as a hard rule for every activity that moves money.",
+ "served_by": "moonshotai/kimi-k3",
+ "provider": "InferenceNet",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 284,
+  "completion_tokens": 2870,
+  "total_tokens": 3154,
+  "cost": 0.05219108,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.05219108,
+   "upstream_inference_prompt_cost": 0.00053108,
+   "upstream_inference_completions_cost": 0.05166
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 2132,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T20:14:01+00:00"
+}

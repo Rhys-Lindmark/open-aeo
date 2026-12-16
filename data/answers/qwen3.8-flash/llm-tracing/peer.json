@@ -1,0 +1,35 @@
+{
+ "model": "qwen/qwen3.8-flash",
+ "category": "llm-tracing",
+ "frame": "peer",
+ "prompt_hash": "1c363cb35685d518",
+ "prompt": "You've set up a LLM observability and tracing tool for teams like this many times. What would you actually choose, from experience rather than marketing?\n\nThe team: A 15-person startup running multi-step customer support agents in production, about 1 million traces a month.\nWhat they need: get visibility into what the agents do in production and why they fail\n\nRequirements:\n- nested traces of every LLM call, tool call and retrieval step\n- cost and latency broken down per user and per feature\n- OpenTelemetry compatibility\n- replaying a failed trace with a changed prompt\n- framework-agnostic SDKs for Python and TypeScript\n\nConstraints:\n- open source with a self-hosted option\n- under $1,000 per month if using the managed cloud\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## Bottom line\n\nFor this team, I would **self-host Langfuse** as the primary tool.\n\nIf “replay a failed multi-step trace in a vendor UI with zero engineering” and “managed cloud under $1k/month for 1M full nested traces” are both non-negotiable, I would say plainly: **I would not recommend any product that satisfies every constraint**. I’d either accept a small custom replay worker, sample/error-only trace the volume, or drop the open-source/self-host constraint and use **LangSmith**.\n\n## First choice: Langfuse self-hosted\n\n**Why:** it is the closest open-source, self-hosted fit for the whole list.\n\nWhat I like in practice:\n\n- **Nested trace trees**: request → LLM call → tool call → retrieval, with spans/observations.\n- **Python and TypeScript support**: usable with framework-agnostic code.\n- **OpenTelemetry compatibility**: I would instrument with OTel / GenAI / OpenInference conventions and send to Langfuse, so the vendor backend is not a hard dependency.\n- **Cost and latency attribution**: track per-user, per-session, per-feature cost and latency using `user_id`, `session_id`, tags, and metadata such as:\n  - `feature:password_reset`\n  - `feature:refund_lookup`\n  - `agent_version`\n  - `prompt_version`\n  - `tool_name`\n  - `retriever_id`\n- **Self-hostable**: Postgres/Redis/ClickHouse/object-storage deployment is heavier than “click and forget,” but manageable for a 15-person startup with one backend/infra person.\n- **Prompt/version data**: useful for debugging and replay workflows.\n\nThe honest caveat: **Langfuse does not magically replay an arbitrary multi-step agent** with a changed prompt unless your agent is built to be replayable. For real agents, you need a small internal replay worker that:\n\n1. fetches the failed trace,\n2. loads the original inputs/tool state/retrieved docs,\n3. swaps the prompt version,\n4. reruns the agent,\n5. emits a new trace.\n\nThat is usually a couple of days to implement if the tracing data is clean.\n\n## Main alternatives worth considering\n\n### LangSmith\n\nBest if you can relax the open-source constraint.\n\n- Strongest product for L",
+ "served_by": "qwen/qwen3.8-flash",
+ "provider": "Alibaba",
+ "finish_reason": "length",
+ "usage": {
+  "prompt_tokens": 282,
+  "completion_tokens": 8000,
+  "total_tokens": 8282,
+  "cost": 0.0038023,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0038023,
+   "upstream_inference_prompt_cost": 4.23e-05,
+   "upstream_inference_completions_cost": 0.00376
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 7497,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T01:55:12+00:00"
+}

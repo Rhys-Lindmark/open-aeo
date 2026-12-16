@@ -1,0 +1,35 @@
+{
+ "model": "z-ai/glm-5.4",
+ "category": "logging-observability",
+ "frame": "if-then",
+ "prompt_hash": "33f553d218a78bef",
+ "prompt": "I'm advising The 6-person SRE team at an 80-person SaaS company running on Kubernetes and producing about 1 TB of logs a day. They need to consolidate logs, metrics and traces onto one observability platform\n\nRequirements:\n- logs, metrics and traces in one place with correlation between them\n- native OpenTelemetry ingestion\n- fast queries over high-cardinality data\n- alerting and SLO tracking\n- per-source control over retention\n\nConstraints:\n- the current bill is too high, so cap spend at about $15,000 per month\n- data stored in a US region\n\nUnder what conditions would you pick each serious observability platform option, and which one fits this team best as described?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## Budget anchor first\n\n$15k/mo ÷ ~30 TB/mo of logs ≈ **$0.50/GB all-in ceiling** — and that ceiling has to also cover metrics and traces. That immediately rules out several platforms at list price. (All prices below are approximate list rates — verify before committing.)\n\n## First pick: Datadog (US region), with hard cost governance\n\nIt's the only managed platform that cleanly meets every functional requirement:\n\n- **Correlation**: trace-ID ↔ logs ↔ metrics linking works out of the box; native OTLP ingestion (point your OpenTelemetry Collector at it).\n- **Per-source retention**: multiple log indexes with different retention (7–365 days) plus exclusion filters — the exact feature they asked for. Long-term cold logs go to cheap S3 archives.\n- **SLOs**: native SLO tracking with burn-rate alerting, the most mature in the market.\n- **Cost**: logs ~$0.10/GB → ~$3k/mo for 30 TB at short retention. Realistic all-in with metrics + sampled APM: **$9–13k/mo**, under the cap.\n\n**Condition**: this only holds if the team enforces exclusion filters, a metric-cardinality budget (drop unneeded K8s metrics at the collector), trace sampling (keep 100% of errors), and a monthly cost review. Datadog's pricing is elastic; ungoverned, it drifts over the cap. All data can stay in US regions.\n\n## Alternatives — and when they win\n\n- **New Relic** — wins if they want **simple all-in ingest pricing** (~$0.30/GB → ~$9k for logs + user fees) and best-in-class high-cardinality querying (NRQL). Native OTel, built-in SLOs, US region. Weak spot: retention is largely account-level, so per-source retention must be emulated with drop/routing rules — test that requirement first.\n- **Observe** — wins if they like S3-lake economics: ~$0.25/GB ingest + compute credits lands near the cap; OTel-native; per-dataset retention is native; SLO app is younger. A genuine challenger — validate compute costs at their query volume.\n- **Self-hosted Grafana LGTM stack (Loki/Mimir/Tempo)** — wins on raw cost (~$3–6k/mo infra). But Loki is weak for high-cardinality analytics, SLOs require assembly, and a 6-person team inherits real ops burden. Only if savings outweigh toil tolerance.\n- **ClickHouse (ClickStack) or self-managed Elastic** — wins if SQL-grade high-cardinality queries matter most and someone on the team is fluent; per-table retention is trivial; costs similar to the DIY option. Weak spot: alerting/SLO tracking is immature — you'll bolt Grafana on.\n- **Honeycomb** — best high-cardinality exploration and very OTel-native, but at 1 TB/day of logs it blows the cap. Only viable if they cut log volume ~10x and go traces-first.\n\n## What I'd avoid, and why\n\n- **Splunk**: at 1 TB/day, licensing typically lands at multiples of the entire $15k cap.\n- **Sumo Logic**: per-GB pricing far above the ceiling at this volume, plus product instability post-acquisition.\n- **Chronosphere**: excellent for metrics-heavy SLO programs, but its log storage story is immature — fails the \"one platform\" test for 30 TB of logs.\n- **Grafana Cloud at list price**: logs alone (~$0.50/GB) would consume the whole budget.\n\n## Verdict\n\n**Datadog with enforced cost governance** fits this team best as described: it's the only managed option that satisfies all six requirements — especially per-source retention and SLO tracking — while fitting under $15k at this log volume. One caveat: if their current \"too high\" bill is *already* Datadog and governance has failed, switch to **New Relic** (simpler pricing, if per-source retention proves acceptable) or **Observe** rather than re-rolling Datadog.",
+ "served_by": "z-ai/glm-5.4",
+ "provider": "Friendli",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 212,
+  "completion_tokens": 9062,
+  "total_tokens": 9274,
+  "cost": 0.0401696,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0401696,
+   "upstream_inference_prompt_cost": 0.0002968,
+   "upstream_inference_completions_cost": 0.0398728
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 7776,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T20:15:52+00:00"
+}

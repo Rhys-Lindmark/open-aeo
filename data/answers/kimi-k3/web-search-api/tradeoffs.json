@@ -1,0 +1,35 @@
+{
+ "model": "moonshotai/kimi-k3",
+ "category": "web-search-api",
+ "frame": "tradeoffs",
+ "prompt_hash": "4f70d9a21b11eca4",
+ "prompt": "Walk me through the tradeoffs and risks first, then recommend a web search API for AI agents.\n\nContext: A 4-person startup building a research assistant that answers questions with cited sources.\nGoal: give the agent a reliable way to search the live web\n\nRequirements:\n- fresh results with full page content, not only snippets\n- clean, LLM-ready text extraction\n- domain and date filters\n- high rate limits with low latency\n\nConstraints:\n- under $500 per month for about 200,000 queries\n- terms that allow caching and storing results\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "# Tradeoffs and risks first\n\n**Budget math drives everything.** $500 / 200k queries = **$2.50 per 1,000 calls**. That eliminates most premium SERP APIs and forces a choice between purpose-built agent search APIs (cheap-ish, own indexes) and a DIY pipeline (Google scraper + extraction layer).\n\nKey risks regardless of vendor:\n\n- **\"Full content\" is oversold.** Every provider returns extracted main text, not the true full page. Paywalled, JS-heavy, and anti-bot pages fail silently. Measure extraction success rate before committing.\n- **Caching vs. freshness tension.** Your cache policy directly fights your freshness requirement. Cache by URL with time decay, not forever.\n- **ToS drift and vendor viability.** Exa, Tavily, Firecrawl, Linkup are all young companies; pricing and storage terms change quarterly. Put an abstraction layer in front and keep a second provider warm.\n- **Index coverage.** Purpose-built agent indexes (Exa, Brave) are weaker on long-tail, local, and very fresh content than Google. If your research questions are niche, test recall before buying.\n- **Latency under load.** Index-cached content returns in <1s; live page fetching adds 1–3s per result. Verify sustained QPS, not just advertised limits.\n\n# First choice: Exa\n\nBest fit for your exact constraint set:\n\n- Returns **full cleaned text + LLM-optimized highlights** from its own index (so latency is low and content is cached server-side).\n- **Domain include/exclude, published-date range filters**, category filters — all native.\n- List pricing around $1–2/1k searches with contents → **~$200–400/mo at 200k queries**, inside budget.\n- Terms permit storing retrieved content; still verify current terms before signing.\n- Weakness: index recall below Google on very fresh or long-tail queries. Mitigate by testing on 100 of your real queries first.\n\n# Alternatives and when they win\n\n- **Tavily** — Best developer experience and extraction quality, clean markdown output, domain/date/topic filters. But list price (~$8/1k pay-as-you-go) is ~3x your budget. **Wins if** you negotiate volume pricing near $2.5/1k or your query count drops.\n- **Brave Search API** — Independent index, excellent freshness (strong for news), ~$3/1k. Snippets only, so you'd add your own fetch/extract step. **Wins if** freshness matters more than turnkey content, or as your second source for redundancy.\n- **Serper.dev + Jina Reader or Firecrawl** — Serper gives Google results at ~$1/1k (~$200/mo); fetch/extract top results with Jina Reader (token-priced, cheap) or Firecrawl (markdown). **Wins if** you need Google-grade long-tail coverage and accept a two-vendor pipeline, extra latency, and DIY failure handling for paywalled/JS pages.\n- **Linkup / Parallel** — Newer agent-focused search APIs worth benchmarking; pricing is moving fast in this segment.\n\n# Avoid for this situation\n\n- **Bing Web Search API** — Microsoft is retiring it (August 2025); new deployments are already closed. Dead end.\n- **Google Custom Search JSON API** — $5/1k, 10k/day cap, and terms prohibit caching/storing results. Fails on cost, volume, *and* your caching requirement.\n- **SerpAPI** — Excellent, but roughly an order of magnitude over your budget at 200k queries/month.\n- **Self-hosted SearXNG scraping Google** — Rate-limit whack-a-mole, ToS gray zone, reliability burden a 4-person team shouldn't carry.\n- **Perplexity Sonar** — An answer API, not retrieval: you get synthesized output with citation URLs, not controllable full-text search for your own RAG/citation pipeline.\n\n**Bottom line:** Start with Exa, run a recall/latency bake-off against Tavily and Serper+Jina on ~100 real queries, and design for a swappable provider. Verify pricing and storage terms directly — they change monthly in this space.",
+ "served_by": "moonshotai/kimi-k3",
+ "provider": "Wafer",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 252,
+  "completion_tokens": 5231,
+  "total_tokens": 5483,
+  "cost": 0.050277808,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 64,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.050277808,
+   "upstream_inference_prompt_cost": 6.0208e-05,
+   "upstream_inference_completions_cost": 0.0502176
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 4442,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T20:16:17+00:00"
+}

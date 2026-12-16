@@ -1,0 +1,35 @@
+{
+ "model": "mistralai/mistral-large-4-0",
+ "category": "durable-workflows",
+ "frame": "one-pick",
+ "prompt_hash": "36a31eb47e5fcbd4",
+ "prompt": "If you could recommend only one durable workflow engine to A 12-person fintech backend team writing TypeScript and Go, running multi-step payout flows that call five external APIs., which would it be?\n\nThey need to adopt a durable workflow engine so long-running, multi-step jobs survive failures\n\nRequirements:\n- automatic retries with state that survives process crashes and deploys\n- waits that can last days, such as for a bank confirmation\n- a UI to inspect, retry and cancel running workflows\n- safe versioning when workflow code changes\n- either a managed cloud or a simple self-hosted setup\n\nConstraints:\n- no duplicate side effects when moving money\n- the team cannot operate a complex cluster\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: Temporal, ideally Temporal Cloud.**  \nFor a 12-person TypeScript + Go fintech team doing long-running payout sagas, Temporal is the most proven fit: official Go and TypeScript SDKs, code-first workflows, durable event history, built-in retries/timers, an inspect/retry/cancel UI, and safe worker/workflow versioning. Use **Temporal Cloud** rather than self-hosting the server cluster; a 12-person team should not operate Temporal’s production database/cluster unless compliance forces it.\n\nHow it maps to your requirements:\n- **Crash/deploy-safe state:** workflow state is the event history; workers replay deterministically. Restarts and deploys do not lose progress.\n- **Retries:** activity retry policies with backoff, timeouts, heartbeats.\n- **Days-long waits:** `workflow.sleep`/timers are durable and survive restarts.\n- **UI:** Temporal Web UI / Cloud console to inspect histories, signal, retry, terminate/cancel.\n- **Versioning:** use worker **Deployment Versions** for deploys and **Workflow Versioning** (`getVersion`/`patch`) for in-flight payout workflows when logic changes.\n- **Ops:** Temporal Cloud is managed; self-hosted Temporal is possible with Postgres/Docker but is still more operational surface than you want.\n\n**Important money-movement caveat:** no workflow engine gives exactly-once across external APIs. Temporal gives exactly-once *workflow execution* and at-least-once *activities*. For payouts, make the external side effect idempotent: send the provider an **idempotency key** derived from `workflowId + runId + step` — e.g. `payout:wf-123:step-3:charge` — and keep a ledger/outbox with a unique constraint. Temporal retries then cannot double-move money if the provider honors idempotency keys. Also implement compensation/Saga logic in the workflow for partial failure after earlier steps succeeded.\n\n**Main alternatives and when they win**\n- **AWS Step Functions Standard Workflows** — wins if the team is already all-in AWS and wants zero servers, IAM, CloudWatch, console UI, and no new vendor. Supports waits up to 1 year, retries, versions/aliases. Less pleasant for TS/Go code-first logic because workflows are ASL/JSON; cost scales with state transitions. Use **Standard**, not Express — Express is capped at 5 minutes and is wrong for day-long bank confirmations.\n- **Hatchet** — wins if you must self-host simply: Postgres-backed, Docker-friendly, modern UI, durable waits/retries. Newer and less battle-tested for regulated money movement than Temporal; use Temporal Cloud if you can, Hatchet Cloud/self-host if you need a lighter footprint.\n- **DBOS** — wins if you want a very small Postgres-only code-first runtime and the orchestrator can be TypeScript. Good durable transactions and simplicity, but Go orchestration support and financial-services track record are weaker.\n- **Inngest / Trigger.dev** — win for fast TypeScript serverless DX and event-driven functions; not ideal here because the team is mixed TS/Go, the flows are long-running payout sagas, and financial audit/versioning controls matter more than serverless convenience.\n- **Azure Durable Functions / Google Cloud Workflows** — only if locked into Azure/GCP; less natural for Go, and Durable Functions state management can become operationally awkward.\n\n**Avoid for this situation**\n- **Camunda 8 / Zeebe, Netflix Conductor, self-hosted Temporal cluster**: too much Java/BPMN/cluster/queue/DB operations for a 12-person team; Camunda Cloud is possible but overkill and not TS/Go-native.\n- **Airflow, Dagster, Prefect, Kestra**: batch/data-pipeline tools, not durable transactional payout execution; wrong model for money-movement sagas.\n- **Hand-rolled SQS/SNS + Postgres orchestration**: you will reinvent retries, idempotency, long waits, replay, versioning, and a UI — exactly where duplicate-payment bugs happen.\n- **Step Functions Express for day-long waits**: 5-minute limit; use Standard only.\n- **Trigger.dev for a Go-heavy fintech payout core**: TS-first and too young for the control-plane job here.",
+ "served_by": "mistralai/mistral-large-4-0",
+ "provider": "Mistral",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 214,
+  "completion_tokens": 4515,
+  "total_tokens": 4729,
+  "cost": 0.0096313,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0096313,
+   "upstream_inference_prompt_cost": 0.0001498,
+   "upstream_inference_completions_cost": 0.0094815
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 3593,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T19:56:49+00:00"
+}

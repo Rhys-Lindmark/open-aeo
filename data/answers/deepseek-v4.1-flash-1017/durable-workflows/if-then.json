@@ -1,0 +1,35 @@
+{
+ "model": "deepseek/deepseek-v4.1-flash-1017",
+ "category": "durable-workflows",
+ "frame": "if-then",
+ "prompt_hash": "16045b946c17bbb9",
+ "prompt": "I'm advising A 12-person fintech backend team writing TypeScript and Go, running multi-step payout flows that call five external APIs. They need to adopt a durable workflow engine so long-running, multi-step jobs survive failures\n\nRequirements:\n- automatic retries with state that survives process crashes and deploys\n- waits that can last days, such as for a bank confirmation\n- a UI to inspect, retry and cancel running workflows\n- safe versioning when workflow code changes\n- either a managed cloud or a simple self-hosted setup\n\nConstraints:\n- no duplicate side effects when moving money\n- the team cannot operate a complex cluster\n\nUnder what conditions would you pick each serious durable workflow engine option, and which one fits this team best as described?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: Temporal Cloud** for this team, assuming they can make every money-moving activity idempotent. If they expect the workflow engine itself to guarantee exactly-once external side effects, I would not recommend any product—no engine does that.\n\n**Why Temporal Cloud fits best**\n- First-class TypeScript and Go SDKs; workflow code stays in code, not BPMN/JSON.\n- Durable execution, automatic activity retries with timeouts/heartbeats, and timers that can wait days for bank confirmation.\n- Managed service: the 12-person team does not operate a Temporal cluster.\n- UI/CLI for inspecting, canceling/terminating, and resetting/retrying workflow executions.\n- Workflow versioning via patching/version gates and Worker Versioning; requires discipline but is workable.\n- Wrap each of the five external APIs in activities. Enforce idempotency with stable keys like `payout_id + step`, external API idempotency keys, ledger unique constraints, and an outbox/state table. Activities are at-least-once, so duplicate attempts must be harmless.\n\nUse **self-hosted Temporal only** if data-residency/regulatory rules forbid the managed cloud and you have a platform team. It is not “simple self-hosted” for this team.\n\n**Main alternatives and when they win**\n- **AWS Step Functions Standard**: pick if the team is AWS-heavy and wants a fully managed console/state machine with long waits, retries, and versioned state machines/aliases. It wins when AWS integration and zero cluster ops matter more than code-first TS/Go developer experience. Weaker fit for complex code orchestration and local testing; idempotency still manual.\n- **Azure Durable Functions**: pick only if the team is Azure-standardized and TS/.NET-centric. Poor fit because Go is not first-class.\n- **Restate**: pick if very simple self-hosted deployment—single binary—and TS/Go durable code are paramount, and the team can accept a younger ecosystem and validate UI/versioning/retention for regulated money flows. Not the default for this payout use case.\n- **Inngest**: pick if the team is TypeScript-dominant, event-driven, and wants a simple managed/self-hosted durable-function model with sleeps/retries/UI. Check Go SDK maturity and complex versioning before using for core payouts.\n- **Orkes Conductor or Camunda 8**: pick if workflow definitions should be visual/BPMN and owned by business/ops, with managed UI/retries/versioning. They win when orchestration is business-visible; they add model/engine overhead for a code-first TS/Go team. Self-hosted Conductor/Camunda/Zeebe is too much cluster operation here.\n- **Cadence**: avoid for a new team; Temporal is the better-supported successor. Only relevant if already deeply invested.\n\n**What I would avoid**\n- **Airflow/Prefect/Dagster**: data/batch orchestrators, not transactional payout workflow engines.\n- **DIY SQS/Lambda/DynamoDB or Kafka state machines**: you will rebuild workflow state, retries, timers, UI, and versioning—high risk for money movement.\n- **Self-hosted Temporal/Cadence/Camunda/Zeebe clusters** given “cannot operate a complex cluster.”\n- **Any claim of exactly-once money movement from the engine alone.** Temporal Cloud is the best fit, but only with idempotent activities, external API idempotency keys, ledger uniqueness, and careful versioning.",
+ "served_by": "deepseek/deepseek-v4.1-flash-1017",
+ "provider": "Relace",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 237,
+  "completion_tokens": 4736,
+  "total_tokens": 4973,
+  "cost": 0.00049256,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.00049256,
+   "upstream_inference_prompt_cost": 1.896e-05,
+   "upstream_inference_completions_cost": 0.0004736
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 4012,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T01:07:30+00:00"
+}

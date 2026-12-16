@@ -1,0 +1,35 @@
+{
+ "model": "z-ai/glm-5.4",
+ "category": "web-search-api",
+ "frame": "tradeoffs",
+ "prompt_hash": "4f70d9a21b11eca4",
+ "prompt": "Walk me through the tradeoffs and risks first, then recommend a web search API for AI agents.\n\nContext: A 4-person startup building a research assistant that answers questions with cited sources.\nGoal: give the agent a reliable way to search the live web\n\nRequirements:\n- fresh results with full page content, not only snippets\n- clean, LLM-ready text extraction\n- domain and date filters\n- high rate limits with low latency\n\nConstraints:\n- under $500 per month for about 200,000 queries\n- terms that allow caching and storing results\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## Tradeoffs and risks (what shapes this decision)\n\n**Budget math is the binding constraint.** $500 ÷ 200k queries = **$2.50 per 1,000 queries, all-in**. Agent-oriented search APIs (Tavily, Exa, Brave, Perplexity Sonar) run roughly $5–15 per 1k queries once content extraction is included — i.e., $1,000–3,000/mo at your volume. Under $500, you're pushed toward cheap SERP-scraping vendors or a two-layer architecture (cheap search + your own extraction).\n\n**Search and content are different products.** Most search APIs return snippets; \"full page content\" means a fetch/extract layer (vendor \"contents\" endpoint, Firecrawl/Jina Reader, or self-hosted trafilatura/readability). Extraction quality varies (JS rendering, anti-bot, paywalls) and adds 1–5s per page. Fetch top 3–5 pages, not top 10.\n\n**Terms are the weak point everywhere.** Google (and Bing historically) restrict caching/storing results — a direct conflict with your requirement. Officially sanctioned + permissive retention + your budget: pick two. Scraper-based vendors (Serper, SearchApi.io) don't police retention, but their underlying access to Google is unofficial — your \"rights\" to stored data are legally murky. Storing full publisher text also carries copyright exposure: store URLs + hashes + short excerpts + embeddings rather than full verbatim articles where possible.\n\n**Reliability vs. cost.** Scraping-based APIs are fast, cheap, and have been stable for years, but can degrade without notice (Google changes, blocking). Official indexes (Brave) are contractually cleaner but 4–5× the price.\n\n**Filter quirks.** Cheap SERP vendors rely on Google operators (`site:`, `tbs` date ranges) — powerful but fuzzy on dates. Exa has the best structured date/domain filters. Latency-wise, plan the pipeline async: search ~1s, content fetch a few seconds.\n\n## Recommendation\n\n**No single product meets all six constraints at $500/200k** — the ones meeting the feature bar cost 2–6× your budget. My first choice is a small stack:\n\n**Serper.dev as the search layer** (~$0.001/query, so roughly $150–200/mo for 200k), **plus self-hosted extraction** (trafilatura or go-readability on fetched HTML — free), **with Firecrawl (~$16–83/mo tier) or Jina Reader as fallback** for JS-heavy/anti-bot pages, behind a query-normalization + response cache (dedupe can cut billed queries 30–60%). Total: ~$250–400/mo. You get freshness, `site:` domain filters and `tbs` date ranges, ~1s latency, and high rate limits.\n\nMitigate the grey-area risk: put the search behind an adapter interface with **SearchApi.io or ValueSerp as a failover** (same model, similar price), and normalize/cache aggressively so a vendor swap is cheap.\n\n## Alternatives, and when they win\n\n- **Exa** — best research relevance, precise arbitrary date ranges, domain filters, built-in clean contents, storage-friendly terms. Wins if caching drops distinct queries to ~100k (≈$700–1,200 at 200k; ~$350–600 at 100k) or your budget can stretch. The quality pick.\n- **Tavily** — fastest integration for agents: domain filters, one call returns results + LLM-ready raw content. Wins at ~50k queries (~$250–400) or if integration speed beats cost. Date filters are coarse presets.\n- **Brave Search API** — official independent index, good freshness/date params, the most defensible ToS posture (still verify the retention clause). Wins if contractual cleanliness matters more than budget: ~$1,000/mo at 200k, and the base tier is 1 req/s, so you'd need a higher tier for bursts.\n\n## What I'd avoid, and why\n\n- **Bing Web Search API** — retired by Microsoft in 2025; dead end.\n- **Google Custom Search JSON API** — ~$1,000/mo at your volume, 10k/day hard cap, snippets only, and Google API terms restrict storing results. Fails three of your constraints.\n- **LLM built-in web tools (Perplexity Sonar, OpenAI/Anthropic web search)** — you get a synthesized answer, not a raw SERP + content pipeline you can control, cache, and cite deterministically; costs scale per call.\n- **SerpAPI** — solid, but ~$0.015/query → ~$3,000/mo here.\n- **Self-hosted SearXNG or DIY scraping** — \"free\" but you inherit blocking, IP/legal risk, and ops toil. Bad trade for four people.\n\n**One caveat:** search API pricing and terms changed repeatedly in 2024–25 (Exa repriced, Tavily restructured tiers). Treat my figures as approximate, re-check current pricing, and get caching/retention permission **confirmed in writing** (email suffices) before you build on any vendor.",
+ "served_by": "z-ai/glm-5.4",
+ "provider": "Friendli",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 179,
+  "completion_tokens": 12114,
+  "total_tokens": 12293,
+  "cost": 0.0535522,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0535522,
+   "upstream_inference_prompt_cost": 0.0002506,
+   "upstream_inference_completions_cost": 0.0533016
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 10359,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T19:55:17+00:00"
+}

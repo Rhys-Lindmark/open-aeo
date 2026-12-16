@@ -1,0 +1,35 @@
+{
+ "model": "qwen/qwen3.8-flash",
+ "category": "ci-cd",
+ "frame": "one-pick",
+ "prompt_hash": "d51758a1e431a649",
+ "prompt": "If you could recommend only one CI/CD service to A 30-engineer company with a monorepo running about 400 builds a day, deploying containers to Kubernetes and shipping an iOS app., which would it be?\n\nThey need to choose a CI/CD service to replace a slow self-managed build server\n\nRequirements:\n- fast dependency and layer caching with high parallelism\n- macOS runners for the iOS builds\n- the option to add self-hosted runners\n- pipelines defined as code in the repo\n- short-lived cloud credentials over OIDC instead of stored secrets\n\nConstraints:\n- under $3,000 per month\n- SOC 2 compliant\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "First choice: **GitHub Actions** — but only with a deliberate runner strategy.\n\nUse GitHub Actions because it meets the hard requirements better than any single mainstream option:\n\n- **Pipelines as code**: `.github/workflows/*.yml`, reusable workflows, path filters, matrix jobs.\n- **Self-hosted runners**: excellent support for Linux/macOS/ARM runners.\n- **OIDC cloud credentials**: mature first-class support for AWS, GCP, Azure; use short-lived role credentials instead of stored static secrets.\n- **SOC 2**: GitHub is SOC 2 compliant. Note: compliance applies to the service; your self-hosted runners still need good hygiene.\n- **Caching/parallelism**: good enough for a monorepo if you use `actions/cache`, persistent self-hosted disks, and BuildKit/Buildx registry/local layer caching. Use matrix + concurrency groups for parallelism.\n- **iOS/macOS**: works well on self-hosted Mac minis or Apple hardware, which is the practical way to stay under budget.\n\nImportant cost caveat: **do not plan to run most iOS builds on GitHub-hosted macOS runners** if you truly have 400 builds/day. Hosted macOS minutes are expensive. At roughly **$0.24/min**, ~11,000 hosted macOS minutes/month already consumes the entire budget. So the viable setup is:\n\n- **Self-hosted Mac agents** for iOS builds.\n- **Self-hosted Linux agents** for container/Docker/Kubernetes builds where caching matters.\n- GitHub-hosted runners only for occasional jobs, with minute caps/alerts.\n\nIf the requirement is instead “fully managed macOS runners for all iOS builds,” then I would say plainly: **I would not recommend any mainstream product under $3,000/month for 400 builds/day.** The math gets bad quickly.\n\nMain alternatives worth considering:\n\n1. **Buildkite**  \n   Best if you are happy operating your own Linux and Mac agents and want flat, predictable pricing.  \n   Why it could win:\n   - Designed around self-hosted agents.\n   - You pay mostly for orchestration, not minutes.\n   - Good for replacing a slow Jenkins-style server without paying per-minute costs.\n   - SOC 2, YAML pipelines in repo, Kubernetes-friendly.\n\n   Watch out:\n   - You still run/manage macOS runners and caching yourself.\n   - Caching/layer-cache ergonomics are less turnkey than GitHub Actions.\n\n2. **GitLab CI/CD**  \n   Best if they want one platform for repos, CI, container registry, Kubernetes deployment, security scanning, etc.  \n   Why it could win:\n   - Strong unified developer platform.\n   - Good container/Kubernetes workflows.\n   - Supports self-hosted runners, pipelines as code, OIDC.\n\n   Watch out:\n   - For iOS, assume self-hosted macOS runners; hosted macOS support/availability is not the same as GitHub’s mobile-focused ecosystem.\n   - Pricing gets less clean if you use GitLab shared compute heavily.\n\n3. **CircleCI**  \n   Best if the team wants easy managed iOS/macOS builds and can tolerate usage-based costs.  \n   Why it could win:\n   - Strong mobile/iOS support historically.\n   - Managed macOS VMs.\n   - SOC 2, YAML config, OIDC support.\n\n   Watch out:\n   - With high build volume and expensive macOS minutes, likely to exceed $3,000/month unless iOS build volume is small or self-hosted runners are used carefully.\n\nWhat I would avoid for this situation:\n\n- **Jenkins / generic Jenkins-like DIY CI**  \n  They are explicitly trying to replace a slow self-managed build server. Jenkins can be made to work, but for a 30-engineer company it usually becomes another operational burden.\n\n- **GitHub-hosted macOS as the primary iOS runner pool**  \n  Too expensive if iOS builds are frequent.\n\n- **CircleCI hosted macOS as the primary iOS runner pool**  \n  Same cost problem.\n\n- **Tools where you have to solve SOC 2, OIDC, macOS runners, and caching with many external integrations**  \n  For example: **Woodpecker CI**, **Drone**, and similar self-managed CI products. Some may be technically good, but for a compliance-constrained company that needs all five hard requirements with less integration risk, they are harder to justify.\n\nMy recommendation: **GitHub Actions with self-hosted Linux and Mac agents, OIDC for cloud credentials, and strict budget alerts on hosted macOS usage.**",
+ "served_by": "qwen/qwen3.8-flash",
+ "provider": "Alibaba",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 260,
+  "completion_tokens": 8808,
+  "total_tokens": 9068,
+  "cost": 0.00417876,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.00417876,
+   "upstream_inference_prompt_cost": 3.9e-05,
+   "upstream_inference_completions_cost": 0.00413976
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 7835,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T20:12:46+00:00"
+}

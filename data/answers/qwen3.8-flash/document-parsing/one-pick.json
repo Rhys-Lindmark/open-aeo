@@ -1,0 +1,35 @@
+{
+ "model": "qwen/qwen3.8-flash",
+ "category": "document-parsing",
+ "frame": "one-pick",
+ "prompt_hash": "19fba9f60aca81ba",
+ "prompt": "If you could recommend only one document parsing API to A 15-person mortgage-tech company processing about 50,000 pages a day of PDFs, scans and bank statements., which would it be?\n\nThey need to turn messy documents into structured data for underwriting and for retrieval-augmented search\n\nRequirements:\n- accurate extraction of complex, multi-page tables\n- handles scanned and partly handwritten pages\n- structured JSON output that follows a given schema\n- layout-aware chunking for retrieval\n- per-field confidence scores\n\nConstraints:\n- zero data retention\n- around $0.01 per page or less\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice if I must pick one API:** **Azure AI Document Intelligence v4**  \nUse the **Layout + OCR/Read + prebuilt/custom extraction** pieces.\n\nIt is the closest single product to all your constraints:\n\n- **Multi-page / complex tables:** layout-aware table extraction with page/section/table/paragraph/word geometry.\n- **Scans + handwriting:** OCR supports printed and handwritten text reasonably well for mortgage-style documents.\n- **Structured JSON + confidence:** returns JSON with fields/entities and confidence where available; custom/prebuilt models can be mapped to your underwriting schema.\n- **RAG chunking:** layout blocks, tables, sections, and bounding boxes let you build structure-aware chunks instead of blind page splitting.\n- **Zero data retention:** achievable via enterprise DPA/no-retention settings, but do not assume “zero retention” by default—verify contractually and avoid Studio/training data stores.\n- **Price:** at ~1.5M pages/month, standard Layout/OCR plus committed-use/enterprise terms can plausibly stay near or below **$0.01/page**, but custom extraction/training/storage costs can break the budget, so validate the exact SKU.\n\n**Important caveat:** if “follows a given schema” means *send arbitrary JSON schema and get guaranteed schema-valid JSON with calibrated per-field confidence*, then **no single product cleanly satisfies that**. Azure is the best single API, but you still need a thin deterministic post-processor/validator or trained custom extractor.\n\n---\n\n### Main alternatives worth considering\n\n#### 1. **AWS Textract**\nChoose Textract if your top priorities are **lowest raw cost, auditability, and simpler zero-retention posture**.\n\n**When it wins:**\n- Cheaper standard OCR/table/form API at high volume.\n- Mature block-level confidence scores and JSON output.\n- Sync Textract can avoid persistent storage more easily; async output goes to your S3, which you control.\n- Good for large-scale scanned document ingestion.\n\n**Weaknesses for your case:**\n- Multi-page table stitching is more DIY.\n- Less semantic layout structure for RAG chunking.\n- Textract **Queries/Insights** can help schema-like fields but can be limited/costly if overused.\n- You will likely need a custom mapping layer to produce your exact underwriting JSON schema.\n\n#### 2. **Google Document AI**\nChoose Document AI if you are already heavily invested in **GCP** and want custom extractors with entity schemas.\n\n**When it wins:**\n- Layout parser + custom extractor can produce entity-focused JSON.\n- Good fit if you want GCP-native RAG pipelines with Vertex AI/Search.\n- Supports table-aware and structured extraction workflows.\n\n**Weaknesses for your case:**\n- Need verify whether **Layout + custom extraction** stays under **$0.01/page** for your mix.\n- Zero-retention is contractual; confirm current DPA/enterprise terms.\n- Handwriting and extremely messy multi-page bank-statement tables may require more manual tuning/evaluation versus Azure.\n\n---\n\n### What I would avoid\n\n#### Avoid using general LLM vision APIs as the primary parser\nExamples: **OpenAI GPT-4o vision, Anthropic Claude vision, Google Gemini vision**.\n\n**Why not:**\n- At 50,000 pages/day, reliable schema-only vision APIs are hard to keep under $0.01/page.\n- They do not provide dependable per-field confidence.\n- Schema output can hallucinate or drift.\n- Data retention/training posture needs legal review, and underwriting-grade auditability is weak unless heavily wrapped.\n\nUse them only as an optional second-pass for ambiguous fields, not as the core pipeline.\n\n#### Avoid Adobe PDF Extract API as the main system\nGood for **born-digital PDFs**, but weaker for your messy mix: scans, handwriting, complex bank-statement tables, and underwriting field confidence.\n\n#### Avoid Unstructured.io as the primary underwriting parser\nIt can be useful for **RAG preprocessing/chunking**, especially if self-hosted, but it is not strong enough as the sole high-confidence, table-heavy, scanned-document extraction API for mortgage underwriting.\n\n#### Avoid raw OCR-only pipelines\nExamples: **Tesseract alone, simple Vision OCR APIs**.\n\nYou need tables, field confidence, layout awareness, and schema mapping—not just text recognition.\n\n---\n\n### Bottom line\n\n**Recommendation: Azure AI Document Intelligence v4**, with a clear caveat that you will still need a schema validator / field-mapping layer for production underwriting. If you are cost-sensitive and can build your own post-processing, **AWS Textract** is the strongest alternative. If you are GCP-native and want custom extractor schemas, **Google Document AI** is worth evaluating, but check pricing and retention terms carefully.",
+ "served_by": "qwen/qwen3.8-flash",
+ "provider": "Alibaba",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 248,
+  "completion_tokens": 14300,
+  "total_tokens": 14548,
+  "cost": 0.0067582,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0067582,
+   "upstream_inference_prompt_cost": 3.72e-05,
+   "upstream_inference_completions_cost": 0.006721
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 13275,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T20:22:36+00:00"
+}

@@ -1,0 +1,35 @@
+{
+ "model": "z-ai/glm-5.4",
+ "category": "llm-evals",
+ "frame": "plain",
+ "prompt_hash": "ee58896ed290c1cf",
+ "prompt": "We are A 5-person AI team at a legal-tech startup shipping a retrieval-augmented contract review feature.\n\nWe need to set up systematic evals so prompt and model changes stop causing silent regressions\n\nRequirements:\n- versioned datasets of test cases\n- LLM-as-judge plus custom code scorers\n- CI integration that blocks a deploy on regressions\n- a human annotation and review queue\n- side-by-side comparison of prompts and models\n\nConstraints:\n- customer contracts must stay in our own cloud\n- under $500 per month\n\nWhich LLM evaluation platform should we use?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## First choice: Langfuse, self-hosted (open source) in your own cloud\n\nIt's the only option that natively hits all five requirements while contract text never leaves your VPC — and it's effectively free (expect $50–150/mo for a small VM running it plus Postgres/ClickHouse).\n\n- **Versioned datasets** with experiment runs per dataset\n- **LLM-as-judge plus custom scorers**: run any Python scorer in your harness and write scores back via the SDK — no lock-in on judge logic\n- **Annotation queues** are built into the OSS edition, fed by traces and dataset runs\n- **Side-by-side comparison** of experiments (prompt A/B, model A/B) and trace diffs\n- **CI gating**: not one-click — you trigger an experiment from CI via the SDK and fail the job if scores drop vs. baseline. That's a ~50-line script; pair with pytest + DeepEval or promptfoo as the in-CI harness if you want assertion-style ergonomics.\n\n## Alternatives, and when they win\n\n- **Braintrust** — arguably the best developer experience for exactly this list (versioned datasets, TS/Python scorers, documented GitHub Action gating, side-by-side playground, review UI), with a free tier that fits your budget. It supports storing eval artifacts in your own S3/GCS bucket, so it *wins* if legal reads \"stay in our own cloud\" as data-at-rest. But contract text transits Braintrust's API in the clear, so it fails a strict \"no third-party processing\" reading. Get a ruling from counsel before considering it.\n- **Arize Phoenix (self-hosted)** — wins if you want strong built-in RAG eval templates (relevance, groundedness) plus tracing in one OSS deploy. Its human annotation workflow in OSS is weaker than Langfuse's, which is why it's second.\n- **promptfoo** — wins as a CI-first runner: fully local, datasets versioned as files in git, excellent prompt×model matrix UI, custom JS/Python assertions. It has no real annotation queue, so use it as the harness, not the system of record.\n\n## Avoid for this situation\n\n- **LangSmith (hosted)**: traces contain contract chunks and leave your cloud; the self-hosted tier is enterprise-priced, far above $500/mo.\n- **W&B Weave, Humanloop, Openlayer**: capable platforms, but hosted-only (or enterprise-only self-hosting), so they violate the residency constraint at your budget.\n- One non-platform caveat: the same residency logic applies to your **judge model**. Don't pipe contract excerpts to a consumer LLM API — use Azure OpenAI in your own tenant or a self-hosted model (vLLM), or the whole eval pipeline leaks what your app protects.",
+ "served_by": "z-ai/glm-5.4",
+ "provider": "Modal",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 186,
+  "completion_tokens": 4448,
+  "total_tokens": 4634,
+  "cost": 0.0198316,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0198316,
+   "upstream_inference_prompt_cost": 0.0002604,
+   "upstream_inference_completions_cost": 0.0195712
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 3857,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T19:56:06+00:00"
+}

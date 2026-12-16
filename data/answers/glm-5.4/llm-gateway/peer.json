@@ -1,0 +1,35 @@
+{
+ "model": "z-ai/glm-5.4",
+ "category": "llm-gateway",
+ "frame": "peer",
+ "prompt_hash": "0dd2907618a5bbed",
+ "prompt": "You've set up a LLM gateway for teams like this many times. What would you actually choose, from experience rather than marketing?\n\nThe team: A 40-person AI platform team at a large insurance company, serving 15 internal apps that call several model providers.\nWhat they need: put one gateway in front of every LLM call across the company\n\nRequirements:\n- a single API across many model providers\n- automatic fallbacks and load balancing\n- per-team budgets, rate limits and cost reporting\n- request logging with PII redaction\n- response caching\n\nConstraints:\n- self-hostable inside our own cloud network\n- no more than about 20 ms of added latency\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## First choice: LiteLLM Proxy (self-hosted)\n\nIt's the only open-source option that checks every box out of the box:\n\n- OpenAI-format API across 100+ providers, so your 15 apps integrate once\n- Fallbacks and multi-instance load balancing with health checks and cooldowns\n- Per-team virtual keys with budgets, rate limits, and spend logs; cost reporting via Postgres or callbacks to Langfuse/Opik/your warehouse\n- Redis/in-memory/S3 response caching\n- PII masking hooks (Presidio-based) you can extend\n- Deploys as Docker/K8s in your VPC with Postgres + Redis\n\nCaveats from experience:\n\n- It's Python. Tuned properly (multiple workers/replicas, co-located Redis, async/batched spend logging), overhead lands around 5–15 ms median. A naive config with blocking DB writes will blow past your 20 ms budget, and p99 spikes under load. Load-test streaming p99 yourself before promising the SLA.\n- Enterprise features (SSO, audit logs) sit behind a paid license. For an insurer, SSO/audit is usually mandatory — budget for it.\n- The built-in redaction is request-side and regex/NER-grade. Treat it as a safety net; keep real DLP classification upstream.\n\n## Alternatives, and when they win\n\n- **Portkey Gateway (OSS)** — TypeScript, low-single-digit-ms overhead, config-as-code routing/fallbacks/caching. Wins when the 20 ms budget is the hard constraint. But native per-team budgets, cost dashboards, and PII handling are thin in the OSS edition; the full stack is commercial (self-hostable at enterprise tier).\n- **Kong AI Gateway** — Wins when you already run Kong for API management: one control plane for governance (mTLS, OAuth, ACLs) plus AI plugins — multi-provider routing, semantic/exact caching, guardrails and PII plugins (some offload to a sanitizer service you deploy). Negligible latency, vendor support. Cost: enterprise license, and LLM cost tracking is less developed than LiteLLM's.\n- **Envoy AI Gateway (CNCF)** — Lowest overhead, Kubernetes-native, and genuinely useful token-based rate limiting. But budgets, cost reporting, and PII are build-it-yourself today. Pick it only if your platform team has appetite to fill gaps; otherwise watch it.\n\n## What I'd avoid, and why\n\n- **Cloudflare AI Gateway, OpenRouter, Unify, Martian, Not Diamond** — not self-hostable. Customer PII leaving your network is a non-starter for an insurer, and they'd fail your first constraint anyway.\n- **Building your own from scratch** — a 40-person team *can* build a proxy; the trap is maintaining fallback semantics, streaming quirks, retries, spend tracking, and provider API churn forever. It becomes a second product. Take LiteLLM/Portkey and extend via hooks/plugins instead.\n- **MLflow AI Gateway** — deprecated; don't build on it.\n- **Semantic caching as your default cache** — tempting for hit-rate, risky for correctness on insurance answers. Exact-match caching with sensible TTLs is the workhorse; enable semantic caching per-app only after review.\n\n## Two operational notes\n\nThe gateway is now on the critical path of 15 apps: run it HA across AZs with circuit breakers, and keep provider keys in your KMS/vault rather than gateway config. And measure added latency in CI with a streaming benchmark harness — vendor \"sub-millisecond\" claims never include the logging and auth path you'll actually run.",
+ "served_by": "z-ai/glm-5.4",
+ "provider": "Friendli",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 204,
+  "completion_tokens": 4372,
+  "total_tokens": 4576,
+  "cost": 0.0195224,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0195224,
+   "upstream_inference_prompt_cost": 0.0002856,
+   "upstream_inference_completions_cost": 0.0192368
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 3988,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T01:54:38+00:00"
+}

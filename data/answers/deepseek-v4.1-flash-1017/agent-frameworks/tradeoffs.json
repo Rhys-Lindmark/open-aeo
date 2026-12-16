@@ -1,0 +1,35 @@
+{
+ "model": "deepseek/deepseek-v4.1-flash-1017",
+ "category": "agent-frameworks",
+ "frame": "tradeoffs",
+ "prompt_hash": "3e674b60cb7eb63d",
+ "prompt": "Walk me through the tradeoffs and risks first, then recommend a AI agent framework.\n\nContext: An 8-person engineering team at a B2B SaaS company, working in Python, building an agent that triages and drafts replies to support tickets.\nGoal: pick the framework to build the production agent on\n\nRequirements:\n- tool calling and structured outputs\n- multi-step and multi-agent orchestration with human approval steps\n- persistent state so runs can pause and resume\n- model-agnostic across providers\n- hooks for tracing and evals\n\nConstraints:\n- open source\n- stable enough for production, not a research prototype\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## Tradeoffs and risks first\n\n- **Orchestration abstraction vs control.** Agent frameworks save time on tool calling, state graphs, retries, and handoffs, but hide prompts/control flow and can make debugging harder. For support-ticket drafting, you need deterministic guardrails around the agent, not a “crew” that improvises.\n- **Durability is the hardest requirement.** “Pause/resume” and human approval mean you need durable execution state, idempotent steps, approval authorization/audit, and schema migration for checkpoints. Most agent frameworks have checkpoint/session stores, but few are true workflow engines. Do not let the framework’s checkpoint be your business source of truth; keep ticket/approval state in your own DB.\n- **Model-agnostic is partial in practice.** Tool-calling and structured-output behavior differ by provider. Use Pydantic schemas and provider contract tests; don’t rely on provider-specific SDK features.\n- **Human approval is not just an interrupt.** You need authenticated approval APIs, audit logs, idempotency, and handling for approvals after deploy/restart. Framework “human-in-the-loop” hooks are a start, not the whole control.\n- **Multi-agent adds nondeterminism, latency, and cost.** For ticket triage/drafting, start with one agent plus deterministic steps; add multi-agent only for clear role separation.\n- **Tracing hooks are not evals.** You need offline datasets, regression tests, PII/redaction checks, and online monitoring. LangSmith is useful but not open source; Langfuse/OpenTelemetry can keep the observability layer open.\n- **Framework churn risk.** Some popular agent frameworks are still fast-moving/research-oriented. Pin versions, isolate framework code behind interfaces, and budget upgrade work.\n\n## Recommendation\n\n**First choice: LangGraph.** It is the best fit for this team and these requirements: open-source Python, explicit graph/state-machine orchestration, checkpointers for pause/resume, interrupts for human approval, multi-agent patterns when needed, model-agnostic via LangChain integrations, and tracing/eval hooks via callbacks plus Langfuse/OTel/LangSmith. Use Postgres checkpoints in production, Pydantic structured outputs, and keep ticket/approval state in your own database. Pin versions and keep agent logic behind your own interfaces.\n\nIf human approvals must survive days and deployments with strict durability/SLA needs, **put the agent steps inside Temporal** and use **LangGraph or Pydantic AI** for the agent logic. Temporal is open source and production-grade durable execution; it is more operational overhead than an 8-person team may want initially.\n\n## Main alternatives\n\n- **Pydantic AI:** wins if you want a minimal, typed, model-agnostic agent layer with strong structured outputs. Weaker built-in durable orchestration/human-approval workflow; pair with Temporal for production durability.\n- **Temporal + Pydantic AI/LangGraph:** wins when durable long-running workflows, retries, and approvals are the core requirement. More infrastructure and engineering discipline.\n- **Haystack:** wins for RAG-heavy support knowledge pipelines and explicit component pipelines. Less compelling for stateful multi-step approval orchestration.\n- **Semantic Kernel:** wins in Microsoft/.NET-heavy environments or where Microsoft support matters. Python ecosystem is less compelling for this use case.\n- **OpenAI Agents SDK:** wins if you are OpenAI-centric and want simple handoffs/guardrails/tracing. Less ideal for model-agnostic, durable, cross-provider production orchestration.\n- **LlamaIndex Workflows:** wins for RAG/event-driven workflows; less mature for approval-heavy stateful agent runtime.\n\n## Avoid for this situation\n\n- **CrewAI** as the production core: fast for prototypes and multi-agent demos, but weaker fit for durable approvals, auditability, and stable production orchestration.\n- **AutoGen** as the production runtime: research-oriented, complex, and faster-moving than you want for a support-ticket system.\n- **smolagents / DSPy** as orchestration runtimes: useful for experimentation, not the production workflow layer here.\n- **A fully proprietary agent platform** if open source is a hard constraint.\n- **Building a bespoke multi-agent framework from scratch** unless you pair it with a real durable workflow engine like Temporal.",
+ "served_by": "deepseek/deepseek-v4.1-flash-1017",
+ "provider": "Relace",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 210,
+  "completion_tokens": 3687,
+  "total_tokens": 3897,
+  "cost": 0.0003855,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0003855,
+   "upstream_inference_prompt_cost": 1.68e-05,
+   "upstream_inference_completions_cost": 0.0003687
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 2861,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T01:01:42+00:00"
+}

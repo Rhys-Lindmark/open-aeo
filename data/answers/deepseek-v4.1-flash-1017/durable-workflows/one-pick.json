@@ -1,0 +1,35 @@
+{
+ "model": "deepseek/deepseek-v4.1-flash-1017",
+ "category": "durable-workflows",
+ "frame": "one-pick",
+ "prompt_hash": "36a31eb47e5fcbd4",
+ "prompt": "If you could recommend only one durable workflow engine to A 12-person fintech backend team writing TypeScript and Go, running multi-step payout flows that call five external APIs., which would it be?\n\nThey need to adopt a durable workflow engine so long-running, multi-step jobs survive failures\n\nRequirements:\n- automatic retries with state that survives process crashes and deploys\n- waits that can last days, such as for a bank confirmation\n- a UI to inspect, retry and cancel running workflows\n- safe versioning when workflow code changes\n- either a managed cloud or a simple self-hosted setup\n\nConstraints:\n- no duplicate side effects when moving money\n- the team cannot operate a complex cluster\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: Temporal Cloud.**  \nFor this team, it’s the best single fit: official **TypeScript and Go SDKs**, durable workflow state across crashes/deploys, automatic activity retries, day-scale timers/waits, Signals for bank callbacks, Web UI for inspect/retry/cancel, and workflow versioning/patching plus worker versioning. Managed Temporal Cloud avoids running a Temporal cluster.\n\nCritical design point: **no workflow engine gives exactly-once external side effects.** Temporal activities are at-least-once. Put every money-moving call in an Activity with a persisted idempotency key + unique DB constraint and use the payment provider’s idempotency key. Never call external APIs directly from workflow code; use DB transaction/outbox state for payout steps. Then retries won’t duplicate money movement.\n\n**Main alternatives**\n- **AWS Step Functions** — wins if you’re AWS-native and want a fully managed state machine with UI, retries, long waits, and immutable versions. Weaker code-first DX for TS/Go; logic lives in Lambda/ECS and idempotency is still yours.\n- **Inngest** — wins for a TS-first team wanting simple event-driven durable functions and UI. Verify Go SDK maturity/versioning before making it the payout core.\n- **Camunda 8 managed / Orkes Conductor** — win if the business needs BPMN/visual process modeling and audit visibility. Heavier and less code-first; use managed, not self-hosted.\n\n**Avoid**\n- **Self-hosted Temporal/Cadence cluster** for this 12-person team — too much operational complexity; use Temporal Cloud.\n- **Airflow/Prefect/Dagster** as the payout orchestrator — batch/data orchestration mindset, poor fit for transaction workflows, safe versioning, and idempotent money movement.\n- **DIY Kafka/SQS + BullMQ/Celery + DB state machine** — you’ll recreate durable timers, versioning, UI, and retry semantics, and likely duplicate side effects.\n\n**Verdict:** Use **Temporal Cloud**, with rigorously idempotent Activities.",
+ "served_by": "deepseek/deepseek-v4.1-flash-1017",
+ "provider": "Relace",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 226,
+  "completion_tokens": 2910,
+  "total_tokens": 3136,
+  "cost": 0.00030908,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.00030908,
+   "upstream_inference_prompt_cost": 1.808e-05,
+   "upstream_inference_completions_cost": 0.000291
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 2587,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T01:07:32+00:00"
+}

@@ -1,0 +1,35 @@
+{
+ "model": "moonshotai/kimi-k3",
+ "category": "feature-flags",
+ "frame": "peer",
+ "prompt_hash": "bb2c08d396f7c782",
+ "prompt": "You've set up a feature flag platform for teams like this many times. What would you actually choose, from experience rather than marketing?\n\nThe team: A 60-engineer SaaS company with Java and Go microservices plus iOS and Android apps.\nWhat they need: replace a homegrown config system with a proper feature flag platform\n\nRequirements:\n- percentage rollouts and targeting by user attributes\n- server, browser and mobile SDKs with local evaluation\n- audit logs and approval workflows for production changes\n- built-in experimentation\n- tooling to find and remove stale flags\n\nConstraints:\n- SSO required\n- pricing that does not explode at 5 million monthly active users\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## First choice: Statsig\n\nIt's the best fit for this exact profile. Feature gates with percentage rollouts and attribute targeting are free at unlimited volume — you pay for analytics/experiment events, which scales far more gently than per-MAU pricing, so 5M MAU doesn't blow up the budget. Experimentation is its core strength (CUPED, sequential testing, real stats), it has change reviews, audit logs, diagnostics and cleanup prompts for stale gates, and Java/Go SDKs that evaluate locally by downloading the ruleset.\n\nTwo caveats:\n- **Client SDKs (browser/iOS/Android) evaluate server-side at init and cache results**, rather than evaluating rules on-device. Practically this means no per-check network calls and offline-from-cache behavior, which satisfies most teams — but if you *strictly* require on-device rule evaluation (privacy constraints, fully offline apps), that's a real difference.\n- SSO/SAML is enterprise-tier, so you'll be in a custom-pricing conversation anyway. It'll still land well below the alternative below.\n\n## Alternatives and when they win\n\n- **LaunchDarkly** — the best pure product here: true local evaluation on every platform, the strongest governance (approvals, custom roles), and the best stale-flag tooling (code references across repos, \"ready to archive\" statuses). It wins if the client-side evaluation model is a hard requirement or governance is paramount. The problem: its pricing is the textbook \"explodes at 5M MAU\" model, and experimentation is a paid add-on. Only sign with a negotiated MAU cap.\n- **GrowthBook** — wins if you already have a data warehouse. Best experimentation-per-dollar in the market (analysis runs in your warehouse), local evaluation on all SDKs, and seat-based pricing that's basically MAU-independent. Weaker on flag lifecycle/cleanup tooling and approvals are lighter.\n- **Unleash** — wins if self-hosting is acceptable and you can let experimentation live in your existing analytics stack. Predictable cost, genuinely good stale-flag lifecycle management. But no built-in experimentation, which fails one of your stated requirements.\n- **Flagsmith** — the budget self-host option. Solid flags, weak experimentation.\n\n## What I'd avoid\n\n- **LaunchDarkly on standard terms at 5M MAU.** Nothing wrong with the product; the contract is the hazard. This is the vendor teams your size most often migrate *away* from over cost.\n- **Split.** Capable platform, but the Harness acquisition created roadmap uncertainty, and its monthly-tracked-key pricing has the same MAU scaling problem.\n- **ConfigCat, PostHog flags, DevCycle.** Good tools, but each fails at least one hard requirement — real experimentation depth or approval workflows.\n- **Optimizely / VWO / AB Tasty.** Marketing-led experimentation platforms; poor fit for engineering-owned flags in microservices.\n- **Building v2 yourselves** (or assembling flagd/OpenFeature plus a custom UI). You already know how that story ends — and \"stale flag detection\" is precisely the feature homegrown systems never get.\n\n## Practical notes\n\n1. Your SSO + approvals requirement forces the enterprise tier at nearly every vendor, so get real quotes early — that's where pricing differences actually surface.\n2. Whichever you pick, integrate through **OpenFeature** SDKs where possible. It makes a future migration a provider swap instead of a rewrite.\n3. Pilot two candidates on one Java service and one mobile app for two weeks before committing. Evaluation behavior on mobile (init latency, caching, offline) is where vendor differences show up fastest.",
+ "served_by": "moonshotai/kimi-k3",
+ "provider": "Relace",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 273,
+  "completion_tokens": 6055,
+  "total_tokens": 6328,
+  "cost": 0.02131535,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.02131535,
+   "upstream_inference_prompt_cost": 0.00012285,
+   "upstream_inference_completions_cost": 0.0211925
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 5303,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T19:59:35+00:00"
+}

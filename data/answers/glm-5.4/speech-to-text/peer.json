@@ -1,0 +1,35 @@
+{
+ "model": "z-ai/glm-5.4",
+ "category": "speech-to-text",
+ "frame": "peer",
+ "prompt_hash": "8643e516f5a4363e",
+ "prompt": "You've set up a speech-to-text API for teams like this many times. What would you actually choose, from experience rather than marketing?\n\nThe team: A 12-person startup analyzing call-center calls for healthcare clinics, about 500,000 minutes of audio a month.\nWhat they need: choose a speech-to-text API for call transcription and analytics\n\nRequirements:\n- high accuracy on noisy phone audio with varied accents\n- speaker diarization\n- both real-time streaming and batch transcription\n- custom vocabulary for medical terms\n- word-level timestamps\n\nConstraints:\n- will sign a HIPAA business associate agreement\n- under about $0.01 per minute at our volume\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## First choice: Deepgram\n\nFor this exact profile — high-volume telephony audio, need for both batch and streaming, sub-cent pricing — I'd start with **Deepgram (Nova-2/Nova-3)**.\n\nWhy, from experience:\n- Their models are trained heavily on 8kHz phone audio. On noisy call-center recordings they consistently beat the big-cloud incumbents in real-world tests (not just their own benchmarks).\n- List pricing is roughly $0.004–0.006/min, with volume discounts at your tier — call it $2,000–3,000/month for 500k minutes. Comfortably under budget. (Verify current pricing; these numbers move.)\n- They sign a HIPAA BAA without enterprise-tier arm-twisting.\n- Batch + streaming, word-level timestamps, keyword boosting for medical vocabulary, diarization in both modes (batch diarization is the stronger of the two).\n\nCaveats: custom vocabulary is *boosting*, not forced replacement — fine for analytics, but if you need exact spelled forms of drug names you'll post-process. And diarization on any vendor is mediocre with overlapping speakers; it's a solve-the-capture problem (see below).\n\n## Alternatives, and when they win\n\n- **AssemblyAI** — wins if you want one API for transcription *plus* built-in audio intelligence (summaries, PII redaction, sentiment), which could save a 12-person team real engineering time. Comparable sub-cent pricing, BAA available. Historically diarization is batch-only, so check streaming support if that matters.\n- **Speechmatics** — wins if accent diversity is your dominant risk. Best-in-class accent robustness, BAA available, pricing negotiable at your volume. Worth putting in your eval.\n- **Google Cloud STT v2** — wins if you're already on GCP and want consolidated procurement, or if you need phrase-set *replacement* (homophone → correct drug name) rather than boosting. But: legacy models trail Deepgram on noisy telephony, and the newer Chirp models price higher with some feature gaps. Meh fit here.\n- **Azure Speech** — batch \"fast transcription\" is cheap (~$0.006/min) and Custom Speech training helps with heavy accents, but real-time list price (~$0.017/min) blows your budget. Only if streaming is a small fraction of volume.\n- **Self-hosted** (faster-whisper or NVIDIA Parakeet + pyannote diarization) — at 500k min/month, one or two GPUs (~$1–2k/mo) covers it, and data stays in your VPC. But you inherit hallucination mitigation, diarization tuning, and there's no real streaming path without real work. Not the right first move for a 12-person team; revisit if cost or data control becomes dominant.\n\n## Avoid\n\n- **OpenAI Whisper API** — no streaming, no diarization, hallucinates on silence/hold music (rampant in call-center audio). Disqualified regardless of price or BAA status.\n- **Amazon Transcribe** — HIPAA-eligible and feature-complete, but ~$0.024/min list is ~2.4x your budget ($12k/mo), and it doesn't beat Deepgram on telephony accuracy. Only viable with aggressive private pricing, and why bother.\n- **Any vendor's benchmark page** as a decision tool. Everyone claims SOTA.\n\n## Two things that matter more than the vendor choice\n\n1. **Dual-channel audio beats diarization.** If you control call capture, record agent and caller on separate stereo channels. Channel separation is free and perfect; every diarizer is probabilistic and degrades on crosstalk.\n2. **Run your own eval first.** Pull 10–20 hours of real calls — worst accents, worst noise included — and measure WER by accent, diarization error rate, and recall on your top 200 medical terms. Deepgram usually wins this bake-off on phone audio, but your audio is the only test set that counts.",
+ "served_by": "z-ai/glm-5.4",
+ "provider": "Modal",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 201,
+  "completion_tokens": 5653,
+  "total_tokens": 5854,
+  "cost": 0.0251546,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0251546,
+   "upstream_inference_prompt_cost": 0.0002814,
+   "upstream_inference_completions_cost": 0.0248732
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 4795,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T20:24:38+00:00"
+}

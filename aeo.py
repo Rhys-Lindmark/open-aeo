@@ -43,6 +43,12 @@ API = "https://openrouter.ai/api/v1/chat/completions"
 # DeepSeek V4.1 Flash 1017: strong at structured JSON, $0.04 in / $0.50 out per
 # million tokens on OpenRouter. Picked 2026-12-14.
 EXTRACT_MODEL = "deepseek/deepseek-v4.1-flash-1017"
+# Hybrid extraction (picked 2026-12-15): a fast pass with reasoning off, then a
+# second pass with reasoning on only for answers where the fast pass did not find
+# exactly one first choice. Reasoning on everything cost ~$0.008 per answer and
+# some providers reasoned until truncation; off costs ~$0.0003 and matched the
+# reasoning pass's first choice on 36 of 40 answers.
+EXTRACT_VERSION = "hybrid-1"
 
 # Points per role, before the per-answer cap. See site methodology.
 POINTS = {"first": 60, "alternative": 25, "mention": 15, "avoid_here": -25, "avoid": -60}
@@ -167,7 +173,8 @@ def check() -> int:
 
 # ------------------------------------------------------------ openrouter ----
 
-def call(model: str, messages: list[dict], json_mode: bool = False, retries: int = 4) -> dict:
+def call(model: str, messages: list[dict], json_mode: bool = False, retries: int = 4,
+         think: bool = False) -> dict:
     key = os.environ.get("OPENROUTER_API_KEY")
     if not key:
         sys.exit("Set OPENROUTER_API_KEY first (https://openrouter.ai/keys).")
@@ -181,13 +188,14 @@ def call(model: str, messages: list[dict], json_mode: bool = False, retries: int
     if json_mode:
         payload["response_format"] = {"type": "json_object"}
         payload["temperature"] = 0
+        if not think:
+            payload["reasoning"] = {"enabled": False}
+            payload["max_tokens"] = 6000
     last = None
     for attempt in range(retries):
         if json_mode and attempt >= 2:
-            # Fallback when the extractor keeps spending its whole budget reasoning
-            # and returns nothing: think less, and parse JSON ourselves.
+            # Fallback when the extractor keeps returning nothing: parse JSON ourselves.
             payload.pop("response_format", None)
-            payload["reasoning"] = {"effort": "low", "exclude": True}
         body = json.dumps(payload).encode()
         req = urllib.request.Request(API, data=body, headers={
             "Authorization": f"Bearer {key}",
@@ -231,7 +239,7 @@ def run_parallel(jobs, fn, label: str):
                 done += 1
             except Exception as e:  # noqa: BLE001 - report and keep going
                 failed += 1
-                print(f"  {label} failed: {futs[fut]['path'].relative_to(ROOT)}: {e}", file=sys.stderr)
+                print(f"  {label} failed: {futs[fut]['path']}: {e}", file=sys.stderr)
             if (done + failed) % 25 == 0:
                 print(f"  {label}: {done + failed}/{len(jobs)}", flush=True)
     print(f"{label}: {done} done, {failed} failed")
@@ -371,7 +379,7 @@ def extract_jobs(args) -> list[dict]:
         if out.exists() and not args.force:
             old = json.loads(out.read_text())
             if (old.get("answer_hash") == sha(a["answer"]) and old.get("extract_model") == EXTRACT_MODEL
-                    and old.get("extract_prompt") == sha(EXTRACT_PROMPT)):
+                    and old.get("extract_prompt") == sha(EXTRACT_PROMPT + EXTRACT_VERSION)):
                 continue
         jobs.append({"answer": a, "path": out, "cat": next(c for c in cats if c["slug"] == slug)})
     return jobs
@@ -384,12 +392,18 @@ def squash(text: str) -> str:
     return re.sub(r"\s+", " ", text).strip()
 
 
-def extract_one(job: dict):
-    a = job["answer"]
-    prompt = EXTRACT_PROMPT.format(category=job["cat"]["category"], answer=a["answer"])
-    parsed, raw, error = None, None, None
+def extract_pass(prompt: str, answer: str, think: bool) -> dict:
+    parsed, error, cost = None, None, 0.0
     for _ in range(2):
-        res = call(EXTRACT_MODEL, [{"role": "user", "content": prompt}], json_mode=True)
+        try:
+            res = call(EXTRACT_MODEL, [{"role": "user", "content": prompt}], json_mode=True,
+                       think=think, retries=2 if think else 4)
+        except RuntimeError as e:
+            if think or "HTTP 4" in str(e):
+                raise
+            error = str(e)
+            continue
+        cost += float((res.get("usage") or {}).get("cost") or 0)
         raw = res["text"]
         try:
             m = re.search(r"\{.*\}", raw, re.S)
@@ -399,8 +413,8 @@ def extract_one(job: dict):
             error = None
             break
         except (ValueError, AttributeError) as e:
-            error = f"unparseable extraction: {e}"
-    haystack = squash(a["answer"])
+            parsed, error = None, f"unparseable extraction: {e}"
+    haystack = squash(answer)
     kept, dropped = [], []
     for p in (parsed or {}).get("products", []):
         if not isinstance(p, dict) or not p.get("name") or p.get("role") not in POINTS:
@@ -412,20 +426,49 @@ def extract_one(job: dict):
             continue
         kept.append({"name": p["name"].strip(), "plan": str(p.get("plan") or "").strip(),
                      "role": p["role"], "quote": p["quote"].strip()})
-    valid = parsed is not None and (kept or parsed.get("no_product"))
+    valid = parsed is not None and bool(kept or parsed.get("no_product"))
     if parsed is not None and not valid:
         error = "no products survived the quote check" if dropped else "no products and no_product not set"
+    return {"valid": valid, "error": error, "cost": cost,
+            "no_product": bool((parsed or {}).get("no_product")), "products": kept, "dropped": dropped}
+
+
+def firsts(r: dict) -> int:
+    return len({norm_name(p["name"]) for p in r["products"] if p["role"] == "first"})
+
+
+def extract_one(job: dict):
+    a = job["answer"]
+    prompt = EXTRACT_PROMPT.format(category=job["cat"]["category"], answer=a["answer"])
+    r, mode, cost = extract_pass(prompt, a["answer"], think=False), "fast", 0.0
+    cost = r["cost"]
+    if not (r["valid"] and (firsts(r) == 1 or r["no_product"])):
+        try:
+            r2 = extract_pass(prompt, a["answer"], think=True)
+            cost += r2["cost"]
+            # Keep the reasoning pass if it is valid and no worse at finding one first choice.
+            if r2["valid"] and (firsts(r2) == 1 or not r["valid"] or firsts(r) != 1):
+                r, mode = r2, "reasoning"
+        except RuntimeError as e:
+            if "HTTP 402" in str(e):
+                raise
+    if not r["valid"] and r["error"] is None:
+        r["error"] = "extraction failed"
     job["path"].parent.mkdir(parents=True, exist_ok=True)
     job["path"].write_text(json.dumps({
         "answer_hash": sha(a["answer"]),
         "extract_model": EXTRACT_MODEL,
-        "extract_prompt": sha(EXTRACT_PROMPT),
-        "valid": bool(valid),
-        "error": error,
-        "no_product": bool((parsed or {}).get("no_product")),
-        "products": kept,
-        "dropped": dropped,
+        "extract_prompt": sha(EXTRACT_PROMPT + EXTRACT_VERSION),
+        "extract_mode": mode,
+        "extract_cost": round(cost, 6),
+        "valid": bool(r["valid"]),
+        "error": r["error"],
+        "no_product": r["no_product"],
+        "products": r["products"],
+        "dropped": r["dropped"],
     }, indent=1, ensure_ascii=False) + "\n")
+    if not r["valid"] and r["error"] and r["error"].startswith("failed after"):
+        raise RuntimeError(r["error"])
 
 
 def cmd_extract(args) -> int:
@@ -440,6 +483,7 @@ def norm_name(name: str) -> str:
     n = name.lower()
     n = re.sub(r"\(.*?\)", "", n)
     n = re.sub(r"\.(io|com|ai|dev|app|so|co)\b", "", n)  # "Apollo.io" == "Apollo"
+    n = re.sub(r"^(amazon|aws) (?=\S)", "aws ", n)  # "Amazon Textract" == "AWS Textract"
     n = re.sub(r"[^a-z0-9.+#]+", " ", n)
     return re.sub(r"\s+", " ", n).strip()
 

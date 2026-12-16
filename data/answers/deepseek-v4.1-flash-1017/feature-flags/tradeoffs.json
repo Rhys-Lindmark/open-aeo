@@ -1,0 +1,35 @@
+{
+ "model": "deepseek/deepseek-v4.1-flash-1017",
+ "category": "feature-flags",
+ "frame": "tradeoffs",
+ "prompt_hash": "bda2814ad8ee63a5",
+ "prompt": "Walk me through the tradeoffs and risks first, then recommend a feature flag platform.\n\nContext: A 60-engineer SaaS company with Java and Go microservices plus iOS and Android apps.\nGoal: replace a homegrown config system with a proper feature flag platform\n\nRequirements:\n- percentage rollouts and targeting by user attributes\n- server, browser and mobile SDKs with local evaluation\n- audit logs and approval workflows for production changes\n- built-in experimentation\n- tooling to find and remove stale flags\n\nConstraints:\n- SSO required\n- pricing that does not explode at 5 million monthly active users\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## Tradeoffs and risks first\n\n- **Local evaluation is good for latency/resilience, but raises consistency risk.** Java/Go/browser/mobile SDKs each cache rules locally; you need versioned configs, sensible fallback defaults, streaming/polling strategy, and tests that all SDKs evaluate the same targeting rules. Mobile release lag makes kill switches and offline defaults critical.\n- **Governance features are usually enterprise-tier.** Audit logs, approval workflows, environment separation, scheduled changes, SCIM/SSO, and audit export often are not in open-source cores. Confirm exactly what is included before picking.\n- **Built-in experimentation is convenient but can distort cost and rigor.** Exposure logging volume can explode, and built-in stats engines may be less flexible than warehouse-native analysis. You still need experiment ownership, metric definitions, guardrails, sample-ratio checks, and no peeking.\n- **Stale-flag tooling only works with process.** Code references depend on repo integration; mobile flags persist for app-release cycles; ownership and TTL matter more than the dashboard.\n- **Pricing at 5M MAU is the biggest risk.** Vendors bill by MAU/contexts, flag evaluations, experiment exposures, seats, or events. Local evaluation does **not** necessarily reduce the bill. Get quotes for 5M MAU plus expected evaluations/exposures, with hard caps/overage terms. Self-hosting trades per-MAU fees for operational cost.\n- **Migration risk:** do not big-bang cut over. Shadow-evaluate against homegrown config, keep fallback defaults, test Java/Go/browser/mobile parity, and stage by environment.\n\n## Recommendation\n\n**First choice: GrowthBook, self-hosted Enterprise.**  \nWhy: it has local-evaluation SDKs for Java/Go/browser/iOS/Android, strong built-in experimentation, stale-flag/code-reference tooling, and Enterprise SSO/audit/approval workflows. Self-hosting avoids the worst per-MAU/cloud pricing explosion at 5M MAU.  \nCaveat: confirm in the Enterprise contract that approvals, audit logs, SSO/SCIM, mobile SDK support, and code references are included, and that the license is not effectively uncapped per-MAU. If you cannot operate it, go to LaunchDarkly only with a negotiated 5M-MAU cap/unlimited-context contract.\n\n## Main alternatives\n\n- **LaunchDarkly** — wins when you want the most mature SDKs, least operational burden, best code references, and strong governance. Consider only with a negotiated cap/unlimited MAU at 5M; list/per-MAU pricing is the risk.\n- **Statsig** — wins if experimentation and fast product analytics matter and event-based pricing fits. Strong local-eval SDKs, but cap event/exposure volume and confirm approval/audit enterprise terms.\n- **Split / Harness** — wins if you are already in Harness and can negotiate enterprise pricing; strong experimentation/governance. Otherwise migration and pricing risk.\n- **Unleash Enterprise** — wins for self-hosted flag governance, change requests, audit, and SSO, but built-in experimentation is not its strength; you would pair it with analytics.\n- **Flagsmith / ConfigCat** — cheap/simple/local-eval options, but not enough built-in experimentation and mature approval workflows for this requirement set.\n- **PostHog** — reasonable if you already use PostHog for analytics and want flags plus experiments, but I would not treat it as the primary production config/governance system without validating approvals/audit.\n\n## Avoid for this situation\n\n- **LaunchDarkly, Statsig, or Split at uncapped cloud MAU/event pricing at 5M MAU** unless you have a contractual cap.\n- **ConfigCat, Flagsmith, or Optimizely as the primary system** if built-in experimentation plus production approval workflows are hard requirements.\n- **Pure open-source without enterprise SSO/audit/approvals** if those are mandatory.\n- **Extending the homegrown system** while trying to add experimentation, approvals, mobile local eval, and cleanup tooling—that is how you recreate a worse vendor platform.",
+ "served_by": "deepseek/deepseek-v4.1-flash-1017",
+ "provider": "Relace",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 206,
+  "completion_tokens": 6459,
+  "total_tokens": 6665,
+  "cost": 0.00066238,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.00066238,
+   "upstream_inference_prompt_cost": 1.648e-05,
+   "upstream_inference_completions_cost": 0.0006459
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 5697,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T01:09:44+00:00"
+}

@@ -1,0 +1,35 @@
+{
+ "model": "deepseek/deepseek-v4.1-flash-1017",
+ "category": "vector-databases",
+ "frame": "compare",
+ "prompt_hash": "1cd80dbc63a77306",
+ "prompt": "Compare the leading options for a vector database for this team, then pick one.\n\nTeam: A 20-person search and recommendations team at an e-commerce company with about 100 million product and review embeddings.\nGoal: choose a vector database for semantic search and recommendations in production\n\nMust have:\n- hybrid keyword and vector search\n- fast metadata filtering\n- p99 query latency under 100 ms\n- managed service with autoscaling\n- multi-tenancy for regional storefronts\n\nConstraints:\n- under $3,000 per month\n- no vendor lock-in on the index format if possible\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: Qdrant Cloud (dedicated/Hybrid Cloud), with self-hosted Qdrant as the escape hatch — conditional on a benchmark at your target QPS/recall.** It is the best fit for hybrid sparse+dense search, fast payload filtering, regional/tenant isolation, and no hard index-format lock-in. If a benchmark shows you cannot hit p99 <100 ms under $3k all-in, I would not recommend any fully managed product for this budget; I’d self-host Qdrant or reduce scope (fewer embeddings/dims, quantization, tiering).\n\n**Why Qdrant wins here**\n- Dense + sparse-vector hybrid search with fusion; payload indexes for fast metadata filters.\n- Multi-tenancy via collections/payload tenant keys; can split by regional storefront.\n- Open-source core and snapshots/self-host path—far less lock-in than proprietary vector DBs.\n- Cost is feasible only with quantization and likely 384-dim or compressed 768-dim embeddings. At 100M × 768d raw is ~300GB before replicas, so $3k is tight; benchmark with scalar/binary quantization and realistic QPS.\n\n**Main alternatives**\n| Product | When it wins | Main concern here |\n|---|---|---|\n| **Pinecone** | Least ops, mature managed autoscaling, namespaces for tenants, sparse-dense hybrid | Proprietary index/format; cost/latency at high QPS must be proven; weak fit if no-lock-in is real |\n| **Weaviate** | Strong native BM25+vector hybrid, built-in multi-tenancy, good filtering | Managed cost at 100M can exceed budget; index not truly portable |\n| **Milvus / Zilliz Cloud** | Very large scale, hybrid search, partitions/databases for tenants, open-source option | Zilliz cost/ops; self-host Milvus is heavy for a 20-person team |\n| **Elasticsearch / OpenSearch** | Best if you already run Elasticsearch and keyword search is primary; mature hybrid/filtering | Vector search at 100M with strict p99 can get memory-heavy and expensive |\n| **Turbopuffer** | Cheap serverless scale, namespaces, filtering; interesting budget alternative | Latency/cold-cache risk for strict p99; proprietary |\n| **pgvector on Aurora/RDS/Cloud SQL** | Simple SQL stack, open format, strong filtering/tenancy | Avoid for 100M + p99 <100 ms unless heavily partitioned and low QPS |\n| **Redis vector search** | Very low latency at smaller scale/cache-like workloads | 100M in RAM is usually far over $3k |\n| **Vespa** | Excellent hybrid ranking and advanced relevance at scale | Overkill/expensive for this team unless ranking complexity is the core problem |\n\n**Pick:** **Qdrant Cloud dedicated/Hybrid Cloud**, with regional collections or tenant payload indexes, sparse+dense hybrid, quantization, and a self-host fallback. Make the contract/benchmark contingent on p99 <100 ms at your expected QPS and recall.\n\n**Avoid for this situation:** **pgvector and Redis** as primary stores for 100M embeddings with strict p99 under $3k; **Pinecone** if “no index-format lock-in” is a hard requirement; **Vespa** unless you need advanced ranking and have dedicated search ops.",
+ "served_by": "deepseek/deepseek-v4.1-flash-1017",
+ "provider": "Relace",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 204,
+  "completion_tokens": 3721,
+  "total_tokens": 3925,
+  "cost": 0.00038842,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.00038842,
+   "upstream_inference_prompt_cost": 1.632e-05,
+   "upstream_inference_completions_cost": 0.0003721
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 3113,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T01:29:32+00:00"
+}

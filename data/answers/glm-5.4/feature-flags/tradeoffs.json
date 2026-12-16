@@ -1,0 +1,35 @@
+{
+ "model": "z-ai/glm-5.4",
+ "category": "feature-flags",
+ "frame": "tradeoffs",
+ "prompt_hash": "bda2814ad8ee63a5",
+ "prompt": "Walk me through the tradeoffs and risks first, then recommend a feature flag platform.\n\nContext: A 60-engineer SaaS company with Java and Go microservices plus iOS and Android apps.\nGoal: replace a homegrown config system with a proper feature flag platform\n\nRequirements:\n- percentage rollouts and targeting by user attributes\n- server, browser and mobile SDKs with local evaluation\n- audit logs and approval workflows for production changes\n- built-in experimentation\n- tooling to find and remove stale flags\n\nConstraints:\n- SSO required\n- pricing that does not explode at 5 million monthly active users\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## Tradeoffs and risks\n\n- **Pricing unit is the biggest risk — and MAU is the wrong unit to compare on.** Vendors price on MAU (LaunchDarkly, Amplitude), seats, event/exposure volume, or self-host flat cost. At 5M MAU, experimentation exposure events often cost more than flagging itself. Get written quotes modeled at 5M MAU *including* experiment events, with annual caps and true-up terms.\n- **SSO is almost always an enterprise-tier gate** (LaunchDarkly, Statsig, Unleash, Flagsmith all do it). \"SSO required\" effectively means \"top tier\" — bake that into quotes so there's no sticker shock later.\n- **Approval workflows are the rarest requirement.** Most tools have audit logs; few enforce per-environment approvals with required reviewers. Verify in a POC, not from marketing pages.\n- **Stale-flag tooling is weak industry-wide.** The only real signals are code-reference scanning (flags unreferenced in code) plus SDK exposure metrics. Plan on internal lifecycle policy regardless. Opportunistic tip: measure usage of your homegrown flags *now* and delete dead ones before migrating — don't carry the debt across.\n- **Evaluation architecture:** streaming/in-process server evaluation (fresh state, consistent bucketing, more infra) vs polling (cheaper, has a staleness window). Mobile/browser need bootstrapped values and offline fallback. Test eval latency in your Java/Go hot paths and behavior when the vendor is down.\n- **Breadth vs best-of-breed:** one platform (flags + experimentation + governance) means minimal glue for a 60-engineer org with no platform team; splitting (e.g., Unleash + GrowthBook) buys better stats at the cost of two systems, two auth stories, and attribution glue.\n- **Lock-in/M&A risk:** this market is consolidating (Split → Harness in 2024; Optimizely → Episerver). Adopt **OpenFeature** as an abstraction layer from day one so this is your last flag migration.\n\n## First choice\n\n**LaunchDarkly — conditional on the negotiated price.** It's the only single product that natively covers your full list across all five surfaces (Java, Go, browser, iOS, Android — all with local evaluation): percentage rollouts and attribute targeting, audit logs, approval workflows (Enterprise tier — verify depth in trial), built-in experimentation with a real stats engine, and code-reference scanning for stale flags. One vendor beats gluing systems at your size. The catch: it's the most expensive option at 5M MAU, and SSO + approvals push you into Enterprise. Gate the purchase on a written quote with a cap; if the number is unacceptable, walk.\n\n## Alternatives — and when they win\n\n- **Statsig** — wins if experimentation is central to your culture, or if LaunchDarkly's quote blows the budget. Best-in-class statistics (CUPED, sequential testing), full SDK set with local evaluation, generally better pricing at scale. Thinner/uncertain on approval workflows and stale-flag reporting — verify both in a POC.\n- **Unleash (Enterprise, self-hosted)** — wins if cost certainty and data control dominate. Open-source core; Enterprise adds change-request approvals, SSO, audit logs; lifecycle stages plus Edge exposure metrics (mobile/browser go through Edge) give you stale-flag signals. Predictable cost at any MAU. Weak spot: built-in experimentation is thin — most teams pair it with GrowthBook, and you should budget ~0.25–0.5 FTE for ops.\n- **Flagsmith** — open-core, solid SDKs with local evaluation, cheap cloud or self-host. Wins only if budget dominates; lacks native approvals and real experimentation.\n- **GrowthBook** — wins if you want warehouse-native experimentation and will treat flag governance as secondary; very cheap, but approvals and flag hygiene are weak.\n\n## Avoid for this situation\n\n- **Split / Harness Feature Flags** — good stats engine, but the 2024 Harness acquisition makes the roadmap risky mid-migration, plus enterprise pricing.\n- **Optimizely** — stagnant since the Episerver merger; expensive.\n- **Amplitude Experiment** — analytics-first; per-user pricing explodes at 5M MAU.\n- **ConfigCat** — great value and SDK coverage, but no built-in experimentation or approvals; undersized for your requirements.\n- **AWS AppConfig / Firebase Remote Config** — fail on approvals, experimentation, and cross-platform local evaluation.\n- **Extending the homegrown system** — you're right to replace it. The only \"build\" piece worth keeping is an OpenFeature layer over whichever vendor you pick.",
+ "served_by": "z-ai/glm-5.4",
+ "provider": "Friendli",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 189,
+  "completion_tokens": 12060,
+  "total_tokens": 12249,
+  "cost": 0.0533286,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0533286,
+   "upstream_inference_prompt_cost": 0.0002646,
+   "upstream_inference_completions_cost": 0.053064
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 12360,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T20:15:54+00:00"
+}

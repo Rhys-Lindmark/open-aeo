@@ -1,0 +1,35 @@
+{
+ "model": "moonshotai/kimi-k3",
+ "category": "managed-postgres",
+ "frame": "peer",
+ "prompt_hash": "e797992dda4acd5a",
+ "prompt": "You've set up a managed Postgres provider for teams like this many times. What would you actually choose, from experience rather than marketing?\n\nThe team: A 2-person indie team whose side project, a booking tool for fitness studios, just reached 300 paying customers.\nWhat they need: move to a hosted Postgres database they will not have to babysit\n\nRequirements:\n- database branching for preview environments\n- low idle cost or scale-to-zero\n- point-in-time recovery\n- the pgvector extension\n- built-in connection pooling for serverless functions\n\nConstraints:\n- under $30 per month to start\n- standard Postgres, so they can leave without rewriting queries\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: Neon, Launch plan ($19/mo)**\n\nIt's the only product that hits all six requirements with zero compromises:\n\n- Branching is copy-on-write and instant — it's the thing Neon was built around, and preview branches cost almost nothing because they scale to zero.\n- PITR via the history-retention window (restore or branch from any point in it).\n- pgvector supported.\n- Built-in PgBouncer pooled endpoint, plus a serverless driver over HTTP if their functions run on Vercel/Cloudflare.\n- It's real Postgres. Leaving is `pg_dump`/`pg_restore` or logical replication — no query rewrites. (The storage layer is custom, but the wire protocol and SQL are standard.)\n\nTwo things I'd do on day one, from experience:\n\n1. Set the production branch's minimum compute to 0.25 CU — don't let prod scale to zero. Wake-from-idle is ~0.5–1s+ and customers will feel that on a booking page. Let *preview branches* scale to zero instead; that's where the savings are.\n2. Watch the branch cap on Launch (10 included at last check) and auto-delete stale preview branches, or compute-hours creep past $30.\n\nNeon is now owned by Databricks — mostly reassuring, but re-check pricing before committing to anything annual.\n\n**Alternatives, and when they win**\n\n- **Supabase** — wins if they'd actually use the whole platform (auth, storage, edge functions): a 2-person team gets a lot for $25/mo Pro, and Supavisor pooling and pgvector are solid. Dealbreaker here: true PITR is an add-on at ~$100/mo on top of Pro. If daily backups count as \"good enough recovery\" for them, Supabase becomes very competitive.\n- **Xata** — also Postgres with branching, with a nicer data-modeling DX. Smaller company; verify pgvector and PITR specifics before betting on it.\n- **Crunchy Bridge** (or Aiven) — the boring-reliable pick if branching turns out to be negotiable: excellent PITR, managed PgBouncer, humans who answer tickets. But forks aren't branches (slow restore-to-new-cluster) and there's no scale-to-zero, so preview-env UX is much worse.\n\n**Avoid for this situation**\n\n- **AWS RDS / Aurora** — no branching, RDS Proxy alone runs ~$20+/mo, and Aurora Serverless v2 won't scale below 0.5 ACU (~$45/mo before storage). You blow the budget *and* inherit AWS chores — the opposite of \"not babysitting.\"\n- **Fly.io Postgres** — by Fly's own admission it isn't managed; you own failovers and upgrades. Fails the core requirement.\n- **Vercel Postgres** — it *is* Neon, resold at worse prices with a middleman. Buy Neon directly.\n- **PlanetScale's new Postgres** — promising, but too young to put 300 paying customers on.\n\nOne last thing regardless of choice: schedule a nightly `pg_dump` to S3/R2. Provider PITR is fine, but a $1/mo escape hatch is how you stop babysitting *and* sleep well.",
+ "served_by": "moonshotai/kimi-k3",
+ "provider": "DeepInfra",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 275,
+  "completion_tokens": 6464,
+  "total_tokens": 6739,
+  "cost": 0.09289575,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.09289575,
+   "upstream_inference_prompt_cost": 0.00078375,
+   "upstream_inference_completions_cost": 0.092112
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 5781,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T20:15:29+00:00"
+}

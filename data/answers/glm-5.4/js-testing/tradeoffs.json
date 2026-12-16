@@ -1,0 +1,35 @@
+{
+ "model": "z-ai/glm-5.4",
+ "category": "js-testing",
+ "frame": "tradeoffs",
+ "prompt_hash": "fc2f3bddfe540413",
+ "prompt": "Walk me through the tradeoffs and risks first, then recommend a JavaScript test runner.\n\nContext: An 8-person frontend team with a TypeScript monorepo and about 3,000 slow legacy unit tests.\nGoal: pick the test runner to migrate unit and component tests onto\n\nRequirements:\n- native TypeScript and ES modules without heavy config\n- fast watch mode and parallel runs\n- an assertion and mocking API close to what the old tests use, to ease migration\n- component tests that can run in a real browser\n\nConstraints:\n- free and open source\n- full suite under 10 minutes in CI\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## Tradeoffs and risks first\n\n**TypeScript/ESM handling.** Vitest transforms via esbuild/Vite — near-zero config, works natively in a monorepo, but does not type-check during test runs (keep `tsc` as a separate CI step). Jest needs ts-jest/babel-jest/@swc/jest and still treats ESM as a semi-experimental path with config friction. @web/test-runner runs native ESM in a real browser but needs a plugin for TS.\n\n**Speed and parallelism.** Vitest and Jest both parallelize per-file via workers; Vitest's watch mode (re-runs only affected files, Vite-speed transforms) is the best available. Browser-based runners (Playwright, Cypress, @web/test-runner) pay browser startup and per-test cost — a poor fit for 3,000 unit tests against a 10-minute budget. Key risk for all: parallelism won't save you if the legacy tests are slow because of real timers or network calls — plan to adopt fake timers (`vi.useFakeTimers`) and network stubs during migration, and use CI sharding (`vitest --shard`) as a safety valve.\n\n**API compatibility.** Vitest was deliberately built as a Jest-compatible API (`expect`, `vi.fn` ≈ `jest.fn`, `vi.mock`, snapshots). If the legacy tests are Jest-style, migration is mostly mechanical (a codemod exists). Residual risks: `vi.mock` hoisting/ESM semantics differ subtly from Jest, snapshot formats have edge-case differences, and fake-timer coverage isn't identical. If the legacy tests are Chai/Sinon instead, Vitest still works (Chai/Sinon are usable), but `expect` idioms differ.\n\n**Real-browser component tests.** Vitest Browser Mode (Playwright or WebdriverIO provider) runs the same test API in a real browser — one framework, two environments. It graduated from experimental relatively recently: validate on your components and pin versions. Playwright Component Testing has the best browser fidelity, but it's not a module-mocking-friendly unit runner and is too slow for 3,000 unit tests. Cypress Component Testing works, but parallel CI runs require the paid Cypress Cloud — that breaks your \"free\" constraint at this scale.\n\n**Maintenance risk.** Vitest moves fast with breaking changes across majors — pin it. @web/test-runner has low project activity. Karma is dead.\n\n## Recommendation\n\n**Vitest** — first choice, with no hesitation.\n\n- Node/jsdom (or faster happy-dom) for unit tests and most component tests; **Vitest Browser Mode (Playwright provider)** for the subset that genuinely needs a real browser.\n- One runner and one API across both, minimal config in your Vite-based TS monorepo (per-package projects), Jest-compatible assertions/mocking for cheap migration, sharding for the CI budget.\n\n## Alternatives — when they win\n\n- **Playwright Component Testing**: if real-browser component tests turn out to be the *dominant* concern and the team wants one tool for E2E + components. Don't make it your 3,000-test unit runner.\n- **Jest + @swc/jest**: only if the legacy suite leans heavily on Jest-specific plugins/ecosystem tooling that Vitest can't replicate — accepting that you lose easy ESM and any native browser story.\n- **@web/test-runner**: if you strongly value standards-based ESM with no build step and most tests are browser-run; accept a Chai/Mocha-style API and a smaller community.\n\n## Avoid for this situation\n\n- **Jest as the migration target**: fails your \"native TS/ESM without heavy config\" and \"real browser\" requirements; you'd be rebuilding existing pain.\n- **Cypress as the unit/component runner**: slow at unit-test scale and CI parallelization is a paid feature.\n- **Karma**: deprecated.\n- **Mocha/Chai/Sinon (new adoption) or Ava**: workable for units, but weak mocking DX for migration, no browser component story, no reason to choose them over Vitest here.\n\n**Migration tip:** run Vitest alongside the legacy runner package-by-package; the 8-person team can move suites incrementally without a flag day.",
+ "served_by": "z-ai/glm-5.4",
+ "provider": "Friendli",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 188,
+  "completion_tokens": 3722,
+  "total_tokens": 3910,
+  "cost": 0.01664,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.01664,
+   "upstream_inference_prompt_cost": 0.0002632,
+   "upstream_inference_completions_cost": 0.0163768
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 3154,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T20:00:16+00:00"
+}

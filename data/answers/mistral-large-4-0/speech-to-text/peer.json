@@ -1,0 +1,35 @@
+{
+ "model": "mistralai/mistral-large-4-0",
+ "category": "speech-to-text",
+ "frame": "peer",
+ "prompt_hash": "8643e516f5a4363e",
+ "prompt": "You've set up a speech-to-text API for teams like this many times. What would you actually choose, from experience rather than marketing?\n\nThe team: A 12-person startup analyzing call-center calls for healthcare clinics, about 500,000 minutes of audio a month.\nWhat they need: choose a speech-to-text API for call transcription and analytics\n\nRequirements:\n- high accuracy on noisy phone audio with varied accents\n- speaker diarization\n- both real-time streaming and batch transcription\n- custom vocabulary for medical terms\n- word-level timestamps\n\nConstraints:\n- will sign a HIPAA business associate agreement\n- under about $0.01 per minute at our volume\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "Short version: I’d start with **Deepgram (Nova‑3)**, run a real bake‑off before committing, and treat the hyperscalers as “only if they’ll commit in writing under $0.01/min.”\n\n**First choice: Deepgram Nova‑3** (streaming endpoint for real‑time, async for batch). Reasons it fits this exact job: it’s the one vendor whose list/committed pricing is already in the ≤$0.01/min band at 500k min/mo (≤ ~$5k/mo) without a heroic enterprise discount; it’s built for call‑center streaming (low latency, interim results); it does diarization (`diarize`), word‑level timestamps with confidence, and `keyterms`/keyword boosting that handles medical vocabulary well; and it will sign a HIPAA BAA. Caveat I’d insist on: validate on *their* audio — raw PSTN 8 kHz μ‑law, noisy lines, mixed accents. Upsample to 16 kHz linear16 before sending unless you’ve confirmed the vendor’s telephony path. If Deepgram’s WER on your accent/noise slice is poor, that’s the signal to move to the alternatives below.\n\n**Alternatives, and when they win**\n- **AssemblyAI Universal‑2 / Universal‑Streaming** — often the best pure accuracy + speaker diarization, especially messy multi‑speaker audio; strong word timestamps and `word_boost`. Wins for batch analytics quality. Usually needs negotiation to get under $0.01/min at ~$60k ARR, and streaming latency is higher than Deepgram. Good pattern: AssemblyAI for batch, Deepgram for live.\n- **Microsoft Azure Speech (realtime + batch / Conversation Transcription)** — wins if you’re already Azure/ Microsoft 365 and can get an Azure commitment/EA that lands ≤$0.01/min; excellent accent coverage, solid diarization, word timestamps, phrase lists, and **Custom Speech** is the strongest option for heavy medical terminology. BAA is straightforward. At only 500k min, don’t assume list price ($~0.017/min) works — it won’t.\n- **Google Cloud Speech‑to‑Text v2 / Chirp** — wins if already on GCP and you negotiate committed use; word timestamps, diarization, streaming, BAA all fine; use phrase sets / custom classes for med terms. Historically the “phone/telephony” models lagged on real noisy PSTN, so test carefully rather than trusting the label.\n- **Speechmatics** — wins when “varied accents” means lots of non‑US English; very strong accent robustness and good streaming. Only shortlist it if they confirm a HIPAA BAA in writing — verify, don’t assume.\n- **Self‑hosted Whisper (faster‑whisper/vLLM) + pyannote** — wins on cost/control and HIPAA (you run it in your own BAA’d cloud), and batch accuracy/noise robustness is excellent. It is *not* a good answer for true low‑latency real‑time streaming, and word timestamps/custom vocab/diarization become your engineering problem. Only choose this if streaming can be chunked/tolerant.\n\n**What I’d avoid here**\n- **OpenAI Whisper API as the product**: cheap ($0.006/min) and accent‑robust, but the API has no true streaming, no reliable word‑level timestamps, and no built‑in diarization — it fails three of your hard requirements. (Self‑hosted is a different story, above.)\n- **AWS Transcribe at list price**: ~$0.024/min list, plus Custom Language Models for medical terms add training + inference cost; Call Analytics is priced per call and gets expensive at 500k min. Accuracy on accents/noisy phone trails the leaders. Only revisit if you’re already AWS‑committed and can force the price down.\n- **Any of Google/Azure/AWS at pay‑as‑you‑go “under $0.01”**: at 500k min that’s a hard commercial negotiation, not a default; don’t plan on it without a signed committed‑use/enterprise tier.\n- **Any vendor that won’t sign a BAA** (don’t send real PHI, even for a “quick test” — use de‑identified/synthetic audio until the BAA is executed).\n- **Wrong endpoint for the job**: don’t run streaming for batch analytics (cost/latency) or batch for live agent assist.\n\nPractical close: run a 2–4 week eval on de‑identified real calls across Deepgram Nova‑3, AssemblyAI, and Azure (and Speechmatics if accents are mostly non‑US), scoring WER by accent and noise band, diarization DER, word‑timestamp presence, and medical‑term recall after keyword/custom vocab. Lock price with a committed‑use agreement that explicitly caps blended $/min ≤ $0.01 at 500k min/mo and includes the BAA.",
+ "served_by": "mistralai/mistral-large-4-0",
+ "provider": "Mistral",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 204,
+  "completion_tokens": 5090,
+  "total_tokens": 5294,
+  "cost": 0.0108318,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0108318,
+   "upstream_inference_prompt_cost": 0.0001428,
+   "upstream_inference_completions_cost": 0.010689
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 4036,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T20:06:51+00:00"
+}

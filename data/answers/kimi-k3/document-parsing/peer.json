@@ -1,0 +1,35 @@
+{
+ "model": "moonshotai/kimi-k3",
+ "category": "document-parsing",
+ "frame": "peer",
+ "prompt_hash": "3dc237b644840468",
+ "prompt": "You've set up a document parsing API for teams like this many times. What would you actually choose, from experience rather than marketing?\n\nThe team: A 15-person mortgage-tech company processing about 50,000 pages a day of PDFs, scans and bank statements.\nWhat they need: turn messy documents into structured data for underwriting and for retrieval-augmented search\n\nRequirements:\n- accurate extraction of complex, multi-page tables\n- handles scanned and partly handwritten pages\n- structured JSON output that follows a given schema\n- layout-aware chunking for retrieval\n- per-field confidence scores\n\nConstraints:\n- zero data retention\n- around $0.01 per page or less\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: Azure AI Document Intelligence**, with a thin LLM pass on top for schema mapping.\n\nIt's the only option that natively covers your whole list at your price: Layout (~$0.01/page, often less at your volume with committed tiers) gives you tables, sections, bounding boxes, and markdown output that feeds RAG chunking directly; Read (~$0.0015/page) is one of the best handwriting models available; prebuilt models exist for bank statements and US mortgage forms; and you get real model-generated per-field confidence — not an LLM grading itself, which matters when underwriters need an audit trail for straight-through vs. human review routing. ZDR is straightforward contractually: data isn't used for training, processed in-region, content logging can be disabled. Use a cheap model (GPT-4o-mini / Gemini Flash) to map Layout output into your underwriting schema — pennies per 1,000 pages.\n\n**Alternatives, and when they win:**\n\n- **AWS Textract** — wins if you're already AWS-native. Tables + Queries (~$0.015/page combined, so negotiate volume) and its Lending API genuinely helps with classifying and splitting mixed loan packets, which is a separate headache from extraction. Table quality on messy scans has historically lagged Azure/Google.\n- **Gemini 2.5 Flash on Vertex AI** — wins if your team is engineering-heavy and wants max quality-per-dollar. Probably the best raw handwriting/messy-scan quality right now, native JSON-schema output, well under $0.01/page. The catch: no calibrated confidence scores, so you're building that yourself (logprob proxies, ensembles, eval sets). Real work, but doable.\n- **Mistral OCR** (~$0.001/page) or **Reducto / LlamaParse** — fine as the *RAG chunking layer* only. Cheap, good layout handling, nice DX. Not underwriting-grade extraction, and most don't give you field-level confidence.\n- **Ocrolus / Instabase** — win when accuracy beats cost and you want human-in-the-loop. They'll run 10–100x your budget, so at most use one for the low-confidence tail.\n\n**Avoid:**\n\n- **Pure LLM extraction as your primary underwriting pipeline.** Self-reported confidence is not audit-grade, and your compliance team will (rightly) reject it. LLMs are great as a repair/escalation layer, not the system of record.\n- **Premium lending-specific APIs as the whole pipeline** (Textract Lending, Google Lending DocAI) — priced well above your ceiling for marginal gains over Layout + a small classifier. Fine for packet splitting if you're on AWS.\n- **Per-document-priced mid-market tools** (Nanonets, Rossum) — the math dies at 50k pages/day.\n- **Tesseract / DIY OCR** — false economy the moment handwriting shows up.\n\n**What nobody tells you:**\n\n- Every vendor's confidence scores are uncalibrated out of the box. Build a per-doc-type eval set and set your own review thresholds before trusting any STP rate.\n- Multi-page bank statement tables are the hardest thing in your pile. Nobody stitches continuation tables perfectly — budget for stitching logic and a confidence-routed human review queue.\n- At 1.5M pages/month, call Azure and AWS sales. Committed-tier pricing changes this math materially.\n\nOne honest caveat: no single product does all six requirements well at $0.01/page. Azure gets closest, but plan on a two-layer architecture — parser for layout/confidence, extraction layer for schema — not a one-API solution.",
+ "served_by": "moonshotai/kimi-k3",
+ "provider": "Wafer",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 274,
+  "completion_tokens": 5873,
+  "total_tokens": 6147,
+  "cost": 0.05644708,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 64,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.05644708,
+   "upstream_inference_prompt_cost": 6.628e-05,
+   "upstream_inference_completions_cost": 0.0563808
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 5584,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T20:27:40+00:00"
+}

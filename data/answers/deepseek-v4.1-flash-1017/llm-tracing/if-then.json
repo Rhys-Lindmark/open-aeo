@@ -1,0 +1,35 @@
+{
+ "model": "deepseek/deepseek-v4.1-flash-1017",
+ "category": "llm-tracing",
+ "frame": "if-then",
+ "prompt_hash": "f1a3d5287d7c9cff",
+ "prompt": "I'm advising A 15-person startup running multi-step customer support agents in production, about 1 million traces a month. They need to get visibility into what the agents do in production and why they fail\n\nRequirements:\n- nested traces of every LLM call, tool call and retrieval step\n- cost and latency broken down per user and per feature\n- OpenTelemetry compatibility\n- replaying a failed trace with a changed prompt\n- framework-agnostic SDKs for Python and TypeScript\n\nConstraints:\n- open source with a self-hosted option\n- under $1,000 per month if using the managed cloud\n\nUnder what conditions would you pick each serious LLM observability and tracing tool option, and which one fits this team best as described?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: Langfuse, self-hosted.** It is the closest fit to all stated constraints: open source/self-hostable, nested LLM/tool/retrieval traces, cost/latency dashboards with `userId`/tags/metadata for per-user and per-feature breakdowns, OTel/OTLP ingestion, Python and TypeScript SDKs, and a prompt playground/dataset workflow for replaying a failed trace’s input with a changed prompt. Caveat: exact deterministic replay of tool side effects is not solved by any observability tool; you still need to mock/sandbox tools.\n\n**Use Langfuse Cloud only if the billable unit count fits under $1k.** “1M traces/month” with nested agent steps usually means several million observations/scores; Langfuse Cloud overage can push past $1k. Self-hosting Langfuse v3 with ClickHouse/Redis/S3 should stay comfortably under $1k at this scale. If the hard requirement is managed-cloud-under-$1k, verify current unit pricing before choosing cloud.\n\n### Main alternatives and when they win\n\n| Tool | Pick it when | Fit here |\n|---|---|---|\n| **Arize Phoenix** | You are OTel-first/OpenInference-first, want open-source self-host, and care heavily about evals/debugging. | Strong alternative. More OTel-native than Langfuse, but prompt-replay/prompt-management workflow is less turnkey. |\n| **Opik / Comet** | You want a Langfuse-like open-source tracing + eval + prompt playground stack and are willing to validate OTel and TS maturity. | Worth shortlisting; confirm replay and OTel depth against Langfuse. |\n| **LangSmith** | Team is all-in on LangChain/LangGraph and can accept closed-source/enterprise self-host. | Best-in-class LangChain tracing/replay, but violates the open-source self-host constraint. Not first choice. |\n| **Helicone** | You mainly need gateway/proxy-level cost and latency per user/feature, cheap self-hosting, and simple logging. | Good complement to Langfuse, not a sole solution for nested agent traces and prompt replay. |\n| **OpenLLMetry/Traceloop + Grafana Tempo/Jaeger/Prometheus** | You have platform engineers, want strict OTel, and will build your own LLM UI/replay workflow. | Cheapest/cleanest OTel path, but lacks LLM-specific replay/prompt management. |\n| **Braintrust** | Eval/replay/experiment workflow is paramount and you can accept a non-OSS/commercial self-host model. | Excellent eval/replay UX, but fails the open-source constraint. |\n| **Datadog / New Relic LLM observability** | You already run them and need infra/APM correlation; budget is not the constraint. | Avoid here: closed-source, expensive at nested-trace volume, and overkill. |\n\n### What I would avoid\n- **Proxy-only tools as the sole observability layer** such as Helicone: useful for cost/latency, weak for nested multi-step agent traces and prompt replay.\n- **Closed SaaS-only tools** like LangSmith, Braintrust, W&B Weave, Datadog/New Relic LLM observability: they conflict with the open-source/self-host requirement and often get expensive at 1M nested traces.\n- **DIY OTel backend alone** unless you have dedicated platform engineering: you will rebuild LLM-specific trace UX, prompt replay, and cost attribution.\n\n**Bottom line:** choose **self-hosted Langfuse** as the primary platform. Add **Helicone** only if you want gateway-level cost controls, or **Arize Phoenix** if OTel-native evals matter more than prompt-management/replay convenience. Avoid making a closed-source or proxy-only tool the core system.",
+ "served_by": "deepseek/deepseek-v4.1-flash-1017",
+ "provider": "Relace",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 237,
+  "completion_tokens": 6382,
+  "total_tokens": 6619,
+  "cost": 0.00065716,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.00065716,
+   "upstream_inference_prompt_cost": 1.896e-05,
+   "upstream_inference_completions_cost": 0.0006382
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 5569,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T01:11:50+00:00"
+}

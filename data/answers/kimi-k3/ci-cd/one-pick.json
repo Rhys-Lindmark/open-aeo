@@ -1,0 +1,35 @@
+{
+ "model": "moonshotai/kimi-k3",
+ "category": "ci-cd",
+ "frame": "one-pick",
+ "prompt_hash": "d51758a1e431a649",
+ "prompt": "If you could recommend only one CI/CD service to A 30-engineer company with a monorepo running about 400 builds a day, deploying containers to Kubernetes and shipping an iOS app., which would it be?\n\nThey need to choose a CI/CD service to replace a slow self-managed build server\n\nRequirements:\n- fast dependency and layer caching with high parallelism\n- macOS runners for the iOS builds\n- the option to add self-hosted runners\n- pipelines defined as code in the repo\n- short-lived cloud credentials over OIDC instead of stored secrets\n\nConstraints:\n- under $3,000 per month\n- SOC 2 compliant\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## First choice: GitHub Actions (Team plan) + larger runners, with Depot for Docker layer caching if needed\n\nIt's the only option that meets every requirement natively with zero control-plane to run:\n\n- YAML in the repo, best-in-class OIDC federation to AWS/GCP/Azure (no stored cloud keys)\n- Hosted macOS runners on Apple silicon — no MacStadium, no EC2 Mac dedicated hosts\n- Self-hosted runners via Actions Runner Controller (ARC) on the Kubernetes cluster they already operate\n- SOC 2 via GitHub; seats are trivial (~$4/user/mo on Team)\n\nRough cost sanity check at 400 builds/day: ~100k Linux minutes (~$800–1,200 depending on runner size) + ~15k macOS minutes (~$0.06–0.16/min → ~$900) ≈ **$1,700–2,200/month**. Fits, but macOS minutes are the budget risk — path-filter iOS jobs to changes that affect the app.\n\nWeaknesses to plan around: caching is merely OK out of the box (mitigate with Nx/Turborepo/Bazel remote caching and Depot or Namespace for persistent Docker layers), and hosted macOS concurrency is capped at 5 on Team — larger runners or Enterprise lift this.\n\n## Alternatives\n\n- **Buildkite** — the strong #2, and it *wins* if raw monorepo throughput and cache control matter more than zero-ops. Agents on your own EC2 spot fleet give you warm dependency/layer caches and cheap compute at this scale; pricing is ~$25–30/user/month plus your infra, and hosted agents (including macOS) now exist. If GHA's caching proves too slow in a trial, switch here.\n- **CircleCI** — checks every box (macOS M-series, resource classes, OIDC, self-hosted container runner). Wins if the team prefers its config model. Downsides: credit-based pricing makes macOS spend unpredictable, and the January 2023 secrets-exfiltration breach deserves scrutiny given the OIDC-over-stored-secrets requirement signals security sensitivity.\n- **GitLab CI** — only if the code already lives in GitLab. Don't migrate repos for CI.\n\n## Avoid\n\n- **Jenkins / TeamCity / any self-managed control plane** — this recreates exactly the pain they're escaping.\n- **Bitrise, Codemagic, Xcode Cloud as the single platform** — excellent for iOS, but weak for a container/Kubernetes monorepo; you'd end up running two CI systems.\n- **Azure DevOps** — technically has macOS agents and OIDC (workload identity federation), but it's clunky and its monorepo caching story is poor. Only if the company is all-in on Microsoft.\n- **Self-hosted Macs** (EC2 Mac / MacStadium) — dedicated hosts with 24-hour minimums (~$780/month each) only beat hosted per-minute pricing at high, steady iOS volume. Not at this scale.\n\nDo a two-week bake-off between GitHub Actions and Buildkite against one representative Linux pipeline and the iOS release lane — that will settle it faster than any pricing spreadsheet.",
+ "served_by": "moonshotai/kimi-k3",
+ "provider": "River",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 270,
+  "completion_tokens": 6328,
+  "total_tokens": 6598,
+  "cost": 0.09573,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.09573,
+   "upstream_inference_prompt_cost": 0.00081,
+   "upstream_inference_completions_cost": 0.09492
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 5651,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T20:20:44+00:00"
+}

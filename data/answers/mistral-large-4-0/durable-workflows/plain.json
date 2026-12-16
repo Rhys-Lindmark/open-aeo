@@ -1,0 +1,35 @@
+{
+ "model": "mistralai/mistral-large-4-0",
+ "category": "durable-workflows",
+ "frame": "plain",
+ "prompt_hash": "ad613d9452781018",
+ "prompt": "We are A 12-person fintech backend team writing TypeScript and Go, running multi-step payout flows that call five external APIs.\n\nWe need to adopt a durable workflow engine so long-running, multi-step jobs survive failures\n\nRequirements:\n- automatic retries with state that survives process crashes and deploys\n- waits that can last days, such as for a bank confirmation\n- a UI to inspect, retry and cancel running workflows\n- safe versioning when workflow code changes\n- either a managed cloud or a simple self-hosted setup\n\nConstraints:\n- no duplicate side effects when moving money\n- the team cannot operate a complex cluster\n\nWhich durable workflow engine should we use?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: Temporal Cloud.**  \nFor core payout flows in TS + Go, I’d run workers in TypeScript/Go against **Temporal Cloud** (managed namespaces). It gives durable execution history in a managed DB, activity retries that survive worker crashes/deploys, timers/sleeps that can last days, signals for bank webhooks, a UI to inspect/signal/retry/terminate runs, workflow versioning via worker build IDs / `getVersion` patching, SSO/audit logging, and first-class TS and Go SDKs. It is the most battle-tested fit for “move money with external APIs.”\n\nIf managed cloud is impossible, I would **not** self-host a Temporal cluster with a 12-person team; I’d prefer a simpler self-host option such as **DBOS** on Postgres if the language/SDK and scale fit, or use cloud-native orchestration on your existing cloud.\n\n**Money-movement pattern:** keep all side effects in Activities, never workflow code. Use `payout-{id}` as the Workflow ID with `WORKFLOW_ID_REUSE_POLICY_REJECT_DUPLICATE` to prevent duplicate starts. Make each provider call idempotent with a business idempotency key like `${payoutId}:${step}` plus the provider’s own idempotency key, backed by a unique constraint / ledger check before acting. Use Saga/compensation activities for rollback. Use a webhook signal for bank confirmation with a fallback timer of several days.\n\n**Main alternatives and when they win**\n- **AWS Step Functions Standard**: wins if you are all-in AWS and want zero ops, IAM/CloudTrail integration, and console UI. Use versions/aliases for deploys and Lambda idempotency keys. Avoid **Express** for day-long flows because of the 5-minute limit; Standard is up to 1 year but can be costlier at high volume and is less code-first than Temporal.\n- **Azure Durable Functions** or **Google Cloud Workflows**: only if you are locked to that cloud and team stack. Generally less ergonomic for long-lived TS/Go payout state.\n- **DBOS**: best “simple self-host” durable engine if it fits your languages/scale/audit needs — Postgres-backed, no complex cluster, strong TS DX, retries/timers, UI via Conductor/self-host. Confirm Go support and production scale for core payouts.\n- **Cadence**: technically similar to Temporal, but choose Temporal unless you already have Uber/Cadence expertise.\n- **Camunda/Zeebe**: wins when compliance wants BPMN diagrams and the team is Java-heavy; heavier to operate self-hosted and less natural for TS/Go code-first financial flows.\n- **Inngest / Hatchet / Trigger.dev**: good modern DX for event-driven TS-heavy systems; Trigger.dev is TS-focused, Hatchet is lighter self-hosted but newer. I’d avoid them as the system of record for core payouts unless you validate durability, audit, scale, and multi-language needs.\n\n**Avoid**\n- DIY **SQS/SNS + DynamoDB + Lambda + EventBridge cron**, **Kubernetes CronJobs**, or raw **RabbitMQ/Redis queues**: you will re-implement durable state, day-long timers, versioning, UI, and duplicate protection; exactly-once side effects do not exist at the queue layer.\n- Self-hosting **Temporal/Zeebe/Conductor clusters** if the team cannot operate a complex cluster — use Temporal Cloud, Step Functions, DBOS/Conductor, etc.\n- Any design that assumes the engine gives “exactly-once” external API effects. Engines give durable *at-least-once* activity execution; your idempotency keys, ledger checks, and provider idempotency keys are what prevent duplicate payouts.",
+ "served_by": "mistralai/mistral-large-4-0",
+ "provider": "Mistral",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 209,
+  "completion_tokens": 5184,
+  "total_tokens": 5393,
+  "cost": 0.0110327,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0110327,
+   "upstream_inference_prompt_cost": 0.0001463,
+   "upstream_inference_completions_cost": 0.0108864
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 4378,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T20:11:38+00:00"
+}

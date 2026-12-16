@@ -1,0 +1,35 @@
+{
+ "model": "mistralai/mistral-large-4-0",
+ "category": "vector-databases",
+ "frame": "one-pick",
+ "prompt_hash": "ad6550ea26fd03e1",
+ "prompt": "If you could recommend only one vector database to A 20-person search and recommendations team at an e-commerce company with about 100 million product and review embeddings., which would it be?\n\nThey need to choose a vector database for semantic search and recommendations in production\n\nRequirements:\n- hybrid keyword and vector search\n- fast metadata filtering\n- p99 query latency under 100 ms\n- managed service with autoscaling\n- multi-tenancy for regional storefronts\n\nConstraints:\n- under $3,000 per month\n- no vendor lock-in on the index format if possible\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: Qdrant Cloud**\n\n- **Why it fits:** Qdrant is Apache 2.0, so the HNSW index format is portable (snapshots/export or self-host) — no vendor lock-in. It has native hybrid search (sparse + dense vectors in one query with RRF), fast payload-indexed metadata filtering, and one collection per regional storefront gives clean multi-tenancy (or a `region` payload filter in a single collection).\n- **Latency & cost:** At 100 M vectors (768–1536 dims) with scalar quantization + rescoring, you need roughly 150–300 GB RAM. A Qdrant Cloud cluster in that range runs about **$1.5 k–$2.5 k/month**, leaving headroom under the $3 k cap, and its Rust HNSW easily holds **p99 < 100 ms**.\n- **Managed/autoscaling:** Qdrant Cloud is fully managed with elastic scaling of compute/storage; you resize or add nodes via API/console as load changes.\n\n**Main alternatives and when they win**\n\n- **Zilliz Cloud (managed Milvus)** — also Apache 2.0 (no lock-in), often cheaper at 100 M+ and proven to billions. Wins if you expect rapid growth beyond ~500 M vectors or want true serverless pay-per-use autoscaling. Hybrid (sparse+dense), filtering, and collections are solid; ops is slightly heavier than Qdrant.\n- **Elastic Cloud or Amazon OpenSearch Service** — wins if the team already runs Elasticsearch for keyword search and wants one engine for BM25 + vector with index-per-region tenancy and mature metadata filtering. Lucene index format is open, but at 100 M you must size carefully to stay under $3 k and hit p99; OpenSearch Serverless is cheaper but vector maturity is lower.\n- **Pinecone (Serverless)** — wins on zero-ops and fastest time-to-production; hybrid and filtering are good. But the index format is proprietary (lock-in), and Standard pods at 100 M exceed $3 k; Serverless can fit the budget but keeps the lock-in.\n\n**What I would avoid here**\n\n- **Redis Cloud** — vector search is in-memory only; 100 M × 768 dims needs 300 GB+ RAM → far over $3 k/month.\n- **Vespa Cloud** — excellent hybrid search and tenancy, but at 100 M documents it will blow past the budget.\n- **Azure AI Search / Vertex AI Vector Search** — proprietary index formats (lock-in), 100 M vectors typically >$3 k, and hybrid/metadata filtering are weaker than dedicated vector DBs.\n- **Weaviate Cloud** — moved to a BSL license (not fully open-source), creating lock-in risk; pricing at 100 M is opaque.\n- **Vanilla pgvector on Supabase/Neon/RDS** — at 100 M, hitting p99 < 100 ms under $3 k is risky; hybrid via SQL works but is not as optimized as native sparse+dense fusion.\n- **Chroma / LanceDB managed** — not yet proven at 100 M scale for strict production p99.",
+ "served_by": "mistralai/mistral-large-4-0",
+ "provider": "Mistral",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 185,
+  "completion_tokens": 15665,
+  "total_tokens": 15850,
+  "cost": 0.033026,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.033026,
+   "upstream_inference_prompt_cost": 0.0001295,
+   "upstream_inference_completions_cost": 0.0328965
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 14992,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T20:10:46+00:00"
+}

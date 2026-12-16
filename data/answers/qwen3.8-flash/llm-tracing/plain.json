@@ -1,0 +1,35 @@
+{
+ "model": "qwen/qwen3.8-flash",
+ "category": "llm-tracing",
+ "frame": "plain",
+ "prompt_hash": "770ba592131fc0a9",
+ "prompt": "We are A 15-person startup running multi-step customer support agents in production, about 1 million traces a month.\n\nWe need to get visibility into what the agents do in production and why they fail\n\nRequirements:\n- nested traces of every LLM call, tool call and retrieval step\n- cost and latency broken down per user and per feature\n- OpenTelemetry compatibility\n- replaying a failed trace with a changed prompt\n- framework-agnostic SDKs for Python and TypeScript\n\nConstraints:\n- open source with a self-hosted option\n- under $1,000 per month if using the managed cloud\n\nWhich LLM observability and tracing tool should we use?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## First choice: **Langfuse, self-hosted**\n\nFor your constraints, **Langfuse** is the best fit. Self-host it rather than relying on managed cloud if the OSS/self-host requirement and 1M traces/month cost ceiling are firm.\n\nWhy it fits:\n\n- **Open source + self-hosted option**: Langfuse is open source and can be self-hosted, including the v3 architecture using Postgres/ClickHouse/Redis and object storage.\n- **Nested LLM/tool/retrieval traces**: It models traces with nested observations: LLM generations, tool calls, retrieval steps, spans/events.\n- **Cost + latency by user/feature**: You can attach `userId`, `sessionId`, `metadata`, and tags such as `feature=chat`, `feature=search`, `tenant=...`, then break down latency and cost by those dimensions.\n- **Framework-agnostic Python + TypeScript SDKs**: Official Python and JS/TS SDKs exist; you are not locked into LangChain/LlamaIndex.\n- **OpenTelemetry compatibility**: Langfuse supports OTel/OpenTelemetry ingestion, so you can keep OTel as your transport standard.\n- **Prompt replay**: You can open a failed trace, copy the prompt/model call into the playground, modify the prompt, rerun it, and compare output/scores.\n- **Budget**: Self-hosting at ~1M traces/month should be feasible under $1k/mo with sensible sizing, hot retention, and payload sampling. Managed Langfuse cloud may approach or exceed $1k depending on how many observations/scores are counted and retention settings.\n\nImportant caveat: Langfuse is strongest for **prompt/LLM-call replay**, not perfect for deterministic replay of a full agent execution with live tools. If you need to replay the entire agent flow including tool calls, you will still need your own harness or dataset runner.\n\n---\n\n## Alternatives worth considering\n\n### 1. **LangSmith**\nWin if you prioritize the best turn-key agent replay, eval datasets, annotation queues, and LangChain/LangGraph integration, and you are willing to give up the strict OSS/self-host constraint.\n\nWhy not first choice here:\n\n- Not open source.\n- Self-hosting is enterprise-oriented and likely heavier.\n- At 1M traces/month, cost can become hard to predict unless retention/sampling is managed.\n\n### 2. **Arize Phoenix**\nWin if you want a more OTel-first, lighter open-source tracing/eval stack, especially if your team already uses Arize or mostly Python-based pipelines.\n\nTrade-offs:\n\n- Less polished for prompt management and production cost/user/feature attribution than Langfuse.\n- TS support is less mature than Langfuse’s, though OTel can bridge many gaps.\n\n### 3. **SigNoz + OpenLLMetry**\nWin if you already need OpenTelemetry-based infrastructure observability and are comfortable building custom dashboards for cost, latency, and trace analysis.\n\nTrade-offs:\n\n- More infra/OTel-oriented.\n- You must build more of the LLM-specific replay, prompt, eval, and cost UI yourself.\n\n### 4. **W&B Weave / HoneyHoney / Braintrust**\nWin only if you are already standardized on those platforms and can relax the open-source/self-host or managed-cost constraint.\n\nWhy they are not first",
+ "served_by": "qwen/qwen3.8-flash",
+ "provider": "Alibaba",
+ "finish_reason": "length",
+ "usage": {
+  "prompt_tokens": 261,
+  "completion_tokens": 8000,
+  "total_tokens": 8261,
+  "cost": 0.00379915,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.00379915,
+   "upstream_inference_prompt_cost": 3.915e-05,
+   "upstream_inference_completions_cost": 0.00376
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 7291,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T01:49:32+00:00"
+}

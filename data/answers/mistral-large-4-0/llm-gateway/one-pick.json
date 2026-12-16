@@ -1,0 +1,35 @@
+{
+ "model": "mistralai/mistral-large-4-0",
+ "category": "llm-gateway",
+ "frame": "one-pick",
+ "prompt_hash": "eaf811a70c1e6ee2",
+ "prompt": "If you could recommend only one LLM gateway to A 40-person AI platform team at a large insurance company, serving 15 internal apps that call several model providers., which would it be?\n\nThey need to put one gateway in front of every LLM call across the company\n\nRequirements:\n- a single API across many model providers\n- automatic fallbacks and load balancing\n- per-team budgets, rate limits and cost reporting\n- request logging with PII redaction\n- response caching\n\nConstraints:\n- self-hostable inside our own cloud network\n- no more than about 20 ms of added latency\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: Portkey, self-hosted in your VPC (Docker/K8s/Helm) with its control plane + Redis/Postgres in the same AZ.**\n\nIt maps almost one-to-one to your list: one OpenAI-compatible API across providers, config-driven fallbacks/retries/load balancing, exact + semantic response caching, virtual keys with per-team budgets/rate limits and cost analytics, full request/response logging, and Guardrails for PII redaction/masking before provider egress and before logs. The gateway data plane is lightweight Node.js, so ≤20 ms added p99 is realistic **if** you co-locate it with the apps and Redis/Postgres, keep provider connections keep-alive/pinned, and load-test with real prompt sizes. Validate p99 in your own VPC before committing; don’t trust vendor latency numbers.\n\nOperational must-haves for your constraints:\n- Same VPC/AZ deployment; internal LB + mTLS between apps and gateway; provider keys in a vault (Portkey Vault or HashiCorp), never in config.\n- Keep redaction off the hot path where possible: fast deterministic redaction first, heavy Presidio-style NER async or on a sampled path; ensure cache keys are PII-free.\n- Load-test streaming + large prompts; logging/redaction that serializes the full body is what usually blows a 20 ms budget.\n\n**Alternatives and when they win**\n- **LiteLLM Proxy, self-hosted** — wins if you want a fully open-source, highly auditable stack and the richest router (fallbacks, cooldowns, load balancing), virtual-key budgets/rate limits/spend reports, Redis/semantic caching, and callback/Guardrail PII redaction (e.g., Presidio). Choose this when compliance insists on MIT-licensed, inspectable code and you can tune the Python proxy (uvicorn/gunicorn workers, co-located Redis/Postgres, minimal sync callbacks) to hold p99 ≤20 ms. More ops burden; measure before standardizing.\n- **Bifrost (maximhq), self-hosted** — wins when raw latency/throughput is the dominant constraint: Go data plane, clustering, semantic cache, fallbacks/load balancing, and increasingly governance (virtual keys, budgets, RBAC). PII redaction is via plugins/sidecars (e.g., Presidio) rather than a first-class guardrails UI, so for an insurer I’d only pick it if LiteLLM/Portkey fail your p99 benchmark and you accept wiring redaction in.\n- **Kong AI Gateway / Azure APIM / AWS API Gateway + Bedrock** — only wins if you already standardize on that API-management plane; you’ll build fallbacks, caching, budgets, and LLM-aware logging as plugins. Not LLM-native enough out of the box for 15 apps.\n\n**Avoid for this situation**\n- **SaaS-only gateways: Cloudflare AI Gateway, Helicone, OpenRouter, Vercel AI Gateway.** Great features, but they fail the hard self-host/VPC/data-residency requirement; PII and prompts leave your network.\n- **Provider-native only: Bedrock, Azure OpenAI direct, etc.** No cross-provider single API, no cross-provider fallbacks.\n- **DIY Envoy/Istio + Lua/WASM or a thin custom proxy.** Low latency is fine, but you’ll re-implement routing, budgets, caching, redaction, and spend reporting for a year—high compliance and maintenance risk for 40 people.\n- **MLOps/observability tools used as a gateway (Langfuse, SageMaker/Vertex pipelines, LangChain server).** Wrong layer.\n- **Redacting only at log time.** Redact before provider egress and before logs/cache; otherwise a single cache miss or vendor incident leaks PII.",
+ "served_by": "mistralai/mistral-large-4-0",
+ "provider": "Mistral",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 190,
+  "completion_tokens": 4780,
+  "total_tokens": 4970,
+  "cost": 0.010171,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.010171,
+   "upstream_inference_prompt_cost": 0.000133,
+   "upstream_inference_completions_cost": 0.010038
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 3977,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T01:42:15+00:00"
+}

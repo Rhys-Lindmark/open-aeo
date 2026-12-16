@@ -1,0 +1,35 @@
+{
+ "model": "moonshotai/kimi-k3",
+ "category": "js-testing",
+ "frame": "plain",
+ "prompt_hash": "c2c081147cace758",
+ "prompt": "We are An 8-person frontend team with a TypeScript monorepo and about 3,000 slow legacy unit tests.\n\nWe need to pick the test runner to migrate unit and component tests onto\n\nRequirements:\n- native TypeScript and ES modules without heavy config\n- fast watch mode and parallel runs\n- an assertion and mocking API close to what the old tests use, to ease migration\n- component tests that can run in a real browser\n\nConstraints:\n- free and open source\n- full suite under 10 minutes in CI\n\nWhich JavaScript test runner should we use?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## First choice: Vitest\n\nIt hits every requirement directly:\n\n- **TS + ESM natively** via Vite/esbuild — near-zero config, with a `projects`/workspace feature built for monorepos.\n- **Speed**: watch mode only reruns affected files; parallel worker pools plus `--shard` make 3,000 tests under 10 min in CI comfortable. Use the V8 coverage provider and happy-dom/jsdom to keep it fast.\n- **API match**: `describe/it/expect`, `vi.fn()`/`vi.mock()`/`vi.spyOn()` deliberately mirror Jest, and the snapshot format is compatible. Assuming your legacy tests are Jest-style, this is the lowest-friction migration available (codemods exist for the mechanical parts).\n- **Real browser**: Vitest Browser Mode (Playwright or WebdriverIO provider) runs component tests in actual Chromium/Firefox/WebKit. Use jsdom/happy-dom for the bulk, browser mode for tests that need real rendering.\n- MIT licensed.\n\nCaveats to budget for: module-mocking semantics differ subtly from Jest (hoisting, automock behavior, CJS interop edge cases), and browser mode is younger than the jsdom path.\n\n## Alternatives worth considering\n\n- **Jest 30** (with `@swc/jest`): wins only if zero-rewrite cost outweighs everything else. It fails two of your stated requirements — ESM/TS support is still bolted-on, and there's no real-browser story (jsdom only). Reasonable as a *bridge* while migrating, not as the target.\n- **Playwright Test**: FOSS, real browsers, excellent sharding/reporters. Wins for E2E and cross-browser UI tests — pair it with Vitest for that slice. It's not a unit runner (no module mocking; its experimental component-testing feature is deprecated).\n- **Web Test Runner**: ESM-native, real browsers. Wins if browser fidelity matters more than API compatibility — but you'd be rewriting to chai/sinon style, and CI sharding is less turnkey.\n- **node:test**: fine for pure-logic packages in the monorepo (zero deps, native type stripping in modern Node), but no browser story and thin mocking.\n\n## Avoid\n\n- **Mocha + Chai + Sinon + ts-node**: the most config-heavy, slowest, least monorepo-friendly option on this list.\n- **AVA**: different API and execution model — maximum rewrite cost for 3,000 tests.\n- **Karma**: officially deprecated.\n- **Cypress component testing**: in-browser `cy.*` paradigm is a mismatch for unit-scale suites, parallelization is tied to paid Cloud, and you won't hit a 10-minute CI budget cheaply.\n- **Bun test**: fast and Jest-like, but runtime differences vs. Node and no real-browser mode make it a risky migration target for a production team.\n\n**Bottom line:** Vitest (jsdom/happy-dom + Browser Mode for the real-browser subset), Playwright for E2E if you need it. Plan the migration as a codemod pass plus a manual cleanup pass on module mocks.",
+ "served_by": "moonshotai/kimi-k3",
+ "provider": "Wafer",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 256,
+  "completion_tokens": 2979,
+  "total_tokens": 3235,
+  "cost": 0.028659712,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 64,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.028659712,
+   "upstream_inference_prompt_cost": 6.1312e-05,
+   "upstream_inference_completions_cost": 0.0285984
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 2518,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T01:35:19+00:00"
+}

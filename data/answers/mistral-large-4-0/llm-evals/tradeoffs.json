@@ -1,0 +1,35 @@
+{
+ "model": "mistralai/mistral-large-4-0",
+ "category": "llm-evals",
+ "frame": "tradeoffs",
+ "prompt_hash": "7e2ccdcda1cded03",
+ "prompt": "Walk me through the tradeoffs and risks first, then recommend a LLM evaluation platform.\n\nContext: A 5-person AI team at a legal-tech startup shipping a retrieval-augmented contract review feature.\nGoal: set up systematic evals so prompt and model changes stop causing silent regressions\n\nRequirements:\n- versioned datasets of test cases\n- LLM-as-judge plus custom code scorers\n- CI integration that blocks a deploy on regressions\n- a human annotation and review queue\n- side-by-side comparison of prompts and models\n\nConstraints:\n- customer contracts must stay in our own cloud\n- under $500 per month\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## Tradeoffs and risks first\n\n- **Self-hosting is the real price of your data-residency constraint.** Any hosted eval SaaS means contract text leaves your cloud, which for legal-tech usually violates customer DPAs and can touch privilege. So the shortlist is self-hosted OSS; the tradeoff is you own uptime, backups, patches, and upgrades with 5 people.\n- **“Self-hosted platform” is not enough on its own.** The LLM-as-judge calls go to an LLM provider. Point the judge at something inside your cloud (AWS Bedrock with logging disabled / Azure OpenAI in your tenant / Vertex in your VPC), and turn off all telemetry in the eval tool. Otherwise contracts still leak via the judge.\n- **LLM-as-judge is biased and noisy.** Calibrate it against human labels on a sample, prefer multiple judges, and push deterministic checks (JSON validity, citation presence, clause coverage, PII leakage) into code scorers. Judge only for nuance.\n- **Eval sets drift and overfit.** Version datasets, keep a held-out golden set, and add production failures back into the dataset — otherwise “regressions” you catch are only in cases you imagined.\n- **CI gates can become flaky blockers.** Use thresholds with rerun-on-failure, keep eval runs under ~10 min, and quarantine flaky scorers. Long contracts make judge tokens expensive — use a cheap judge for bulk, an expensive one only for the gating subset.\n- **Review queues become backlogs without SLAs.** Sample reviews, publish a rubric, and track inter-annotator agreement or your ground truth degrades.\n\n## First choice\n\n**Self-hosted Langfuse (community edition), run in your own VPC.** It is the only single product that natively covers all five of your bullets: versioned datasets, LLM-as-judge plus code-based scorers, a real human annotation/review queue, side-by-side experiment comparison of prompts and models, and an API/SDK you can drive from CI. License cost is $0; on one VM + Postgres (+ClickHouse/Redis in v3) + EBS you’ll land around $200–$350/month, under your cap.\n\nTwo honest caveats: (1) the “block deploy on regression” gate is a ~50-line GitHub Actions script that pulls the dataset, runs scorers, diffs against baseline, and exits non-zero — Langfuse doesn’t ship a turnkey threshold gate like Promptfoo; (2) v3’s ClickHouse adds ops weight and its license is source-available rather than Apache-2.0 — have counsel skim it (fine for internal use, since you’re not offering a hosted eval service). Disable `NEXT_TELEMETRY_DISABLED`, lock egress, encrypt volumes, SSO/RBAC in front.\n\n## Main alternatives, and when they win\n\n- **Arize Phoenix (self-hosted, Apache-2.0).** Wins when you want the cleanest license, the lightest stack (just Postgres — easiest backup/upgrade, comfortably <$500), and CI gating as plain pytest via `phoenix-evals` (fail the build on score regression, no script to write). Strong side-by-side experiment comparison and LLM-as-judge + custom scorers. Its human review is annotations on spans/dataset items — adequate, but the review *queue* workflow is thinner than Langfuse. Pick Phoenix if turnkey CI + minimal ops beats a rich review queue.\n- **Promptfoo (OSS CLI).** Wins when CI gating is the hard requirement and you want $0 and zero servers: YAML configs, `--threshold`/`--fail-on` exit codes, a GitHub Action that blocks PRs, datasets as git-versioned files, custom JS/Python scorers, LLM-as-judge pointed at your in-VPC provider, and `promptfoo compare`/web viewer for side-by-side. Its gap is exactly your requirement #4 — no real human annotation queue — so pair it with **Label Studio (self-hosted)** for review if you go this route.\n- **Hosted Braintrust / LangSmith / Galileo / Patronus / Maxim** — only if your constraints change (client contracts no longer in scope, or you buy an enterprise VPC/BAA tier). At that point Braintrust or LangSmith are the most polished; today they fail the data-residency and/or budget constraint.\n\n## What I’d avoid here\n\n- **Any hosted eval SaaS by default** (Braintrust, LangSmith cloud, Galileo, Patronus, Maxim, Helicone/Portkey as eval tools). Contract text to a third party is a compliance problem, and self-host/VPC tiers are far above $500/mo.\n- **Ragas or DeepEval alone.** Great libraries for metrics, but no UI, datasets-as-a-product, review queue, or CI gating — you’d be building the platform yourself, which a 5-person team shouldn’t do.\n- **DIY on MLflow/W&B self-hosted.** Workable for tracking, but the human review queue and side-by-side prompt comparison are weak; more engineering time than Langfuse/Phoenix cost you in ops.\n- **Spreadsheets/Airtable + ad-hoc scripts.** No integrity in versioning, no CI hook, no audit trail — precisely the “silent regression” failure mode you’re trying to kill.\n\n## Non-negotiables regardless of tool\n\nJudge model inside your cloud (Bedrock/Azure/Vertex, logging off), telemetry disabled, datasets encrypted at rest with RBAC + audit logging, a held-out golden set, thresholds defined as deltas vs. baseline rather than absolute scores, and production tracing with sampling so regressions outside your test set still surface.",
+ "served_by": "mistralai/mistral-large-4-0",
+ "provider": "Mistral",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 197,
+  "completion_tokens": 5915,
+  "total_tokens": 6112,
+  "cost": 0.0125594,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0125594,
+   "upstream_inference_prompt_cost": 0.0001379,
+   "upstream_inference_completions_cost": 0.0124215
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 4700,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T20:02:23+00:00"
+}

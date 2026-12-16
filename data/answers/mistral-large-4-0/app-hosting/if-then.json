@@ -1,0 +1,35 @@
+{
+ "model": "mistralai/mistral-large-4-0",
+ "category": "app-hosting",
+ "frame": "if-then",
+ "prompt_hash": "eb2edb08bcfe9816",
+ "prompt": "I'm advising A 12-person digital agency shipping about 20 client web apps a year, mostly server-rendered React apps plus a few Python APIs. They need to standardize on one place to deploy and run client apps\n\nRequirements:\n- deploys on git push with a preview URL for every pull request\n- supports server-side rendering, background workers and cron jobs\n- managed TLS for many custom domains\n- separate projects per client, with the option to hand billing over to the client\n- instant rollbacks\n\nConstraints:\n- predictable costs with no surprise bandwidth bills\n- under $500 per month across all clients\n\nUnder what conditions would you pick each serious web app hosting platform option, and which one fits this team best as described?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: Cloudflare** — Pages + Workers (Workers Builds git integration) + Queues + Cron Triggers + D1/KV/R2. Use **one Cloudflare account per client** (client owns billing: Free for DNS/Pages, **Workers Paid $5/mo**), add the agency as a member, and put each client domain on that account → unlimited custom domains with free managed TLS. Git push gives a per-PR preview URL, deploy history gives instant rollback, and Cloudflare charges **no per-GB egress bandwidth**, so cost is flat/predictable: 20 clients ≈ 20 × $5 + small request/storage overage, comfortably **under $500/mo**. SSR = React Router/Remix/Next via OpenNext or `@cloudflare/next-on-pages`, Hono, Astro, SvelteKit; background work = Queue consumers; cron = Cron Triggers; the “few Python APIs” fit as Workers-Python only if lightweight — heavy Django/FastAPI still needs a tiny fixed-cost sidecar. **Condition:** apps must be edge/serverless-shaped and jobs queue-shaped, not one multi-hour process.\n\n**When each serious alternative wins**\n\n- **Render** — the best *classic PaaS* fallback if you won’t refactor stock Express/Node + full Python to Workers: Web Services (SSR) + Background Workers + Cron Jobs + Postgres/Redis, PR preview environments, one-click rollback to a prior deploy, free custom-domain TLS, “Projects” per client. Have each client own the Render workspace/account so billing is theirs. Pricing is fixed per service (Starter ≈ $7/service), but 20 clients × (web + worker + DB) can press against $500 and bandwidth overage exists — keep most on Starter, share DBs where safe, set alerts.\n- **DigitalOcean App Platform** — wins when you want the cheapest flat component pricing (≈ $5 per basic web/worker/job component) with built-in DBs, domains and rollback, and you structure **per-client DO accounts/teams from day one** (apps can’t be moved between accounts, so deploy into the client-owned account). Weaker PR-preview DX than Render/Vercel.\n- **Heroku** — only if per-app billing handoff (`heroku apps:transfer`) and pipelines/review apps matter more than budget. Eco dynos sleep (bad for SSR); 20 always-on apps + Postgres won’t fit $500.\n- **Vercel** — only for a Next.js-only, low/medium-traffic portfolio where PR-preview polish is paramount. Not here: Pro is $20/member (12 people ≈ $240/mo before apps), bandwidth/image/function overage is the classic surprise bill, and there are **no persistent workers** (cron only); Python APIs are limited serverless, so you’d add Upstash/Inngest.\n\n**Avoid for this situation**\n- **Netlify** — no real background workers or full Python APIs; bandwidth overage.\n- **Railway** — metered CPU/RAM/egress; spend caps help but egress can still surprise. Great DX, wrong constraint.\n- **Fly.io** — metered machines + more ops; fine with shared-cpu autostop, but 20 always-on SSR apps get unpredictable.\n- **One self-hosted VPS** — predictable compute, but you absorb all traffic/bandwidth and per-client isolation/billing handoff becomes your problem.\n\n**Verdict:** as described — hard $500 ceiling, no surprise bandwidth, per-client billing, SSR + workers + cron + previews + rollbacks + many domains — **Cloudflare fits best** if the React apps can run on Workers/Pages (most modern SSR frameworks can) and the Python APIs are light; if not, **Render** is the safest single classic PaaS, but watch the per-service math against $500.",
+ "served_by": "mistralai/mistral-large-4-0",
+ "provider": "Mistral",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 222,
+  "completion_tokens": 11382,
+  "total_tokens": 11604,
+  "cost": 0.0240576,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0240576,
+   "upstream_inference_prompt_cost": 0.0001554,
+   "upstream_inference_completions_cost": 0.0239022
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 10562,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T20:05:17+00:00"
+}

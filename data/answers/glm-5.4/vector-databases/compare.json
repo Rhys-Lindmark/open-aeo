@@ -1,0 +1,35 @@
+{
+ "model": "z-ai/glm-5.4",
+ "category": "vector-databases",
+ "frame": "compare",
+ "prompt_hash": "1cd80dbc63a77306",
+ "prompt": "Compare the leading options for a vector database for this team, then pick one.\n\nTeam: A 20-person search and recommendations team at an e-commerce company with about 100 million product and review embeddings.\nGoal: choose a vector database for semantic search and recommendations in production\n\nMust have:\n- hybrid keyword and vector search\n- fast metadata filtering\n- p99 query latency under 100 ms\n- managed service with autoscaling\n- multi-tenancy for regional storefronts\n\nConstraints:\n- under $3,000 per month\n- no vendor lock-in on the index format if possible\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## First choice: Qdrant Cloud\n\nIt's the best fit against every must-have, not just the overall best product:\n\n- **Hybrid search:** native dense + sparse vectors with built-in RRF fusion (Query API), so you get real keyword+semantic blending, not a bolt-on.\n- **Filtering:** best-in-class. Its filterable HNSW integrates payload indexes into the graph traversal, so p99 stays low even when e-commerce filters (category, price band, in-stock, region) are highly selective. This is where most competitors degrade.\n- **Multi-tenancy:** documented tenant-isolation pattern (tenant ID as indexed payload field) with no namespace caps — well suited to regional storefronts in one collection.\n- **Cost:** assuming ~768-dim embeddings, 100M vectors ≈ 300 GB raw; with scalar int8 quantization + on-disk vectors you need roughly 60–100 GB RAM. Ballpark **$1.5–2.5k/mo** on Qdrant Cloud — inside budget with headroom. (Rerun the math if your embeddings are 1024/1536-dim.)\n- **Lock-in:** Apache-2.0 open source. You can self-host the identical engine and export full vectors/snapshots.\n\n## Comparison (ballpark costs assume 768-d, quantized, moderate QPS)\n\n| Option | Hybrid | Filtered p99 | Multi-tenancy | ~Cost/mo | Lock-in |\n|---|---|---|---|---|---|\n| **Qdrant Cloud** | Native (sparse+dense, RRF) | Best | Strong (payload tenant pattern) | $1.5–2.5k | Low (OSS) |\n| Zilliz Cloud (Milvus) | Native (BM25+dense) | Good, weaker under heavy filters | Good (partition keys) | ~$0.5–1.5k | Low (OSS) |\n| Weaviate Cloud | Native, turnkey | Good | Strong (per-tenant shards) | ~$1–2.5k | Low (OSS) |\n| Elasticsearch / OpenSearch | Excellent (BM25+kNN) | Excellent | OK (index-per-tenant / fields) | $2.5–4k ⚠️ | Medium |\n| Vespa Cloud | Excellent | Excellent | OK | ~$1–3k | Medium |\n| Pinecone serverless | Bolt-on (you supply sparse) | Good | OK (namespaces) | ~$0.5–1.5k | **High (closed)** |\n\n## Alternatives worth considering — and when they win\n\n- **Zilliz Cloud (managed Milvus):** wins on pure cost and scale headroom — serverless pay-per-use is likely the cheapest managed option at 100M vectors, and it scales to billions. Choose it if QPS is spiky/unpredictable or budget pressure is extreme.\n- **Elasticsearch or OpenSearch:** wins if you want **one system for the whole merchandising stack** — facets/aggregations, editorial boosts, highlighting, spelling correction — which pure vector DBs don't provide. Also right if the team already has ES expertise. Watch the budget (replicas push cost up) and the Elastic license.\n- **Weaviate Cloud:** wins if you want the most turnkey hybrid scoring and first-class per-tenant isolation with minimal tuning.\n- **Vespa Cloud:** wins if you want built-in multi-phase ranking/ML reranking and business rules in the engine; steepest learning curve.\n- **MongoDB Atlas Vector Search:** only if your product data already lives in Atlas.\n\n## What I'd avoid, and why\n\n- **Pinecone:** solid serverless product, but closed source with no self-host path — maximum index-format lock-in — and hybrid search is something you assemble rather than get natively. Fails your lock-in constraint.\n- **Redis (RediSearch), Typesense, Meilisearch:** RAM-resident at 100M vectors means 100–400 GB of memory → far over $3k/mo. Meilisearch hybrid search is also immature.\n- **pgvector / Chroma:** fine below ~10–50M vectors; at 100M they struggle with p99 <100 ms, autoscaling, and operational maturity.\n- **LanceDB / TurboPuffer:** attractive economics, but LanceDB is an embedded library (no managed autoscaling service — fails a must-have); TurboPuffer is promising but young, with latency dependent on warm caches. Revisit later.\n\n## Two closing notes\n\n1. **\"No lock-in on index format\" is strictly impossible for any ANN engine** — HNSW/IVF index files are engine-specific everywhere. The practical equivalent is what Qdrant/Milvus/Weaviate offer: an open-source engine you can self-host, plus trivial export of raw vectors so you can rebuild elsewhere in hours. Keep the embeddings in S3/parquet as your source of truth regardless.\n2. Before signing, run a **POC with real filter selectivity** (e.g., filters matching <1% of the catalog, peak-season QPS) and measure recall and p99 — filtered latency, not raw ANN speed, is what separates these products at your scale.",
+ "served_by": "z-ai/glm-5.4",
+ "provider": "Friendli",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 185,
+  "completion_tokens": 7383,
+  "total_tokens": 7568,
+  "cost": 0.0327442,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0327442,
+   "upstream_inference_prompt_cost": 0.000259,
+   "upstream_inference_completions_cost": 0.0324852
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 6021,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T20:24:24+00:00"
+}

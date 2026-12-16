@@ -1,0 +1,35 @@
+{
+ "model": "mistralai/mistral-large-4-0",
+ "category": "web-search-api",
+ "frame": "if-then",
+ "prompt_hash": "2b928d91cbe6f77c",
+ "prompt": "I'm advising A 4-person startup building a research assistant that answers questions with cited sources. They need to give the agent a reliable way to search the live web\n\nRequirements:\n- fresh results with full page content, not only snippets\n- clean, LLM-ready text extraction\n- domain and date filters\n- high rate limits with low latency\n\nConstraints:\n- under $500 per month for about 200,000 queries\n- terms that allow caching and storing results\n\nUnder what conditions would you pick each serious web search API for AI agents option, and which one fits this team best as described?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "Short version: **no single “search + full page + filters” API fits 200k queries under $500/mo at list prices.** The budget math is the hard constraint: $500 / 200,000 = **≤ $2.50 per 1,000 queries including any full‑page extraction**. So the right design is **cheap, cache‑friendly search API + a two‑level cache + fetch/extract only top‑k URLs on cache miss**. Verify current pricing/ToS before signing—these change often.\n\n**First choice for this team:** **Brave Search API** as the always‑on search backbone, plus a cache and a separate page‑to‑Markdown layer.\n- Why: strong freshness filters (`freshness=pd/pw/pm/py`), `site:`/domain filtering, country/language, sub‑second latency, paid tiers with high QPS, and Brave is comparatively permissive about **storing/caching results** for app use (still confirm current ToS).\n- Pair with: query‑level dedupe + result cache (short TTL, e.g. 1–24h for “fresh”), URL‑level content cache (long TTL), and on miss fetch only top 1–3 results into clean Markdown via self‑hosted **trafilatura/readability/Playwright**, or **Jina Reader (`r.jina.ai`)** / **Firecrawl** for the miss path only. Keep provenance: url, title, published date, fetched_at, snippet.\n- Budget: Brave‑class search at roughly ~$1–3/1k keeps 200k ≈ $200–600; push it under $500 by deduping repeated research queries so billable searches land closer to ~100–150k, and by making most page reads cache hits. Choose a plan with ≥50–100 QPS or shard keys; target search p95 < ~400 ms.\n\n**When the main alternatives win:**\n- **Exa (`search_and_contents`)**: wins when queries are semantic/long‑tail (“find the exact paper/report/stat”) and you want domain filters (`includeDomains/excludeDomains`), `startPublishedDate`, and text contents in one call. Use it as a **second‑stage reranker over Brave top‑50** (a few thousand calls), not as the 200k backbone—per‑call contents pricing and latency don’t fit the budget at full volume. Confirm caching terms.\n- **Tavily**: wins for LLM‑native single calls with `include_raw_content`, domain/date filters, and easy integration. Good if real volume after caching is lower; at raw 200k it’s usually over budget and caching terms need checking.\n- **Serper / SerpAPI (Google SERP)**: win on raw SERP relevance/coverage and, for Serper, very high effective QPS at low cost (~$1/1k class → 200k ≈ $200). Date via `tbs=qdr:…`, domain via `site:`. But full content still needs a fetch step, and scraping‑Google services sit in a gray ToS/caching area—verify before storing. Pick if citations must be Google‑grade and budget is tight.\n- **Firecrawl / Jina (`s.jina.ai`, `r.jina.ai`)**: best extraction quality to LLM‑ready Markdown, but they’re a **content layer, not the 200k search bill**. Use behind the cache.\n- **Perplexity Sonar**: wins if they want answers, not just results; loses here on cost at 200k and on caching/storing terms.\n\n**Avoid for this situation:**\n- **Google Programmable Search / Custom Search JSON API**: explicit no‑cache/no‑store style terms, snippets only, ~$5/1k (200k ≈ $1k), 10 results, weak native date filtering → fails terms, budget, and “full content.”\n- **Azure Bing Web Search**: similar snippet‑only, ~$3–5+/1k, restrictive storage terms → over budget and terms risk.\n- **DuckDuckGo HTML / ad‑hoc Google scraping**: no real API/ToS, blocking, latency, brittle.\n- **Paying per‑result full‑content APIs (Exa contents, Tavily extract, Firecrawl search) on every query**: 200k × several results blows past $500.\n- **Snippet‑only retrieval for a citation product**: high hallucination/misattribution risk; always resolve citations to fetched pages.\n\nBottom line: build **Brave Search (filters, speed, cache‑permissive) + dedupe/result cache + URL content cache + top‑k Markdown extraction**, with **Exa as an occasional semantic reranker** if research quality demands it. If leadership insists that the search vendor itself must return full page text for all 200k queries in one call, the honest answer is: **no serious product meets that at under $500/mo—reduce scope or cache harder.**",
+ "served_by": "mistralai/mistral-large-4-0",
+ "provider": "Mistral",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 193,
+  "completion_tokens": 4657,
+  "total_tokens": 4850,
+  "cost": 0.0099148,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0099148,
+   "upstream_inference_prompt_cost": 0.0001351,
+   "upstream_inference_completions_cost": 0.0097797
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 3598,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T01:43:52+00:00"
+}

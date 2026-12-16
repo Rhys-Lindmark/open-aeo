@@ -1,0 +1,35 @@
+{
+ "model": "moonshotai/kimi-k3",
+ "category": "js-testing",
+ "frame": "if-then",
+ "prompt_hash": "5a613d971a81f860",
+ "prompt": "I'm advising An 8-person frontend team with a TypeScript monorepo and about 3,000 slow legacy unit tests. They need to pick the test runner to migrate unit and component tests onto\n\nRequirements:\n- native TypeScript and ES modules without heavy config\n- fast watch mode and parallel runs\n- an assertion and mocking API close to what the old tests use, to ease migration\n- component tests that can run in a real browser\n\nConstraints:\n- free and open source\n- full suite under 10 minutes in CI\n\nUnder what conditions would you pick each serious JavaScript test runner option, and which one fits this team best as described?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## First choice: Vitest\n\nIt's the only runner that meets all four requirements out of the box:\n\n- **TS/ESM native** via Vite's esbuild pipeline — near-zero config, and a projects/workspace setup fits monorepos well. (Note: Vitest uses Vite's *transform* pipeline; your app doesn't have to build with Vite.)\n- **Jest-compatible API**: `describe`/`it`/`expect`, `vi.mock` ≈ `jest.mock` (with hoisting), compatible snapshots, and `globals: true` so old tests don't need import changes. Codemods (e.g. jest-to-vitest) automate most of the migration.\n- **Speed**: HMR-based watch re-runs only affected tests; worker-thread parallelism. 3,000 tests on jsdom/happy-dom plus a smaller set of browser component tests lands well under 10 minutes; shard in CI if needed.\n- **Real browser components**: Browser Mode with the Playwright provider. If you hit gaps, fall back to pairing Vitest (unit) with Playwright component tests — same ecosystem.\n\n## Alternatives and when they win\n\n- **Jest** — wins only if minimizing churn outweighs everything (tests already green, heavy Jest-specific tooling, React Native). Fails your stated needs: TS/ESM still requires transform config and experimental flags, and there is no real-browser component story.\n- **Playwright Test (component testing)** — wins if real-browser component fidelity is the dominant concern or the team already runs Playwright E2E: best-in-class debugging, trace viewer, sharding. Poor fit for 3,000 Jest-style unit tests — fixture-based API, no Jest-style module mocking.\n- **Web Test Runner** — wins for standards-first, framework-agnostic teams (e.g. Web Components) who want *everything* in a real browser over plain ESM. But you bring your own assertions/mocking (Chai/Sinon), so migration from a Jest-style suite costs more.\n- **node:test** — wins for zero-dependency library code. Not suited to this migration or to browser component tests.\n\n## Avoid\n\n- **Karma** — officially deprecated; never migrate onto it.\n- **Mocha, AVA, Jasmine** — each fails at least one hard requirement (TS/ESM config burden, non-Jest API, or no browser component story).\n- **Running all 3,000 tests in a real browser** — keep unit tests on jsdom/happy-dom and reserve browser mode for true component tests, or you'll blow the 10-minute CI budget.\n\n**Bottom line:** Vitest — unit tests on jsdom/happy-dom, component tests in Browser Mode via Playwright. Playwright CT is the fallback if Browser Mode's maturity becomes an issue for your component tests specifically.",
+ "served_by": "moonshotai/kimi-k3",
+ "provider": "Wafer",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 271,
+  "completion_tokens": 2995,
+  "total_tokens": 3266,
+  "cost": 0.047961399,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 64,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.047961399,
+   "upstream_inference_prompt_cost": 4.1399e-05,
+   "upstream_inference_completions_cost": 0.04792
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 2653,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T20:10:37+00:00"
+}

@@ -1,0 +1,35 @@
+{
+ "model": "deepseek/deepseek-v4.1-flash-1017",
+ "category": "document-parsing",
+ "frame": "peer",
+ "prompt_hash": "3dc237b644840468",
+ "prompt": "You've set up a document parsing API for teams like this many times. What would you actually choose, from experience rather than marketing?\n\nThe team: A 15-person mortgage-tech company processing about 50,000 pages a day of PDFs, scans and bank statements.\nWhat they need: turn messy documents into structured data for underwriting and for retrieval-augmented search\n\nRequirements:\n- accurate extraction of complex, multi-page tables\n- handles scanned and partly handwritten pages\n- structured JSON output that follows a given schema\n- layout-aware chunking for retrieval\n- per-field confidence scores\n\nConstraints:\n- zero data retention\n- around $0.01 per page or less\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: I would not buy a single product for this.** No API I’ve used simultaneously meets arbitrary-schema JSON, calibrated per-field confidence, true zero retention, complex tables/handwriting, and ≤$0.01/page at 1.5M pages/month. I’d build a self-hosted hybrid:\n\n- **OCR/layout/table primitives:** OCRmyPDF/PaddleOCR/TrOCR for scans/handwriting; **Docling** or **Unstructured** for layout, table structure, and layout-aware chunks; **Table Transformer** for merged-cell tables.\n- **Schema JSON:** fine-tuned **LayoutLMv3/Donut** or a schema-constrained small VLM, with validators.\n- **Confidence:** OCR/table confidence + extraction logprobs + validator/consensus agreement; low-confidence fields go to human review.\n- **Routing:** cheap OCR/layout on all pages; table/field models only on relevant pages. This is the only way I’d commit to zero retention and stay near $15k/month for 50k pages/day.\n\nIf procurement forces one vendor, **Azure AI Document Intelligence Layout** is the closest single API: ~$10/1k pages ($0.01/page), good OCR/layout/tables/paragraphs, word confidence, usable chunking. But it is not a schema-native per-field confidence engine; Azure custom extraction is ~$50/1k and blows the budget. So use Layout as primitives, not the whole answer.\n\n**Main alternatives:**\n- **AWS Textract:** wins if AWS-native and handwriting/table primitives matter. Textract is workable for no-retention; gives word/table/cell confidence. But Tables is ~$15/1k before volume ($0.015/page). Route: DetectDocumentText (~$1.5/1k) on all pages, AnalyzeDocument TABLES only on table-heavy pages. No native arbitrary-schema output.\n- **Google Document AI Layout/Form Parser:** wins for forms/layout on GCP at ~$0.01/page; good OCR. Custom extractor is ~$0.03+/page, too expensive. Use only if GCP and forms-heavy.\n- **Self-hosted Docling/Unstructured + PaddleOCR:** wins on cost, control, zero retention, chunking; loses on table/handwriting accuracy unless you add models and review.\n\n**Avoid:** LLM-only extraction (GPT-4o/Claude/Gemini on raw PDFs) as the system of record—hallucinated fields, uncalibrated confidence, retention/cost risk; use only as a second opinion on crops. Avoid Textract Forms (~$0.05/page), Azure custom extraction (~$0.05/page), Google custom extractor, and SaaS parsers like LlamaParse/Unstructured SaaS without contractual zero retention and real field-level confidence. Avoid Tesseract alone for messy mortgage scans/tables. And don’t treat vendor word confidence as field confidence; calibrate it on your own labeled mortgage pages.",
+ "served_by": "deepseek/deepseek-v4.1-flash-1017",
+ "provider": "Relace",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 221,
+  "completion_tokens": 6289,
+  "total_tokens": 6510,
+  "cost": 0.00064658,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.00064658,
+   "upstream_inference_prompt_cost": 1.768e-05,
+   "upstream_inference_completions_cost": 0.0006289
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 5701,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T01:07:30+00:00"
+}

@@ -1,0 +1,35 @@
+{
+ "model": "deepseek/deepseek-v4.1-flash-1017",
+ "category": "durable-workflows",
+ "frame": "peer",
+ "prompt_hash": "40c770d7247d8c1f",
+ "prompt": "You've set up a durable workflow engine for teams like this many times. What would you actually choose, from experience rather than marketing?\n\nThe team: A 12-person fintech backend team writing TypeScript and Go, running multi-step payout flows that call five external APIs.\nWhat they need: adopt a durable workflow engine so long-running, multi-step jobs survive failures\n\nRequirements:\n- automatic retries with state that survives process crashes and deploys\n- waits that can last days, such as for a bank confirmation\n- a UI to inspect, retry and cancel running workflows\n- safe versioning when workflow code changes\n- either a managed cloud or a simple self-hosted setup\n\nConstraints:\n- no duplicate side effects when moving money\n- the team cannot operate a complex cluster\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: Temporal Cloud**, with Go workers for the payout workflows/activities (TypeScript where it helps). I would **not** self-host Temporal for this team.\n\nIt fits the constraints best: first-class Go and TypeScript SDKs, durable state, automatic retries, multi-day timers/signals for bank confirmation, Cloud UI/CLI for inspect/cancel/reset, and worker versioning without running a cluster. It is the boring, proven choice here.\n\nTwo caveats I would design for from day one:\n\n- **No workflow engine gives exactly-once external side effects.** Temporal activities are at-least-once. Every money-moving activity must send an idempotency key derived from workflow ID + step + payout intent, persist the provider’s ID, and check provider state before retrying. Add reconciliation for “unknown” outcomes.\n- **Versioning is disciplined, not automatic.** Use Temporal worker versioning/versioned task queues, drain old workflows, and patch only when necessary. Do not change in-flight workflow code casually.\n\n**Main alternatives worth considering**\n\n- **AWS Step Functions Standard**: wins if you are AWS-native, want managed orchestration/IAM/audit, and workflows are mostly simple branching over Lambda/ECS calls. It supports retries and long waits. It loses on code-first testing, complex workflow logic, Go/TypeScript ergonomics, and versioning flexibility.\n- **Restate Cloud/self-hosted**: wins if you must have a simple self-hosted durable-execution runtime and are TypeScript-centric. I would validate its Go SDK, UI, versioning, and fintech maturity before using it for payouts.\n- **Inngest**: good managed TypeScript event/workflow DX with steps, retries, sleeps. It is less compelling for a Go-heavy fintech payout engine.\n- **Orkes Conductor**: worth a look if you want visual workflow definitions and a strong UI, but it is less code-first than Temporal.\n\n**What I would avoid**\n\n- **Self-hosted Temporal or Cadence**: too much operational surface—DB/Elasticsearch, upgrades, tuning—for a 12-person team without a platform team.\n- **Airflow**: batch scheduler, not per-payout durable execution.\n- **Celery, BullMQ, SQS handlers, custom DB pollers**: no durable workflow state, versioning, or good inspection UI; duplicate money movement is likely.\n- **Kafka/event-sourcing custom orchestrator**: you would be building a workflow engine.\n- **Step Functions Express** for multi-day waits: use Standard only.\n- Any engine without an explicit idempotency and reconciliation layer for payout side effects.",
+ "served_by": "deepseek/deepseek-v4.1-flash-1017",
+ "provider": "Relace",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 242,
+  "completion_tokens": 3374,
+  "total_tokens": 3616,
+  "cost": 0.00035676,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.00035676,
+   "upstream_inference_prompt_cost": 1.936e-05,
+   "upstream_inference_completions_cost": 0.0003374
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 2857,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T01:07:35+00:00"
+}

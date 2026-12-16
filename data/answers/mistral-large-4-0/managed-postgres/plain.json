@@ -1,0 +1,35 @@
+{
+ "model": "mistralai/mistral-large-4-0",
+ "category": "managed-postgres",
+ "frame": "plain",
+ "prompt_hash": "ea8d28c9cb30011b",
+ "prompt": "We are A 2-person indie team whose side project, a booking tool for fitness studios, just reached 300 paying customers.\n\nWe need to move to a hosted Postgres database they will not have to babysit\n\nRequirements:\n- database branching for preview environments\n- low idle cost or scale-to-zero\n- point-in-time recovery\n- the pgvector extension\n- built-in connection pooling for serverless functions\n\nConstraints:\n- under $30 per month to start\n- standard Postgres, so they can leave without rewriting queries\n\nWhich managed Postgres provider should we use?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: Neon (neon.tech)**\n\nNeon is the only provider that hits every requirement inside $30/mo without caveats.\n\n- **Branching**: copy-on-write branches are instant; idle branches cost ~$0 (storage only) because compute scales to zero.\n- **Scale-to-zero**: configurable suspend timeout (default 5 min) on every branch, including production.\n- **PITR**: included on all plans; 7‑day WAL retention on the $19/mo **Launch** plan.\n- **pgvector**: `CREATE EXTENSION vector;` works out of the box.\n- **Pooling**: built‑in pooled endpoint (host suffix `-pooler`) in transaction mode – no extra service.\n- **Standard Postgres**: vanilla upstream Postgres; you can `pg_dump` and leave tomorrow.\n- **Cost**: Launch is **$19/mo** (includes 10 GB storage + compute allowance). A small always‑on instance (0.25 CU) plus storage for 300 customers stays comfortably under **$30/mo**. Preview branches add only storage (~$0.35/GB‑mo) when idle.\n\n---\n\n**Main alternatives**\n\n| Product | When it wins |\n|---------|--------------|\n| **Supabase** | If you also want the full BaaS stack (Auth, Storage, Realtime, Edge Functions) on the same bill. **Pro** is $25/mo, which fits, but **each preview branch provisions its own compute instance** (same price as production), so >1 concurrent preview pushes you over $30. Use Supabase only if you keep 0–1 hosted preview alive at a time or do most work locally. |\n| **Railway** | If your app is already on Railway and you want one invoice. They now support database **forking** (branching), but it is a full copy (not COW) and there is **no scale‑to‑zero**, so every idle preview still burns full compute (~$5‑10/mo each). Fine if you keep a single preview environment. |\n\n---\n\n**Avoid for this situation**\n\n- **AWS RDS / Aurora Serverless v2, Google Cloud SQL, Azure PostgreSQL Flexible Server** – No native database branching; scale‑to‑zero is absent or manual; connection pooling needs RDS Proxy / Cloud SQL Proxy (extra cost); PITR storage adds up. Hard to keep production + previews under $30/mo.\n- **PlanetScale** – MySQL/Vitess, not Postgres; you would rewrite queries.\n- **CockroachDB Serverless / YugabyteDB** – Wire‑compatible but distributed‑SQL semantics (no real foreign keys in some modes, different isolation), not “standard Postgres.”\n- **Render** – Postgres has **no branching** (only web‑service preview envs); no scale‑to‑zero.\n- **ElephantSQL** – No branching, no scale‑to‑zero, weak PITR.\n- **Supabase with many concurrent branches** – Per‑branch compute can blow the $30 budget.",
+ "served_by": "mistralai/mistral-large-4-0",
+ "provider": "Mistral",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 190,
+  "completion_tokens": 7632,
+  "total_tokens": 7822,
+  "cost": 0.0161602,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0161602,
+   "upstream_inference_prompt_cost": 0.000133,
+   "upstream_inference_completions_cost": 0.0160272
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 6987,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T01:41:51+00:00"
+}

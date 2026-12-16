@@ -1,0 +1,35 @@
+{
+ "model": "moonshotai/kimi-k3",
+ "category": "agent-frameworks",
+ "frame": "compare",
+ "prompt_hash": "1a9fbc4d62ae21f8",
+ "prompt": "Compare the leading options for a AI agent framework for this team, then pick one.\n\nTeam: An 8-person engineering team at a B2B SaaS company, working in Python, building an agent that triages and drafts replies to support tickets.\nGoal: pick the framework to build the production agent on\n\nMust have:\n- tool calling and structured outputs\n- multi-step and multi-agent orchestration with human approval steps\n- persistent state so runs can pause and resume\n- model-agnostic across providers\n- hooks for tracing and evals\n\nConstraints:\n- open source\n- stable enough for production, not a research prototype\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## First choice: **LangGraph** (with `langchain-core`, self-hosted)\n\nIt is the only framework that natively checks every must-have without assembly:\n\n- **Tool calling / structured outputs**: first-class via `ToolNode` and `with_structured_output()` (Pydantic schemas).\n- **Multi-step / multi-agent + human approval**: graph orchestration with subgraphs and supervisor patterns; `interrupt()` + `Command(resume=...)` is the most mature human-in-the-loop implementation available — exactly what a \"draft reply, human approves before send\" flow needs.\n- **Persistent state**: checkpointers (Postgres/SQLite) with thread IDs make pause/resume a built-in, not a bolt-on. This is its core differentiator.\n- **Model-agnostic**: swap OpenAI/Anthropic/Bedrock/Gemini via config; no graph code changes.\n- **Tracing/evals**: native LangSmith integration plus OpenTelemetry and Langfuse/Arize callback support, so you're not locked into LangSmith.\n- **Stability**: MIT-licensed, hit 1.0, and has the deepest production track record of the field (Klarna, LinkedIn, Uber, Replit).\n\nCaveats: the framework is open source but LangGraph *Platform* (managed deployment) and LangSmith are commercial — you can self-host fine with your own API layer + checkpointer. Some teams find LangChain abstractions heavy; minimize by depending only on `langgraph` + `langchain-core`.\n\n## Alternatives worth considering\n\n- **Pydantic AI + Temporal (or DBOS)**: wins if the team prizes type safety and minimal abstraction, and you already run durable-execution infra. You get excellent structured outputs and provider flexibility, but you assemble HITL and multi-agent patterns yourself — more code, less framework. Strong second choice.\n- **LlamaIndex Workflows**: wins if triage is heavily RAG-driven (grounding replies in a docs/knowledge base) and you're already in that ecosystem. Its agent orchestration and HITL are serviceable but thinner than LangGraph's.\n- **OpenAI Agents SDK**: wins if you're committed to OpenAI models and want the lightest possible surface area. It effectively fails your model-agnostic requirement, and durable pause/resume is DIY (sessions are shallow).\n- **CrewAI**: fine for fast prototyping of role-based agent teams; keep it as a spike tool, not the production base.\n\n## What I'd avoid here\n\n- **AutoGen / Microsoft Agent Framework**: repeated breaking rewrites (0.2 → 0.4), the AG2 fork split, and an ongoing migration into a new framework. That's the \"research prototype churn\" profile you said you don't want.\n- **Semantic Kernel**: Python support is second-class to C#; weak community traction for your stack.\n- **smolagents, Google ADK**: too young for a production support-facing system.\n- **Low-code builders (Dify, Flowise, n8n)**: you're an 8-person engineering team — you need code-level control, tests, and versioning, not a canvas.\n- **Hand-rolled orchestration on raw provider SDKs**: pause/resume state, retries, and approval gates are precisely where homegrown systems rot. No differentiation there — don't build it.\n\n**Bottom line**: build on LangGraph, self-hosted with Postgres checkpointing, Langfuse or OTel for tracing if you want to stay fully vendor-neutral. Revisit Pydantic AI + Temporal only if the team strongly prefers owning the orchestration layer.",
+ "served_by": "moonshotai/kimi-k3",
+ "provider": "Fireworks",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 269,
+  "completion_tokens": 2229,
+  "total_tokens": 2498,
+  "cost": 0.051363,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.051363,
+   "upstream_inference_prompt_cost": 0.0012105,
+   "upstream_inference_completions_cost": 0.0501525
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 1477,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T20:14:50+00:00"
+}

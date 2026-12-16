@@ -1,0 +1,35 @@
+{
+ "model": "z-ai/glm-5.4",
+ "category": "vector-databases",
+ "frame": "one-pick",
+ "prompt_hash": "ad6550ea26fd03e1",
+ "prompt": "If you could recommend only one vector database to A 20-person search and recommendations team at an e-commerce company with about 100 million product and review embeddings., which would it be?\n\nThey need to choose a vector database for semantic search and recommendations in production\n\nRequirements:\n- hybrid keyword and vector search\n- fast metadata filtering\n- p99 query latency under 100 ms\n- managed service with autoscaling\n- multi-tenancy for regional storefronts\n\nConstraints:\n- under $3,000 per month\n- no vendor lock-in on the index format if possible\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## First choice: Zilliz Cloud (managed Milvus), serverless tier\n\n- **Budget:** The only OSS-backed option that comfortably fits under $3k/mo at 100M vectors. Separated storage/compute means you pay disk rates for cold data — expect roughly $500–1,500/mo at moderate QPS (assume ~768-dim, int8-quantized; verify with their calculator).\n- **Hybrid:** Native dense + BM25 full-text sparse with RRF reranking (Milvus 2.5+) — no separate keyword stack.\n- **Multi-tenancy:** Partition keys and databases map cleanly to regional storefronts.\n- **Ops:** True autoscaling, p99 typically well under 100ms on hot partitions. Milvus core is Apache 2.0 and self-hostable, so you have an exit path; raw vectors + metadata are exportable anytime.\n\n*Caveat:* complex scalar range-filters (price bands, stock flags) are the historically weak spot — mitigate with partition-key routing and 2.5's iterative filtering, and benchmark your real filter mix.\n\n## Alternatives worth considering\n\n- **Weaviate Cloud** — wins if tenant isolation is the top priority: best-in-class native multi-tenancy, simplest built-in hybrid (BM25F + vector fusion), OSS core. Serverless pricing likely fits budget (~$1.5–2.5k/mo est.).\n- **Qdrant Cloud** — wins if heavy, complex metadata filtering is your hardest problem (best filtered-search latency in the category); OSS, native multitenancy. But it's RAM-heavy at 100M vectors (~$2–3.5k/mo with quantization) and autoscaling is less elastic than serverless.\n- **OpenSearch (AWS managed)** — wins if you need faceted navigation/aggregations, merchandising rules, or you already have ES expertise. Expect to breach $3k for in-memory HNSW at 100M. Prefer OpenSearch (Apache 2.0) over Elasticsearch (SSPL/ELv2, though AGPL was added in 2024).\n- **Vespa Cloud** — most powerful ranking options (multi-phase ranking, real-time updates — good for recs), OSS, but the steepest learning curve of the group.\n\n## Avoid for this situation\n\n- **Pinecone** — otherwise an excellent fit (filtering, namespaces, serverless), but it's the one serious option with a fully proprietary, non-self-hostable index — it fails your lock-in requirement outright.\n- **Redis** — great latency, but 100M vectors in RAM puts you roughly 5–10x over budget.\n- **Postgres/pgvector** (Aurora, AlloyDB included) — right answer under ~10M vectors; at 100M, index maintenance and filtered-hybrid p99 < 100ms becomes an operational gamble.\n- **Self-hosted anything** (Milvus OSS cluster, FAISS + custom sharding, Chroma) — fails the \"managed + autoscaling\" requirement and dumps ops burden on a 20-person product team.\n\nOne note: no HNSW index is portable *between* vendors — the realistic anti-lock-in test is whether you can export raw vectors/metadata and self-host the engine. Zilliz, Weaviate, and Qdrant all pass; Pinecone doesn't.\n\nBefore committing, run a two-week bake-off (Zilliz vs. Qdrant or Weaviate) replaying real query traffic with your actual filter distribution — vendor benchmarks won't predict your p99.",
+ "served_by": "z-ai/glm-5.4",
+ "provider": "Friendli",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 181,
+  "completion_tokens": 7827,
+  "total_tokens": 8008,
+  "cost": 0.0346922,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0346922,
+   "upstream_inference_prompt_cost": 0.0002534,
+   "upstream_inference_completions_cost": 0.0344388
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 6970,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T20:20:40+00:00"
+}

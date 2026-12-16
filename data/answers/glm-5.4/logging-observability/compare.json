@@ -1,0 +1,35 @@
+{
+ "model": "z-ai/glm-5.4",
+ "category": "logging-observability",
+ "frame": "compare",
+ "prompt_hash": "28ecc7efbcedd26e",
+ "prompt": "Compare the leading options for a observability platform for this team, then pick one.\n\nTeam: The 6-person SRE team at an 80-person SaaS company running on Kubernetes and producing about 1 TB of logs a day.\nGoal: consolidate logs, metrics and traces onto one observability platform\n\nMust have:\n- logs, metrics and traces in one place with correlation between them\n- native OpenTelemetry ingestion\n- fast queries over high-cardinality data\n- alerting and SLO tracking\n- per-source control over retention\n\nConstraints:\n- the current bill is too high, so cap spend at about $15,000 per month\n- data stored in a US region\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "# First choice: Grafana Cloud (LGTM stack)\n\n**Why:** It's the only managed option that credibly hits all four must-haves *and* the $15K cap at ~30 TB/month of logs. Native OTel ingestion via Alloy/OTLP across logs, metrics, and traces; unified correlation in Grafana (Tempo ↔ Loki ↔ Mimer links, exemplars); built-in alerting plus SLO tracking with burn-rate alerts; Prometheus-native so it fits a Kubernetes SRE team's existing skills. At this volume, list pricing lands roughly $10–15K/month and committed-use discounts get you safely under cap.\n\n**Caveats:**\n- *Per-source retention* is the weak spot: you get per-signal retention tiers, and per-source control only by routing sources to separate stacks/tenants at the collector. Workable, but coarser than Elastic's ILM or Datadog's indexes.\n- *High-cardinality log queries*: Loki is label-indexed, so arbitrary high-cardinality log search needs label discipline (Loki's bloom filters help). Traces and metrics (Tempo/Mimir) handle high cardinality well.\n- Run a 1–2 week PoC with real production traffic before signing; list prices vary by tier and negotiation.\n\n# Comparison\n\n| Option | Must-haves fit | Est. monthly (30TB logs + traces/metrics) | Verdict |\n|---|---|---|---|\n| **Grafana Cloud** | All met; per-source retention is coarse | ~$10–15K list, negotiable under cap | **Best fit** |\n| **New Relic** | Excellent OTel + high-cardinality; retention only via a few partition rules (30-day default) | ~$12–18K at ~$0.30–0.50/GB | Close runner-up |\n| **Elastic Cloud** | All met, best-in-class per-source retention (ILM); SLO tooling weaker | ~$10–16K with tiering discipline | Viable |\n| **Datadog** | Meets everything | Realistically $25–60K at this ingest | Fails budget |\n| **Honeycomb** | Best high-cardinality; metrics immature | ~$1/GB → $30K+ on logs alone | Fails budget |\n| **Self-hosted LGTM or ClickStack (ClickHouse + OTel + Grafana)** | All met, full retention control (TTLs); SLO/alerting immature | $3–6K infra + ops time | Cheapest, if you have ops appetite |\n\nAll of these offer US data regions; confirm the specific region in the contract, not just the docs.\n\n# When the alternatives win\n\n- **New Relic:** if you want the simplest all-in-one with the best \"logs-as-events\" high-cardinality querying and predictable per-GB pricing, and you can accept coarse retention granularity. Negotiate ingest rate before committing.\n- **Elastic Cloud:** if granular per-source retention and log search/aggregation quality are your top priority — ILM policies are the best in class. Requires real discipline on tiering and ingest pipelines to stay under $15K.\n- **Self-hosted (ClickHouse/ClickStack or full LGTM on your K8s cluster + S3):** if the team can spend ~0.5–1 FTE on running it, you'll land far under budget with total retention control. The tradeoff is toil and less turnkey SLO tooling (use Grafana's alerting/SLO on top).\n\n# Avoid\n\n- **Datadog:** great product, but at 1 TB/day of logs plus APM spans and custom metrics, real-world bills run 2–4x your cap even with aggressive filtering. The indexed-logs model also makes high-cardinality log search expensive.\n- **Splunk and Dynatrace:** per-GB/worker pricing at this volume puts you well above $15K.\n- **Honeycomb as the primary platform:** superb for high-cardinality traces, but at ~$1/GB your logs alone blow the budget, and its metrics story is still maturing. Fine as a sampled-traces sidecar — but that defeats the consolidation goal.\n\n# Two cost moves regardless of vendor\n\n1. **Cut before you consolidate.** 1 TB/day for an 80-person company is inflated — dedupe, drop debug/health-check noise, and tail-sample traces in the OTel Collector. A 30–50% reduction is typical and makes every option comfortably affordable.\n2. **Negotiate committed-use pricing at ~30 TB/month with a written overage cap** — the difference between list and committed pricing at this volume is often 30–40%.",
+ "served_by": "z-ai/glm-5.4",
+ "provider": "BaseTen",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 206,
+  "completion_tokens": 8291,
+  "total_tokens": 8497,
+  "cost": 0.0367688,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0367688,
+   "upstream_inference_prompt_cost": 0.0002884,
+   "upstream_inference_completions_cost": 0.0364804
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 7297,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T19:52:48+00:00"
+}

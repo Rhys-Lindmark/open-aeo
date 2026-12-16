@@ -1,0 +1,35 @@
+{
+ "model": "z-ai/glm-5.4",
+ "category": "backend-as-a-service",
+ "frame": "plain",
+ "prompt_hash": "12d0253f69580f64",
+ "prompt": "We are A 3-person startup building a cross-platform iOS and Android social app for running clubs, with no dedicated backend engineer.\n\nWe need to pick a backend platform for database, auth, file storage and realtime so they do not run their own servers\n\nRequirements:\n- realtime updates for feeds and chat\n- file storage with image resizing\n- fine-grained access rules enforced on the server\n- serverless functions for custom logic\n- offline support on mobile\n\nConstraints:\n- open source or self-hostable, to limit lock-in\n- under $100 per month until about 50,000 users\n\nWhich backend-as-a-service platform should we use?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## First choice: Supabase\n\n**Supabase** covers all four requirements while satisfying your open-source constraint:\n\n- **Database/auth/storage**: Postgres + Supabase Auth + Storage, with built-in on-the-fly image resizing/transformation.\n- **Realtime**: Postgres Changes for feeds, Broadcast/Presence channels for chat.\n- **Access rules**: Row Level Security — genuinely fine-grained, enforced server-side, and you can test policies in SQL. This is the strongest rules engine outside Firebase.\n- **Custom logic**: Edge Functions (Deno).\n- **Lock-in**: fully open source and self-hostable; the hosted service is Postgres you could migrate away from.\n- **Cost**: $25/mo Pro plan; realistic spend through 50k users is $25–100 unless media egress spikes.\n\n**The one caveat: offline.** Supabase has no native offline persistence like Firestore. Options, in order: start with optimistic UI updates (cheap, covers most social-app cases), then add **PowerSync** (an offline-sync layer purpose-built for Postgres/Supabase; free tier early on) if users genuinely need to read/write while offline. Budget note: PowerSync at scale can push you past $100/mo, but not until you're past 50k users.\n\n## Alternatives worth considering\n\n- **Firebase (Firestore)** — wins if offline support is your *single highest priority*. Its mobile offline persistence is the best in the industry, and the whole stack is mature and easy for a frontend-only team. Choose it only if you're willing to drop the open-source constraint: it's fully proprietary, not self-hostable, and per-read pricing makes costs unpredictable for feeds/chat. Image resizing requires a bolt-on Cloud Functions extension.\n- **PocketBase** — wins if cost is the dominant concern. Open source, single-file Go binary on a $5–10/mo VPS, includes auth, realtime, file thumbnails, and JS/Go hooks for custom logic. SQLite handles 50k users fine. Downsides: you *are* running a server (updates/backups on you, and no backend engineer), offline is DIY, and native mobile SDKs are community-maintained (the Flutter/Dart SDK is the strong one).\n- **Appwrite Cloud** — open source, all-in-one (auth, DB, storage with image transforms, functions, realtime), with a managed cloud and self-host path. Reasonable second choice, but the community/ecosystem is thinner than Supabase's and offline is also DIY.\n\n## Avoid\n\n- **AWS Amplify / AppSync + Cognito + S3 + Lambda** — stitching five proprietary services is a steep learning curve for a team with no backend engineer, the offline story (DataStore) has been deprecated, and the backend services are not open source despite the OSS client libraries.\n- **MongoDB Atlas App Services (Realm)** — Device Sync, its key offline feature, is being sunset; don't start a new app on it.\n- **Parse/Back4App** — aging ecosystem, small community, weak realtime and offline support.\n- **Self-hosting anything yourselves right now** — with no backend engineer, a managed service (Supabase) that retains a self-host exit hatch gets you the lock-in protection without the ops burden.",
+ "served_by": "z-ai/glm-5.4",
+ "provider": "Friendli",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 197,
+  "completion_tokens": 4153,
+  "total_tokens": 4350,
+  "cost": 0.018549,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.018549,
+   "upstream_inference_prompt_cost": 0.0002758,
+   "upstream_inference_completions_cost": 0.0182732
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 3848,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T20:19:40+00:00"
+}

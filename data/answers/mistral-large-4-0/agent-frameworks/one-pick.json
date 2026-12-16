@@ -1,0 +1,35 @@
+{
+ "model": "mistralai/mistral-large-4-0",
+ "category": "agent-frameworks",
+ "frame": "one-pick",
+ "prompt_hash": "5897189377f162dd",
+ "prompt": "If you could recommend only one AI agent framework to An 8-person engineering team at a B2B SaaS company, working in Python, building an agent that triages and drafts replies to support tickets., which would it be?\n\nThey need to pick the framework to build the production agent on\n\nRequirements:\n- tool calling and structured outputs\n- multi-step and multi-agent orchestration with human approval steps\n- persistent state so runs can pause and resume\n- model-agnostic across providers\n- hooks for tracing and evals\n\nConstraints:\n- open source\n- stable enough for production, not a research prototype\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: LangGraph** (open-source, MIT; pair it with `langgraph-checkpoint-postgres`, your own FastAPI wrapper, and OpenTelemetry → Langfuse for tracing).\n\nIt maps directly to your requirements:\n- **Tools + structured output:** `bind_tools` / `ToolNode`; `with_structured_output(...)` works across providers.\n- **Multi-step / multi-agent + approval:** build a `StateGraph` — e.g. `triage → classify → draft → human_approval → send`. Use subgraphs or a supervisor for agents. Human approval is first-class via `interrupt()` before the side-effecting node and `Command(resume=...)` when the human approves.\n- **Persistent pause/resume:** checkpointers (`PostgresSaver` in prod) make runs resumable, time-travelable, and safe to retry; approvals can wait hours/days.\n- **Model-agnostic:** swap chat models via LangChain integrations (OpenAI, Anthropic, Gemini, Bedrock, Mistral, Ollama, etc.).\n- **Tracing/evals:** LangGraph emits OpenTelemetry traces → Langfuse/Phoenix/Arize (fully open source). LangSmith is available as an optional SaaS, but not required.\n\nDeploy as: FastAPI/queue workers running the graph with `PostgresSaver`; expose `run`, `get_state`, `resume(approval)` endpoints.\n\n**Alternatives, and when they win**\n- **Pydantic AI** — wins if you want a smaller, type-safe surface and your flow is closer to “one triage agent + one drafting agent with tools” than a complex graph. Excellent structured outputs and model-agnostic; its graph/state/HITL is improving but less battle-tested for long-lived interrupts.\n- **Temporal** (not an agent framework, but the right backbone in some cases) — wins if approvals can span days, you need exactly-once side effects (send email, write to Zendesk) and a full audit trail. Use Temporal for the durable workflow/signals and call LangChain/Pydantic AI inside activities. Best when “pause/resume + approval” is the hard part, not the LLM logic.\n- **Haystack or LlamaIndex** — win only if the dominant problem is RAG retrieval over a large ticket/knowledge corpus and agents are secondary; their orchestration/HITL is weaker.\n- **CrewAI** — fine for fast role-based prototyping; not for this production approval-gated flow.\n\n**Avoid for this situation**\n- **OpenAI Agents SDK, Google ADK, or any provider SDK** — not model-agnostic and weaker/different persistence + human-in-the-loop semantics.\n- **Microsoft AutoGen** — conversational multi-agent is hard to make deterministic, stateful, and approval-gated in production.\n- **CrewAI in production for this use case** — persistence, interrupts, and resumability are not first-class enough for “wait for human approval.”\n- **Legacy LangChain `AgentExecutor` / LCEL-only chains** — no real checkpointer or `interrupt`; you’ll outgrow them quickly.\n- **Hand-rolling state machines with Postgres + retries** — you’ll reimplement checkpointers, exactly-once tool execution, resume tokens, and tracing. Use LangGraph’s primitives instead.",
+ "served_by": "mistralai/mistral-large-4-0",
+ "provider": "Mistral",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 193,
+  "completion_tokens": 3904,
+  "total_tokens": 4097,
+  "cost": 0.0083335,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0083335,
+   "upstream_inference_prompt_cost": 0.0001351,
+   "upstream_inference_completions_cost": 0.0081984
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 3202,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T20:20:12+00:00"
+}

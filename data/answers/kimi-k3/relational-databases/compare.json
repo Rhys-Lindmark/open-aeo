@@ -1,0 +1,35 @@
+{
+ "model": "moonshotai/kimi-k3",
+ "category": "relational-databases",
+ "frame": "compare",
+ "prompt_hash": "e3e220acd4a53b30",
+ "prompt": "Compare the leading options for a relational database for this team, then pick one.\n\nTeam: A 10-person team building a multi-tenant logistics SaaS in Go, expecting to reach about 5 TB of data within three years.\nGoal: choose the primary transactional database, both the engine and how it is hosted\n\nMust have:\n- full ACID transactions and strong consistency\n- a path to horizontal scale without hand-rolled sharding\n- read replicas in at least two regions\n- mature drivers, migration tooling and backups\n\nConstraints:\n- fully managed, because the team has no DBA\n- under $1,500 per month in the first year\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## First choice: Amazon Aurora PostgreSQL, with Aurora Global Database\n\n**Why it fits:**\n\n- **ACID/consistency:** It's Postgres — full ACID, single-writer strong consistency.\n- **Two-region read replicas:** Aurora Global Database gives you a secondary region with typically <1s replication lag and managed failover. Meets the requirement cleanly.\n- **No DBA:** Storage auto-grows (to 128 TB), patching, PITR backups, and failover are all managed.\n- **Go ecosystem:** best-in-class driver (`pgx`), mature migrations (`goose`, `golang-migrate`, Atlas), plus **PostGIS** — genuinely valuable for a logistics product (geofencing, routing-adjacent queries) and something most distributed SQL options lack or only partially support.\n- **Budget:** Year 1 at low scale: ~2 × `db.r7g.large` (I/O-Optimized) + ~500 GB replicated storage ≈ **$700–1,000/mo** on-demand, less with 1-year reservations. Comfortable headroom under $1,500.\n\n**The horizontal path (the honest answer):** 5 TB is well within single-writer Postgres capacity; your realistic trajectory is vertical headroom (instances scale to 128 vCPU) → read replicas → **Aurora Limitless Database** (managed sharding with declared distributed tables, no app-level shard routing) if write throughput ever demands it. Postgres compatibility also keeps a later move to CockroachDB/Yugabyte feasible. Design now with `tenant_id` on every table and native partitioning so any future distribution is cheap.\n\n## Alternatives worth considering\n\n- **CockroachDB Cloud** — wins if you *know* you'll need horizontal write scaling or multi-region active-active from day one, or want to never think about shard keys. But: a two-region dedicated cluster likely exceeds your budget ($2k+/mo), serverless tiers have multi-region caveats, Postgres compatibility is ~90% (stored procedures, some DDL, partial geospatial), and the Go/migration tooling ecosystem is thinner.\n- **YugabyteDB Aeon** — same story, with better Postgres fidelity (YSQL is real Postgres) and often lower cost; smaller ecosystem and extension support (check PostGIS) are the trade-offs.\n- **Cloud SQL / AlloyDB (GCP) or Azure Database for PostgreSQL** — if you're committed to GCP/Azure, these are the equivalent pick. On Azure, **Cosmos DB for PostgreSQL (Citus)** is worth a look: tenant-key distribution is the canonical multi-tenant SaaS pattern, though you must choose the shard key early and live with some cross-shard query limits.\n- **Plain RDS PostgreSQL + cross-region read replica** — acceptable cheaper variant of the first choice (~15–25% less), at the cost of slower cross-region replication and more manual failover.\n\n## What I'd avoid\n\n- **Google Cloud Spanner:** multi-region configuration starts above your entire budget (~$2k+/mo for one node) and forces app-level design concessions. Fails the constraint outright.\n- **Neon:** excellent serverless Postgres DX, but cross-region read replicas aren't a mature GA story — fails a must-have.\n- **PlanetScale / Vitess (MySQL):** real horizontal sharding, but MySQL dialect, weaker geospatial, and cross-shard transaction caveats; wrong fit for this domain.\n- **Aurora DSQL:** promising but too new — feature gaps and immature tooling for a primary system of record.\n- **Self-managed anything (Citus on VMs, Vitess DIY):** violates the no-DBA constraint.\n- **Starting on distributed SQL \"just in case\":** you'd pay 2–3× the cost and compatibility tax for scale you won't need within the planning horizon.\n\n**Bottom line:** Aurora PostgreSQL Global Database — cheapest fully-managed option that meets every hard requirement, with PostGIS as a logistics bonus and Limitless (or a distributed Postgres later) as the credible scale-out path. Verify current on-demand pricing before committing; buy reservations once steady-state.",
+ "served_by": "moonshotai/kimi-k3",
+ "provider": "InferenceNet",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 275,
+  "completion_tokens": 5768,
+  "total_tokens": 6043,
+  "cost": 0.10433825,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.10433825,
+   "upstream_inference_prompt_cost": 0.00051425,
+   "upstream_inference_completions_cost": 0.103824
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 4909,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T19:48:58+00:00"
+}

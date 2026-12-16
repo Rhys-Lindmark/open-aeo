@@ -1,0 +1,35 @@
+{
+ "model": "qwen/qwen3.8-flash",
+ "category": "relational-databases",
+ "frame": "compare",
+ "prompt_hash": "e3e220acd4a53b30",
+ "prompt": "Compare the leading options for a relational database for this team, then pick one.\n\nTeam: A 10-person team building a multi-tenant logistics SaaS in Go, expecting to reach about 5 TB of data within three years.\nGoal: choose the primary transactional database, both the engine and how it is hosted\n\nMust have:\n- full ACID transactions and strong consistency\n- a path to horizontal scale without hand-rolled sharding\n- read replicas in at least two regions\n- mature drivers, migration tooling and backups\n\nConstraints:\n- fully managed, because the team has no DBA\n- under $1,500 per month in the first year\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: CockroachDB Dedicated — fully managed, PostgreSQL-compatible distributed SQL on AWS or GCP.**\n\nUse a small multi-region Dedicated cluster: one primary/leaseholder region and two secondary regions for follower/read replicas. Start with `pgx` or GORM/Ent, schema migrations with Atlas/Flyway, and managed snapshots/PITR to object storage.\n\n**Why it fits best:**\n- Full ACID transactions, serializable by default; strong consistency for transactional reads/writes in-cluster.\n- Automatic range-based sharding/rebalancing: no hand-rolled tenant shards.\n- Multi-region replicas / follower reads in at least two regions.\n- Mature Go driver and PostgreSQL-compatible tooling; managed backups and online schema changes.\n\n**Budget caveat:** a modest Dedicated cluster can likely stay under **$1,500/mo in Year 1** if data/throughput are not huge. But **5 TB logical data with 3x replication and multi-region nodes may exceed $1,500 later**; if that cap must cover 5 TB too, no distributed product fits cleanly.\n\n**If “strong consistency” means strongly consistent reads from the secondary regions**, I would not recommend any product under $1,500; the closest technically is **Google Cloud Spanner**, but it will blow the budget.\n\n**Main alternatives**\n- **Google Cloud Spanner**: wins when global strong consistency across regions is non-negotiable and you can pay more; automatic sharding, full ACID, Go support; weaker native PostgreSQL migration/tooling than Cockroach.\n- **AWS Aurora PostgreSQL + Aurora Global Database**: wins on maturity, cost, backups, and simple operations; strong ACID regionally, cross-region replicas are eventual, and transparent write sharding is not there unless you adopt **Aurora Limitless**, which is newer.\n- **YugabyteDB Managed**: distributed PostgreSQL-compatible alternative; may win on cost, but smaller operational maturity/ecosystem than Cockroach.\n\n**Avoid**\n- Plain **RDS PostgreSQL**, **Cloud SQL**, or **Azure SQL** with manual sharding: too much hand-rolled infra for a 10-person no-DBA team.\n- **PlanetScale / MongoDB / DynamoDB** for this workload: weaker fit for full relational ACID, SQL maturity, and the required multi-region relational SaaS pattern.",
+ "served_by": "qwen/qwen3.8-flash",
+ "provider": "Alibaba",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 261,
+  "completion_tokens": 15070,
+  "total_tokens": 15331,
+  "cost": 0.00712205,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.00712205,
+   "upstream_inference_prompt_cost": 3.915e-05,
+   "upstream_inference_completions_cost": 0.0070829
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 14569,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T19:56:57+00:00"
+}

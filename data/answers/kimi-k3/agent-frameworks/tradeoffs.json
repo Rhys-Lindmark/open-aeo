@@ -1,0 +1,35 @@
+{
+ "model": "moonshotai/kimi-k3",
+ "category": "agent-frameworks",
+ "frame": "tradeoffs",
+ "prompt_hash": "3e674b60cb7eb63d",
+ "prompt": "Walk me through the tradeoffs and risks first, then recommend a AI agent framework.\n\nContext: An 8-person engineering team at a B2B SaaS company, working in Python, building an agent that triages and drafts replies to support tickets.\nGoal: pick the framework to build the production agent on\n\nRequirements:\n- tool calling and structured outputs\n- multi-step and multi-agent orchestration with human approval steps\n- persistent state so runs can pause and resume\n- model-agnostic across providers\n- hooks for tracing and evals\n\nConstraints:\n- open source\n- stable enough for production, not a research prototype\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## Tradeoffs and risks first\n\n**Frameworks are a liability as much as an asset.** Agent frameworks churn fast. You're betting an 8-person team's production system on someone else's roadmap and abstraction choices. Pin versions, and expect migration work on upgrades.\n\n**Your durability requirement dominates the decision.** Tool calling and structured outputs are table stakes — every framework has them. Persistent state with pause/resume and human approval gates is where most frameworks are thin. Evaluate that first.\n\n**\"Multi-agent\" is usually over-architecting.** Ticket triage → draft reply is often one agent with good tools inside a deterministic workflow. Each additional agent multiplies failure modes, eval surface, and debugging pain. Use orchestration primitives, but start single-agent.\n\n**Frameworks checkpoint state, but not side effects.** If a run resumes after \"send reply,\" you can double-send. Idempotency of tool calls — or gating all side effects behind the approval step — is your problem, not the framework's.\n\n**\"Model-agnostic\" means lowest-common-denominator.** Structured output support varies across providers (native JSON schema vs. tool-call emulation vs. prompt hacks). Test per-provider; don't assume portability.\n\n**Tracing pushes you toward paid lock-in.** LangGraph nudges you to LangSmith; OpenAI's SDK to OpenAI's dashboard. If that matters, Langfuse (open source, self-hostable) integrates with everything — decide observability independently of framework.\n\n## First choice: LangGraph\n\nThe only Python OSS framework where durable state (Postgres/Redis checkpointers), human-in-the-loop via `interrupt()`, and multi-step/multi-agent graph orchestration are all first-class, not bolted on. Pydantic-native structured outputs, genuinely model-agnostic, past 1.0 and widely deployed in production. Costs: real learning curve, ecosystem churn, some abstraction overhead you don't need on day one. Self-host the library, skip LangGraph Platform, wire tracing to Langfuse.\n\n## Alternatives and when they win\n\n- **Pydantic AI + Temporal** — wins if you already run Temporal or want maximum type safety with minimal framework magic. Durability and approval waits come from Temporal signals; excellent engineering, but you're assembling two systems instead of using one.\n- **OpenAI Agents SDK** — wins if you're all-in on OpenAI and your approvals happen within a session rather than across hours/days. Clean and light, but durable HITL is weak and observability points at OpenAI.\n- **LlamaIndex Workflows** — wins if this is really a retrieval-heavy RAG pipeline over your knowledge base with light agency on top.\n- **Hand-rolled state machine in Postgres** — worth naming: your flow (triage → draft → approve → send) is simple enough to build directly. You'd reimplement checkpointing, interrupts, and eval hooks yourself. Don't — but if LangGraph ever feels like it's fighting you, this is the honest fallback.\n\n## Avoid for this situation\n\n- **CrewAI** — great demos, opaque prompt layering, weak durable-state story. Production debugging pain is well documented.\n- **AutoGen / Microsoft Agent Framework** — repeated breaking rewrites (0.2 → 0.4 → rebrand). Directly violates your \"stable, not research prototype\" constraint.\n- **Low-code builders (Langflow, Flowise, n8n)** — wrong tool for an engineering team; versioning and debugging will hurt.\n- **A multi-agent swarm on day one** — start with one agent plus tools inside a graph. Add agents only when a role genuinely needs separate tools, context, or evals.\n\nPair whatever you pick with Langfuse for tracing, and build an eval set from historical tickets before you write any orchestration code — it's the only way you'll know if the framework switch is working.",
+ "served_by": "moonshotai/kimi-k3",
+ "provider": "River",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 265,
+  "completion_tokens": 3128,
+  "total_tokens": 3393,
+  "cost": 0.047715,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.047715,
+   "upstream_inference_prompt_cost": 0.000795,
+   "upstream_inference_completions_cost": 0.04692
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 2328,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T20:23:36+00:00"
+}

@@ -1,0 +1,35 @@
+{
+ "model": "moonshotai/kimi-k3",
+ "category": "backend-as-a-service",
+ "frame": "compare",
+ "prompt_hash": "a2919519453892d3",
+ "prompt": "Compare the leading options for a backend-as-a-service platform for this team, then pick one.\n\nTeam: A 3-person startup building a cross-platform iOS and Android social app for running clubs, with no dedicated backend engineer.\nGoal: pick a backend platform for database, auth, file storage and realtime so they do not run their own servers\n\nMust have:\n- realtime updates for feeds and chat\n- file storage with image resizing\n- fine-grained access rules enforced on the server\n- serverless functions for custom logic\n- offline support on mobile\n\nConstraints:\n- open source or self-hostable, to limit lock-in\n- under $100 per month until about 50,000 users\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## First choice: **Supabase**\n\nIt's the only option that hits almost every requirement out of the box, is genuinely open source (self-hostable Postgres stack), and fits the budget ($25/mo Pro plan comfortably covers you to ~50k registered users; expect to add ~$10–20 in realtime/compute add-ons as concurrency grows).\n\nHow it maps to your must-haves:\n- **Realtime**: Supabase Realtime (postgres changes, broadcast, presence) handles feeds and chat.\n- **Storage + resizing**: Supabase Storage has built-in image transformations (Pro plan includes a free allowance).\n- **Fine-grained server-side rules**: Postgres Row Level Security — the strongest option in this category, enforced in the database itself.\n- **Serverless functions**: Edge Functions (Deno) for chat moderation, notifications, aggregation, etc.\n- **No dedicated backend engineer**: it's just Postgres; your mobile devs can own it.\n\n**The one real gap is offline.** Supabase has no official offline mode. The standard fix is **PowerSync** (open-source Postgres→SQLite sync, designed to pair with Supabase) or **WatermelonDB** (free, but you write your own sync logic). Budget a week or two of integration work. PowerSync adds cost at scale — check its pricing against your 50k-user target.\n\n## Alternatives worth considering\n\n- **Firebase** — wins if offline-first is truly your #1 requirement and you can relax the lock-in constraint. Firestore's built-in offline persistence is best-in-class, and it's nearly free early on. But it's closed-source, the NoSQL model is painful for a social graph (followers, club memberships, feeds), and costs get unpredictable at scale. This is the honest tradeoff: best offline, worst lock-in.\n- **Appwrite** — wins if you want simpler self-hosting and a friendlier DX. Open source, has realtime, storage with transforms, functions, and team/role permissions (coarser than RLS). Offline support is weak, and Postgres-backed Supabase is a safer bet for feed-heavy query patterns.\n- **Nhost** — a credible Supabase-like option (Hasura + Postgres, GraphQL-first). Consider only if your team strongly prefers GraphQL; smaller ecosystem.\n- **PocketBase** — great for a $5 MVP (single binary, realtime, auto image thumbnails, JS hooks). But you *are* running a server, there's no managed HA, and a single-node SQLite backend is a risky home for chat + feeds at 50k users.\n\n## What I'd avoid\n\n- **AWS Amplify**: violates open source, operationally complex for a 3-person team, cost-unpredictable. Overkill here.\n- **Convex**: lovely DX, but no offline support, younger mobile story, and its proprietary data model is its own form of lock-in.\n- **Parse / Back4App**: aging ecosystem and weaker momentum; you'd be betting on maintenance-mode software.\n- **Building offline sync naively yourself**: if offline matters (it will, for runners with bad signal mid-race), don't hand-roll sync on top of Supabase realtime — use PowerSync or WatermelonDB from day one, because retrofitting offline later is the most expensive mistake teams make on this stack.\n\n**Bottom line:** Supabase Pro + PowerSync for offline. If the team evaluates that offline integration and balks, the fallback decision is Firebase — consciously accepting lock-in in exchange for the best offline UX.",
+ "served_by": "moonshotai/kimi-k3",
+ "provider": "River",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 280,
+  "completion_tokens": 2641,
+  "total_tokens": 2921,
+  "cost": 0.040455,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.040455,
+   "upstream_inference_prompt_cost": 0.00084,
+   "upstream_inference_completions_cost": 0.039615
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 1909,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T20:26:09+00:00"
+}

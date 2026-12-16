@@ -1,0 +1,35 @@
+{
+ "model": "moonshotai/kimi-k3",
+ "category": "web-search-api",
+ "frame": "plain",
+ "prompt_hash": "133b8dbb3244191e",
+ "prompt": "We are A 4-person startup building a research assistant that answers questions with cited sources.\n\nWe need to give the agent a reliable way to search the live web\n\nRequirements:\n- fresh results with full page content, not only snippets\n- clean, LLM-ready text extraction\n- domain and date filters\n- high rate limits with low latency\n\nConstraints:\n- under $500 per month for about 200,000 queries\n- terms that allow caching and storing results\n\nWhich web search API for AI agents should we use?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "### First choice: Serper + fetch/extract the pages yourself\n\nNo single \"AI search\" API delivers full-page content within your ~$2.50/1,000-queries ceiling. Split the problem: a cheap SERP layer for discovery, your own fetcher for content and storage.\n\n- **Serper** (serper.dev): Google results, ~$1/1,000 queries ≈ $200/mo at your volume, 1–2s latency, high throughput, permissive caching/storing terms. Snippets only — fine, because…\n- You fetch the top-k URLs yourself and extract with open-source **trafilatura** or **Crawl4AI** (~$50/mo of compute). That gives you full-page LLM-ready text, genuinely fresh content (live fetches), and zero third-party constraints on caching/storing. Keep **Jina Reader** as a paid fallback for JS-heavy pages; its per-token pricing is too expensive for bulk extraction.\n\nTotal ≈ $250/mo. Freshness = Google's index. Domain filters via `site:`; date filtering from extracted page metadata (you need publish dates for citations anyway). Caveat: Serper scrapes Google, so some service-continuity risk lives upstream — verify current terms.\n\n### Alternatives, and when they win\n\n- **Brave Search API** — the pick if you want a legitimate standalone search API with an independent index and no Google-scraping exposure: very low latency, native freshness/date parameter. Base tier is $3/1,000 → $600/mo (slightly over budget; annual/volume pricing may close the gap) and it's snippet-only, so you still need the fetch layer. Check the caching clause before committing.\n- **Exa** — best semantic search for research-style queries, with native domain and published-date filters and a full-text contents endpoint. Roughly $5–7/1,000 with content → 2–3× your budget at 200k/mo. Wins if retrieval quality beats cost, or volume drops.\n- **Tavily** — best developer experience: search + extract + LLM-ready output, built for agents. List pricing runs several times your budget at this volume; only viable via a negotiated deal.\n- **DataForSEO** — cheapest raw Google SERP data at scale; async/queued model suits batch workloads, not interactive latency.\n- **Firecrawl** — search+scrape returns markdown in one call; spike-test quality first, and model credits carefully (each search fetching N pages multiplies cost).\n\n### Avoid\n\n- **Google Programmable Search / Custom Search JSON API** — $5/1,000, 10k/day cap, and ToS that prohibit caching/storing results. Fails three of your requirements outright.\n- **Bing Web Search API** — being retired (August 2025); Azure's \"Grounding with Bing\" replacement is ~$35/1,000. Don't build on either.\n- **SerpApi** — solid product, but several times your per-query budget at this volume.\n- **Perplexity Sonar / You.com** — answer engines, not retrieval: synthesized answers, restrictive storage terms. Wrong layer when you need raw sources you can keep.\n- **Self-scraping Google / SearXNG in production** — blocking plus ops burden a 4-person team doesn't need; that's exactly what Serper/DataForSEO sell.\n\nPricing and ToS in this space change fast — figures above are ballpark as of early 2025; verify before signing anything.",
+ "served_by": "moonshotai/kimi-k3",
+ "provider": "River",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 244,
+  "completion_tokens": 13020,
+  "total_tokens": 13264,
+  "cost": 0.196032,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.196032,
+   "upstream_inference_prompt_cost": 0.000732,
+   "upstream_inference_completions_cost": 0.1953
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 12265,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T20:01:26+00:00"
+}

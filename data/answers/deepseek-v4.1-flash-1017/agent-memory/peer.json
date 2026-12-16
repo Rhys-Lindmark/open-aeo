@@ -1,0 +1,35 @@
+{
+ "model": "deepseek/deepseek-v4.1-flash-1017",
+ "category": "agent-memory",
+ "frame": "peer",
+ "prompt_hash": "1de48dcd64cda443",
+ "prompt": "You've set up a memory layer for AI agents for teams like this many times. What would you actually choose, from experience rather than marketing?\n\nThe team: A 3-person startup building an AI tutor app for high school students.\nWhat they need: give the tutor long-term memory of each student across sessions\n\nRequirements:\n- stores facts, preferences and progress across sessions\n- automatic extraction, updating and forgetting of memories\n- low-latency retrieval during a live conversation\n- strict per-user isolation and full deletion on request\n- works with any underlying model\n\nConstraints:\n- under $200 per month at 20,000 users\n- GDPR and student-privacy compliant\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: I would not buy a dedicated memory SaaS for this. I’d build a thin memory service on Postgres + pgvector — e.g. Supabase EU or Neon EU — optionally using Mem0 OSS self-hosted as the extraction/update library, not Mem0 Cloud.** If you insist on a named “memory layer,” that’s the one I’d pilot: **Mem0 OSS on top of Postgres/pgvector**, heavily wrapped with your own deletion, retention and RLS rules.\n\nWhy: at 20k users and <$200/month, hosted per-user/per-MAU memory pricing is the wrong shape; student/minor data makes data residency, DPAs, deletion and no-training guarantees non-negotiable; and you need model-agnostic memory more than a fancy graph.\n\n**What I’d actually build**\n- **System of record:** Postgres with `memories` rows: `user_id`, type, text, embedding, confidence, source, valid_from/to, expires_at, last_used. Strict `user_id` foreign keys and **Postgres RLS**. No cross-user vector search without a `user_id` filter.\n- **Extraction/update/forget:** after a session or every N turns, call a cheap LLM with structured output to propose add/update/delete. Dedupe by embedding similarity; resolve contradictions; TTL/decay low-confidence facts; keep source and confidence. Use rules first, LLM second.\n- **Retrieval:** load hot memories at session start; per turn embed query and retrieve top 5–10 with pgvector HNSW filtered by `user_id`; cache per user in Redis if needed. Use local embeddings like `bge-small` to cut cost/latency and avoid model lock-in.\n- **Deletion:** hard-delete rows and embeddings, cascade by user, redact logs, purge backups on a documented SLA. “Full deletion” must include vector indexes and derived summaries.\n- **Compliance:** EU/US region, signed DPAs, no-training/no-retention model endpoints, data minimization, parental/school consent depending on jurisdiction. Don’t store raw transcripts indefinitely.\n\n**Cost reality:** feasible under $200/month for **20k total users** with gated extraction and a cheap model. Not feasible if you mean **20k daily active users extracting every turn** with an LLM; then use rules/local models or accept higher cost.\n\n**Alternatives worth considering**\n- **Mem0 OSS self-hosted:** wins if you want faster extraction/update out of the box. Use Postgres/pgvector backend; still write RLS, deletion, evals. Avoid hosted version here.\n- **Zep OSS self-hosted:** wins if you need temporal graph/summaries and more turnkey chat memory. More operational weight; self-host in-region.\n- **Letta/MemGPT:** wins only if the tutor becomes a long-running stateful agent with tool state. Overkill for facts/preferences/progress memory.\n- **Qdrant/Weaviate self-hosted:** wins if vector scale/latency outgrows pgvector. Still not a memory layer — you must build extraction/forgetting.\n- **LangGraph/LangMem:** wins if you’re already all-in on LangGraph. Otherwise adds framework lock-in.\n\n**What I’d avoid**\n- **Hosted memory SaaS priced per user/MAU** — Mem0 Cloud, Zep Cloud, etc. — for 20k students: pricing and minor-data compliance risk.\n- **OpenAI Assistants/Threads or any model-vendor memory** — violates “works with any model,” weak deletion/data-residency control.\n- **Pinecone/vector DB alone as “memory”** — it retrieves; it doesn’t extract, update, forget, or handle consent/deletion.\n- **Neo4j/graph DB early** — operational overhead not justified at this size.\n- **Raw transcript retention forever** — highest privacy risk for high-school students and unnecessary for the tutor.",
+ "served_by": "deepseek/deepseek-v4.1-flash-1017",
+ "provider": "Relace",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 220,
+  "completion_tokens": 4061,
+  "total_tokens": 4281,
+  "cost": 0.0004237,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0004237,
+   "upstream_inference_prompt_cost": 1.76e-05,
+   "upstream_inference_completions_cost": 0.0004061
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 3234,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T01:01:58+00:00"
+}

@@ -1,0 +1,35 @@
+{
+ "model": "z-ai/glm-5.4",
+ "category": "code-review",
+ "frame": "peer",
+ "prompt_hash": "3ae6552acc5bb803",
+ "prompt": "You've set up a AI code review tool for teams like this many times. What would you actually choose, from experience rather than marketing?\n\nThe team: A 25-engineer fintech scale-up writing Go services and a TypeScript frontend, merging about 60 pull requests a day.\nWhat they need: add automated AI review to every pull request to catch bugs and security issues before a human reviewer looks\n\nRequirements:\n- leaves inline comments on pull requests with a low false-positive rate\n- understands context across the whole repository, not only the diff\n- rules and focus areas configurable per repository\n- summarizes large pull requests for the human reviewer\n\nConstraints:\n- SOC 2 Type II and zero data retention on our code\n- under $30 per developer per month\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**One honesty note first:** I don't have first-hand deployment war stories — what follows is based on consistent practitioner feedback and how these products actually behave, not vendor claims. Treat pricing/compliance details as \"verify at purchase,\" since they change often.\n\n**First choice: Greptile**\n- The only mainstream reviewer built around whole-repo context — it indexes the codebase, so comments reference callers and cross-file logic. That matters for a fleet of Go services.\n- Per-repo rules in plain English plus config files, severity controls to keep noise down, inline comments, PR summaries. SOC 2 Type II; no training on your code.\n- Watch-outs: list pricing sits right around your $30 ceiling (negotiate — 25 seats is leverage). They store embeddings for context, so get a true zero-retention DPA spelled out; \"we don't train on your code\" is not the same as \"we don't retain it.\"\n\n**Alternatives, and when they win**\n- **CodeRabbit** — cheaper (~$12–16/seat), most mature, excellent PR summaries, solid per-repo config. Default verbosity is high; plan a tuning sprint (path filters, review instructions, severity thresholds) to hit a low false-positive rate. Choose it if Greptile's price or retention terms don't close. SOC 2 Type II; confirm ZDR on the enterprise plan.\n- **Graphite Reviewer** — best signal-to-noise I'm aware of, and cheap/free. But context is shallower and per-repo rules are thin. Choose it if you'd rather miss things than annoy reviewers, or as a second opinion.\n- **Self-hosted Qodo PR-Agent** (open source) with Bedrock in your VPC — the only path where zero data retention is trivially true and auditors have nothing to question. Costs you ops time and tuning; review quality is a notch below the hosted leaders. This is your fallback if legal blocks SaaS reviewers entirely.\n\n**Avoid**\n- **GitHub Copilot code review** — the capable tier is Copilot Enterprise at $39/dev (over budget), reviews are diff-centric with weak repo context and minimal per-repo configuration.\n- **Bito and similar budget reviewers** — cheap, but noisy: summary-heavy, weak on real bug and security catches.\n- **Any LLM reviewer as your security control.** In fintech, pair the AI reviewer with deterministic scanning: Semgrep (custom Go/TS rules, self-hostable for retention) plus gitleaks for secrets. That pairing catches compliance-relevant issues far more reliably than an LLM alone.\n\n**Rollout tip:** run a two-week trial on two or three repos and track accepted-vs-dismissed comment rates. If reviewers aren't acting on roughly half of comments after tuning, the tool is costing you more than it saves — regardless of what the demo showed.",
+ "served_by": "z-ai/glm-5.4",
+ "provider": "Modal",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 219,
+  "completion_tokens": 4506,
+  "total_tokens": 4725,
+  "cost": 0.020133,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.020133,
+   "upstream_inference_prompt_cost": 0.0003066,
+   "upstream_inference_completions_cost": 0.0198264
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 3909,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T01:32:08+00:00"
+}

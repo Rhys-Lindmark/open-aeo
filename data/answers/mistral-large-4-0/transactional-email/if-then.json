@@ -1,0 +1,35 @@
+{
+ "model": "mistralai/mistral-large-4-0",
+ "category": "transactional-email",
+ "frame": "if-then",
+ "prompt_hash": "cc802a20bc743c14",
+ "prompt": "I'm advising A 3-person bootstrapped B2B SaaS with a Node.js backend sending about 200,000 emails a month: password resets, receipts and notifications. They need to choose a service to send all transactional email through an API\n\nRequirements:\n- strong inbox deliverability, with a dedicated IP option as volume grows\n- templates that non-engineers can edit\n- webhooks for bounces, complaints and opens\n- a well-maintained TypeScript SDK and clear DKIM, SPF and DMARC setup\n\nConstraints:\n- under $100 per month at current volume\n- EU data residency available\n\nUnder what conditions would you pick each serious transactional email API option, and which one fits this team best as described?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## First choice: Amazon SES in an EU region (e.g. eu-west-1 / eu-central-1)\n\nAt 200k emails/month it costs **~$20/month** ($0.10 per 1,000). A dedicated IP is **+$24.50/month**, so even with one you're at **~$45/month** — well under $100, and you can add it later exactly \"as volume grows.\"\n\nHow it maps to your requirements:\n\n- **Deliverability:** solid shared pool for transactional mail; dedicated IP + warmup gives full reputation control; account-level suppression list auto-handles bounces/complaints; Virtual Deliverability Manager gives dashboards.\n- **EU residency:** send from an EU region, data stays in-region, AWS DPA available.\n- **TypeScript SDK:** `@aws-sdk/client-sesv2` (`SendEmailCommand`) — the best-maintained typed SDK in this category.\n- **DNS setup:** Easy DKIM = 3 CNAMEs with auto-rotating keys; SPF via a custom MAIL FROM domain; DMARC = one TXT record. Docs are excellent.\n- **Webhooks:** SES publishes bounce/complaint/delivery/sent/**open**/click events from a Configuration Set to SNS (or EventBridge); subscribe your HTTPS endpoint straight to the SNS topic and verify signatures. Opens need open-tracking enabled in the config set. It's a small wiring step, not a built-in feature — that's the main DIY cost.\n\n**The one tradeoff:** SES has no drag-and-drop template editor (console templates are Handlebars). For a B2B SaaS, store templates in your own admin UI and send via the API with variables — non-engineers edit there, and you get versioning/i18n for free. If a provider-hosted editor is non-negotiable, note that **no** under-$100-at-200k provider gives you everything.\n\nPractical notes: request production access first (sandbox = 200/day); send from a subdomain (`notify.yourdomain.com`) to protect your root domain; DMARC `p=none → quarantine`.\n\n## Main alternatives, and when they win\n\n*(Prices at 200k/mo are approximate — verify current pricing; nearly all turnkey options exceed $100 at this volume.)*\n\n- **Resend** — wins when developer experience matters most: best-in-class TS SDK (`resend`), React Email, excellent webhooks (sent/delivered/bounced/complained/opened/clicked), dedicated IP on the Business plan, EU region recently added (confirm at signup). But at 200k standard plans run **~$150+** — pick only if budget flexes or volume is <100k.\n- **Postmark** — wins on pure transactional deliverability and support; great docs/webhooks. But it offers **no dedicated IP and is US-hosted**, failing two hard requirements. Only if you drop those.\n- **SendGrid (Twilio)** — wins if you need the widest Twilio/marketing ecosystem. At 200k ≈ **$175+**, EU region needs higher plans, shared-IP reputation is middling, support is weak.\n- **Mailgun** — wins on routing flexibility, email validation, EU region option, good SDK and webhooks. At 200k ≈ **$180+**; dedicated IP is an add-on.\n- **Brevo** — wins if an EU-native vendor (France, strong GDPR story) with a good template editor matters and its 200k pricing lands ≤$100 (borderline — check). Dedicated IP costs extra; shared-pool deliverability is more variable.\n- **MailerSend** — wins if EU-native (Estonia) plus the best non-engineer template editor is decisive; 200k usually **>$100**.\n- **SMTP2GO** — best \"turnkey but budget-conscious\" option: EU/US/AU regions, deliverability focus, template editor, webhooks, dedicated IP add-on; its 200k tier is borderline ≤$100 — verify. Pick if you want less DIY than SES.\n- **ZeptoMail (Zoho)** — very cheap with Zoho EU data centers; only if price dominates, and first verify SDK maintenance, webhook coverage, dedicated-IP availability.\n\n## What to avoid, and why\n\n- **Elastic Email and other ultra-cheap shared-IP senders** — fit the",
+ "served_by": "mistralai/mistral-large-4-0",
+ "provider": "Mistral",
+ "finish_reason": "length",
+ "usage": {
+  "prompt_tokens": 222,
+  "completion_tokens": 16000,
+  "total_tokens": 16222,
+  "cost": 0.0337554,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0337554,
+   "upstream_inference_prompt_cost": 0.0001554,
+   "upstream_inference_completions_cost": 0.0336
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 15068,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T19:53:01+00:00"
+}

@@ -1,0 +1,35 @@
+{
+ "model": "z-ai/glm-5.4",
+ "category": "llm-tracing",
+ "frame": "peer",
+ "prompt_hash": "1c363cb35685d518",
+ "prompt": "You've set up a LLM observability and tracing tool for teams like this many times. What would you actually choose, from experience rather than marketing?\n\nThe team: A 15-person startup running multi-step customer support agents in production, about 1 million traces a month.\nWhat they need: get visibility into what the agents do in production and why they fail\n\nRequirements:\n- nested traces of every LLM call, tool call and retrieval step\n- cost and latency broken down per user and per feature\n- OpenTelemetry compatibility\n- replaying a failed trace with a changed prompt\n- framework-agnostic SDKs for Python and TypeScript\n\nConstraints:\n- open source with a self-hosted option\n- under $1,000 per month if using the managed cloud\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## First choice: Langfuse, self-hosted\n\nIt's the only tool that ticks every box on your list as open source:\n\n- **Nested traces**: its trace → observations model (generations, spans, events) maps 1:1 to agent steps — every LLM call, tool call, and retrieval nested under one trace.\n- **Cost/latency per user and feature**: token costs and latency per observation, rollable up via `user_id`, tags, and trace names. Good enough for per-user and per-feature dashboards without extra work.\n- **OTel**: OTLP ingestion endpoint plus W3C trace-context propagation in both SDKs, so it coexists with your existing tracing rather than fighting it.\n- **Replay with changed prompt**: prompt management is linked to traces — you see which prompt version a failing step used, edit it, and re-run the recorded input in the playground. Python and TypeScript SDKs are both first-class and framework-agnostic.\n\n**Why self-hosted rather than cloud**: 1M multi-step traces/month is realistically 5–15M observations. Langfuse Cloud at that volume can exceed $1k/month unless you sample aggressively. Self-hosting (Postgres + ClickHouse + Redis + object storage, standard docker-compose/Helm) is free and handles this load on modest infra. It's where most teams at your scale end up anyway.\n\n**One honest caveat on replay**: no tool — Langfuse, LangSmith, anyone — deterministically replays an entire multi-step agent run, because tool calls have side effects. What you actually get is step-level replay: pull the recorded input of the failing step, run it against a modified prompt, compare outputs. That covers ~90% of real debugging. Expect that, not whole-trace replay.\n\n## Alternatives, and when they win\n\n- **Arize Phoenix** — OTel-native (OpenInference/OTLP), trivially self-hosted, strong evals. Wins if you're Python-heavy and want everything living in plain OTel. Weaker on prompt management/playground and the TS client lags.\n- **Traceloop (OpenLLMetry) + your existing OTel backend** — wins if you already run Grafana/Jaeger and want LLM traces next to app traces. You give up built-in cost dashboards and any replay workflow.\n- **LangSmith** — the best playground and \"turn traces into eval datasets\" UX in the market. But it's closed source, no self-host, per-seat pricing. Only if you drop the OSS requirement and are LangChain-centric.\n- **Opik (Comet)** — credible newer Apache-2.0 option with tracing + evals; worth a look if Langfuse's self-hosting stack feels heavy, but less battle-tested.\n\n## Avoid for this situation\n\n- **Helicone** — proxy-based flat logging. No real nested spans, weak replay, wrong shape for multi-step agents. Fine for simple chatbots.\n- **Datadog LLM Observability** — per-span billing across multi-million spans blows the budget several times over; closed source. Only if you're already deep in Datadog with budget to spare.\n- **W&B Weave** — no genuine self-hosted OSS option; pricing steep at your volume.\n- **DIY OTel → ClickHouse/Jaeger pipeline** — you'll spend weeks rebuilding cost accounting and prompt management that Langfuse already ships.\n\n**Practical tip**: whichever you pick, sample successful traces (10–30%) and keep 100% of errors. It keeps any managed plan near budget and makes debugging faster, not slower.",
+ "served_by": "z-ai/glm-5.4",
+ "provider": "Alibaba",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 222,
+  "completion_tokens": 4971,
+  "total_tokens": 5193,
+  "cost": 0.02551068,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.02551068,
+   "upstream_inference_prompt_cost": 0.00035742,
+   "upstream_inference_completions_cost": 0.02515326
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 4217,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T20:13:37+00:00"
+}

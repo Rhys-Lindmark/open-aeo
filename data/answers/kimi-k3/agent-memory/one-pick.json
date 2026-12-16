@@ -1,0 +1,35 @@
+{
+ "model": "moonshotai/kimi-k3",
+ "category": "agent-memory",
+ "frame": "one-pick",
+ "prompt_hash": "2565456ade82ce73",
+ "prompt": "If you could recommend only one memory layer for AI agents to A 3-person startup building an AI tutor app for high school students., which would it be?\n\nThey need to give the tutor long-term memory of each student across sessions\n\nRequirements:\n- stores facts, preferences and progress across sessions\n- automatic extraction, updating and forgetting of memories\n- low-latency retrieval during a live conversation\n- strict per-user isolation and full deletion on request\n- works with any underlying model\n\nConstraints:\n- under $200 per month at 20,000 users\n- GDPR and student-privacy compliant\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## First choice: Mem0 — the open-source version, self-hosted\n\nNot the managed cloud. Self-hosting is what makes it fit your constraints:\n\n- **Cost:** At 20k students you're storing maybe a few hundred thousand memories — trivial for Postgres + pgvector or Qdrant on one $30–80/mo VM. No per-user SaaS fee, so $200/mo is comfortably met. The real cost to watch is the LLM calls Mem0 makes for memory extraction — point it at a cheap model (Gemini Flash, GPT-4o-mini) and extract asynchronously post-session, and you stay well under budget.\n- **Compliance:** Student data never leaves your infrastructure. GDPR erasure is a `delete` scoped by `user_id` against *your* database — no trusting a third party's backup-retention policy, which matters a lot when the data belongs to minors. Put the VM in an EU region and use a zero-retention/DPA-covered LLM endpoint for extraction (e.g., Azure OpenAI EU).\n- **Feature fit:** Automatic extraction, updating, and dedup/decay of memories; per-user scoping; retrieval is a fast vector lookup you can run synchronously in-conversation; works with any model for both extraction and your tutor.\n\n## Alternatives worth considering\n\n- **Zep (Zep Cloud)** — wins if *temporal* reasoning is your priority: it stores facts on a knowledge graph with validity intervals, so \"struggled with quadratics in March → mastered in May\" is modeled natively. Genuinely the better fit for progress tracking. But managed pricing at 20k users likely breaks your budget, and the open-source engine (Graphiti) is a library, not a turnkey service. Revisit it if you raise money.\n- **Mem0 Platform (managed)** — wins if you decide ops time is scarcer than money. Check current usage pricing against your session volume, and note that the compliance features you want (EU residency, enterprise DPA) tend to sit behind higher tiers.\n- **LangMem (LangChain)** — wins if you're already on LangGraph and want to own the memory schema/prompts. Free SDK, but you build more of the pipeline yourself.\n- **Letta** — only if you're willing to adopt its entire agent runtime, which is a much bigger commitment than a memory layer.\n\n## What I'd avoid here\n\n- **DIY on a raw vector store (Pinecone/pgvector alone):** retrieval is the easy part; extraction, conflict resolution, and forgetting are the hard parts you'd be rebuilding. Wrong trade for a 3-person team.\n- **Any SaaS memory vendor without a DPA, EU data residency, and contractual per-user erasure** — for minors' data this is a hard gate, and many newer entrants (e.g., Supermemory) don't yet have a mature compliance posture.\n- **Storing raw chat transcripts as \"memory\":** conflicts with GDPR data-minimization; extract facts, drop transcripts on a short retention window.\n\nOne caveat: verify Mem0's current release and extraction quality against your own test conversations before committing — memory libraries evolve fast.",
+ "served_by": "moonshotai/kimi-k3",
+ "provider": "Makora",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 259,
+  "completion_tokens": 3624,
+  "total_tokens": 3883,
+  "cost": 0.0545672,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0545672,
+   "upstream_inference_prompt_cost": 0.0002072,
+   "upstream_inference_completions_cost": 0.05436
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 2960,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T20:17:51+00:00"
+}

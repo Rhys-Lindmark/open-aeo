@@ -1,0 +1,35 @@
+{
+ "model": "moonshotai/kimi-k3",
+ "category": "llm-gateway",
+ "frame": "if-then",
+ "prompt_hash": "867e29ef6f10b01c",
+ "prompt": "I'm advising A 40-person AI platform team at a large insurance company, serving 15 internal apps that call several model providers. They need to put one gateway in front of every LLM call across the company\n\nRequirements:\n- a single API across many model providers\n- automatic fallbacks and load balancing\n- per-team budgets, rate limits and cost reporting\n- request logging with PII redaction\n- response caching\n\nConstraints:\n- self-hostable inside our own cloud network\n- no more than about 20 ms of added latency\n\nUnder what conditions would you pick each serious LLM gateway option, and which one fits this team best as described?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## First choice: LiteLLM Proxy (self-hosted)\n\nIt's the closest thing to a default here: virtual keys per team, budgets and rate limits, per-key/team spend reporting, fallbacks and load balancing across providers, Redis-backed caching, and PII masking via Presidio — all built in, all self-hostable. No other option matches the full requirements list this directly.\n\nThe one real risk is your 20ms budget: LiteLLM is Python-based, and naive deployments can add 30–100ms+. At your likely scale (15 internal apps, probably tens of RPS, not thousands), a tuned deployment — Redis colocated, async/batched spend logging, multiple replicas behind a local LB, no synchronous logging in the request path — typically lands around 5–20ms. **Gate the decision on a load test at your p95 target RPS.** If it misses, go to the alternatives below.\n\n## Alternatives and when they win\n\n- **Bifrost (Maxim AI)** — Go-based, microsecond-to-low-ms overhead. Pick it if LiteLLM fails the latency gate or if you expect much higher throughput later. Trade-off: younger project, smaller community; verify the governance/SSO/audit features you need aren't enterprise-gated.\n- **Portkey** — similar feature breadth to LiteLLM (routing, fallbacks, caching, guardrails) with lower latency. Strong pick if you want their guardrail ecosystem. Caveat: some analytics/governance features historically tie to their control plane — confirm what's fully self-hostable before committing.\n- **Kong AI Gateway** — wins outright if the insurer already runs Kong enterprise-wide (common in large insurers). Battle-tested proxy, negligible latency, excellent rate limiting. But per-team LLM cost accounting, PII redaction, and caching are assembled from plugins rather than turnkey — more DIY.\n- **Envoy AI Gateway** — pick if your platform team is deeply Kubernetes/Envoy-native and wants a CNCF building block. You'll build budgets, cost reporting, and PII yourself — feasible with 40 engineers, but it's a project, not a product.\n- **TrueFoundry** — if you want a commercially supported, in-VPC deployment with low latency and are willing to pay for it.\n\n## Avoid for this situation\n\n- **Cloudflare AI Gateway, OpenRouter** — traffic leaves your network. Non-starter for an insurer with a self-host mandate, regardless of features.\n- **Building in-house** — 40 engineers could do it, but it's undifferentiated work and you'll permanently own provider quirks.\n- **Synchronous PII redaction in the hot path** — Presidio-style scanning adds 5–15ms per request. Redact before logging asynchronously, or accept it eats most of your latency budget. (Also: for an insurer, keep raw prompts in a secured internal store with access controls; redact the copy that goes to analytics.)\n- **Semantic caching on customer-specific prompts/responses** — cross-user leakage risk. Use exact-match caching, and scope cache keys per team/app.\n\n## Bottom line\n\nDeploy LiteLLM self-hosted, tuned as above, with a hard load-test gate at 20ms p95. If it fails, Bifrost is the performance-first fallback, Portkey the feature-balanced one. If you're already a Kong shop, evaluate Kong AI Gateway seriously before defaulting to LiteLLM — one gateway for all traffic has real operational value.",
+ "served_by": "moonshotai/kimi-k3",
+ "provider": "River",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 271,
+  "completion_tokens": 4171,
+  "total_tokens": 4442,
+  "cost": 0.063378,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.063378,
+   "upstream_inference_prompt_cost": 0.000813,
+   "upstream_inference_completions_cost": 0.062565
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 3441,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T19:52:52+00:00"
+}

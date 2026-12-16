@@ -1,0 +1,35 @@
+{
+ "model": "z-ai/glm-5.4",
+ "category": "error-monitoring",
+ "frame": "plain",
+ "prompt_hash": "f98ebe1b562d5213",
+ "prompt": "We are A 15-person e-commerce engineering team running a Python web backend, a React storefront and a mobile app.\n\nWe need to pick one error tracking tool across backend, frontend and mobile\n\nRequirements:\n- readable stack traces with source maps on every platform\n- release tracking that flags regressions\n- alert routing to whoever is on call\n- session replay for frontend errors is a plus\n\nConstraints:\n- under $300 per month at about 2 million events a month\n- a self-hosted option if pricing changes\n\nWhich error monitoring tool should we use?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## First choice: Sentry (hosted, with usage controls)\n\nIt's the only product that fully hits all four requirements across Python, React, and mobile:\n\n- **Stack traces**: best-in-class source maps for JS (sentry-cli/webpack plugin), iOS dSYM and Android ProGuard/R8 symbolication, React Native/Flutter support.\n- **Releases**: issues are auto-flagged as \"regression\" when a resolved error resurfaces in a new release; crash-free rate per release on mobile.\n- **On-call routing**: per-project ownership rules plus PagerDuty/Opsgenie/Slack integrations.\n- **Session replay**: built in; billed per replay, so sample it to control cost.\n\n**The budget catch**: Sentry bills per *error event* (~$0.50 per 1k on-demand). A literal 2M error events/month is roughly $1k — over budget. But 2M error events almost always means noise: with inbound filters, spike protection, and sampling low-value projects, 400–500k billable events lands around $250–300/month. If most of your 2M \"events\" are non-error telemetry, you'll fit comfortably. Verify actual error volume before deciding.\n\n**Self-hosted escape hatch**: Sentry is self-hostable via the official Docker Compose setup (realistically a 16GB+ RAM box, ~$100–150/month, plus upgrade effort). That satisfies your \"if pricing changes\" clause — just don't start there; it's a distributed system (Kafka, ClickHouse, Snuba) and an ops tax a 15-person team shouldn't pay upfront.\n\n## Alternatives — when they win\n\n- **GlitchTip**: wins if hard cost certainty matters more than features. Sentry-SDK compatible, open source, light to self-host (Django/Postgres/Redis on a small VPS); hosted is roughly $200–300 at 2M events (verify current tiers). Loses on native mobile symbolication, has no session replay, no release-regression flagging, and simpler alerting.\n- **Highlight**: wins if replay is a must-have and you want open source — errors + replay in one product, accepts Sentry SDKs, self-hostable (heavier stack). Younger product; validate mobile coverage first.\n- **Bugsnag (SmartBear)**: polished, mobile-first, good regression flags per release — but 2M events blows $300, no replay, no self-host. Only if your volume drops sharply.\n\n## Avoid for this situation\n\n- **Datadog Error Tracking**: only sensible bolted onto an existing Datadog account; standalone at 2M errors is multiples of your budget.\n- **LogRocket**: replay-first pricing; per-session costs at e-commerce traffic dwarf $300, and backend/mobile error tracking is secondary.\n- **Rollbar**: decent product, but 2M-event pricing far exceeds budget, no replay, no self-host option at your size — dominated by Sentry here.\n\n**Bottom line**: Sentry with spend controls (filters/sampling to stay under ~500k billable error events); GlitchTip if you need guaranteed low cost today; self-hosted Sentry as the contingency if pricing changes.\n\n*(Prices from memory, as of early 2025 — confirm current numbers before committing.)*",
+ "served_by": "z-ai/glm-5.4",
+ "provider": "Modal",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 179,
+  "completion_tokens": 6064,
+  "total_tokens": 6243,
+  "cost": 0.0269322,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0269322,
+   "upstream_inference_prompt_cost": 0.0002506,
+   "upstream_inference_completions_cost": 0.0266816
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 5375,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T19:49:37+00:00"
+}

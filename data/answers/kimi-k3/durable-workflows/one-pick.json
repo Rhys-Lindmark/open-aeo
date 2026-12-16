@@ -1,0 +1,35 @@
+{
+ "model": "moonshotai/kimi-k3",
+ "category": "durable-workflows",
+ "frame": "one-pick",
+ "prompt_hash": "36a31eb47e5fcbd4",
+ "prompt": "If you could recommend only one durable workflow engine to A 12-person fintech backend team writing TypeScript and Go, running multi-step payout flows that call five external APIs., which would it be?\n\nThey need to adopt a durable workflow engine so long-running, multi-step jobs survive failures\n\nRequirements:\n- automatic retries with state that survives process crashes and deploys\n- waits that can last days, such as for a bank confirmation\n- a UI to inspect, retry and cancel running workflows\n- safe versioning when workflow code changes\n- either a managed cloud or a simple self-hosted setup\n\nConstraints:\n- no duplicate side effects when moving money\n- the team cannot operate a complex cluster\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## First choice: Temporal Cloud\n\nTemporal is the closest thing to a purpose-built answer here:\n\n- **Both languages are first-class.** Go and TypeScript SDKs are mature and well-documented — rare among these tools.\n- **Durable execution by design.** Retries, state, and timers survive crashes and deploys. A `sleep` lasting 7 days or waiting on a `signal` (e.g., a bank confirmation webhook) are core primitives, not workarounds.\n- **UI** for inspecting, signaling, canceling, terminating, and resetting workflows — included in Cloud.\n- **Versioning is a solved problem.** Patching APIs plus worker versioning let you migrate running workflows safely — critical when payout code changes mid-flight.\n- **Cloud means no cluster.** Self-hosted Temporal (persistence DB, visibility store, multiple services) is exactly the kind of ops burden a 12-person team shouldn't take on.\n\n**One caveat on \"no duplicate side effects\":** no engine gives you exactly-once *external* calls. Temporal guarantees at-least-once activity execution, so you must pass an idempotency key (e.g., payout ID) to each of the five APIs, and set workflow ID = payout ID with an appropriate reuse policy to dedupe submissions. This is the standard pattern and it works — but it's on you to implement it.\n\n## Alternatives worth considering\n\n- **Restate** — good TS and Go SDKs, simpler mental model, lightweight self-host (single binary) or managed. Wins if you find Temporal's concepts heavy, but it's younger and the versioning/ops tooling is less battle-tested.\n- **Inngest** — excellent managed experience, very simple. Wins if you were TypeScript-only; Go support is second-class, which disqualifies it here.\n- **Hatchet** — Postgres-backed, decent TS/Go SDKs, managed or self-host. Credible, but less mature around versioning and scale.\n- **AWS Step Functions** — wins only if you're deeply AWS-native and flows stay simple; the developer experience (JSON/YAML state machines, weak local dev) is poor for code-heavy payout logic.\n\n## What I'd avoid\n\n- **Self-hosting Temporal OSS** — violates your \"no complex cluster\" constraint directly.\n- **Celery / BullMQ / SQS + hand-rolled state** — you'll rebuild a worse Temporal: no durable multi-day waits, no versioning, retry semantics across deploys are a mess.\n- **Airflow / Prefect / Dagster** — data-pipeline tools; wrong abstraction for per-transaction, signal-driven workflows.\n- **Camunda / Netflix Conductor** — heavy ops, BPMN/JSON-centric, awkward ergonomics for a TS/Go product team.\n\n**Bottom line:** Temporal Cloud, with idempotency keys on every money-moving call.",
+ "served_by": "moonshotai/kimi-k3",
+ "provider": "Wafer",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 277,
+  "completion_tokens": 1572,
+  "total_tokens": 1849,
+  "cost": 0.025047344,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 64,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.025047344,
+   "upstream_inference_prompt_cost": 5.2544e-05,
+   "upstream_inference_completions_cost": 0.0249948
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 1133,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T01:35:07+00:00"
+}

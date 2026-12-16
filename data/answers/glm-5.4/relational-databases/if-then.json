@@ -1,0 +1,35 @@
+{
+ "model": "z-ai/glm-5.4",
+ "category": "relational-databases",
+ "frame": "if-then",
+ "prompt_hash": "22c89b5e2c6af206",
+ "prompt": "I'm advising A 10-person team building a multi-tenant logistics SaaS in Go, expecting to reach about 5 TB of data within three years. They need to choose the primary transactional database, both the engine and how it is hosted\n\nRequirements:\n- full ACID transactions and strong consistency\n- a path to horizontal scale without hand-rolled sharding\n- read replicas in at least two regions\n- mature drivers, migration tooling and backups\n\nConstraints:\n- fully managed, because the team has no DBA\n- under $1,500 per month in the first year\n\nUnder what conditions would you pick each serious relational database option, and which one fits this team best as described?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## First choice: Amazon Aurora PostgreSQL (with Aurora Limitless as the scale-out path)\n\nFor this team as described — 10 Go engineers, no DBA, ~5 TB by year 3 — I'd pick managed Postgres and specifically Aurora:\n\n- **It's boring in the best way.** ACID, strong consistency on the primary, ~99.99% Multi-AZ SLA, automated backups/PITR, snapshot copy across regions. Nothing for the team to operate.\n- **The Go ecosystem is the deepest here:** `pgx`/`database/sql`, `golang-migrate`/`atlas` for migrations, `pg_dump`/`pglogical` for tooling, Postgres features like JSONB and **row-level security for tenant isolation** (relevant for multi-tenant).\n- **5 TB is not a Postgres problem.** Aurora storage auto-scales to 128 TB; a single writer handles this workload for years. Read scale-out: up to 15 replicas.\n- **Two-region reads:** Aurora Global Database gives you a read replica cluster in a second region — comfortably under budget year one (writer + regional replica + cross-region replica ≈ $600–1,200/mo; storage ~$0.10/GB-month, ~$500/mo at 5 TB).\n- **Horizontal path without hand-rolled sharding:** Aurora Limitless Database (managed sharding, Citus-derived) is the declared escalation path. It's new — verify current GA status/region support; if it slips, your fallback is Elastic Clusters (Citus) or CockroachDB, and your schema should stay shard-friendly to make that move cheap (tenant_id on every table, partition by it early).\n\nThe one honest caveat: **Aurora's cross-region replicas are asynchronous** (typically sub-second lag). Reads in the second region can be slightly stale.\n\n## Main alternatives, and when they win\n\n| Option | Pick it when | Watchouts |\n|---|---|---|\n| **CockroachDB Cloud** | You need *strongly consistent* reads in two regions or distributed **writes** from day one. Serializable ACID, multi-region built in, Postgres wire protocol so `pgx`/migrations mostly work. | Serverless tier is cheap but single-region; multi-region needs a dedicated cluster (~low $1,000s/mo, borderline on budget). Storage is pricier than Aurora at 5 TB. Historically lacks Postgres RLS — verify if you rely on it for tenant isolation. |\n| **Google Cloud Spanner** | You're committed to GCP and need the most battle-tested multi-region strongly consistent SQL (99.999%). First-class Go driver. | Multi-region configs are Enterprise Edition — typically well above $1,500/mo. Standard Edition is cheap (~few hundred $/mo) but single-region. GoogleSQL dialect and GCP lock-in; smaller tooling ecosystem than Postgres. |\n| **Azure Database for PostgreSQL – Elastic Clusters (Citus)** | You're Azure-first and want vanilla Postgres semantics with transparent sharding by tenant_id. Fits budget (~few hundred to ~$1k/mo). | Platform has churned (Cosmos DB for PostgreSQL is being folded into this); confirm cross-region read replica support for your config. |\n| **TiDB Cloud** | MySQL-flavored team, or you want HTAP analytics on the same store. Serverless tier is very cheap. | Smaller Western ecosystem/mindshare; multi-region needs pricier dedicated tiers. |\n| **AlloyDB (GCP)** | GCP-committed and fine with single-writer + big read pools. | No built-in write-sharding path — weakest on the horizontal-scale requirement. |\n| **Amazon Aurora DSQL** | Watch list: serverless, PG-compatible, strongly consistent multi-region — could be ideal in a year. | Too new for a no-DBA team to bet the primary store on today. |\n\n## What I'd avoid, and why\n\n- **Self-managed Postgres/Citus/Yugabyte on VMs or Kubernetes** — violates the fully-managed constraint; a 10-person team without a DBA will pay more in engineering time than the license saves.\n- **Neon or Supabase as the primary** — excellent DX, but they don't meet the two-region replica requirement for production here.\n- **PlanetScale** — sharded MySQL/Vitess lineage; cross-shard transactions and foreign keys have historically been second-class, which clashes with \"full ACID relational.\"\n- **MongoDB Atlas / DynamoDB / Cosmos DB (core)** — not relational; transaction and join/secondary-index trade-offs don't match these requirements.\n\n## Two things that would change my answer\n\n1. **If \"strong consistency\" means strongly consistent reads served locally in two regions day one**, Aurora/RDS/Citus are all out — that requires a consensus-based distributed store, and then **CockroachDB Cloud is the pick** (Spanner if you're on GCP and can exceed budget).\n2. **Price year 3 before signing:** at 5 TB, Aurora runs roughly $1,000–1,500/mo all-in, while CockroachDB/Spanner storage can run 2–4× that. The budget cap is year one, but don't accept a steep cost curve unknowingly. Verify current numbers with each vendor's calculator — pricing changes often.",
+ "served_by": "z-ai/glm-5.4",
+ "provider": "Inferact vLLM",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 208,
+  "completion_tokens": 10053,
+  "total_tokens": 10261,
+  "cost": 0.0445244,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0445244,
+   "upstream_inference_prompt_cost": 0.0002912,
+   "upstream_inference_completions_cost": 0.0442332
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 8917,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T20:27:35+00:00"
+}

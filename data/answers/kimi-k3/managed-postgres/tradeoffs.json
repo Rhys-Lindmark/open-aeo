@@ -1,0 +1,35 @@
+{
+ "model": "moonshotai/kimi-k3",
+ "category": "managed-postgres",
+ "frame": "tradeoffs",
+ "prompt_hash": "90da32529c928082",
+ "prompt": "Walk me through the tradeoffs and risks first, then recommend a managed Postgres provider.\n\nContext: A 2-person indie team whose side project, a booking tool for fitness studios, just reached 300 paying customers.\nGoal: move to a hosted Postgres database they will not have to babysit\n\nRequirements:\n- database branching for preview environments\n- low idle cost or scale-to-zero\n- point-in-time recovery\n- the pgvector extension\n- built-in connection pooling for serverless functions\n\nConstraints:\n- under $30 per month to start\n- standard Postgres, so they can leave without rewriting queries\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## Tradeoffs and risks (read first)\n\n- **Usage-based pricing vs. budget certainty.** Serverless Postgres (scale-to-zero, autoscaling) trades a predictable bill for a low idle bill. A busy month, a runaway query, or chatty preview branches can push a \"$19 plan\" past $30. Fixed-price providers can't overrun; serverless can. Mitigation: cap max compute, set billing alerts.\n- **Scale-to-zero means cold starts.** First query after suspend takes a few hundred ms to ~1s. For a booking checkout flow that's noticeable. You can disable suspend or keep a minimum compute size — but then you're paying for idle again.\n- **Branching copies prod data.** Instant copy-on-write branches are great for previews, but every branch is a full copy of your customers' PII. Branch from a scrubbed snapshot or seed synthetic data, not raw prod.\n- **Pooled connections have sharp edges.** Transaction-mode pooling breaks session state: prepared statements, temp tables, `LISTEN/NOTIFY`, some ORM defaults. Run serverless functions on the pooled endpoint, migrations on the direct one. Every provider's pooler has this; it's not vendor-specific.\n- **PITR ≠ backups.** PITR windows are plan-limited (typically 7–30 days) and live with the vendor. Whatever you pick, add a nightly `pg_dump` to S3/R2. It's ~free and is what actually guarantees \"we can leave.\"\n- **Vendor portability.** Neon and Supabase both run real Postgres, so SQL ports cleanly — but your workflows (branching APIs, Supabase Auth/RLS) accumulate lock-in the longer you stay.\n\n## First choice: Neon (Launch, $19/mo)\n\nThe only provider that hits all five requirements inside $30: best-in-class instant branching (native Vercel preview integration), true autosuspend-to-zero, 30-day PITR on Launch, pgvector, built-in PgBouncer via the pooled endpoint, and standard Postgres you can `pg_dump` out of anytime.\n\nGuardrails: cap autoscaling at 1–2 CU, set autosuspend to ~5 min, enable billing alerts, schedule nightly dumps. Expect $19–28/mo at your size.\n\n## Alternatives, and when they win\n\n- **Supabase ($25/mo Pro)** — wins if you want to consolidate auth, storage, realtime, and edge functions into one platform. Loses on your list: no scale-to-zero (the free tier's auto-pause after inactivity is a trap for production), PITR is a pricey add-on (~$100/mo), and branches bill per hour.\n- **DigitalOcean Managed Postgres (~$15/mo)** — wins if you drop branching and want flat, boring, predictable pricing with PITR, pooling, and pgvector included. **Crunchy Bridge** is the premium version of this trade: superb PITR and Postgres ops, no branching.\n- **Xata** — credible branching + serverless story, but you're buying a platform layer around Postgres, which weakens your \"leave without rewriting\" constraint.\n\n## Avoid\n\n- **Fly.io Postgres** — unmanaged; you are the DBA. The opposite of your goal.\n- **Heroku Postgres** — no branching, no scale-to-zero, PITR only on expensive tiers.\n- **RDS / Aurora + RDS Proxy** — exceeds $30 immediately, no real branching, more knobs to babysit. Aurora Serverless v2's new scale-to-zero is fine for AWS-native shops, not for this budget.\n- **Any free tier in production** — 300 paying customers deserve 30-day PITR and an SLA.",
+ "served_by": "moonshotai/kimi-k3",
+ "provider": "Parasail",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 263,
+  "completion_tokens": 4332,
+  "total_tokens": 4595,
+  "cost": 0.065769,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.065769,
+   "upstream_inference_prompt_cost": 0.000789,
+   "upstream_inference_completions_cost": 0.06498
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 3555,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T19:57:11+00:00"
+}

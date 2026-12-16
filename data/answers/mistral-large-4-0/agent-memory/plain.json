@@ -1,0 +1,35 @@
+{
+ "model": "mistralai/mistral-large-4-0",
+ "category": "agent-memory",
+ "frame": "plain",
+ "prompt_hash": "eb2d86138b3e463d",
+ "prompt": "We are A 3-person startup building an AI tutor app for high school students.\n\nWe need to give the tutor long-term memory of each student across sessions\n\nRequirements:\n- stores facts, preferences and progress across sessions\n- automatic extraction, updating and forgetting of memories\n- low-latency retrieval during a live conversation\n- strict per-user isolation and full deletion on request\n- works with any underlying model\n\nConstraints:\n- under $200 per month at 20,000 users\n- GDPR and student-privacy compliant\n\nWhich memory layer for AI agents should we use?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: self‑host an open‑source memory engine on infrastructure you control—specifically Mem0 (open‑source) with Supabase (PostgreSQL + pgvector) as the datastore, deployed in an EU region.**\n- **Why:** Supabase gives you Postgres with Row‑Level Security (RLS) keyed on `user_id`—bulletproof per‑student isolation enforced at the DB layer—plus hard `DELETE` for GDPR “right to erasure,” EU data residency, a GDPR DPA, and a Pro plan (~$25 / mo) that easily holds 20 k students’ memories (≈ 10–20 GB of vectors + text). Running Mem0’s server on a small EU VPS (~$10–20 / mo) adds automatic extraction, deduplication, conflict resolution, and decay (“forgetting”). It is model‑agnostic: point it at any LLM.\n- **Latency:** pgvector HNSW indexes inside Postgres return sub‑50 ms for a single user’s memory slice; no extra network hop.\n- **Cost control:** Do extraction asynchronously (session‑end batch) with a zero‑data‑retention, DPA‑backed cheap model (e.g., Groq or Together running Llama‑3.1‑8B, or Azure OpenAI in EU) or a self‑hosted 7–8B model on the same box. This keeps memory‑layer spend well under $200 / mo at 20 k users, whereas managed per‑call pricing would not.\n\n**Main alternatives (and when they win):**\n- **Letta (self‑hosted, formerly MemGPT):** Use if you want the tutor agent itself to manage its own context blocks (human‑like memory) rather than an external memory store. Wins for very long, multi‑session reasoning where the agent must “remember” by reading/writing its own memory, but it is heavier to operate than Mem0.\n- **Zep / Graphiti (open source):** Use if your core need is a temporal knowledge graph—explicitly tracking how a student’s knowledge changes or regresses over months and resolving contradictions (e.g., “mastered algebra in March, forgot by September”). Wins on sophisticated progress tracking; loses on ops simplicity.\n- **LangMem (LangChain SDK) + Supabase pgvector:** Use if you want the lightest possible stack—just extraction/semantic‑search helpers on top of Postgres without running a separate memory service. Wins on simplicity and zero extra infrastructure; you write the orchestration yourself.\n- **Cognee (self‑hosted):** Use if you need to model curriculum structure (prerequisites, concept graphs) alongside personal memory. Wins on educational ontologies; overkill for pure per‑student fact storage.\n\n**What to avoid, and why:**\n- **Managed memory SaaS—Mem0 Cloud, Zep Cloud, Supermemory, Letta Cloud:** At 20 k active students, per‑memory/per‑search pricing blows past $200 / mo. More critically, most lack the hard‑deletion guarantees, EU residency, and FERPA/GDPR DPAs required for minors’ data; several retain data for model training, which is disqualifying for student privacy.\n- **Generic vector DBs as the primary store (Pinecone, Weaviate Cloud, Qdrant Cloud):** Isolation and right‑to‑erasure become application‑layer problems (easy to leak across tenants, tombstones instead of true deletes), and costs at 20 k users with decent performance exceed the budget unless you self‑host.\n- **Built‑in LLM memory (OpenAI Assistants/memory, ChatGPT memory, Anthropic native memory):** These train on user data by default, offer no granular per‑user deletion, and are not compliant with student‑privacy laws. Never route student conversations through consumer LLM endpoints without enterprise zero‑retention agreements.\n- **Redis‑only or cache‑only memory:** No semantic retrieval, no durable facts, and messy deletion semantics; unsuitable as the system of record.\n\n**Non‑negotiable compliance notes for high‑schoolers:**\n- Put Supabase in an EU region (Frankfurt/Amsterdam) and sign their DPA; for US schools, confirm FERPA‑compliant terms.\n- Ensure the LLM API used for memory extraction has a signed DPA + zero‑data‑retention (Azure OpenAI in EU, Groq, Together, or fully self‑hosted open weights). Do not send student text to consumer APIs.\n- Encrypt PII at rest in Postgres, enforce RLS on every memory table, and implement deletion as a cascading SQL `DELETE` on `user_id` (test it), not a soft flag.",
+ "served_by": "mistralai/mistral-large-4-0",
+ "provider": "Mistral",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 186,
+  "completion_tokens": 5865,
+  "total_tokens": 6051,
+  "cost": 0.0124467,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0124467,
+   "upstream_inference_prompt_cost": 0.0001302,
+   "upstream_inference_completions_cost": 0.0123165
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 4858,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T20:03:54+00:00"
+}

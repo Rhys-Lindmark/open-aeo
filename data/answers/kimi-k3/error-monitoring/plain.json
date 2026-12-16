@@ -1,0 +1,35 @@
+{
+ "model": "moonshotai/kimi-k3",
+ "category": "error-monitoring",
+ "frame": "plain",
+ "prompt_hash": "f98ebe1b562d5213",
+ "prompt": "We are A 15-person e-commerce engineering team running a Python web backend, a React storefront and a mobile app.\n\nWe need to pick one error tracking tool across backend, frontend and mobile\n\nRequirements:\n- readable stack traces with source maps on every platform\n- release tracking that flags regressions\n- alert routing to whoever is on call\n- session replay for frontend errors is a plus\n\nConstraints:\n- under $300 per month at about 2 million events a month\n- a self-hosted option if pricing changes\n\nWhich error monitoring tool should we use?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## First choice: Sentry (SaaS, Team plan, annual billing)\n\nIt checks every box you listed, and it's the only serious option with a real self-hosted path:\n\n- **Stack traces + source maps:** Best-in-class Python SDK (Sentry started as a Django tool), React SDK with `sentry-cli`/webpack plugin for source map upload in CI, and mature iOS/Android/React Native/Flutter SDKs with dSYM/ProGuard handling.\n- **Release tracking/regressions:** First-class. Mark issues resolved in a release; Sentry flags them as \"regressed\" if they recur, plus suspect commits once you connect your repo.\n- **Alert routing:** Ownership rules (sync from CODEOWNERS) route alerts to teams; PagerDuty/Opsgenie integration handles actual on-call rotations (Sentry doesn't do scheduling natively).\n- **Session replay:** Built in for React; mobile replay is available but newer. Replay has a *separate quota* — sample at 1–5% of sessions (100% on error) or this is what blows your budget.\n- **Cost:** 2M errors/mo lands roughly $150–300/mo on annual Team billing at current pricing — errors are their cheap unit. Use inbound filters to drop noise before it's billed, and verify with their calculator.\n- **Self-host hedge:** `getsentry/self-hosted` is officially maintained (Docker Compose). Caveat: you'd be running Kafka/ClickHouse/Postgres yourself, and new features hit SaaS first.\n\n## Alternatives, and when they win\n\n- **Bugsnag** — wins if release \"stability scores\" are your primary KPI and you want simpler dashboards. No session replay, no self-hosted option, so it fails two of your stated requirements.\n- **Datadog Error Tracking + RUM** — wins only if you're already paying for Datadog APM/RUM and want vendor consolidation (replay included). At your volume it will likely exceed $300/mo and has no self-host story.\n- **Highlight.io** — open source, self-hostable, has replay. But mobile/backend maturity lags Sentry, and the hosted product's future is uncertain after the LaunchDarkly acquisition.\n- **GlitchTip** — worth knowing about as a lightweight, Sentry-SDK-compatible self-hosted fallback. Not a primary: no replay, weak release tracking.\n- **PostHog error tracking** — watch this if you also want product analytics + replay in one tool, but its release/regression handling is well behind Sentry today.\n\n## Avoid\n\n- **Rollbar** — solid product, but per-event pricing at 2M events/mo will likely bust your budget; no replay, no self-host.\n- **Firebase Crashlytics** — free and excellent for mobile, but covers nothing else. Breaks your \"one tool\" requirement.\n- **Self-hosting Sentry from day one** — keep it as the escape hatch, but a 15-person team shouldn't volunteer to run that stack to save under $300/mo.\n- **Splitting tools per platform** (e.g., Crashlytics + LogRocket) — fragments releases, ownership, and on-call routing, which is exactly what you're trying to unify.\n\n**Setup tip:** upload source maps per release in CI, import CODEOWNERS for alert routing, and send critical alerts through PagerDuty.",
+ "served_by": "moonshotai/kimi-k3",
+ "provider": "Particle AI",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 251,
+  "completion_tokens": 4684,
+  "total_tokens": 4935,
+  "cost": 0.05392304,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.05392304,
+   "upstream_inference_prompt_cost": 0.00057228,
+   "upstream_inference_completions_cost": 0.05335076
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 3975,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T19:59:21+00:00"
+}

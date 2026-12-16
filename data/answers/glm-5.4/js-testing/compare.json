@@ -1,0 +1,35 @@
+{
+ "model": "z-ai/glm-5.4",
+ "category": "js-testing",
+ "frame": "compare",
+ "prompt_hash": "e96a640584e7af2b",
+ "prompt": "Compare the leading options for a JavaScript test runner for this team, then pick one.\n\nTeam: An 8-person frontend team with a TypeScript monorepo and about 3,000 slow legacy unit tests.\nGoal: pick the test runner to migrate unit and component tests onto\n\nMust have:\n- native TypeScript and ES modules without heavy config\n- fast watch mode and parallel runs\n- an assertion and mocking API close to what the old tests use, to ease migration\n- component tests that can run in a real browser\n\nConstraints:\n- free and open source\n- full suite under 10 minutes in CI\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## First choice: Vitest\n\nIt's the only leading option that satisfies every must-have at once:\n\n- **TS + ESM:** runs through Vite's transform pipeline — essentially zero config for TypeScript and ES modules, and it understands monorepo workspaces natively (`projects` config for per-package setups).\n- **Speed:** worker-thread parallelism and the fastest watch mode among mainstream runners (reruns only affected files). Typically several times faster than Jest on the same suite — the realistic path to under 10 minutes for 3,000 tests, with `--shard` to split CI.\n- **Migration-friendly API:** Jest-compatible `expect`, `vi.fn`, `vi.mock`, timers, and snapshots, so a Jest-era suite ports over with mostly find-and-replace (official migration guide exists). Its assertions are chai-based, so Mocha/Chai-style tests map cleanly too.\n- **Real browser component tests:** Browser Mode runs component tests in actual Chromium/Firefox/WebKit (via a Playwright or WebdriverIO provider), while jsdom/happy-dom covers fast-path component tests.\n\nOne honest caveat: Browser Mode is its youngest feature — fine for component tests now, but keep the bulk of the suite on node/jsdom and reserve browser mode for components that genuinely need it.\n\n## Alternatives worth considering\n\n- **Jest** — wins only if the legacy suite is deeply Jest-customized (unusual transforms, snapshot-heavy) and you need near-zero behavior drift immediately. It loses on your other criteria: ts-jest/babel config tax, awkward ESM, and watch/parallel performance that likely misses the 10-minute budget.\n- **Playwright Test** — the best pure-browser tool, and a sensible *complement* for e2e. As your sole runner it's weaker: unit tests pay browser overhead at 3,000-test scale, and it lacks Jest-style module mocking.\n- **Web Test Runner (modern-web)** — only if your codebase is web-component-centric; otherwise too niche.\n\n## Avoid for this situation\n\n- **Cypress as the unit runner:** high per-test overhead, and parallelization in CI requires the paid Cypress Cloud — violates both your \"free\" and \"under 10 minutes\" constraints. Fine for e2e elsewhere.\n- **Karma/Jasmine:** Karma is deprecated (2023); a dead end.\n- **Mocha + Chai + Sinon or ts-jest-based Jest:** you'd be reassembling the config-heavy, slow-watch setup you're migrating away from.\n\n**Bottom line:** migrate to Vitest, split CI into a fast unit/jsdom project (sharded) plus a smaller browser-mode project for components; add Playwright only if you also need e2e.",
+ "served_by": "z-ai/glm-5.4",
+ "provider": "Modal",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 189,
+  "completion_tokens": 2720,
+  "total_tokens": 2909,
+  "cost": 0.0122326,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0122326,
+   "upstream_inference_prompt_cost": 0.0002646,
+   "upstream_inference_completions_cost": 0.011968
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 2152,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T20:07:25+00:00"
+}

@@ -1,0 +1,35 @@
+{
+ "model": "mistralai/mistral-large-4-0",
+ "category": "document-parsing",
+ "frame": "one-pick",
+ "prompt_hash": "19fba9f60aca81ba",
+ "prompt": "If you could recommend only one document parsing API to A 15-person mortgage-tech company processing about 50,000 pages a day of PDFs, scans and bank statements., which would it be?\n\nThey need to turn messy documents into structured data for underwriting and for retrieval-augmented search\n\nRequirements:\n- accurate extraction of complex, multi-page tables\n- handles scanned and partly handwritten pages\n- structured JSON output that follows a given schema\n- layout-aware chunking for retrieval\n- per-field confidence scores\n\nConstraints:\n- zero data retention\n- around $0.01 per page or less\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: Azure Document Intelligence (Form Recognizer), 2024‑11‑30 GA models.** For a regulated mortgage workflow at ~1.5M pages/month, it’s the only managed option that hits all five requirements at ~$0.01/page:\n\n- **Complex multi‑page tables / bank statements:** use the prebuilt **bank statement** model for statements and **Custom Extraction Model (neural)** trained on your 1003s, W‑2s, paystubs, appraisals. Custom models take a JSON schema and return **structured JSON with per‑field confidence** — exactly what underwriting needs, and you can route fields below a confidence threshold to human review (important for compliance).\n- **Scans + partial handwriting:** the Read/layout models handle poor scans and mixed print/handwriting in Latin scripts better than most; feed a few hundred labeled handwritten samples into the custom model.\n- **Layout‑aware chunking for RAG:** the v4.0 **Read model with markdown output** gives you layout‑preserving markdown (headings, tables) with page numbers/bounding boxes — chunk that into Azure AI Search or your own indexer.\n- **Price:** custom extraction and prebuilts are ~**$10/1,000 pages = $0.01/page** (drops after the first 1M pages/month); Read/OCR is ~$0.001/page. At 50k pages/day (~1.5M/month) you’re ~$15k/month worst case, and lower if you run cheap Read on the whole corpus and reserve custom extraction for underwriting fields.\n- **Retention/compliance:** processed in‑region, **not retained or used for training by default**, CMEK available, SOC 2/HIPAA etc. Get the **zero‑retention/no‑training clause in writing** in your Enterprise Agreement and don’t enable optional improvement features.\n\nPractical pattern: Read→markdown for the RAG corpus (cheap), prebuilt bank statement for statements, custom schema model for underwriting fields; confidence‑gated human review.\n\n**Alternatives — and when they win**\n- **Google Document AI (Layout Parser + Form Parser + Workbench custom extractor):** best‑in‑class OCR/handwriting and strong tables, but the schema‑constrained extractors are typically priced well **above** $0.01/page, so at 1.5M pages/month it likely breaks the budget. Choose it only if you’re already on GCP and can accept ~$0.05–$0.10/page, or volume drops.\n- **LlamaParse (LlamaIndex):** wins when **RAG retrieval quality is the #1 priority** — its chunking is purpose‑built. But premium/agentic modes run ~$0.015+/page (~$22.5k+/month at your volume), there’s no guaranteed schema JSON or per‑field confidence without an extra LLM pass, and zero‑retention is enterprise‑only.\n- **Mistral OCR (La Plateforme):** cheapest (~**$0.001/page**), excellent table/layout and supports JSON‑schema structured output. Consider if handwriting is light and you’ll add review; per‑field confidence and zero‑retention need enterprise terms, and handwriting is weaker than Azure.\n- **Self‑hosted open source (Docling or Marker/Unstructured + a local VLM such as Qwen2.5‑VL/InternVL):** wins only if zero retention must be **absolute** (on‑prem/VPC) or unit cost must be minimal. At 50k pages/day you’d need real GPU capacity and MLOps; you lose on handwriting accuracy, guaranteed schema, and calibrated per‑field confidence unless you build them. Heavy lift for a 15‑person team.\n- **AWS Textract (edge case):** only if you’re deeply AWS‑bound and use Detect/Queries for a narrow field set — see avoid below.\n\n**What I’d avoid here**\n- **AWS Textract AnalyzeDocument with TABLES:** ~**$0.15/page** (~$225k/month at 1.5M pages — 15× budget), weak cross‑page table stitching, no custom schema; Queries ($0.015/page) is not a substitute for full underwriting extraction.\n- **Consumer VLM APIs (GPT‑4o etc.) page‑by‑page:** image‑token cost is typically several cents/page (over budget), schema adherence isn’t guaranteed, per‑field confidence isn’t native, and retention guarantees vary by tier — poor fit for underwriting + compliance.\n- **Invoice/AP tools (Rossum, Nanonets, Veryfi, Docparser):** priced well above $0.01/page, not mortgage/bank‑statement aware, retention terms usually don’t match.\n- **Raw OCR + regex + an LLM on top:** no reliable multi‑page tables, no calibrated confidence, hallucination risk in regulated decisions, and LLM cost per page can exceed $0.01 at this volume unless self‑hosted.\n\nOne caveat: list prices shift and at 50k pages/day you should negotiate committed‑use pricing — get the per‑page rate and the zero‑retention/no‑training commitment contracted before committing.",
+ "served_by": "mistralai/mistral-large-4-0",
+ "provider": "Mistral",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 193,
+  "completion_tokens": 6574,
+  "total_tokens": 6767,
+  "cost": 0.0139405,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0139405,
+   "upstream_inference_prompt_cost": 0.0001351,
+   "upstream_inference_completions_cost": 0.0138054
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 5470,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T01:33:17+00:00"
+}

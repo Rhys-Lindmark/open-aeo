@@ -1,0 +1,35 @@
+{
+ "model": "qwen/qwen3.8-flash",
+ "category": "llm-gateway",
+ "frame": "peer",
+ "prompt_hash": "0dd2907618a5bbed",
+ "prompt": "You've set up a LLM gateway for teams like this many times. What would you actually choose, from experience rather than marketing?\n\nThe team: A 40-person AI platform team at a large insurance company, serving 15 internal apps that call several model providers.\nWhat they need: put one gateway in front of every LLM call across the company\n\nRequirements:\n- a single API across many model providers\n- automatic fallbacks and load balancing\n- per-team budgets, rate limits and cost reporting\n- request logging with PII redaction\n- response caching\n\nConstraints:\n- self-hostable inside our own cloud network\n- no more than about 20 ms of added latency\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: self-hosted Kong Gateway + Kong AI plugins.**\n\nFor a regulated insurance company, I would make Kong the single front door, not because it is the most “AI-native,” but because it is a mature enterprise API gateway with the boring controls you actually need: auth, routing, budgets, rate limits, logging, masking, caching.\n\nUse:\n\n- **Kong AI Proxy / AI Load Balancer** for OpenAI-compatible API, provider routing, fallbacks, load balancing\n- **Kong AI Cost Guard / Rate Limiting Advanced** for per-team budgets, token/RPM limits, cost reporting\n- **Data Masking + structured logging** for PII redaction and audit trails\n- **AI Cache / exact response cache** for caching safe repeated calls\n\nTo keep added latency under ~20 ms, avoid heavyweight semantic/vector caching and third-party DLP on the hot path. Use deterministic masking/regex at the gateway and offload deeper redaction/analysis to async logging if needed.\n\n**If Kong Enterprise licensing is a blocker: use self-hosted LiteLLM Proxy.**  \nLiteLLM is the pragmatic developer choice: one API, many providers, per-key budgets, spend tracking, fallbacks, caching. But in a regulated environment it is usually not strong enough alone for PII policy enforcement, enterprise auditability, and predictable low latency at company scale. I would run it behind another API gateway if used.\n\n**Other alternatives**\n\n- **Bifrost**: choose if low latency and high throughput dominate and you can add governance separately. Good Go-based LLM routing, but less mature for enterprise policy control.\n- **Envoy AI Gateway**: choose if your platform is Kubernetes/Gateway API-native and you want infrastructure-team control. Often requires more custom work for budgets, PII, and cost reporting.\n- **Azure API Management AI gateway / Google Apigee AI gateway**: choose only if the company is already deeply committed to that cloud’s API management platform.\n\n**Avoid**\n\n- **OpenRouter, Cloudflare AI Gateway, Portkey Cloud, Helicone Cloud as the only enterprise gateway**: data residency, PII control, procurement, and network isolation are usually blockers for a large insurer.\n- **Custom Python/Node proxy as the company-wide gateway**: operational risk, weak audit controls, latency surprises.\n- **Semantic/vector response caching on the request path**: can blow the 20 ms budget and pollute caching unless carefully scoped.\n- **Letting each app handle provider keys, fallbacks, budgets, or PII masking directly**: that becomes unmanageable fast.\n\n**Bottom line:** Kong if you need one regulated, self-hosted front door. LiteLLM if speed of delivery matters more and you accept that it is not a full enterprise control plane by itself.",
+ "served_by": "qwen/qwen3.8-flash",
+ "provider": "Alibaba",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 264,
+  "completion_tokens": 5599,
+  "total_tokens": 5863,
+  "cost": 0.00267113,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.00267113,
+   "upstream_inference_prompt_cost": 3.96e-05,
+   "upstream_inference_completions_cost": 0.00263153
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 5013,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T19:59:22+00:00"
+}

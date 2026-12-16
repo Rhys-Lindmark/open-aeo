@@ -1,0 +1,35 @@
+{
+ "model": "qwen/qwen3.8-flash",
+ "category": "llm-gateway",
+ "frame": "if-then",
+ "prompt_hash": "867e29ef6f10b01c",
+ "prompt": "I'm advising A 40-person AI platform team at a large insurance company, serving 15 internal apps that call several model providers. They need to put one gateway in front of every LLM call across the company\n\nRequirements:\n- a single API across many model providers\n- automatic fallbacks and load balancing\n- per-team budgets, rate limits and cost reporting\n- request logging with PII redaction\n- response caching\n\nConstraints:\n- self-hostable inside our own cloud network\n- no more than about 20 ms of added latency\n\nUnder what conditions would you pick each serious LLM gateway option, and which one fits this team best as described?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice:** **self-host LiteLLM Proxy** (community or enterprise, if you need vendor support).  \nIt is the closest turnkey fit for your requirements: multi-provider unified API, virtual keys/teams, budgets, rate limits, cost metrics, fallbacks/load balancing, logging, and Redis-backed response caching.\n\n**Important caveat:** if your **20 ms added-latency limit is strict at p95** and includes synchronous auth, budget checks, and PII redaction, you must tune it: keep key/budget/cache checks on **Redis**, make logging/cost reporting **asynchronous**, and add PII redaction via callbacks or a separate redactor (e.g., **Microsoft Presidio**) rather than a heavy inline DB path. If you cannot meet that target in load tests, my fallback is **Kong AI Gateway** with custom plugins.\n\n## Serious options and when to pick them\n\n| Option | Choose it when | Why it fits / where it falls short |\n|---|---|---|\n| **LiteLLM Proxy** | You need an LLM-native gateway with built-in unified APIs, fallbacks, load balancing, virtual keys, team budgets, rate limits, cost tracking, and caching, and you can self-host and tune it. | **Best overall fit for this team.** Directly covers most requirements. Risks: Python/DB hot-path latency; PII redaction may need custom integration. |\n| **Kong AI Gateway / Kong Gateway Enterprise** | You already run Kong, have hard low-latency requirements, need mature API governance, quotas, mTLS, auditability, and can build/customize LLM budget/cost/redaction plugins. | Wins on performance and enterprise gateway maturity. Loses on out-of-box LLM-specific budgets/cost reporting; expect custom plugin or commercial add-on work. |\n| **Portkey** | You want a modern, developer-friendly LLM router with fallbacks, caching, logging, and guardrails, and you can use its self-hosted/OSS gateway or enterprise/self-managed deployment for policies. | Good fit for routing/caching/logging UX. Need to verify that team budgets/cost reporting are fully usable inside your network without a SaaS control plane. |\n| **TrueFoundry AI Gateway** | Your organization already uses TrueFoundry or a similar AI platform and wants integrated deployment, observability, and cost dashboards. | Convenient if the broader platform is already chosen. Not usually the best standalone, self-hosted LLM gateway for insurance-grade budgets/PII unless you commit to the platform. |\n| **Envoy AI Gateway / NGINX AI Gateway** | You already have strong Envoy/NGINX platform investment and plan to build most LLM policy features yourself. | Promising data planes, but too immature as a standalone production gateway for budgets, cost reporting, and PII-heavy insurance use cases. |\n\n## I would avoid for this situation\n\n- **OpenRouter** — hosted SaaS, not a clean fit for self-hosted, PII-sensitive internal calls.\n- **Cloudflare AI Gateway** — managed control plane; data/residency and internal network constraints make it hard.\n- **Vercel AI Gateway** — same issue: SaaS-first, not ideal for an insurance platform gateway.\n- **Helicone, LangSmith, etc. as the primary gateway** — good observability/proxy tools, but not full enterprise LLM routing/budgeting/caching solutions.\n- **A custom from-scratch proxy** — you will quickly rebuild LiteLLM/Kong features; high ongoing maintenance risk.\n\n## Recommended setup for your described team\n\nRun **LiteLLM Proxy** inside your VPC/Kubernetes with:\n\n- **Redis** for virtual key/team budget cache, rate limiting state, and response cache.\n- **Postgres/ClickHouse/S3** for durable config and async logs/cost records.\n- **Async PII redaction/logging**, ideally with Presidio or an internal redaction service.\n- **Exact-response caching** unless semantic caching is clearly safe for your data.\n- Load-test for p95 overhead; only accept if it stays near 20 ms without blocking DB calls.",
+ "served_by": "qwen/qwen3.8-flash",
+ "provider": "Alibaba",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 258,
+  "completion_tokens": 8054,
+  "total_tokens": 8312,
+  "cost": 0.00382408,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.00382408,
+   "upstream_inference_prompt_cost": 3.87e-05,
+   "upstream_inference_completions_cost": 0.00378538
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 7170,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T20:10:34+00:00"
+}

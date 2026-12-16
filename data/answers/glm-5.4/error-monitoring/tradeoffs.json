@@ -1,0 +1,35 @@
+{
+ "model": "z-ai/glm-5.4",
+ "category": "error-monitoring",
+ "frame": "tradeoffs",
+ "prompt_hash": "8f0ea48e36481133",
+ "prompt": "Walk me through the tradeoffs and risks first, then recommend a error monitoring tool.\n\nContext: A 15-person e-commerce engineering team running a Python web backend, a React storefront and a mobile app.\nGoal: pick one error tracking tool across backend, frontend and mobile\n\nRequirements:\n- readable stack traces with source maps on every platform\n- release tracking that flags regressions\n- alert routing to whoever is on call\n- session replay for frontend errors is a plus\n\nConstraints:\n- under $300 per month at about 2 million events a month\n- a self-hosted option if pricing changes\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## Tradeoffs\n\n**The budget math is the crux.** Almost every SaaS tool here prices per event (~$0.25–0.30 per 1k errors on top of base plans). At a literal 2M *billed* events/month, Sentry lands around $500–600 and Bugsnag/Rollbar similar or worse — over your cap. But in practice \"2M events\" usually includes transaction/telemetry events and duplicate noise; after rate-limiting and filtering, actual billed errors are typically a fraction of that. So: if 2M is raw volume, SaaS works with hygiene; if it's genuinely 2M errors, only GlitchTip or self-hosting fits under $300.\n\n**Breadth vs. depth across three platforms.** Web source maps are table stakes everywhere. The real differentiator is mobile: uploading dSYMs/ProGuard maps, symbolicating native crashes, handling React Native/Flutter. Sentry and Bugsnag are strongest here; GlitchTip and Rollbar are noticeably shallower on native mobile.\n\n**Session replay cuts both ways.** It's great for debugging checkout bugs, but on an e-commerce site it captures DOM containing addresses, emails, and payment-adjacent data. Budget time for masking/scrubbing before enabling it, and prefer replay-on-error-only sampling (cheaper and lower privacy risk).\n\n**Your self-host constraint is really an SDK decision.** The Sentry SDK is a de facto protocol — GlitchTip and self-hosted Sentry both ingest it. If you instrument with Sentry SDKs, switching backends later is a config change, not a rewrite. This is the cheapest insurance against pricing changes.\n\n## Risks\n\n- **Bill shock:** one retry loop can generate a million events overnight. Use per-project rate limits, spike protection, and a volume alert from day one.\n- **Broken symbol pipeline:** if CI doesn't upload source maps/dSYMs/ProGuard files per release, you get unreadable traces exactly when you need them. Budget engineering time per platform and verify with a deliberate canary error each release.\n- **PII leakage** in event payloads and replays — configure scrubbing before rollout, not after.\n- **Alert fatigue:** alert on new/regressed issues only, routed by ownership, or on-call goes blind in a month.\n- **Self-hosted Sentry is heavy** (Kafka, ClickHouse, multi-container, regular upgrades). For a 15-person team without dedicated ops, treat it as a contingency, not a starting point.\n\n## Recommendation: Sentry (first choice)\n\nIt's the only tool that's genuinely first-class across Python, React, and iOS/Android (native or RN/Flutter): source maps and symbolication everywhere, release health that explicitly flags regressed issues, flexible alert routing to PagerDuty/Opsgenie/Slack by project and owner, and built-in session replay. The catch is cost discipline: keep billed error events well under ~1M with inbound filters and rate limits, run replay in error-only mode, and lean on spike protection. If your true error volume approaches 2M, that's your trigger to move to self-hosted Sentry (free license, same SDKs) — which satisfies the self-hosted requirement cleanly.\n\n## Alternatives, and when they win\n\n- **GlitchTip** (hosted or self-hosted): wins if 2M events is literal error volume and you need to stay under $300 — it's an order of magnitude cheaper, and being Sentry-SDK compatible makes it a painless fallback. Loses on session replay (none), weaker native mobile symbolication, and basic alerting.\n- **Bugsnag**: wins if mobile is your top priority — its regression-per-release workflow is the cleanest in the market. Likely over budget at 2M events, and no practical self-host option.\n- **Rollbar**: wins on Python-first simplicity and solid deploy tracking. Weaker mobile and replay story; over budget at your volume.\n\n## Avoid for this situation\n\n- **Datadog / New Relic error tracking**: per-event pricing blows the budget at 2M events, and you'd be paying for APM you didn't ask for.\n- **LogRocket or FullStory as your primary tool**: replay-first tools price per *session*, which is the wrong unit at e-commerce traffic — fine as a later supplement for UX, not as the error tracker.\n- **Raygun**: decent product, but event pricing at your volume is multiples of your cap.\n- **Crashlytics as the pick**: free and excellent, but mobile-only — it can't unify three platforms. Reasonable as a free adjunct later.\n- **Self-hosting on day one**: the operational tax outweighs the savings until pricing forces your hand.\n\nOne-line summary: standardize on the Sentry SDK everywhere, run Sentry SaaS with strict event hygiene, and hold self-hosted Sentry or GlitchTip as the priced-in exit. (List prices shift frequently — verify current numbers before committing.)",
+ "served_by": "z-ai/glm-5.4",
+ "provider": "Modal",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 187,
+  "completion_tokens": 7028,
+  "total_tokens": 7215,
+  "cost": 0.031185,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.031185,
+   "upstream_inference_prompt_cost": 0.0002618,
+   "upstream_inference_completions_cost": 0.0309232
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 5986,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T20:14:22+00:00"
+}

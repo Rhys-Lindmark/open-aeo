@@ -1,0 +1,35 @@
+{
+ "model": "z-ai/glm-5.4",
+ "category": "web-search-api",
+ "frame": "if-then",
+ "prompt_hash": "2b928d91cbe6f77c",
+ "prompt": "I'm advising A 4-person startup building a research assistant that answers questions with cited sources. They need to give the agent a reliable way to search the live web\n\nRequirements:\n- fresh results with full page content, not only snippets\n- clean, LLM-ready text extraction\n- domain and date filters\n- high rate limits with low latency\n\nConstraints:\n- under $500 per month for about 200,000 queries\n- terms that allow caching and storing results\n\nUnder what conditions would you pick each serious web search API for AI agents option, and which one fits this team best as described?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## First choice: Exa (with a pricing caveat)\n\nExa is the only mainstream API that natively bundles your whole list: search over a fresh index, a `/contents` endpoint that returns clean LLM-ready full text (no separate scraper needed), `includeDomains`/`excludeDomains` and real published-date filters, and tier-based rate limits with low latency. Terms are generally permissive about storing results — but get written confirmation, as with any vendor.\n\nThe catch: at 200k queries/month with content, list pricing lands around $700–1,000+. To get under $500: batch content requests (up to ~10 URLs per call), negotiate committed-volume pricing (normal at this spend), and cache aggressively — a 40% cache hit rate drops billable queries to ~120k, roughly in budget. If Exa won't discount and you can't reduce volume, use the next option.\n\n## Main alternatives — and when they win\n\n- **Serper + your own extraction** — the cheapest credible stack. Serper is ~$0.001/query (~$200 for 200k), very fast, high limits; extract full text yourself with trafilatura/readability (free, and you own the data and caching rights) or Firecrawl (~$330 for 500k pages). Wins when the $500 cap is hard. Loses because it's unofficial Google scraping: gray-market reliability, coarse date control via Google's `tbs` params, and legally murkier to store Google-derived data. Fine for prototypes; risky as the load-bearing vendor for a product sold as \"reliable.\"\n- **Tavily** — the default search tool in LangChain/LlamaIndex, so fastest to integrate; `include_raw_content` returns full pages, `include_domains` works. But date filtering is coarse (preset time ranges only), and at ~$0.008/credit, 200k queries runs ~$1,000–1,600 — well over budget. Wins when volume is ≤50k/month or time-to-ship matters more than unit cost.\n\n## Avoid for this situation\n\n- **Brave Search API** — independent index and a clean company, but snippets only (no full content) and terms that restrict caching/storing results — directly violates a hard requirement.\n- **Bing Web Search API (Azure)** — retired by Microsoft in 2025. Don't build on it.\n- **Google Programmable Search JSON** — $5/1k → ~$1,000/month, snippets only, weak filtering.\n- **SerpAPI / SearchApi.io** — roughly $8–15 per 1k at scale; 4–6x over budget, SERP-only.\n- **Self-hosted SearXNG** — \"free\" but scrapes upstream engines (blocking and ToS risk), inconsistent latency, and a maintenance burden a 4-person team shouldn't carry.\n- **OpenAI/Anthropic built-in web search tools (~$10–50 per 1k) and Perplexity Sonar** — far over budget at this volume, and you get model-processed answers rather than documents with full text you can cite and store. Fine for demos, wrong for this product.\n\n## Two practical notes\n\n1. This market reprices quarterly — verify current pricing and rate limits, and get storage/caching rights confirmed in writing before committing.\n2. Server-side caching and dedup is your biggest budget lever regardless of vendor: at 200k queries/month it typically cuts billable calls 30–50%, which is exactly what makes the Exa option pencil out.",
+ "served_by": "z-ai/glm-5.4",
+ "provider": "Modal",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 187,
+  "completion_tokens": 10440,
+  "total_tokens": 10627,
+  "cost": 0.0461978,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0461978,
+   "upstream_inference_prompt_cost": 0.0002618,
+   "upstream_inference_completions_cost": 0.045936
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 9691,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T20:11:28+00:00"
+}

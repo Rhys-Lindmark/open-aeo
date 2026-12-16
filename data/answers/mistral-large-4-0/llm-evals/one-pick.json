@@ -1,0 +1,35 @@
+{
+ "model": "mistralai/mistral-large-4-0",
+ "category": "llm-evals",
+ "frame": "one-pick",
+ "prompt_hash": "fb53cd34f9323f03",
+ "prompt": "If you could recommend only one LLM evaluation platform to A 5-person AI team at a legal-tech startup shipping a retrieval-augmented contract review feature., which would it be?\n\nThey need to set up systematic evals so prompt and model changes stop causing silent regressions\n\nRequirements:\n- versioned datasets of test cases\n- LLM-as-judge plus custom code scorers\n- CI integration that blocks a deploy on regressions\n- a human annotation and review queue\n- side-by-side comparison of prompts and models\n\nConstraints:\n- customer contracts must stay in our own cloud\n- under $500 per month\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: Arize Phoenix, self-hosted in your own cloud (Helm on your EKS/GKE, Postgres + object storage).** It’s the only option that cleanly hits all five requirements while keeping contracts in your VPC and staying under $500 — license is $0/OSS, infra for 5 people is roughly $100–$300/mo.\n\nHow it maps:\n- **Versioned datasets:** Phoenix datasets are versioned and experiments pin a dataset version.\n- **LLM-as-judge + code scorers:** built-in LLM-as-a-judge templates plus custom Python evaluators.\n- **CI that blocks deploys:** run experiments programmatically in GitHub Actions and fail the job on metric regression (exit code gate).\n- **Human review queue:** Phoenix annotation queues for span/run labeling.\n- **Side-by-side:** compare experiment runs and trace spans side-by-side.\n\nImportant caveat: an eval platform in your VPC still leaks contract text if the *judge* calls OpenAI/Anthropic. For legal, run LLM-as-judge on an **in-VPC open-weights model** (vLLM/Ollama: Llama/Mistral class) and use code scorers for anything PII-sensitive.\n\n**Alternatives, and when they win**\n- **Langfuse (self-hosted):** wins if the team is already LangChain/LangGraph-native and wants prompt versioning + trace comparison as the daily workflow. Slightly weaker as a formal human annotation queue than Phoenix.\n- **Promptfoo (self-hosted/CI) + Label Studio (self-hosted):** wins if prompt iteration and hard CI gating are #1 — `promptfoo eval` in GHA gives the cleanest fail-the-build behavior, YAML datasets version in git. But promptfoo has no real review queue, so bolt on Label Studio for human annotation.\n- **Braintrust or LangSmith (SaaS):** genuinely the best pure UX for judges/CI/review/compare, but they ingest raw contract text into the vendor cloud, and their VPC/self-host tiers are enterprise-priced. I would **not** pick either under “contracts stay in our own cloud” + “under $500.” Revisit only if data residency is ever relaxed.\n\n**What I’d avoid for this situation**\n- Any SaaS eval tool on raw contracts: **Braintrust, LangSmith, Galileo, Weights & Biases Weave, Vellum, Maxim, Confident AI/DeepEval cloud**. “EU region” is not “our own cloud.”\n- Managed “self-hosted/VPC” editions of those vendors — typically far above $500/mo.\n- **Ragas / DeepEval as the whole stack** — they’re libraries, not a platform; no dataset lineage, CI gate, or human queue by themselves.\n- Homegrown Airtable/Sheets evals — no deploy blocking, so regressions stay silent.\n- External judge LLM APIs on contract excerpts unless excerpts are redacted — judge calls also egress data.\n\nBottom line: self-host **Phoenix** in your VPC, version datasets, gate CI on Phoenix experiment metrics, review in annotation queues, compare runs side-by-side, and keep the judge model in-VPC.",
+ "served_by": "mistralai/mistral-large-4-0",
+ "provider": "Mistral",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 194,
+  "completion_tokens": 4659,
+  "total_tokens": 4853,
+  "cost": 0.0099197,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0099197,
+   "upstream_inference_prompt_cost": 0.0001358,
+   "upstream_inference_completions_cost": 0.0097839
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 3980,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T20:13:02+00:00"
+}

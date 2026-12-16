@@ -1,0 +1,35 @@
+{
+ "model": "z-ai/glm-5.4",
+ "category": "agent-frameworks",
+ "frame": "peer",
+ "prompt_hash": "a9cf4ec75981a237",
+ "prompt": "You've set up a AI agent framework for teams like this many times. What would you actually choose, from experience rather than marketing?\n\nThe team: An 8-person engineering team at a B2B SaaS company, working in Python, building an agent that triages and drafts replies to support tickets.\nWhat they need: pick the framework to build the production agent on\n\nRequirements:\n- tool calling and structured outputs\n- multi-step and multi-agent orchestration with human approval steps\n- persistent state so runs can pause and resume\n- model-agnostic across providers\n- hooks for tracing and evals\n\nConstraints:\n- open source\n- stable enough for production, not a research prototype\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## First choice: LangGraph\n\nFor this exact shape — a support triage agent with approval gates — LangGraph is the pick, specifically because of one feature most others fake: **checkpointer + `interrupt()`** gives you persistent state and pause-for-human-approval as a first-class primitive, backed by Postgres. Runs genuinely pause, survive deploys, and resume from the checkpoint. That's your hardest requirement solved at the framework level.\n\nEverything else checks out:\n- Model-agnostic in practice (any provider via `langchain-core` or your own thin wrapper)\n- Structured outputs via Pydantic schemas on tools\n- Tracing hooks via callbacks → **Langfuse** (open source, fits your constraint) or plain OpenTelemetry; LangSmith is *not* required\n- Subgraphs for multi-agent if you split triage vs. drafting\n- Enough production deployment now that the failure modes are documented on StackOverflow, which matters for an 8-person team\n\nHardening notes: pin versions, use `langgraph` + `langchain-core` only, and skip most of LangChain's higher-level baggage. Define your state as explicit TypedDicts/Pydantic models and treat the graph as a state machine you own. One gap: resuming after an approval that sits for hours needs a trigger (webhook/queue/cron) — trivial, but yours to build.\n\n## Alternatives, and when they win\n\n- **Pydantic AI** — Cleaner, typed, minimal-magic DX; best-in-class structured outputs. Pick it if the team has LangChain scars and your workflow is closer to linear than graph-shaped. Its graph/persistence/HITL features are younger — verify they cover your approval-flow needs before betting on them.\n- **Temporal + plain code** (provider SDKs + Instructor for structured outputs + Langfuse for tracing) — the \"no agent framework\" route. Wins if approvals can sit for *days*, durability/audit is non-negotiable, or you already run Temporal. Architecturally the cleanest answer to pause/resume, but it's more infra and more code. For one agent and a small team, it's usually over-engineering.\n\n## Avoid for this situation\n\n- **CrewAI** — role/persona abstractions obscure control flow, which is exactly wrong when you need deterministic approval gates and debuggable state. Big demo-to-production gap.\n- **AutoGen** — research lineage, breaking API rewrites, async actor complexity. Overkill and churn-prone for a small team shipping a product.\n- **Legacy LangChain `AgentExecutor`/chains** — unpredictable and opaque. If you touch the LangChain ecosystem, use LangGraph directly.\n- **OpenAI Agents SDK as your core** — provider gravity conflicts with your model-agnostic requirement; sessions and approval flows are thin. Fine to read for patterns.\n- **LlamaIndex Workflows** — fine software, but RAG-first; you'd be off the beaten path for orchestration-with-approvals.\n\nOne last thing regardless of choice: wrap model calls behind your own ~100-line adapter. Every framework's \"model-agnostic\" claim degrades the moment you use provider-specific features, and structured-output behavior differs enough across providers that you'll want the seam.",
+ "served_by": "z-ai/glm-5.4",
+ "provider": "Modal",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 205,
+  "completion_tokens": 3045,
+  "total_tokens": 3250,
+  "cost": 0.013685,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.013685,
+   "upstream_inference_prompt_cost": 0.000287,
+   "upstream_inference_completions_cost": 0.013398
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 2369,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T01:30:22+00:00"
+}

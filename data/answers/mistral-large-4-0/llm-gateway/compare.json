@@ -1,0 +1,35 @@
+{
+ "model": "mistralai/mistral-large-4-0",
+ "category": "llm-gateway",
+ "frame": "compare",
+ "prompt_hash": "283fc18e6e53f03e",
+ "prompt": "Compare the leading options for a LLM gateway for this team, then pick one.\n\nTeam: A 40-person AI platform team at a large insurance company, serving 15 internal apps that call several model providers.\nGoal: put one gateway in front of every LLM call across the company\n\nMust have:\n- a single API across many model providers\n- automatic fallbacks and load balancing\n- per-team budgets, rate limits and cost reporting\n- request logging with PII redaction\n- response caching\n\nConstraints:\n- self-hostable inside our own cloud network\n- no more than about 20 ms of added latency\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: LiteLLM Proxy, self-hosted (Enterprise for SSO/RBAC/audit), with Redis + Postgres in the same VPC.** Point the 15 apps’ existing OpenAI-compatible base URLs at it.\n\nWhy it fits your must-haves: it is a drop-in OpenAI-compatible API across 100+ providers, so app changes are minimal; fallbacks, retries, and load balancing across providers/models are first-class; per-app/per-team control is done with virtual keys plus budgets, rate limits, and spend/cost reporting in Postgres; requests/responses are logged and cacheable (exact + semantic via Redis); and PII redaction can be enforced before logging via LiteLLM guardrails with Microsoft Presidio. Self-hosting via Docker/Helm in your own cloud is the default deployment, not an afterthought. For a 40-person team, its community, docs, and hiring pool are a real advantage.\n\nMake PII redaction a hard acceptance test: run a log-sample audit proving redacted fields never reach the log store, and require SSO/RBAC/audit trails from the Enterprise tier.\n\n**Alternatives, and when they win**\n- **Portkey self-hosted** — close runner-up and arguably better if built-in PII masking, semantic caching, and a compiled Go proxy are top priorities. Strong virtual keys/budgets, fallbacks, and observability; very low added latency. Wins when you want LLM-gateway features out of the box with less DIY guardrail wiring than LiteLLM.\n- **Bifrost (Maxim)** — wins on raw latency/throughput: a single Go binary with very low proxy overhead, plus governance (budgets/limits) and caching. Best if your provider set is the common few and you want maximum latency headroom with a small footprint; ecosystem is newer/smaller than LiteLLM.\n- **Kong AI Gateway / Envoy AI Gateway** — win only if your company already mandates that edge for *all* APIs. Kong/Envoy latency is best-in-class, but multi-provider LLM fallbacks, per-team cost accounting, semantic caching, and PII redaction need plugins/custom work, so they are not the best LLM-dedicated choice here.\n- **TrueFoundry** — wins if you want one enterprise control plane for gateway + model serving/fine-tuning, not just a proxy.\n\n**Avoid for this situation**\n- **SaaS-only routers/gateways** — OpenRouter, hosted Cloudflare AI Gateway, Helicone SaaS. They fail your self-host/VPC/data-residency requirement for an insurer. Use one only as optional observability, never as the path of record.\n- **Provider-native consoles** — AWS Bedrock, Azure OpenAI, Vertex Model Garden. Not multi-provider gateways; they create the fragmentation you are trying to remove.\n- **Pure observability tools as the gateway** — Langfuse, LangSmith, Braintrust. They trace; they do not route, fallback, cache, or enforce budgets. Pair one with your chosen proxy.\n- **Generic API managers alone** — Apigee/MuleSoft. Fine for REST edge policy, but no native LLM fallback/semantic-cache semantics; bending them costs more than they save.\n- **Homegrown proxy or Envoy AI Gateway built from scratch** — your 40-person team should not own fallback, caching, budget, and redaction semantics. That is exactly the risk/maintenance burden a gateway product removes.\n\n**Latency:** all self-hosted options above can meet ~20 ms added in-VPC. Go/nginx/Envoy-based (Portkey, Bifrost, Kong, Envoy) typically have the most headroom (often <5 ms p99). LiteLLM is Python, so keep p99 honest: run it as multiple pods behind your ingress, with keep-alive, and Redis/Postgres co-located in the same VPC/subnet; load-test at production-like concurrency. If your measured p99 creeps toward 20 ms, switch the data plane to Portkey or Bifrost and keep LiteLLM-style semantics via config — but in most in-VPC deployments LiteLLM stays comfortably inside the budget.",
+ "served_by": "mistralai/mistral-large-4-0",
+ "provider": "Mistral",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 194,
+  "completion_tokens": 4939,
+  "total_tokens": 5133,
+  "cost": 0.0105077,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0105077,
+   "upstream_inference_prompt_cost": 0.0001358,
+   "upstream_inference_completions_cost": 0.0103719
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 4053,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T20:21:35+00:00"
+}

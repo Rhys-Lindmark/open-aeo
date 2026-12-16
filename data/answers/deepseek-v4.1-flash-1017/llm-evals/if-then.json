@@ -1,0 +1,35 @@
+{
+ "model": "deepseek/deepseek-v4.1-flash-1017",
+ "category": "llm-evals",
+ "frame": "if-then",
+ "prompt_hash": "e639eb47ede3ea3e",
+ "prompt": "I'm advising A 5-person AI team at a legal-tech startup shipping a retrieval-augmented contract review feature. They need to set up systematic evals so prompt and model changes stop causing silent regressions\n\nRequirements:\n- versioned datasets of test cases\n- LLM-as-judge plus custom code scorers\n- CI integration that blocks a deploy on regressions\n- a human annotation and review queue\n- side-by-side comparison of prompts and models\n\nConstraints:\n- customer contracts must stay in our own cloud\n- under $500 per month\n\nUnder what conditions would you pick each serious LLM evaluation platform option, and which one fits this team best as described?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: yes — a self-hosted two-piece stack: Langfuse (self-hosted) as the eval/review system of record + Promptfoo as the CI regression gate.** If forced to pick one product, pick **Langfuse self-hosted**; if the CI gate is the only must-have, pick **Promptfoo**. I would **not** pick a SaaS-only eval platform for raw customer contracts.\n\nWhy this fits: both are open-source/self-hostable in your VPC, so contracts stay in your cloud. Promptfoo gives git-versioned YAML/JSON datasets, prompt/model matrix comparisons, custom JS/Python scorers, LLM-as-judge assertions, and non-zero CI exits to block deploys. Langfuse gives datasets/experiments, tracing, prompt management, LLM-as-judge evaluators, custom scores via SDK/API, human annotation/review queues, and side-by-side playground/experiment views. Under $500/month is realistic for OSS licenses/infra if you control judge-model token spend; use a private/approved judge model or local model, because LLM-as-judge calls are still a data flow.\n\n| Platform | Pick it when | Fit for this team |\n|---|---|---|\n| **Promptfoo** | CI-first regression testing, git-versioned datasets, custom code scorers, model/prompt matrices. | **Best CI layer.** Weak native human-review queue; pair with Langfuse or Label Studio. |\n| **Langfuse self-hosted** | You want one OSS system of record for datasets, experiments, tracing, prompt management, LLM judges, custom scores, and human annotation queues. | **Best core/review layer.** CI gating is scriptable via SDK/API rather than as turnkey as Promptfoo. |\n| **Arize Phoenix self-hosted** | Observability/RAG tracing and notebook-style evals are primary; team is comfortable with OSS. | Good alternative if observability matters more than annotation/CI turnkey. |\n| **LangSmith** | Team is LangChain-centric and SaaS or enterprise self-host/VPC is acceptable. Strong eval/tracing/annotation. | Disqualified here unless enterprise private deployment fits budget; SaaS sends contracts out. |\n| **Braintrust** | You want polished experiments, comparisons, CI, and eval workflows and can pay/private-deploy. | Great product, but SaaS disqualified for contracts; enterprise self-host likely over $500. |\n| **Humanloop** | Prompt management plus human review loops are central and you can get private deployment. | Strong workflow fit, but only if VPC/self-host and budget are solved. |\n| **DeepEval + Confident AI** | Python/pytest-native CI and custom metrics are the center of gravity. | Use the OSS DeepEval library inside CI; Confident AI cloud only if contracts are allowed. |\n| **W&B Weave** | You already use W&B and need experiment tracking/evals. | Only with private/self-host and budget; otherwise data/residency risk. |\n| **Vellum, HoneyHive, Galileo, Maxim, Patronus** | Enterprise procurement, private deployment, advanced monitoring/eval are required. | Usually overkill and over $500 for a 5-person team; avoid unless private deployment is contracted. |\n| **Ragas** | You need RAG-specific metric libraries. | Not a platform; embed inside Promptfoo/DeepEval, don’t use standalone for this. |\n\n**Avoid for this situation:** SaaS-only eval platforms for raw contracts — e.g. LangSmith cloud, Braintrust cloud, Humanloop cloud, Vellum, Confident AI cloud, HoneyHive/Galileo/Patronus — unless you have a contractual VPC/self-host + no-retention deal that fits budget. Avoid LLM-judge-only evals with no deterministic checks; legal contract review needs exact clause/citation/schema/redline checks. Avoid tools with no CI exit code and no human annotation queue. Avoid enterprise platforms with long procurement and >$500/month for a 5-person team.\n\n**Bottom line:** choose **self-hosted Langfuse + Promptfoo in CI**. If the team insists on one product, use **Langfuse self-hosted** and write a small CI harness; Promptfoo alone only if human review can be handled by a separate self-hosted annotation tool such as Label Studio.",
+ "served_by": "deepseek/deepseek-v4.1-flash-1017",
+ "provider": "Relace",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 220,
+  "completion_tokens": 6228,
+  "total_tokens": 6448,
+  "cost": 0.0006404,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0006404,
+   "upstream_inference_prompt_cost": 1.76e-05,
+   "upstream_inference_completions_cost": 0.0006228
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 5428,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T01:11:08+00:00"
+}

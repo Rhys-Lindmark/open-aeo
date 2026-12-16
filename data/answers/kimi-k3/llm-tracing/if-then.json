@@ -1,0 +1,35 @@
+{
+ "model": "moonshotai/kimi-k3",
+ "category": "llm-tracing",
+ "frame": "if-then",
+ "prompt_hash": "f1a3d5287d7c9cff",
+ "prompt": "I'm advising A 15-person startup running multi-step customer support agents in production, about 1 million traces a month. They need to get visibility into what the agents do in production and why they fail\n\nRequirements:\n- nested traces of every LLM call, tool call and retrieval step\n- cost and latency broken down per user and per feature\n- OpenTelemetry compatibility\n- replaying a failed trace with a changed prompt\n- framework-agnostic SDKs for Python and TypeScript\n\nConstraints:\n- open source with a self-hosted option\n- under $1,000 per month if using the managed cloud\n\nUnder what conditions would you pick each serious LLM observability and tracing tool option, and which one fits this team best as described?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## First choice: Langfuse (self-hosted OSS)\n\nIt's the only tool that cleanly checks every box without contortions:\n\n- **Nested traces**: spans for LLM calls, tools, retrieval, nested arbitrarily — core strength.\n- **Cost/latency per user and feature**: native `user_id`, `session_id`, tags, and metadata; token-level cost tracking with model price tables, plus dashboards and an API for slicing by any dimension.\n- **OTel**: Python SDK v3 and JS SDK v4 are built on OpenTelemetry, and there's an OTLP ingestion endpoint.\n- **Replay with a changed prompt**: jump from any failed generation into the Playground, edit the prompt/model, re-run; prompt management with versioned labels makes \"prompt changed, redeploy, compare\" a real workflow.\n- **Python + TS SDKs, framework-agnostic**: yes, plus integrations for LangChain, LlamaIndex, Vercel AI SDK, etc.\n- **OSS + self-host**: core is MIT.\n\n**Budget caveat**: at 1M *multi-step* traces you're ingesting ~10–30M observations/month. On Langfuse Cloud that will likely land near or above $1k (verify against current pricing). Self-hosting is the right move at this volume: v3 needs Postgres, ClickHouse, Redis, and blob storage — roughly $200–500/month in infra on modest hardware, plus someone's time for upgrades. For a 15-person team that's the right trade; just assign an owner.\n\n## Alternatives and when they win\n\n- **Arize Phoenix**: pick it if the team is evals/experimentation-first rather than production-analytics-first. Fully OTel-native, Apache 2.0 (no gated EE features), single-container self-host, good span-level playground replay. Weaker on per-user/per-feature cost dashboards, and the TS side is less mature than Python.\n- **Helicone**: pick it if you want the fastest possible rollout via a gateway/proxy across many providers, with cost analytics out of the box. Sessions give you nesting, but tracing semantics are shallower, the replay/experiment tooling is thinner, and the proxy-in-critical-path tradeoff needs thought (mitigable with async logging or the self-hosted gateway).\n- **LangSmith / Braintrust**: arguably better trace UX, datasets, and replay than anything OSS — but both are closed source with self-host only on enterprise tiers, so they fail your stated constraints. If the team later relaxes \"open source,\" revisit these; LangSmith's per-trace pricing could actually fit 1M traces under $1k before seats.\n- **Honeycomb**: best-in-class arbitrary-dimension slicing on OTel data and would fit the budget — but closed source, no self-host, and zero LLM-specific features (no prompt management or replay).\n\n## What I'd avoid here\n\n- **Datadog / New Relic LLM observability**: closed, priced in ways that get painful at 10M+ spans, weak prompt tooling, no self-host.\n- **DIY OTel → Tempo/Jaeger + Grafana**: satisfies OSS and OTel on paper, but you'd be rebuilding cost attribution, prompt management, and replay yourself — a poor use of a 15-person team's time.\n- **Weave, Lunary, Opik, LangWatch and other smaller tools**: either closed-source at this tier or meaningfully smaller ecosystems than Langfuse/Phoenix; not worth the ecosystem risk for a production dependency.\n\n## One honest nuance on \"replay\"\n\nAll of these tools replay *an LLM call* with a changed prompt. None do true deterministic replay of a full multi-step agent trajectory with mocked tool responses out of the box — if that's what the team means by replay, it's custom harness work regardless of vendor. Langfuse's datasets/experiments get you closest for batch re-runs.\n\n**Bottom line: Langfuse, self-hosted.** Phoenix is the credible second if evals-heavy workflows dominate; everything else either fails the OSS/self-host constraint or trades away too much tracing depth.",
+ "served_by": "moonshotai/kimi-k3",
+ "provider": "Particle AI",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 288,
+  "completion_tokens": 5116,
+  "total_tokens": 5404,
+  "cost": 0.077748,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.077748,
+   "upstream_inference_prompt_cost": 0.001008,
+   "upstream_inference_completions_cost": 0.07674
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 4268,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T20:16:11+00:00"
+}

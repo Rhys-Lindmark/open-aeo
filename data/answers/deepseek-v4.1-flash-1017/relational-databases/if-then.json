@@ -1,0 +1,35 @@
+{
+ "model": "deepseek/deepseek-v4.1-flash-1017",
+ "category": "relational-databases",
+ "frame": "if-then",
+ "prompt_hash": "22c89b5e2c6af206",
+ "prompt": "I'm advising A 10-person team building a multi-tenant logistics SaaS in Go, expecting to reach about 5 TB of data within three years. They need to choose the primary transactional database, both the engine and how it is hosted\n\nRequirements:\n- full ACID transactions and strong consistency\n- a path to horizontal scale without hand-rolled sharding\n- read replicas in at least two regions\n- mature drivers, migration tooling and backups\n\nConstraints:\n- fully managed, because the team has no DBA\n- under $1,500 per month in the first year\n\nUnder what conditions would you pick each serious relational database option, and which one fits this team best as described?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: Amazon Aurora PostgreSQL (Serverless v2) with Aurora Global Database** — primary in one region, a read replica in the primary region, and a cross-region read replica/secondary cluster. Use `pgx`, `goose`/`golang-migrate`/Flyway, and AWS Backup.\n\nThis fits the team best if you interpret “strong consistency” as ACID/strong on writes and critical reads, while cross-region replicas are for read scaling/DR and can be slightly stale. 5 TB is a storage figure, not proof you need distributed SQL. Cost can fit under $1,500/month in year one if data ramps gradually and replicas are modest; at full 5 TB replicated to two regions, storage alone is roughly $1k/month before compute/backup/transfer, so validate. If every read from every region must be strongly consistent, Aurora Global does not provide that and no affordable option here really does.\n\n| Option | Pick when | For this team |\n|---|---|---|\n| **Aurora PostgreSQL** | Postgres semantics, read-heavy scale, single-primary writes acceptable, cross-region read replicas, mature Go tooling, managed ops. | **Best fit.** Use Global Database; treat Aurora Limitless/write sharding as a later escape hatch, not day-one. |\n| **Amazon RDS PostgreSQL / Google Cloud SQL PostgreSQL / Azure Database for PostgreSQL Flexible Server** | Simplest managed Postgres, low budget, one primary, cross-region read replica for DR/read scaling. | Good budget fallback, but weaker multi-region and no native write horizontal scale. |\n| **CockroachDB Cloud** | You truly need multi-region active-active writes, geo-partitioned tenants, and native horizontal scale; Go `pgx` works. | Technically strong, but multi-region Dedicated likely exceeds $1,500/month and adds operational quirks. Pick only if write scale is a hard day-one requirement. |\n| **YugabyteDB Aeon** | You need Postgres-compatible distributed SQL and Cockroach/Spanner are too expensive; can tolerate a smaller-vendor maturity tradeoff. | Worth a bakeoff if strict write sharding is mandatory; not first choice for a no-DBA team. |\n| **Google Cloud Spanner (PostgreSQL interface)** | Global strong consistency, huge scale, and 99.999% availability justify cost. | Avoid here; multi-region Spanner will not fit the budget. |\n| **Azure Cosmos DB for PostgreSQL (Citus)** | You are Azure-standard and need managed sharded Postgres. | Verify cross-region read-replica/HA details carefully; not as clean a fit as Aurora for this constraint set. |\n| **PlanetScale / TiDB Cloud (MySQL-compatible)** | MySQL is acceptable and you want managed Vitess/TiDB sharding and global replicas. | Only if MySQL/FK/cross-shard transaction behavior is acceptable; not first for a Postgres-oriented Go team. |\n\n**Avoid:** self-managed Postgres/Citus on EC2/Kubernetes or hand-rolled tenant sharding — no DBA. Avoid Spanner or CockroachDB Dedicated multi-region under a hard $1,500 budget. Avoid NoSQL for the core transactional/logistics ledger. Avoid Aurora Limitless or PlanetScale as default without proving write-sharding and transaction/FK behavior.\n\n**Bottom line:** choose **Aurora PostgreSQL Global Database** unless native write sharding across regions is a hard requirement; then evaluate **CockroachDB Cloud** or **YugabyteDB Aeon**, knowing the budget and complexity get tighter.",
+ "served_by": "deepseek/deepseek-v4.1-flash-1017",
+ "provider": "Sail Research",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 225,
+  "completion_tokens": 9300,
+  "total_tokens": 9525,
+  "cost": 0.00281025,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.00281025,
+   "upstream_inference_prompt_cost": 2.025e-05,
+   "upstream_inference_completions_cost": 0.00279
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 8532,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T20:21:36+00:00"
+}

@@ -1,0 +1,35 @@
+{
+ "model": "qwen/qwen3.8-flash",
+ "category": "document-parsing",
+ "frame": "plain",
+ "prompt_hash": "f12f14ba631707b6",
+ "prompt": "We are A 15-person mortgage-tech company processing about 50,000 pages a day of PDFs, scans and bank statements.\n\nWe need to turn messy documents into structured data for underwriting and for retrieval-augmented search\n\nRequirements:\n- accurate extraction of complex, multi-page tables\n- handles scanned and partly handwritten pages\n- structured JSON output that follows a given schema\n- layout-aware chunking for retrieval\n- per-field confidence scores\n\nConstraints:\n- zero data retention\n- around $0.01 per page or less\n\nWhich document parsing API should we use?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## Bottom line\n\nIf **“zero data retention” is absolute**—meaning no vendor-side content storage, no logs containing document text, and no contractual exceptions—**I would not recommend any public managed document-parsing API**. In that case, the only realistic path is **self-hosted parsing** inside your VPC, e.g. **Docling + TableFormer + PaddleOCR/Surya**, served as an internal API.\n\nIf zero retention can be satisfied with **enterprise legal terms, private endpoints, customer-managed keys, disabled content logging, and output stored only in your control plane**, my first choice is:\n\n> **Azure AI Document Intelligence v4.1 — Layout/Read + schema post-processing**  \n> *Use custom-label/prebuilt extraction only if the final per-page price can be verified below your $0.01/page budget.*\n\n---\n\n## Why Azure AI Document Intelligence is the best managed first choice\n\nIt is the closest single managed API to your full requirements:\n\n- **Complex tables:** Layout/table blocks with coordinates, rows, columns, cells; still requires multi-page stitching logic.\n- **Scanned + partly handwritten pages:** Good printed/handwritten OCR for financial docs.\n- **Confidence scores:** Word/line/cell confidence from Read/Layout; field-level confidence if you use custom labels/prebuilt models.\n- **Structured JSON:** Native JSON output; you map it to your exact JSON Schema.\n- **Layout-aware chunks for RAG:** Use returned paragraph/section/table blocks to build page- and table-aware chunks.\n- **Cost:** Layout is roughly **$1.50 per 1,000 pages** = **$0.0015/page**, which is well under your $0.01/page target at 1.5M pages/month.  \n  *Caveat:* prebuilt/custom extraction models can exceed $0.01/page, so confirm current pricing.\n\nYou will still need:\n\n- multi-page table fragment stitching;\n- schema validation;\n- field-confidence derivation;\n- a review queue for low-confidence fields.\n\n---\n\n## Main alternatives worth considering\n\n### 1. **AWS Textract**\n\n**Best when:** you are already deep in AWS and want low-cost async document/form/table extraction with confidence scores.\n\nUse **Textract Async** if possible:\n\n- Around **$0.005/page** = **$7,500/month** at 1.5M pages/month.\n- Extracts text, key-value pairs, tables, forms, and confidence values.\n- JSON output is native.\n\n**Weaknesses:**\n\n- Weaker native layout-aware chunking than Azure/Unstructured.\n- Multi-page table continuity still needs custom stitching.\n- Output often ends up in customer-controlled S3; retention/logging terms need careful review.\n\n**Use when:** Textract’s table/form confidence is good enough and AWS infrastructure control is acceptable.\n\n---\n\n### 2. **Google Document AI**\n\n**Best when:** you are on Google Cloud and want low-cost layout/OCR/table parsing, especially for multilingual or mixed document sets.\n\nUse **Document AI Layout Parser / Form Parser** as starting points.\n\n**Strengths:**\n\n- Good layout and table extraction.\n- Can be cheap depending on model tier.\n- Useful for RAG if you parse layout blocks into chunks.\n\n**Weaknesses:**\n\n- Native per-field confidence/schema enforcement may be less turnkey than Azure custom labels.\n- Multi-page financial tables still require post-processing.\n- Need to verify retention/log policies under your legal requirements.\n\n**Use when:** you are GCP-native and want low-cost layout parsing more than strict schema-field confidence.\n\n---\n\n### 3. **Unstructured.io API**\n\n**Best when:** your #1 priority is **RAG-ready layout-aware chunking** rather than underwriting-grade field confidence.\n\n**Strengths:**\n\n- Strong for converting messy PDFs/scans into structured elements/chunks.\n- Table-aware partitioning and Markdown/HTML table output.\n- Good metadata, coordinates, page numbers, element types.\n\n**Weaknesses for your case:**\n\n- Not as strong for **per-field confidence scores**.\n- High-res/table extraction modes may push cost above $0.01/page.\n- Zero-data-retention terms need enterprise-level verification.\n- Better for retrieval preprocessing than for regulated underwriting extraction.\n\n**Use when:** retrieval chunking is the primary need, and underwriting fields can be extracted later with a second pass.\n\n---\n\n## What I would avoid for this situation\n\n### Avoid using **OpenAI/Anthropic/Google Gemini vision APIs as the primary parser**\n\nProducts like **GPT-4o**, **Claude vision**, or **Gem",
+ "served_by": "qwen/qwen3.8-flash",
+ "provider": "Alibaba",
+ "finish_reason": "length",
+ "usage": {
+  "prompt_tokens": 244,
+  "completion_tokens": 16000,
+  "total_tokens": 16244,
+  "cost": 0.0075566,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0075566,
+   "upstream_inference_prompt_cost": 3.66e-05,
+   "upstream_inference_completions_cost": 0.00752
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 14990,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T20:17:36+00:00"
+}

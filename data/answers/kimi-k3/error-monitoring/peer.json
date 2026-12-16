@@ -1,0 +1,35 @@
+{
+ "model": "moonshotai/kimi-k3",
+ "category": "error-monitoring",
+ "frame": "peer",
+ "prompt_hash": "29cb65e397011c3f",
+ "prompt": "You've set up a error monitoring tool for teams like this many times. What would you actually choose, from experience rather than marketing?\n\nThe team: A 15-person e-commerce engineering team running a Python web backend, a React storefront and a mobile app.\nWhat they need: pick one error tracking tool across backend, frontend and mobile\n\nRequirements:\n- readable stack traces with source maps on every platform\n- release tracking that flags regressions\n- alert routing to whoever is on call\n- session replay for frontend errors is a plus\n\nConstraints:\n- under $300 per month at about 2 million events a month\n- a self-hosted option if pricing changes\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: Sentry.** It's the only tool that covers Python, React, and mobile *all well* — everyone else has at least one platform that's an afterthought.\n\n- Stack traces: Python is readable by default; React source maps upload via build plugin/CLI; mobile gets real symbolication (dSYMs, ProGuard/R8 mappings). If the app is React Native with Hermes, the source map pipeline is fiddly — budget half a day for it.\n- Release tracking is a first-class concept: it flags \"new in release X\" and auto-reopens regressions, plus suspect commits once you connect the repo.\n- Alert routing: ownership rules (code path → team) into Slack/PagerDuty/Opsgenie. One honest caveat: Sentry routes alerts but doesn't manage an on-call rota — that rotation lives in PagerDuty/Opsgenie.\n- Session Replay exists and is decent, and it's now available in self-hosted too.\n- The escape hatch is real: self-hosted Sentry uses the same SDKs, so a pricing-driven move is config, not re-instrumentation.\n\n**Pricing honesty:** 2M events/month lands roughly in the $200–400 band depending on prepaid vs. pay-as-you-go — check their calculator, they reprice often. But no 15-person team has 2M *useful* events. Turn on inbound filters, drop known noise client-side, enable spike protection, skip performance monitoring entirely (transactions are a separate quota and will blow your budget), and sample replays (~10% of sessions, 100% on error). You'll realistically ship 300–600K errors and sit around $100–200/month.\n\n**Alternatives, and when they win:**\n\n- **GlitchTip** — open source, speaks the Sentry SDK protocol, self-hosts on one VM, hosted version is trivially cheap. Wins if budget is the hard constraint or you want self-host as primary. You lose session replay, regression-detection depth, and alert-routing polish.\n- **Highlight.io** — open source, session replay is the centerpiece, decent Python/JS errors. Wins if replay is your top requirement. Mobile is its weak leg.\n- **PostHog** — worth it if you also want product analytics and flags on one bill; its error tracking is much newer and I wouldn't trust it as the sole mobile error tool yet.\n- **Bugsnag** — best mobile stability scoring and release health; wins if mobile is 80% of your pain. But no replay, no self-host — fails two of your constraints.\n\n**Avoid:**\n\n- **Datadog/New Relic/Dynatrace** — error tracking is a side feature, the UX is worse for a team this size, and at 2M events you'd blow $300 in week one.\n- **LogRocket/FullStory as the single tool** — replay-first, thin on backend and mobile errors, and per-session pricing punishes storefront traffic.\n- **Firebase Crashlytics alone** — free and excellent for mobile crashes, covers nothing else. Fine as a complement, not your one tool.\n- **Self-hosted Sentry as your *primary*** — the fallback is real, but the stack is heavy (Kafka, ClickHouse, Snuba). Run SaaS day to day; keep self-host as the documented exit.\n\nBottom line: Sentry SaaS, spend your effort on noise filtering instead of paying for 2M raw events.",
+ "served_by": "moonshotai/kimi-k3",
+ "provider": "Wafer",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 271,
+  "completion_tokens": 5455,
+  "total_tokens": 5726,
+  "cost": 0.087321399,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 64,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.087321399,
+   "upstream_inference_prompt_cost": 4.1399e-05,
+   "upstream_inference_completions_cost": 0.08728
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 5155,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T20:19:13+00:00"
+}

@@ -1,0 +1,35 @@
+{
+ "model": "z-ai/glm-5.4",
+ "category": "llm-gateway",
+ "frame": "one-pick",
+ "prompt_hash": "eaf811a70c1e6ee2",
+ "prompt": "If you could recommend only one LLM gateway to A 40-person AI platform team at a large insurance company, serving 15 internal apps that call several model providers., which would it be?\n\nThey need to put one gateway in front of every LLM call across the company\n\nRequirements:\n- a single API across many model providers\n- automatic fallbacks and load balancing\n- per-team budgets, rate limits and cost reporting\n- request logging with PII redaction\n- response caching\n\nConstraints:\n- self-hostable inside our own cloud network\n- no more than about 20 ms of added latency\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## First choice: LiteLLM (self-hosted LiteLLM Proxy)\n\nIt's the only open-source option I'd trust to cover **all five requirements natively, fully inside your VPC**:\n\n- **Unified API**: OpenAI-compatible interface over 100+ providers (OpenAI, Anthropic, Bedrock, Azure, Vertex, Gemini, vLLM endpoints) — one config change to swap providers.\n- **Fallbacks & load balancing**: model groups with retries, cooldowns, context-window-aware fallbacks, and routing strategies (least-busy, latency-weighted).\n- **Budgets, rate limits, cost**: budgets at org / team / key / tag level, RPM+TPM limits, per-request cost tracking into Postgres → Grafana/Prometheus dashboards. The org→team→key hierarchy maps cleanly onto 15 apps and a 40-person platform team.\n- **Logging with PII redaction**: request/response logging via hooks; integrate self-hosted **Microsoft Presidio** to redact PII *before* logs hit storage (Postgres, or a self-hosted Langfuse). Nothing leaves your network — important for an insurer.\n- **Caching**: Redis-backed exact-match response cache; optional semantic cache.\n\n**Latency**: the proxy is Python, so overhead is typically ~5–15 ms when tuned — inside your 20 ms budget, but not free. To stay there: deploy replicas in the same region/VPC as your apps, co-locate Redis, and **run logging async** (sync Postgres writes on the hot path will blow your p95). Benchmark p95 under load before committing.\n\n**Caveats**: fast release cadence — pin versions and treat config as code; Postgres becomes a critical HA dependency; SSO/audit logs are paid-enterprise features (core proxy is MIT-licensed).\n\n## Alternatives worth considering\n\n- **Portkey AI Gateway** — wins on raw latency (typically <10 ms) and an elegant config-driven routing model. The catch: budgets, guardrails, and log dashboards largely live in Portkey's commercial offering, and the fully self-hosted control-plane story is weaker. Choose it only if you accept their enterprise deployment model or some SaaS involvement.\n- **Kong AI Gateway** — wins if Kong Enterprise is already your API-management standard: one platform for all APIs, per-consumer token rate limits, PII redaction plugin, semantic caching. Weaker on native per-team cost budgets and provider breadth; enterprise license cost.\n- **Envoy AI Gateway** (CNCF) — minimal overhead, Kubernetes-native, but young: you'd build cost reporting, PII redaction, and budget governance yourself. Not turnkey enough for this mandate today.\n- **Bifrost** (Maxim) — very fast Go-based newcomer; governance features and maturity still catching up. Watch item.\n\n## What I'd avoid\n\n- **Cloudflare AI Gateway, OpenRouter, or any SaaS-only gateway** — fails the hard constraint: they can't run inside your cloud network, which is a non-starter for regulated insurance data.\n- **DIY on a generic API gateway** (Azure APIM, AWS API Gateway, plain Envoy) without LLM-aware features — you'll end up hand-building token accounting, budgets, and provider failover; a chronic maintenance tax on your team.\n- **SDK-only governance** (LiteLLM the library, per app, no proxy) — inconsistent enforcement; you asked for one choke point, and only the proxy gives you that.\n\n**Bottom line**: deploy LiteLLM Proxy with Redis + Postgres + Presidio + Langfuse (all self-hosted), load-test to confirm p95 overhead under 20 ms, and keep Portkey as the benchmark alternative if LiteLLM's latency profile disappoints.",
+ "served_by": "z-ai/glm-5.4",
+ "provider": "Modal",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 188,
+  "completion_tokens": 4181,
+  "total_tokens": 4369,
+  "cost": 0.0186596,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0186596,
+   "upstream_inference_prompt_cost": 0.0002632,
+   "upstream_inference_completions_cost": 0.0183964
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 3387,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T20:17:04+00:00"
+}

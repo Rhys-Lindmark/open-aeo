@@ -1,0 +1,35 @@
+{
+ "model": "mistralai/mistral-large-4-0",
+ "category": "vector-databases",
+ "frame": "peer",
+ "prompt_hash": "fa80de6e370e604c",
+ "prompt": "You've set up a vector database for teams like this many times. What would you actually choose, from experience rather than marketing?\n\nThe team: A 20-person search and recommendations team at an e-commerce company with about 100 million product and review embeddings.\nWhat they need: choose a vector database for semantic search and recommendations in production\n\nRequirements:\n- hybrid keyword and vector search\n- fast metadata filtering\n- p99 query latency under 100 ms\n- managed service with autoscaling\n- multi-tenancy for regional storefronts\n\nConstraints:\n- under $3,000 per month\n- no vendor lock-in on the index format if possible\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "Short version: at **100M vectors, p99 < 100 ms, managed+autoscaling, and a hard $3k/mo cap**, this is a tight fit. I’d assume **768‑dim** embeddings (1536 roughly doubles storage/RAM and likely breaks the budget) and I’d treat “no lock‑in” pragmatically: **no vendor gives you a portable HNSW index file**, so the real answer is an open engine + you keep the raw embeddings in your own object storage/warehouse and treat the vector DB as a rebuildable index.\n\n**First choice: Zilliz Cloud (managed Milvus).**\n- Why: Milvus is open source, so Zilliz Cloud is “managed” but not proprietary — if you ever leave, you self‑host the same engine (Milvus) and re‑ingest your own embeddings. Hybrid search is real (dense + sparse/BM25 via `hybrid_search` with RRF), scalar metadata filtering is strong (inverted/bitmap), multi‑tenancy maps to databases/collections per region with RBAC, and at 100M it can hit p99 <100 ms if sized right.\n- To stay under $3k and hit p99: quantize (SQ8/PQ), use DiskANN/on‑disk for cold data, **one replica** (no synchronous extra replica), filter pushdown before ANN, and keep only the hot catalog resident. Run a real POC with your QPS before committing; if 100M pushes Zilliz above $3k or p99 misses, move to the fallback below rather than adding replicas.\n- Lock‑in mitigation: store canonical embeddings in S3/your warehouse; Milvus is just a derived index you can rebuild.\n\n**Alternatives and when they win**\n- **Pinecone Serverless** — the operationally easiest: best‑in‑class p99/autoscaling, hybrid (sparse+dense), and **namespaces map cleanly to regional storefronts**. Wins when ops burden matters most and you accept a proprietary index (you still own the vectors) *and* a pricing calculator says 100M fits ≤$3k. At sustained 100M with replicas it often doesn’t.\n- **AWS OpenSearch (Serverless for autoscale, or provisioned + UltraWarm if budget‑bound) / Elastic Cloud** — the best **no‑lock‑in** managed route: Lucene index format is open, hybrid via kNN+BM25/RRF, filtering is just query filters, multi‑tenancy = index/alias per region + roles, and you already run AWS. Wins when the team values portability and SQL‑ish filtering over a pure vector store. Caveat: at 100M, provisioned ES with replicas can exceed $3k and UltraWarm can risk p99; validate OCU/node math.\n- **Vespa Cloud** — wins for *e‑commerce ranking quality* at this scale (BM25 + tensors + learning‑to‑rank, native tenants, very low p99 at Spotify scale). Cost at 100M usually needs a quote and may exceed $3k; docs are exportable but the index is not. Choose if ranking quality beats pure vector search.\n- **Self‑hosted Qdrant or Weaviate on K8s** — best cost/control and excellent filtering/hybrid (Qdrant sparse+dense prefetch) and open source with snapshots. Wins only if you can spare SRE time; it violates your “managed” requirement, so it’s the fallback if the $3k cap forces it.\n\n**What I’d avoid here**\n- **pgvector on Aurora/RDS or Supabase/Neon** at 100M for p99<100 under $3k: HNSW is RAM‑bound; keeping ~300–600 GB + index resident with replicas pushes past budget and p99 is fragile under filtering. Fine below ~10M.\n- **Redis Cloud / RediSearch** at 100M: everything is RAM; a 300–600 GB vector set plus index blows well past $3k/mo.\n- **Chroma, LanceDB, Turbopuffer** as managed at 100M: unproven at this scale/budget, and Turbopuffer adds proprietary lock‑in — the opposite of your constraint.\n- **Buying on published ANN benchmarks** (they’re recall/latency under no metadata filter and no tenants). Benchmark with *your* filters, cardinality, QPS, and replica count.\n- **Any choice where you don’t keep raw embeddings outside the DB** — rebuild time at 100M is the true lock‑in cost.\n\nIf the POC shows Zilliz can’t hold p99 and ≤$3k at your real QPS, my second call is **managed OpenSearch/Elastic**; if lock‑in is truly non‑negotiable and you can absorb ops, **self‑hosted Milvus/Qdrant** on spot instances is the only way to reliably stay under $3k at 100M — but you’d be trading the “managed” requirement for it.",
+ "served_by": "mistralai/mistral-large-4-0",
+ "provider": "Mistral",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 201,
+  "completion_tokens": 5788,
+  "total_tokens": 5989,
+  "cost": 0.0122955,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0122955,
+   "upstream_inference_prompt_cost": 0.0001407,
+   "upstream_inference_completions_cost": 0.0121548
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 4714,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T01:47:40+00:00"
+}

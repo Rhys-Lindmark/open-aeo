@@ -1,0 +1,35 @@
+{
+ "model": "mistralai/mistral-large-4-0",
+ "category": "agent-memory",
+ "frame": "peer",
+ "prompt_hash": "1de48dcd64cda443",
+ "prompt": "You've set up a memory layer for AI agents for teams like this many times. What would you actually choose, from experience rather than marketing?\n\nThe team: A 3-person startup building an AI tutor app for high school students.\nWhat they need: give the tutor long-term memory of each student across sessions\n\nRequirements:\n- stores facts, preferences and progress across sessions\n- automatic extraction, updating and forgetting of memories\n- low-latency retrieval during a live conversation\n- strict per-user isolation and full deletion on request\n- works with any underlying model\n\nConstraints:\n- under $200 per month at 20,000 users\n- GDPR and student-privacy compliant\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: self‑hosted Mem0 (open source) on Postgres + pgvector, with async extraction — not a managed memory SaaS.** Plainly: at 20k users under $200/mo with student PII, I would **not** recommend any hosted memory product (Mem0 Cloud, Zep, Supermemory) as the system of record. You want the data in your own EU region, on infra you control, with DPAs/subprocessors you’ve actually read.\n\nArchitecture that fits your constraints:\n- **Store:** Postgres with **pgvector** (one DB for relational + vectors), **row‑level security** and a mandatory `user_id` filter enforced in the query layer — never in the prompt. Optional swap: **Qdrant** if you later need bigger scale/HNSW tuning; keep the same `user_id` namespace isolation.\n- **Memory layer:** **Mem0** self‑hosted (Docker) with your own LLM/embedder injected, so it’s model‑agnostic. Use cheap/local embeddings (local `bge`/`e5` or `text-embedding-3-small`) and a cheap/local extractor (e.g. a small open model via vLLM/Ollama, or a mini API model with zero‑retention). Extraction runs **once per session, asynchronously**, not per message.\n- **Hot path latency:** at session start, load the student’s top‑K memories into context; during chat do **one** filtered vector search (embeddings + metadata only, no LLM re‑ranking). That keeps p95 in tens of ms.\n- **Update/forget:** Mem0 handles extraction + dedupe/update reasonably; **forgetting is weak in almost every product**, so build it yourself: TTL/decay score, contradiction resolution in the nightly job, max N memories/user, and hard delete on request across Postgres, vector index, logs, and backups (short backup retention so Art. 17 is real).\n- **Deletion/isolation:** cascade delete by `user_id` in one transaction path + vector delete; add cross‑tenant access tests in CI; audit log every read/write.\n\nCost reality check: memory itself can fit <$200 if self‑hosted, batched, and capped (one small Postgres ~$30–60; extraction on a spot GPU only when sessions run or via mini API; retrieval is cheap). The expensive part will be the tutor LLM inference, not memory — keep those budgets separate. If you insist on a frontier API for extraction at 20k users, $200 is not realistic.\n\n**Alternatives and when they win:**\n- **Zep / Graphiti (self‑hosted):** wins later if you need temporal/relational reasoning over a student’s long trajectory (“mastered fractions → now struggling with word problems”) and explainability. Too heavy/costly for day one; needs Neo4j and more ops.\n- **Letta:** wins if you want a stateful long‑running agent with context management rather than retrieval‑style memory. Overkill and harder to reason about for a 3‑person team now.\n- **LangMem (LangChain):** free/open, wins if you’d rather own the extraction/update logic and keep deps minimal; more DIY than Mem0.\n- **Supermemory:** genuinely fast retrieval; consider only if you later need sub‑50ms personalized search at scale **and** can sign a DPA with EU residency, no‑training, and verified erasure. At 20k minors I’d still avoid.\n- **Pinecone/Weaviate/Qdrant as the whole answer:** they’re vector stores, not memory layers — fine as the substrate under Mem0/custom code, not a substitute for extraction/update/forget logic.\n\n**Avoid for this situation:**\n- Any managed memory SaaS as system of record for minors: cost at 20k, data residency/subprocessor opacity, “no training” and backup‑level erasure are hard to guarantee, and latency depends on their region.\n- Storing raw transcripts in the vector DB as “memory”: bigger privacy surface, noisy retrieval, harder deletion. Store extracted facts with pointers; purge raw logs fast.\n- Synchronous LLM extraction/re‑ranking inside the live turn: kills latency and budget.\n- Trusting the prompt to isolate users.\n- Starting with a knowledge graph (Neo4j/Graphiti) on day one: overkill for three people.\n\nCompliance baseline for high‑schoolers: GDPR (Art. 28 DPA, Art. 17 erasure incl. backups, Art. 32, EU hosting, DPIA, SCCs if any US transfer), plus COPPA if any user <13, FERPA if you touch school records, and state student‑privacy laws (e.g. CA SOPIPA). Use zero‑retention or self‑hosted LLM/embedding endpoints, encrypt in transit/at rest, set retention limits, log access, and put “delete my data” behind an authenticated one‑click flow with a <30‑day SLA.",
+ "served_by": "mistralai/mistral-large-4-0",
+ "provider": "Mistral",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 207,
+  "completion_tokens": 3837,
+  "total_tokens": 4044,
+  "cost": 0.0082026,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0082026,
+   "upstream_inference_prompt_cost": 0.0001449,
+   "upstream_inference_completions_cost": 0.0080577
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 2781,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T01:46:32+00:00"
+}

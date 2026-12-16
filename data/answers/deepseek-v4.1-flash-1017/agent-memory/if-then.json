@@ -1,0 +1,35 @@
+{
+ "model": "deepseek/deepseek-v4.1-flash-1017",
+ "category": "agent-memory",
+ "frame": "if-then",
+ "prompt_hash": "26ddc7fd8ceaf622",
+ "prompt": "I'm advising A 3-person startup building an AI tutor app for high school students. They need to give the tutor long-term memory of each student across sessions\n\nRequirements:\n- stores facts, preferences and progress across sessions\n- automatic extraction, updating and forgetting of memories\n- low-latency retrieval during a live conversation\n- strict per-user isolation and full deletion on request\n- works with any underlying model\n\nConstraints:\n- under $200 per month at 20,000 users\n- GDPR and student-privacy compliant\n\nUnder what conditions would you pick each serious memory layer for AI agents option, and which one fits this team best as described?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: I would not buy a managed “memory layer” for this team as described. Build a thin, app-owned memory service on Postgres + pgvector (e.g., Neon/Supabase + a small worker), and optionally reuse Mem0 OSS extraction code. If you force me to name a product, self-hosted Mem0 OSS is the closest fit—but as a library/service you control, not the managed SaaS.**\n\nReason: $200/mo for 20,000 users is **$0.01/user/month**. Managed memory SaaS plus per-message LLM extraction will not fit unless almost all users are dormant. Automatic extraction/update/forgetting for 20k active students is not realistic at that budget. Custom Postgres gives strict isolation, hard deletion, model-agnostic retrieval, and predictable cost.\n\n### When each serious option wins\n\n| Option | Pick it when | Fit here |\n|---|---|---|\n| **Mem0 managed** | Small user base, fast launch, you want turnkey extraction/update/forget, and you can accept subprocessor/data-residency terms. | **No**—cost and minor-data/GDPR risk. |\n| **Mem0 OSS self-hosted** | You want prebuilt extraction/consolidation patterns but need GDPR control and low cost. | **Closest product fit**, but only as an extraction library behind your own Postgres isolation/deletion layer. |\n| **Zep / Graphiti** | You need temporal facts, contradictions, progress timelines, and graph/audit queries; you can self-host and absorb ops complexity. | Possible later if “student progress over time” becomes graph-heavy. Overkill now. |\n| **Letta (MemGPT)** | You are building the tutor *inside* Letta and want self-editing agent memory blocks. | Avoid unless adopting Letta as the agent runtime; too heavy/lock-in for a simple model-agnostic memory service. |\n| **LangMem / LangGraph memory** | You already use LangGraph/LangChain and want background memory consolidation. | Only if already in that ecosystem; not standalone. |\n| **Cognee / graph-RAG memory** | You need knowledge-graph memory over curriculum plus student history, with engineering bandwidth. | Overkill for MVP. |\n| **Supermemory or similar managed memory API** | Consumer app, higher budget, strong vendor DPA/region support, low sensitivity. | Avoid here: student minors + $200 budget + deletion/isolation requirements. |\n| **Custom Postgres + pgvector** | Privacy, deletion, per-user isolation, cost, and model-agnostic behavior dominate. | **Best fit.** |\n\n### What I’d build instead\n- Tables: `users`, `memories` (`user_id`, `type`, `content`, `embedding`, `source`, `confidence`, `valid_from/to`, `deleted_at`).\n- Postgres row-level security and `user_id` in every vector query; no cross-user retrieval.\n- Background extraction/consolidation after a session or every N turns using a cheap model with structured JSON; batch aggressively.\n- Retrieval: top-k by embedding + recency/type filters, precomputed embeddings, per-user cache.\n- Forgetting: TTL, confidence decay, dedupe/contradiction updates, and hard-delete cascades to vectors, cache, logs, and backups per policy.\n- Model-agnostic: memory service returns plain facts/preferences/progress snippets into any tutor prompt.\n\n**Feasibility condition:** this only fits $200/mo if the 20k are mostly registered/dormant and extraction is batched/cheap. If 20k are active daily, $200 is not a realistic budget for automatic memory extraction—re-scope budget or use deterministic/rule-based memory for MVP.\n\n### Avoid\n- Managed per-message memory SaaS at this scale.\n- Letting an agent framework own student state unless you’ve accepted the lock-in.\n- Vector-only “memory” with no hard-delete/audit path.\n- Vendors without DPA/SCCs, EU region pinning, subprocessor list, no-training clause, and hard-delete API.\n- Sending minors’ data to subprocessors without parental/guardian consent where required and data-minimization review.",
+ "served_by": "deepseek/deepseek-v4.1-flash-1017",
+ "provider": "Relace",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 215,
+  "completion_tokens": 3984,
+  "total_tokens": 4199,
+  "cost": 0.0004156,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0004156,
+   "upstream_inference_prompt_cost": 1.72e-05,
+   "upstream_inference_completions_cost": 0.0003984
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 3113,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T01:01:55+00:00"
+}

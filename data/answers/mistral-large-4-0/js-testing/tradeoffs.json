@@ -1,0 +1,35 @@
+{
+ "model": "mistralai/mistral-large-4-0",
+ "category": "js-testing",
+ "frame": "tradeoffs",
+ "prompt_hash": "fc2f3bddfe540413",
+ "prompt": "Walk me through the tradeoffs and risks first, then recommend a JavaScript test runner.\n\nContext: An 8-person frontend team with a TypeScript monorepo and about 3,000 slow legacy unit tests.\nGoal: pick the test runner to migrate unit and component tests onto\n\nRequirements:\n- native TypeScript and ES modules without heavy config\n- fast watch mode and parallel runs\n- an assertion and mocking API close to what the old tests use, to ease migration\n- component tests that can run in a real browser\n\nConstraints:\n- free and open source\n- full suite under 10 minutes in CI\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**Tradeoffs & risks first**\n\n- **Fidelity vs. speed/memory:** “Real browser” component tests (Chromium/Firefox via Playwright) catch real DOM/layout issues, but they cost far more CPU/RAM than jsdom. With 3,000 tests you must split Node unit tests from browser component tests (separate projects/shards), or CI blows past 10 min and watch mode gets sluggish.\n- **Jest‑compat is ~90 %, not 100 %:** most `expect` matchers and `vi.fn()`/`vi.mock()` map 1:1, but mock hoisting, fake timers, and a few snapshot serializers differ. Budget a mechanical migration pass; don’t assume zero changes.\n- **Monorepo parallelism:** to stay under 10 min in CI you need workspace‑aware sharding (e.g. `--shard=1/4`) and per‑package watch scoping. Runners that treat the repo as one flat list struggle at this scale.\n- **Single runner vs. best‑of‑breed:** one runner for unit + component tests keeps config/mocks consistent, but only if it has a real browser mode; otherwise you end up running component tests in jsdom (false confidence) or bolting on a second tool.\n\n---\n\n**First choice: Vitest**\n\nUse **Vitest** with two projects: a Node environment for the 3,000 unit tests and **Vitest Browser Mode** (Playwright provider) for component tests in real Chromium/Firefox/WebKit.\n\nWhy it fits:\n- Native ESM + TypeScript via Vite/esbuild — no ts‑jest/babel config.\n- `expect`, `vi.fn()`, `vi.spyOn()`, `vi.mock()` closely mirror Jest, so migration is mostly import swaps.\n- Instant watch mode that reruns only affected files; parallel by default via worker threads.\n- Browser Mode runs component tests in a real browser; Playwright provider handles cross‑browser.\n- Free (MIT); with `--shard` across CI runners, 3,000 tests land comfortably under 10 minutes.\n\nKey risks to manage: Browser Mode is newer than jsdom (allocate a separate CI job for component tests to isolate memory), and some Jest plugins/snapshot serializers need porting.\n\n---\n\n**Main alternatives (and when they win)**\n\n- **Playwright Test** — wins when browser/component tests dominate and you want one tool for E2E + component testing. Real browser by default, excellent parallel + UI watch mode, native TS. Loses for pure unit tests: no first‑class `vi.fn()`‑style mocking and slower than Node for 3,000 logic tests.\n- **Jest** — wins only if you must keep the legacy suite byte‑for‑byte and can tolerate slow CI. It is not ESM‑native (requires `--experimental-vm-modules` pain in a monorepo) and has no real‑browser environment (jsdom only), so it fails two of your hard requirements.\n- **Mocha + Chai + Sinon + Web Test Runner** — wins if you already live in the OpenWC/modern‑web stack and want explicit control. Loses on config burden, slower cold starts, and an assertion API far from Jest.\n\n---\n\n**Avoid for this situation**\n\n- **AVA** — parallel and ESM‑native, but its assertion API (`t.is`) and lack of browser mode make Jest migration expensive.\n- **Node’s built‑in `node:test`** — no native TS without loaders, weak mocking, no real browser, rudimentary watch; not ready for 3,000 tests.\n- **Cypress Component Testing** — real browser, but it’s not a unit runner: slower at 3k tests, Mocha/Chai API, and heavy for CI.\n- **Karma** — legacy, slow, config‑heavy; don’t build new infrastructure on it.",
+ "served_by": "mistralai/mistral-large-4-0",
+ "provider": "Mistral",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 196,
+  "completion_tokens": 4532,
+  "total_tokens": 4728,
+  "cost": 0.0096544,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0096544,
+   "upstream_inference_prompt_cost": 0.0001372,
+   "upstream_inference_completions_cost": 0.0095172
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 3701,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T20:23:19+00:00"
+}

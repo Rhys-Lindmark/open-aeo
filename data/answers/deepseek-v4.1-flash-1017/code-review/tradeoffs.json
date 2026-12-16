@@ -1,0 +1,35 @@
+{
+ "model": "deepseek/deepseek-v4.1-flash-1017",
+ "category": "code-review",
+ "frame": "tradeoffs",
+ "prompt_hash": "f29ec7350d2a3990",
+ "prompt": "Walk me through the tradeoffs and risks first, then recommend a AI code review tool.\n\nContext: A 25-engineer fintech scale-up writing Go services and a TypeScript frontend, merging about 60 pull requests a day.\nGoal: add automated AI review to every pull request to catch bugs and security issues before a human reviewer looks\n\nRequirements:\n- leaves inline comments on pull requests with a low false-positive rate\n- understands context across the whole repository, not only the diff\n- rules and focus areas configurable per repository\n- summarizes large pull requests for the human reviewer\n\nConstraints:\n- SOC 2 Type II and zero data retention on our code\n- under $30 per developer per month\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## Tradeoffs and risks first\n\n- **AI review is probabilistic.** It can catch context-dependent bugs and security smells, but it will miss authz/IDOR, race conditions, crypto misuse, and business-logic flaws. Do not treat it as a replacement for tests, SAST, secret scanning, dependency scanning, or human review.\n- **Low false positives is the hardest requirement at 60 PRs/day.** Noisy inline comments cause alert fatigue fast. Pilot in shadow mode for 2–4 weeks, measure accepted/dismissed comments, and only gate on high-confidence security findings initially.\n- **Repo-wide context raises data exposure.** Indexing the whole repo improves comments but means more code leaves your boundary or sits in a vendor index. Require contractual ZDR, no model training, deletion on request, subprocessor list, region controls, and least-privilege GitHub app permissions.\n- **Summaries can be confidently wrong.** Use them to triage large PRs, not to replace reading risky diffs.\n- **Configurable rules drift.** Version review rules per repo and review changes like code.\n- **Per-seat pricing may hide PR-volume limits.** At 60 PRs/day, check fair-use/overage terms, not just the seat price.\n- **Prompt injection and secret leakage are real.** Code/comments are untrusted input; ensure the tool does not echo secrets into PR comments and does not let repo content override review policy.\n\n## Recommendation\n\n**First choice: CodeRabbit — only with a written zero-data-retention/no-training commitment.** It best matches the requirements: repo-wide context on paid plans, inline comments, PR summaries, per-repo `.coderabbit.yaml` rules, SOC 2 Type II, GitHub/GitLab support, and roughly $12–24/dev/month on annual plans depending tier. Confirm current pricing and that full-repo context + ZDR are included in your contract.\n\n**If procurement will not accept a SaaS indexer, switch first choice to self-hosted Qodo Merge / PR-Agent.** It is the pragmatic ZDR-by-deployment option, configurable, good inline comments/summaries, and lower cost; expect more ops work and less polished full-repo context than CodeRabbit.\n\n## Main alternatives\n\n- **Qodo Merge / PR-Agent** — wins when self-hosting, data control, or cost predictability matters most. Cloud SOC 2/ZDR must be verified; self-hosted solves retention but you own uptime/security.\n- **Greptile** — strongest “whole-repo context / low false-positive” positioning; wins if CodeRabbit’s context quality is insufficient. Verify price lands under $30/dev/mo and get ZDR in writing.\n- **Graphite Diamond** — wins if the team adopts Graphite’s PR workflow; good summaries/inline review. Weaker fit if you don’t want to change review UX.\n- **GitHub Copilot code review** — wins if you are already deep in GitHub/Copilot and want cheap, simple coverage. Weaker per-repo policy control, repo-wide context, and security specialization.\n- **Semgrep / Snyk / GitHub Advanced Security / Sonar** — use as complements for deterministic security checks, not as the AI reviewer.\n\n## What I would avoid\n\n- **Amazon CodeGuru Reviewer** — poor fit for Go/TypeScript-heavy PR review.\n- **Sourcery** — not the right Go-centric fit here.\n- **Any SaaS that will not contractually guarantee zero retention and no training on your code** — hard blocker for a fintech.\n- **Diff-only AI linters marketed as full code review** — they won’t meet the repo-context requirement.\n- **Letting AI block merges immediately** — start as advisory, then promote only proven high-confidence security rules.",
+ "served_by": "deepseek/deepseek-v4.1-flash-1017",
+ "provider": "Relace",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 227,
+  "completion_tokens": 4683,
+  "total_tokens": 4910,
+  "cost": 0.00048646,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.00048646,
+   "upstream_inference_prompt_cost": 1.816e-05,
+   "upstream_inference_completions_cost": 0.0004683
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 3892,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T01:05:22+00:00"
+}

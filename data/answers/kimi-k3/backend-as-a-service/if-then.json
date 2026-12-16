@@ -1,0 +1,35 @@
+{
+ "model": "moonshotai/kimi-k3",
+ "category": "backend-as-a-service",
+ "frame": "if-then",
+ "prompt_hash": "8434cb12a4d7ff24",
+ "prompt": "I'm advising A 3-person startup building a cross-platform iOS and Android social app for running clubs, with no dedicated backend engineer. They need to pick a backend platform for database, auth, file storage and realtime so they do not run their own servers\n\nRequirements:\n- realtime updates for feeds and chat\n- file storage with image resizing\n- fine-grained access rules enforced on the server\n- serverless functions for custom logic\n- offline support on mobile\n\nConstraints:\n- open source or self-hostable, to limit lock-in\n- under $100 per month until about 50,000 users\n\nUnder what conditions would you pick each serious backend-as-a-service platform option, and which one fits this team best as described?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: Supabase** — it's the only option that meets every requirement natively except offline, and it's honest about that gap.\n\n**Why Supabase**\n- Postgres Row Level Security = the strongest fine-grained, server-enforced access rules in this category, and standard SQL means your data model ports anywhere (your real lock-in mitigation).\n- Auth with social logins (50k users fits Pro's included MAU), Storage with image transformations, Edge Functions, Realtime — all in one $25/mo Pro plan. Realistic to stay under $100; the watch-items are Realtime concurrent-connection/message quotas and image-transformation volume.\n- The gap: no built-in offline. Decide what \"offline\" means before committing:\n  - Read-cached feeds / graceful degradation → a persisted client cache (TanStack Query etc.) is enough.\n  - True offline writes (queue chat messages, sync later) → add PowerSync (integrates with Supabase, self-hostable) or WatermelonDB. Budget real time for this.\n\n**Alternatives and when they win**\n- **Firebase** — wins if you drop the open-source constraint. Firestore's offline persistence + realtime is best-in-class and matches feeds/chat exactly; lowest engineering time. Costs: hard lock-in, and per-read/write billing can spike on chatty workloads. Worth explicitly weighing: for this exact app profile, Firebase is the better technical fit — lock-in fear is often overweighted versus sync-layer complexity.\n- **Appwrite** — wins if you want simpler team/role permissions and more batteries included out of the box (built-in image resizing, easy self-host). Trade-offs: weaker offline/realtime story, less expressive permissions than RLS, smaller ecosystem.\n- **Convex** — wins if realtime DX is the top priority and offline is nice-to-have. Backend recently open-sourced but self-hosting is young; bring-your-own auth; no built-in image resizing.\n- **Nhost** — Supabase's closest cousin (Postgres + Hasura); wins if you prefer Hasura's permission model. Same offline gap.\n- **PocketBase** — wins only if cost (~$10/mo VPS) outweighs \"no servers.\" Delightful single binary with realtime, rules, and image thumbs, but you own ops and backups, and there's no offline sync.\n\n**Avoid**\n- **MongoDB Realm / Atlas Device Sync** — deprecated, end-of-life 2025; still appears in old tutorials and used to be *the* offline answer.\n- **AWS Amplify DataStore / raw AWS assembly** (AppSync + Cognito + S3 + Lambda) — DataStore is deprecated, and wiring primitives together is too much for a team with no backend engineer.\n- **DIY realtime** (socket.io on a VPS, Cloudflare Durable Objects) — an engineering sink at your size.\n- **Assuming offline comes free** — only Firestore delivers it out of the box. On anything Postgres-based, the sync layer is a deliberate architectural decision, not a checkbox.\n\n**Bottom line:** Supabase Pro + persisted client cache (or PowerSync if offline chat-send is a hard requirement). Revisit Firebase only if, after scoping the sync work, lock-in looks cheaper than building it.",
+ "served_by": "moonshotai/kimi-k3",
+ "provider": "InferenceNet",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 289,
+  "completion_tokens": 5983,
+  "total_tokens": 6272,
+  "cost": 0.09457327,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.09457327,
+   "upstream_inference_prompt_cost": 0.00034102,
+   "upstream_inference_completions_cost": 0.09423225
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 5297,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T19:55:15+00:00"
+}

@@ -1,0 +1,35 @@
+{
+ "model": "mistralai/mistral-large-4-0",
+ "category": "js-testing",
+ "frame": "if-then",
+ "prompt_hash": "5a613d971a81f860",
+ "prompt": "I'm advising An 8-person frontend team with a TypeScript monorepo and about 3,000 slow legacy unit tests. They need to pick the test runner to migrate unit and component tests onto\n\nRequirements:\n- native TypeScript and ES modules without heavy config\n- fast watch mode and parallel runs\n- an assertion and mocking API close to what the old tests use, to ease migration\n- component tests that can run in a real browser\n\nConstraints:\n- free and open source\n- full suite under 10 minutes in CI\n\nUnder what conditions would you pick each serious JavaScript test runner option, and which one fits this team best as described?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: Vitest.**  \nUse **Vitest workspaces/projects** for the monorepo, **jsdom or happy-dom** for DOM-heavy unit tests, and **Vitest Browser Mode with the Playwright provider** for the real-browser component subset. It is MIT OSS, handles TypeScript/ESM natively through Vite, has fast watch + parallel file execution, and its `expect` / `vi.fn` / `vi.mock` API is close enough to Jest that migration can be mostly mechanical — even temporarily with `globalThis.jest = vi` in a setup file plus a codemod.\n\n| Runner | Pick it when | Fit for this team |\n|---|---|---|\n| **Vitest** | You want native TS/ESM, fast watch/parallel, Jest-like assertions/mocks, monorepo workspaces, OSS, and real-browser component tests via Browser Mode. | **Best fit.** 3,000 tests is not large; with workers/sharding, caching, fake timers, and only component tests in a real browser, <10 min CI is realistic. |\n| **Jest** | Compatibility/stability matters more than speed: existing custom transformers, resolvers, snapshots, huge Jest-specific setup, or low migration risk appetite. | Workable but usually loses on the stated constraints: TS/ESM often needs ts-jest/swc + `--experimental-vm-modules`; watch/startup/parallel are generally slower. Use only if the legacy suite is deeply Jest-coupled. |\n| **Playwright Test** | Component/browser tests are the center of gravity: cross-browser, auto-waiting, tracing, device/viewport emulation; mocking done with MSW/`page.route`, not `jest.mock`. | Strong for the real-browser component layer, weak for 3,000 Jest-style mocked unit tests. Common pattern: **Vitest for unit + Playwright Test for component/E2E**, or Vitest Browser Mode if you want one runner. |\n| **Mocha + Chai + Sinon (+ tsx, parallel mode, WTR for browser)** | The old suite is already Mocha/Chai/Sinon and you want the closest assertion/mocking API while keeping control. | Closest only if legacy is not Jest-like. Loses on native ESM/TS ergonomics, watch/parallel maturity, browser component testing, and monorepo ergonomics. |\n| **Node built-in `node:test`** | Zero-dependency pure Node logic tests; no DOM, no Jest module mocking. | Not sufficient for DOM/component/Jest-mock-heavy frontend tests. |\n| **@web/test-runner** | Framework-agnostic web-component tests in real browsers via Playwright/Selenium. | Good niche for CT, but smaller ecosystem and less Jest-like; not the best sole runner here. |\n\n**Avoid for this situation:** **Karma** — legacy, config-heavy, slow, poor native ESM experience. **Jasmine** — old, limited parallelism/browser runner, not native ESM. **Cypress as the unit runner** — E2E-first and heavy for 3,000 mocked unit tests. Also avoid running all 3,000 tests in a real browser; only the component tests belong there, or CI will blow past 10 minutes.\n\n**Practical Vitest setup for the migration:** `vitest.workspace.ts`/projects per package, `environment: 'jsdom'` only where needed, `globals: true` optionally, `pool: 'forks'` or tuned threads, `--maxWorkers`/`--shard` in CI, Vite cache in CI, fake timers, and a small codemod/setup for `jest.*` → `vi.*`. If after migration the browser component suite still dominates runtime or needs deep cross-browser behavior, split it to **Playwright Test** and keep **Vitest** for unit tests.",
+ "served_by": "mistralai/mistral-large-4-0",
+ "provider": "Mistral",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 205,
+  "completion_tokens": 4400,
+  "total_tokens": 4605,
+  "cost": 0.0093835,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0093835,
+   "upstream_inference_prompt_cost": 0.0001435,
+   "upstream_inference_completions_cost": 0.00924
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 3573,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T01:35:06+00:00"
+}

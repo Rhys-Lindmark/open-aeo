@@ -1,0 +1,35 @@
+{
+ "model": "qwen/qwen3.8-flash",
+ "category": "ai-sandboxes",
+ "frame": "peer",
+ "prompt_hash": "6f1eec4fcc6d9d13",
+ "prompt": "You've set up a sandbox for running AI-generated code for teams like this many times. What would you actually choose, from experience rather than marketing?\n\nThe team: A 7-person startup building a data-analysis agent that writes and runs Python on user-uploaded files.\nWhat they need: pick a hosted sandbox to execute untrusted, AI-generated code safely\n\nRequirements:\n- strong isolation, at the microVM level or equivalent\n- sandboxes that start in under a second\n- Python and Node environments where the agent can install packages\n- persistent filesystems and snapshots between sessions\n- SDKs in Python and TypeScript, scaling to 1,000 concurrent sandboxes\n\nConstraints:\n- per-second usage pricing\n- untrusted code must never reach our internal network\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: E2B hosted sandboxes.**\n\nFor this exact shape of workload — short-lived, untrusted, AI-generated Python/Node code on user files — I would reach for **E2B** first, because it is purpose-built for this pattern and has the right defaults:\n\n- **Isolation:** Firecracker microVMs per sandbox.\n- **Latency:** sub-second starts for normal workloads.\n- **Languages:** Python and Node templates; agent can run `pip install`, `npm install`, `apt-get`, etc.\n- **Persistence:** pause/resume snapshots of sandbox state; filesystem changes can be preserved between turns.\n- **SDKs:** Python and TypeScript.\n- **Pricing:** per-second usage.\n- **Scale:** capable of many concurrent sandboxes, though for 1,000 concurrent I would negotiate capacity and load-test before shipping.\n\nHow I’d run it in production:\n\n- **Canonical data stays in S3/R2/GCS**, not inside the sandbox.\n- Upload/download via short-lived presigned URLs.\n- Treat sandbox filesystem snapshots as session state/cache, not the durable system of record.\n- **Deny all egress by default.**\n- Allow only package mirrors and your file-storage endpoints.\n- Block cloud metadata endpoints, private IPs, and any internal services.\n- No VPC peering to internal systems.\n- Enforce CPU/RAM/time/file-size limits.\n- Kill idle sandboxes aggressively.\n\n**Main alternatives worth considering**\n\n1. **Modal Sandboxes**  \n   Choose this if you want a more general production platform with strong persistence, observability, secrets management, and easier scaling.  \n   Wins when: you need persistent volumes, integrated app deployment, and are okay using **Modal Sandboxes specifically**, not ordinary serverless functions, for untrusted code.\n\n2. **Runloop**  \n   Choose this if your agent workflow depends heavily on long-lived persistent development environments and snapshots.  \n   Wins when: the product is closer to “persistent agent workspace” than “ephemeral code execution.” Validate concurrency and network controls before committing.\n\n3. **Daytona**  \n   More relevant for longer-lived agent/dev sandboxes than for short-lived untrusted data-analysis jobs.  \n   Wins when: persistence and developer-like environment reuse matter more than fast, disposable execution.\n\n4. **Fly Machines**  \n   If you want raw Firecracker microVMs and are willing to build your own control plane.  \n   Wins when: you need maximum control and can afford the operational burden. Not my first choice for a 7-person startup.\n\n**What I would avoid**\n\n- **Plain Docker / Kubernetes pods / runc containers** for arbitrary untrusted AI code. Too much kernel attack surface unless hardened with Kata/Firecracker.\n- **AWS Lambda, Google Cloud Run, Azure Functions** for this exact need. Good for functions, poor for sandboxed persistent filesystems, snapshots, and arbitrary package installation.\n- **Any hosted sandbox with permissive outbound internet.** AI-generated code will eventually try to phone home. For untrusted uploads, deny-by-default egress is mandatory.\n- **Self-hosting Firecracker/Kata/GVisor as the entire platform** unless the team already has dedicated isolation infrastructure people. It is a real product, not just a Docker image.\n\n**Bottom line:** I’d choose **E2B** for a startup building an untrusted AI code-execution product, provided you enforce deny-by-default networking and keep durable user files outside the sandbox. If you need more mature persistent volume and platform controls, evaluate **Modal Sandboxes** before committing.",
+ "served_by": "qwen/qwen3.8-flash",
+ "provider": "Alibaba",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 278,
+  "completion_tokens": 6302,
+  "total_tokens": 6580,
+  "cost": 0.00300364,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.00300364,
+   "upstream_inference_prompt_cost": 4.17e-05,
+   "upstream_inference_completions_cost": 0.00296194
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 5533,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T01:56:19+00:00"
+}

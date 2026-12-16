@@ -1,0 +1,35 @@
+{
+ "model": "moonshotai/kimi-k3",
+ "category": "agent-frameworks",
+ "frame": "plain",
+ "prompt_hash": "5ac9abfe9a3eafa2",
+ "prompt": "We are An 8-person engineering team at a B2B SaaS company, working in Python, building an agent that triages and drafts replies to support tickets.\n\nWe need to pick the framework to build the production agent on\n\nRequirements:\n- tool calling and structured outputs\n- multi-step and multi-agent orchestration with human approval steps\n- persistent state so runs can pause and resume\n- model-agnostic across providers\n- hooks for tracing and evals\n\nConstraints:\n- open source\n- stable enough for production, not a research prototype\n\nWhich AI agent framework should we use?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## First choice: LangGraph\n\nFor your exact requirements list, this is the most direct fit, and the reasoning is simple: your hardest requirements — durable state, pause/resume, and human approval gates — are LangGraph's core design primitives, not bolt-ons.\n\n- **Persistence/resume:** built-in checkpointers (Postgres, SQLite) give you durable state and resume-from-interrupt out of the box, in the OSS library — no paid platform required.\n- **Human approval:** `interrupt()` is first-class; a run can halt mid-graph, wait for a human, and resume exactly where it stopped.\n- **Multi-agent:** supervisor and subgraph patterns are well-documented and widely used in production.\n- **Model-agnostic:** any provider via LangChain model integrations; `with_structured_output` gives you typed tool calling and structured outputs via Pydantic.\n- **Tracing/evals:** LangSmith is the polished (proprietary) option; **Langfuse** (open source, self-hostable) integrates cleanly if you want OSS tracing.\n- **Stability:** hit 1.0 in late 2025, runs in production at many companies, MIT-licensed. Run it inside your own FastAPI/workers.\n\nMain caveat: there's a learning curve and some LangChain abstraction leakage. Worth it for your case.\n\n## Alternatives worth considering\n\n- **Pydantic AI** — wins if you want minimal magic, excellent type safety, and your orchestration stays simple. Its durable-execution/HITL story is newer and thinner; pair it with **Temporal** or **DBOS** if you go this route. A legitimate choice if your team values simplicity over built-in orchestration.\n- **LlamaIndex Workflows** — wins if the ticket triage is heavily RAG-centric and you're already invested in LlamaIndex. Has checkpointing, weaker HITL ergonomics than LangGraph.\n- **OpenAI Agents SDK** — wins only if you're all-in on OpenAI. Simple, clean handoffs, good built-in tracing — but it cuts against your \"model-agnostic\" requirement.\n- **Temporal + a thin agent layer** — wins if you already run Temporal and want industrial-grade durable execution. Overkill to adopt just for this.\n\n## What I'd avoid\n\n- **CrewAI** — great demo velocity, but the role-based abstraction fights you when you need deterministic control and reliable human gates; recurring reports of production flakiness. Fine for prototypes, not for a support-facing production agent.\n- **AutoGen / Microsoft Agent Framework** — AutoGen went through a full breaking rewrite (0.2 → 0.4) and is now being folded into a new framework. That churn is exactly what \"stable enough for production\" rules out. Strong for research-style multi-agent conversation, wrong for this.\n- **Semantic Kernel (Python)** — .NET-first heritage, Python has historically lagged; also being absorbed into the Microsoft Agent Framework.\n- **DSPy** — wrong layer: it's a prompt/program optimizer, not an orchestration runtime. Could complement later, not a backbone.\n- **Hand-rolling on raw provider SDKs** — given pause/resume and multi-agent requirements, you'd end up rebuilding checkpointers and interrupt handling badly. (If your scope were a single-agent loop, I'd say the opposite.)\n\n**Bottom line:** LangGraph + Postgres checkpointer + Langfuse. Revisit Pydantic AI only if the team strongly prefers assembling primitives over learning one framework.",
+ "served_by": "moonshotai/kimi-k3",
+ "provider": "Parasail",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 260,
+  "completion_tokens": 2618,
+  "total_tokens": 2878,
+  "cost": 0.060075,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.060075,
+   "upstream_inference_prompt_cost": 0.00117,
+   "upstream_inference_completions_cost": 0.058905
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 1890,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T01:55:06+00:00"
+}

@@ -1,0 +1,35 @@
+{
+ "model": "moonshotai/kimi-k3",
+ "category": "ci-cd",
+ "frame": "plain",
+ "prompt_hash": "744e14c126702364",
+ "prompt": "We are A 30-engineer company with a monorepo running about 400 builds a day, deploying containers to Kubernetes and shipping an iOS app.\n\nWe need to choose a CI/CD service to replace a slow self-managed build server\n\nRequirements:\n- fast dependency and layer caching with high parallelism\n- macOS runners for the iOS builds\n- the option to add self-hosted runners\n- pipelines defined as code in the repo\n- short-lived cloud credentials over OIDC instead of stored secrets\n\nConstraints:\n- under $3,000 per month\n- SOC 2 compliant\n\nWhich CI/CD service should we use?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## First choice: Buildkite\n\nIt maps to your requirements almost one-to-one:\n\n- **Caching & parallelism:** Buildkite's model is agents you control (or their hosted agents), so you get genuinely fast caching — persistent NVMe caches, warm Docker layer caches, cache volumes/S3 — and parallelism that scales horizontally. Run agents on Kubernetes with the [agent-stack-k8s] controller, autoscaling with load. This is exactly the setup that makes 400 monorepo builds/day feel fast.\n- **Monorepo fit:** Dynamic pipelines (generate steps at runtime, build only what changed) are a Buildkite strength.\n- **macOS:** Hosted M-series agents (usage-billed), or the common pattern of attaching your own Mac minis (MacStadium/EC2 Mac) as agents — often much cheaper than hosted macOS minutes at your volume.\n- **OIDC:** Native OIDC tokens to assume roles in AWS/GCP; no stored cloud secrets.\n- **Pipelines as code:** YAML in the repo.\n- **Compliance/cost:** SOC 2 Type II. ~$30/user/month → ~$900/month for 30 seats, plus agent compute (cheap on your own K8s nodes) and macOS usage. Comfortably under $3k.\n\nThe trade-off: you operate some agent infrastructure. Given you explicitly want self-hosted runners as an option, that's a feature, not a bug.\n\n## Alternatives\n\n- **GitHub Actions** — wins if you're all-in on GitHub and want zero infrastructure. Best-in-class OIDC, hosted macOS runners, ARC for self-hosted K8s runners. Weaknesses: cache caps and no persistent Docker layer cache (pair with **Depot** or **Blacksmith** if you go this route), and hosted macOS minutes (10× multiplier) can eat most of your $3k at 400 builds/day — model your iOS volume first.\n- **CircleCI** — wins if you want a fully managed, classic CI SaaS with first-class macOS and Docker Layer Caching and don't want to run anything. All your requirements are natively supported; watch the credit burn on macOS + DLC, and note their 2023 secrets breach.\n- **GitLab CI** — only if your source code already lives on GitLab.\n\n## Avoid\n\n- **Jenkins / any self-hosted CI (TeamCity on-prem, Bamboo)** — this is the pain you're escaping: plugin maintenance, no native OIDC, and the SOC 2/compliance burden stays on you.\n- **Travis CI** — has macOS, but the product has stagnated through ownership churn; not a foundation for a growing team.\n- **Paying for hosted macOS minutes at scale without doing the math** — with any vendor, hosted macOS is the line item that blows the budget. At your volume, self-hosted Macs as runners usually pay for themselves; keep that option open regardless of platform.",
+ "served_by": "moonshotai/kimi-k3",
+ "provider": "Particle AI",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 265,
+  "completion_tokens": 4667,
+  "total_tokens": 4932,
+  "cost": 0.0709325,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0709325,
+   "upstream_inference_prompt_cost": 0.0009275,
+   "upstream_inference_completions_cost": 0.070005
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 4044,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T20:07:03+00:00"
+}

@@ -1,0 +1,35 @@
+{
+ "model": "moonshotai/kimi-k3",
+ "category": "ci-cd",
+ "frame": "peer",
+ "prompt_hash": "52bd2c3fc8659457",
+ "prompt": "You've set up a CI/CD service for teams like this many times. What would you actually choose, from experience rather than marketing?\n\nThe team: A 30-engineer company with a monorepo running about 400 builds a day, deploying containers to Kubernetes and shipping an iOS app.\nWhat they need: choose a CI/CD service to replace a slow self-managed build server\n\nRequirements:\n- fast dependency and layer caching with high parallelism\n- macOS runners for the iOS builds\n- the option to add self-hosted runners\n- pipelines defined as code in the repo\n- short-lived cloud credentials over OIDC instead of stored secrets\n\nConstraints:\n- under $3,000 per month\n- SOC 2 compliant\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## First choice: Buildkite\n\nIt's the best fit for this exact profile — the hybrid model solves your stated pain points directly rather than by workaround:\n\n- **Caching/parallelism**: Execution runs on your own persistent agents (EC2 spot for Linux), so Docker layer cache and dependency caches live on local NVMe — no cache upload/download per run. Parallelism is however many agents you provision; 400 builds/day is modest (~3–4 concurrent average), so bursts are cheap to absorb.\n- **Monorepo fit**: Dynamic pipelines (generate YAML from code at runtime) are the best monorepo story in the industry — diff-aware builds without hacky `paths-filter` glue.\n- **macOS**: Buildkite has hosted Apple Silicon agents (per-minute), or attach rented Mac minis (MacStadium, MacWeb) as self-hosted agents — the latter is much cheaper at steady iOS volume.\n- **Self-hosted runners**: That *is* the architecture, not an add-on.\n- **Pipelines as code / OIDC**: Both supported; agents mint OIDC tokens you exchange for AWS/GCP roles. No stored cloud keys.\n- **SOC 2 Type II**: yes.\n\n**Cost sketch**: ~30 seats × ~$20–25 + spot Linux agents (~$300–600) + 2–3 rented Mac minis (~$300–500) ≈ **$1,300–1,800/mo**. Comfortable headroom. (Verify current pricing; it changes.)\n\n## Alternatives worth considering\n\n**GitHub Actions + ARC (self-hosted runners on your existing k8s) + rented Mac minis.** Wins when you want single-vendor simplicity with your GitHub repos, minimal procurement, and your team values \"default\" over optimal. OIDC here is best-in-class. The catch: GHA's cache is genuinely weak (10GB/repo limit, slow restores), and Docker layer caching needs registry-based BuildKit cache or a third party like **Depot** or **Namespace** to be tolerable. If you go this route, budget for that add-on.\n\n**CircleCI.** Wins when you want *everything* hosted, including Macs, and refuse to operate any agents. Checks every box: hosted Apple Silicon runners, self-hosted runners, OIDC, good caching, SOC 2. Why not first: credit-based pricing with macOS resource classes burns fast at 400 builds/day — model it before committing, because it's the one most likely to drift toward your $3k ceiling.\n\n## What I'd avoid\n\n- **Bitrise / Codemagic as primary CI** — mobile-only tools with concurrency-priced plans; wrong shape when most of your 400 daily builds are containers/K8s, not iOS.\n- **GitHub Actions hosted macOS runners at your volume** — $0.08/min (10× Linux) plus low macOS concurrency caps on Team means queue bottlenecks or a blown budget. GHA is fine; *hosted macOS minutes* are the trap.\n- **Jenkins / TeamCity / Concourse / Drone** — you're explicitly escaping self-managed; don't rebuild the thing you're leaving.\n- **Harness** — enterprise sales process and pricing mismatched to a 30-person team.\n- **Any setup storing long-lived cloud credentials** — all three finalists support OIDC, so there's no excuse.\n\n## One implementation note\n\nRegardless of vendor: use **registry-backed BuildKit caching** (`--cache-to`/`--cache-from`) for container builds rather than trusting any vendor's cache primitive, and install Xcode versions on Mac runners at runtime (via `xcodes`/`mise`) rather than depending on hosted image update cadence — that's the most common source of iOS CI breakage in practice.",
+ "served_by": "moonshotai/kimi-k3",
+ "provider": "Relace",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 285,
+  "completion_tokens": 5261,
+  "total_tokens": 5546,
+  "cost": 0.01854175,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.01854175,
+   "upstream_inference_prompt_cost": 0.00012825,
+   "upstream_inference_completions_cost": 0.0184135
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 4476,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T01:42:21+00:00"
+}

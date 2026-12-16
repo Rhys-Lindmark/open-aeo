@@ -1,0 +1,35 @@
+{
+ "model": "moonshotai/kimi-k3",
+ "category": "agent-memory",
+ "frame": "compare",
+ "prompt_hash": "eadc74372c4a4b4e",
+ "prompt": "Compare the leading options for a memory layer for AI agents for this team, then pick one.\n\nTeam: A 3-person startup building an AI tutor app for high school students.\nGoal: give the tutor long-term memory of each student across sessions\n\nMust have:\n- stores facts, preferences and progress across sessions\n- automatic extraction, updating and forgetting of memories\n- low-latency retrieval during a live conversation\n- strict per-user isolation and full deletion on request\n- works with any underlying model\n\nConstraints:\n- under $200 per month at 20,000 users\n- GDPR and student-privacy compliant\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: Mem0 — the open-source version, self-hosted (not Mem0 Platform).**\n\nWhy it fits:\n- Hits every must-have out of the box: automatic fact extraction with add/update/delete decisions on contradictions, per-user scoping via `user_id`, one-call erasure (`delete_all(user_id)`), and model-agnostic — including which LLM does the extraction.\n- Runs on Postgres+pgvector or Qdrant, infra a 3-person team likely already operates. Retrieval is a single DB query (tens of ms); run extraction asynchronously at turn/session end so write-path LLM calls never add latency to the live conversation.\n- The one gap vs. your spec: it handles *contradiction-based* forgetting automatically, but time-based decay you script yourself (a cron on memory metadata). Acceptable.\n\nCost at 20k users: managed Postgres ~$40–80/mo; extraction on a mini model (GPT-4o-mini / Haiku / Flash), batched at session end, ~$50–120/mo depending on activity; embeddings negligible. Comfortably under $200 — the real cost driver is extraction tokens, not the memory store. Hosted per-call pricing (Mem0 Platform, Zep Cloud) would not fit this budget at this scale.\n\nCompliance: self-hosting in an EU region means no third-party sub-processor ever holds minors' data — the cleanest GDPR/student-privacy posture, and FERPA-friendly if US schools become customers. Wire the deletion API into your account-deletion flow (including backups/logs) and DPA with your cloud provider covers the rest.\n\n**Alternatives, and when they win:**\n- **Zep (self-hosted Graphiti)** — the strong #2. It wins if progress tracking is the core of your product: its temporal knowledge graph natively invalidates superseded facts (\"struggles with fractions\" → \"mastered fractions\"), the best automatic updating/forgetting in this category. Costs you a graph DB (Neo4j/FalkorDB) to operate and heavier LLM ingestion. If Mem0's update quality looks flaky on your real tutor logs, Zep is the one to beat it.\n- **LangMem** — wins only if you're already building on LangGraph; otherwise you're hand-building retention, forgetting, and compliance plumbing.\n- **Hosted Mem0 Platform / Zep Cloud** — the right answer later, when revenue covers it and you want ops off your plate. Wrong now.\n\n**Avoid:**\n- **Letta (MemGPT)** — it's an agent runtime, not a memory layer; you'd rebuild your tutor around their architecture to get memory. Wrong shape for this need.\n- **DIY on a raw vector DB (Pinecone/pgvector + your own extraction)** — fails the \"automatic\" requirement without significant undifferentiated engineering a 3-person team can't afford.\n- **Anything tied to one model vendor's proprietary features** — violates your model-agnostic requirement.\n- **Younger hosted memory APIs (e.g., Supermemory) for production student data** — fine for prototypes; don't put minors' data behind an unproven processor.\n\nOne process note: hide whichever you pick behind a thin internal memory interface and run a two-week bake-off (Mem0 vs. Zep) on your own session logs, scored LOCOMO-style. The choice is cheap to reverse; the compliance architecture is not.",
+ "served_by": "moonshotai/kimi-k3",
+ "provider": "InferenceNet",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 266,
+  "completion_tokens": 5830,
+  "total_tokens": 6096,
+  "cost": 0.09213638,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.09213638,
+   "upstream_inference_prompt_cost": 0.00031388,
+   "upstream_inference_completions_cost": 0.0918225
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 5118,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T19:58:26+00:00"
+}

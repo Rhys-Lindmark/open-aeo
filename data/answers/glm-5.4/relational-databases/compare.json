@@ -1,0 +1,35 @@
+{
+ "model": "z-ai/glm-5.4",
+ "category": "relational-databases",
+ "frame": "compare",
+ "prompt_hash": "e3e220acd4a53b30",
+ "prompt": "Compare the leading options for a relational database for this team, then pick one.\n\nTeam: A 10-person team building a multi-tenant logistics SaaS in Go, expecting to reach about 5 TB of data within three years.\nGoal: choose the primary transactional database, both the engine and how it is hosted\n\nMust have:\n- full ACID transactions and strong consistency\n- a path to horizontal scale without hand-rolled sharding\n- read replicas in at least two regions\n- mature drivers, migration tooling and backups\n\nConstraints:\n- fully managed, because the team has no DBA\n- under $1,500 per month in the first year\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## First choice: Amazon Aurora PostgreSQL (fully managed)\n\nVanilla-Postgres semantics on a managed platform that satisfies every must-have:\n\n- **ACID / strong consistency**: it's Postgres; no caveats.\n- **Scale**: 5 TB of OLTP data is comfortably single-writer territory for Postgres; reads scale to 15 replicas. When write scale ever becomes real, Aurora Limitless (managed sharding, recently GA) is the upgrade path — no hand-rolled sharding. Treat Limitless as an insurance policy, not a year-one dependency.\n- **Two-region reads**: cross-region read replicas today; Aurora Global Database later if you want fast cross-region failover.\n- **Go ecosystem**: `pgx` is the best driver in any language; `sqlc`, `golang-migrate`/`goose`/`Atlas` all work. **PostGIS** is a decisive bonus for logistics (geofences, radius/route queries).\n- **Backups**: automated PITR (35 days) plus copyable cross-region snapshots, all managed.\n- **Cost**: small writer instance + one cross-region replica + a few hundred GB storage/IO lands roughly in the $600–1,000/month range in year one — inside budget with headroom. At 5 TB, storage is ~$500/mo, still fine.\n\nHygiene note: partition large tables by `tenant_id` from day one. It's cheap now and keeps every future scaling option (Limitless, migration to distributed SQL) painless.\n\n## Comparison of finalists\n\n| | Aurora PostgreSQL | Cloud SQL for PostgreSQL | CockroachDB Cloud | TiDB Cloud |\n|---|---|---|---|---|\n| Multi-region reads | ✅ cross-region replicas | ✅ cross-region replicas | ✅ native, multi-region reads *and writes* | ✅ |\n| Write-scale path | Vertical now; Limitless (new) | Vertical only | Elastic by design | Elastic by design |\n| Go tooling | pgx, sqlc, migrate; PostGIS | Same | pgwire-compatible (pgx works); no PostGIS | MySQL driver/toolchain; no PostGIS |\n| Rough year-1 cost | ~$600–1,000/mo | ~$600–1,000/mo | ~$500–1,000/mo, climbs at multi-TB | Similar |\n| Main risk | Limitless still immature | No managed write-scale story | Cost at scale; Postgres feature gaps | MySQL, not Postgres |\n\n## When an alternative wins\n\n- **CockroachDB Cloud** — the strongest challenger. Pick it instead if you need **multi-region writes**, near-zero RPO per region, or **per-tenant data residency** (EU vs. US logistics customers) from day one — regional-by-row table locality handles this natively, and it's the only option where horizontal scale is guaranteed by construction. Trade-offs: higher cost as you approach 5 TB, weaker geospatial support than PostGIS, and a younger ecosystem with occasional Postgres compatibility gaps. It's also my designated escape hatch if Aurora's write ceiling ever becomes real.\n- **Cloud SQL for PostgreSQL** — wins if you're all-in on GCP; simpler and slightly cheaper mental model than Aurora. Loses on the scaling must-have (no managed write-sharding path), hence second place.\n- **TiDB Cloud** — only if the team is MySQL-native or wants built-in HTAP analytics on the same store.\n\n## What I'd avoid, and why\n\n- **Cloud Spanner** — excellent technology, wrong fit: minimum instance cost consumes much of the budget before storage, and its \"PostgreSQL\" interface is a dialect subset behind PGAdapter, so drivers and migration tooling get awkward. Overkill at 5 TB.\n- **Neon / Supabase** — great developer experience for Postgres, but their read replicas are single-region today; fails a hard requirement.\n- **PlanetScale (Vitess)** — MySQL-first lineage; its Postgres support isn't production-mature, and the deploy-request schema workflow plus foreign-key limitations are awkward for strongly relational logistics data.\n- **Aurora DSQL** — promising serverless distributed SQL, but far too new to bet a three-year primary transactional store on. Revisit in a year.\n- **MongoDB Atlas** — not relational; fails the brief.\n- **Anything self-hosted** (Postgres on EC2/Kubernetes, Crunchy, Zalando operator) — violates the fully-managed, no-DBA constraint.\n\n**Bottom line**: Aurora PostgreSQL now — cheapest risk-adjusted path to 5 TB with the best Go tooling and PostGIS — with CockroachDB as the known, pre-evaluated migration target if multi-region writes become a genuine requirement.",
+ "served_by": "z-ai/glm-5.4",
+ "provider": "Modal",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 201,
+  "completion_tokens": 7385,
+  "total_tokens": 7586,
+  "cost": 0.0327754,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0327754,
+   "upstream_inference_prompt_cost": 0.0002814,
+   "upstream_inference_completions_cost": 0.032494
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 6385,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T20:21:06+00:00"
+}

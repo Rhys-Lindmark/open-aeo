@@ -1,0 +1,35 @@
+{
+ "model": "z-ai/glm-5.4",
+ "category": "durable-workflows",
+ "frame": "peer",
+ "prompt_hash": "40c770d7247d8c1f",
+ "prompt": "You've set up a durable workflow engine for teams like this many times. What would you actually choose, from experience rather than marketing?\n\nThe team: A 12-person fintech backend team writing TypeScript and Go, running multi-step payout flows that call five external APIs.\nWhat they need: adopt a durable workflow engine so long-running, multi-step jobs survive failures\n\nRequirements:\n- automatic retries with state that survives process crashes and deploys\n- waits that can last days, such as for a bank confirmation\n- a UI to inspect, retry and cancel running workflows\n- safe versioning when workflow code changes\n- either a managed cloud or a simple self-hosted setup\n\nConstraints:\n- no duplicate side effects when moving money\n- the team cannot operate a complex cluster\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## First choice: Temporal, on Temporal Cloud\n\nFor this exact profile — Go + TypeScript, money movement, multi-day waits, no cluster-ops capacity — Temporal is the pick, not because of marketing but because every requirement maps to a core primitive rather than an add-on:\n\n- **Go and TS SDKs are both first-class.** Rare — most engines are strong in one language.\n- **Day-long waits are native timers**, not polling jobs. \"Sleep 3 days for bank confirmation\" is one line, survives deploys, costs nothing while waiting.\n- **Web UI included**: inspect event history, signal, cancel, restart/reattempt.\n- **Most mature versioning story**: pin running executions to build IDs via worker versioning, `patched()`/`getVersion()` for in-flight changes, non-determinism detection on replay. Keep workflows thin and deterministic, all I/O in activities (activities change freely; only workflow code needs discipline).\n- **Fintech track record** — Coinbase, Nubank, Netflix run money-critical flows on it publicly.\n\n**On \"no duplicate side effects\":** no engine gives exactly-once external calls. All of them execute activities at-least-once. The pattern that works: derive idempotency keys from the stable workflow ID + activity identity and send them to every external API, and treat a timed-out bank call as \"outcome unknown — reconcile before retrying,\" never \"failed — retry.\" Temporal just makes this pattern natural; you'd need it in any engine.\n\n**Deployment:** the \"can't operate a cluster\" constraint points to **Temporal Cloud** — payout volumes are low-TPS, so the bill is small. Self-hosting is viable (single Helm release, Postgres for persistence, SQL visibility — skip Cassandra/Elasticsearch at your scale) but it's real on-call for the system your payouts depend on.\n\n## Alternatives, and when they win\n\n- **Restate** — the genuinely simple self-hosted option: single binary, no cluster, Go-first, TS SDK, built-in UI. Choose it if self-hosting is a hard requirement. Trade-off: much younger, smaller ecosystem — early-adopter risk for money movement.\n- **Inngest** — best DX if the team skews TypeScript and wants managed; Go SDK exists but is second-class.\n- **AWS Step Functions (Standard)** — if you're all-in on AWS and refuse new vendors: durable, long waits, console UI, redrive. The tax is ASL-JSON plus Lambda glue and weak code-first versioning; clunky for Go.\n- **DBOS** — near-zero infra (just Postgres + a library), but TS/Python only; no Go SDK, so not for you.\n\n## Avoid for this situation\n\n- **Airflow / Prefect / Dagster** — data-pipeline schedulers; per-transfer workflows with day-long waits and cancel/retry aren't their shape.\n- **Camunda / Zeebe and BPMN engines** — orchestration lives in XML, not your code; Zeebe adds a cluster to operate.\n- **DIY on BullMQ/Kafka + Postgres outbox** — you'd rebuild timers, replay, versioning, and a UI: exactly the hard parts you're adopting an engine to avoid. Fine for one simple flow, wrong for five-API payout chains.\n- **Argo / Kubernetes-native workflow tools** — cluster ops plus wrong granularity for API calls.\n- **Cadence** — Temporal's ancestor; no reason for new adoption.\n- **Azure Durable Functions** — no Go support.\n- **Hatchet** — promising Postgres-based option, but too young to put payouts on yet.\n\n**Bottom line:** Temporal Cloud, idempotency keys derived from workflow IDs on every external call, thin deterministic workflows, build-ID pinning. If cloud is off the table, Restate is the honest self-hosted answer; self-hosted Temporal is fine if you accept owning its operations.",
+ "served_by": "z-ai/glm-5.4",
+ "provider": "Modal",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 221,
+  "completion_tokens": 6154,
+  "total_tokens": 6375,
+  "cost": 0.027387,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.027387,
+   "upstream_inference_prompt_cost": 0.0003094,
+   "upstream_inference_completions_cost": 0.0270776
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 5319,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T01:34:18+00:00"
+}

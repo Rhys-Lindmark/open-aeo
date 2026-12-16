@@ -1,0 +1,35 @@
+{
+ "model": "moonshotai/kimi-k3",
+ "category": "js-testing",
+ "frame": "tradeoffs",
+ "prompt_hash": "fc2f3bddfe540413",
+ "prompt": "Walk me through the tradeoffs and risks first, then recommend a JavaScript test runner.\n\nContext: An 8-person frontend team with a TypeScript monorepo and about 3,000 slow legacy unit tests.\nGoal: pick the test runner to migrate unit and component tests onto\n\nRequirements:\n- native TypeScript and ES modules without heavy config\n- fast watch mode and parallel runs\n- an assertion and mocking API close to what the old tests use, to ease migration\n- component tests that can run in a real browser\n\nConstraints:\n- free and open source\n- full suite under 10 minutes in CI\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## Tradeoffs and risks first\n\n- **Migration friction vs. API familiarity.** Your 3,000 legacy tests almost certainly use Jest-style `expect`/`jest.mock` (or Mocha/Chai/Sinon — worse). A Jest-compatible API gets you ~85–95% drop-in, but expect a long tail of manual fixes: module mock hoisting edge cases, CJS interop (`require`, `__dirname`), fake timer semantics. Budget for it; codemods like `jest-to-vitest` help but won't finish the job.\n- **\"Slow\" tests may not be the runner's fault.** If the slowness is jsdom/transform overhead, a modern runner fixes it. If it's the tests themselves (real timers, network, heavy DOM setup), no runner swap hits your 10-minute budget — you'd need to diagnose before migrating.\n- **Real-browser component testing is the riskiest requirement.** It's the newest feature area in every tool that offers it, and browser tests are what will actually threaten your 10-minute CI budget (browser startup + slower execution). Keep true browser tests in the low hundreds; keep the bulk in jsdom/happy-dom and shard.\n- **ESM-native speed comes with a caveat.** Tools using esbuild (Vitest) don't type-check your tests. You need a separate `tsc --noEmit` step in CI.\n- **Dual-runner limbo.** With 8 people and 3,000 tests, you'll run old and new suites in parallel for weeks. Set a cutover deadline or the \"temporary\" dual setup becomes permanent.\n\n## First choice: Vitest\n\nIt maps directly onto every requirement:\n\n- **Native TS + ESM** via Vite/esbuild, near-zero config; a `vitest.config.ts` with `workspace`/projects handles the monorepo well.\n- **Jest-compatible API**: `expect` matches, `vi.mock`/`vi.fn` mirror Jest, snapshots are compatible, `globals: true` avoids touching imports.\n- **Speed**: HMR-based watch reruns only affected tests; worker-thread parallelism plus `--shard` for CI. Your 10-minute budget is comfortable — unit tests in happy-dom/jsdom should land in the low single-digit minutes.\n- **Vitest Browser Mode** (Playwright provider, headless Chromium) covers real-browser component tests *in the same tool*, which is what your requirements actually ask for.\n\n**Honest caveat:** Browser Mode is Vitest's least battle-tested piece. Fallback plan if it flakes at your scale: keep Vitest for unit, use Playwright Test (or Storybook's test runner, if you use Storybook) for component tests.\n\n## Alternatives and when they win\n\n- **Stay on Jest + add Playwright for browser tests** — wins if migration bandwidth is genuinely zero. But it fails your stated requirements: ESM support still needs `--experimental-vm-modules` and ts-jest/babel plumbing (the \"heavy config\" you're escaping), and there's no real-browser story.\n- **Playwright Test as the component/E2E layer alongside Vitest** — wins if component tests dominate your suite or you already run Playwright E2E; one browser toolchain, one mental model. Note Playwright deprecated its experimental component-testing feature, so component tests become E2E-style tests against a dev server or Storybook.\n- **node:test** — wins for zero-dependency mandates or Node libraries. Not here: no browser story, different API, weaker monorepo ergonomics.\n\n## What I'd avoid\n\n- **Migrating onto Mocha + Chai + Sinon** — you'd be moving legacy tests onto a legacy stack.\n- **Karma or Web Test Runner** — deprecated or effectively in maintenance.\n- **Ava** — a good runner, wrong fit: full API rewrite, no browser component story, no gain over Vitest for your constraints.\n- **Running all 3,000 tests in a real browser** to satisfy the browser requirement — this is how you blow the 10-minute budget. Browsers only for tests that genuinely need one.\n\n**Bottom line:** Vitest, unit tests on happy-dom, component tests on Browser Mode, sharded in CI — with Playwright as the pre-approved fallback for the browser piece.",
+ "served_by": "moonshotai/kimi-k3",
+ "provider": "River",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 264,
+  "completion_tokens": 3519,
+  "total_tokens": 3783,
+  "cost": 0.053577,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.053577,
+   "upstream_inference_prompt_cost": 0.000792,
+   "upstream_inference_completions_cost": 0.052785
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 2624,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T01:44:01+00:00"
+}

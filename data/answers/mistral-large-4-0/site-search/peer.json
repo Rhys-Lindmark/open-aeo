@@ -1,0 +1,35 @@
+{
+ "model": "mistralai/mistral-large-4-0",
+ "category": "site-search",
+ "frame": "peer",
+ "prompt_hash": "8469ab0ffc88ec84",
+ "prompt": "You've set up a search engine for a website or app for teams like this many times. What would you actually choose, from experience rather than marketing?\n\nThe team: A 25-person online marketplace for secondhand furniture with about 2 million listings.\nWhat they need: replace slow database queries with a dedicated search engine for listing search\n\nRequirements:\n- typo-tolerant search-as-you-type with responses under 50 ms\n- faceted filtering by price, location and category\n- synonyms and merchandising rules the business team can edit\n- hybrid keyword and semantic search\n- search analytics\n\nConstraints:\n- under $1,000 per month\n- an open source or self-hosted option is preferred\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: Typesense, self-hosted on a 3-node cluster, with your own small embedding model for the semantic half.**\n\nAt 2M listings this is comfortably in its sweet spot, and it’s the lowest-ops option that still hits every requirement:\n\n- **<50 ms typo-tolerant as-you-type:** Typesense is built for exactly this. Keep `num_typos` low (e.g. 1–2), `drop_tokens_threshold` sane, limit `per_page`, only index fields you search/filter, and cache identical queries at the app/CDN edge. 2M small docs on 3 nodes is trivial latency-wise.\n- **Facets:** use `filter_by` for price/category and a precomputed `city`/`region` string for location facets; store `lat,lng` and use Typesense’s geo filter for “within X km,” not a geo aggregation.\n- **Synonyms + merchandising:** synonyms via the synonyms API (reloadable); merchandising via **curations/rules** (pin/hide/boost, filter overrides). Expose those through a tiny internal CRUD admin with an audit log — don’t hand the business team raw cluster access.\n- **Hybrid:** Typesense has vector search + `vector_query` hybrid (tunable weighting). You bring embeddings: precompute vectors for 2M docs at index time with a small open model (e.g. `bge-small-en-v1.5`, 384-dim, quantized ONNX on CPU), and embed short queries at search time in a few ms. Keep the model small and cache common query vectors so you stay under 50 ms.\n- **Analytics:** built-in analytics (top queries, no-result queries) plus send click events; add CTR and “listing viewed from search” in your own lightweight store.\n\n**Cost:** 3 × memory-friendly nodes (e.g. AWS `m6i.xlarge`/`r6g.large`, 16 GB) ≈ **$400–600/mo + EBS**, plus a small CPU box for reindex embeddings. Well under $1k, with HA. Run 3 nodes; don’t run a single node in prod.\n\n**Main alternatives, and when they win**\n\n- **OpenSearch (Apache-2.0), self-hosted 3 nodes** — my runner-up and the better pick if you have one engineer who can own a cluster and want long-term headroom: richer aggregations/geo, k-NN/neural hybrid, mature ecosystem, and a cleaner license story than Elasticsearch. 3 × `r6g.large.search` + gp3 is also roughly **$500–700/mo**. Merchandising is doable via query rules/pinned hits or `function_score`, but it’s more DIY than Typesense curations; synonyms updates are version-dependent, so verify your OpenSearch version supports update-without-full-reindex. Choose OpenSearch over Typesense when you expect to grow well past ~10–50M docs, want learning-to-rank later, or need heavier analytics/alerting.\n- **Elasticsearch** — same capabilities as OpenSearch (arguably the most polished hybrid via `semantic_text`/retrievers + RRF, and a mature Query Rules API), but the Elastic License/SSPL makes some teams prefer OpenSearch for a self-hosted product. Same infra cost ballpark.\n- **Algolia** — the best *SaaS* fit for typo/facets/synonyms/rules/neural-hybrid/analytics and global <50 ms, but at 2M records plus search-as-you-type volume it will blow past **$1k/mo** quickly. Revisit only if the budget rises or ops must be zero.\n- **Meilisearch** — only if you descope semantic search, rich analytics, and merchandising rules. Great pure-keyword OSS engine, but weaker on exactly the hybrid/analytics/rules parts you listed.\n\n**What I’d avoid here, and why**\n\n- **Staying on PostgreSQL** (`pg_trgm`/`tsvector`/`pgvector`): you already said DB queries are slow; at 2M rows, typo-tolerant prefix search + facet counts + geo under 50 ms is unreliable without heavy materialized views and custom code. That’s building a search engine by hand.\n- **Algolia at this budget** — capability is fine; the bill isn’t.\n- **Vespa** — genuinely powerful (hybrid, ranking, scale) but far too much operational and ranking-model complexity for a 25-person team at 2M docs. Reconsider at much larger scale or with dedicated ML/ranking needs.\n- **Solr** — capable and Apache-licensed, but slower feature velocity, dated tooling, and vector/hybrid is less ergonomic. Only choose if you’re already deep in Solr.\n- **Elasticsearch over OpenSearch** if “open source” is a hard requirement — license ambiguity isn’t worth it when OpenSearch is Apache-2.0 and equivalent here.\n- **Per-query calls to a hosted embedding API** — adds latency and cost at search-as-you-type volume. Precompute listing vectors; self-host a small model for query embeddings.\n- **Single-node/no-replica deployments, heavy script scoring, leading wildcards, regex queries, and big `_source` payloads** — these are how you lose the 50 ms and melt the cluster at 2M docs.\n\nIf I had to ship this week with a small team: **Typesense self-hosted (3 nodes) + `bge-small` embeddings + curations behind a thin admin + minimal analytics pipeline**, budget ~$500–700/mo, p95 well under 50 ms. If the team wants to own ranking long-term and has ops capacity, **OpenSearch self-hosted** is the equally valid “grown-up” choice at similar cost.",
+ "served_by": "mistralai/mistral-large-4-0",
+ "provider": "Mistral",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 214,
+  "completion_tokens": 5988,
+  "total_tokens": 6202,
+  "cost": 0.0127246,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0127246,
+   "upstream_inference_prompt_cost": 0.0001498,
+   "upstream_inference_completions_cost": 0.0125748
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 4746,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T20:06:38+00:00"
+}

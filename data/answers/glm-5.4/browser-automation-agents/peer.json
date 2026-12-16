@@ -1,0 +1,35 @@
+{
+ "model": "z-ai/glm-5.4",
+ "category": "browser-automation-agents",
+ "frame": "peer",
+ "prompt_hash": "4348738efcf1b786",
+ "prompt": "You've set up a browser automation platform for AI agents for teams like this many times. What would you actually choose, from experience rather than marketing?\n\nThe team: A 5-person startup automating data entry into insurance carrier web portals for independent agencies.\nWhat they need: run AI agents that log into and operate legacy web portals that have no APIs\n\nRequirements:\n- cloud-hosted headless browsers that scale to hundreds of sessions\n- agents that can navigate unfamiliar pages from natural-language instructions\n- persistent logged-in sessions per client\n- session recordings for debugging\n- hand-off to a human when a one-time code is needed\n\nConstraints:\n- SOC 2 compliant\n- usage pricing under $1,000 per month\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "Honest caveat first: I don't deploy infrastructure, so this is based on documented capabilities and practitioner consensus, not lived incidents. Treat pricing and compliance claims as \"verify before signing\" — ask for the actual SOC 2 Type II report under NDA, not the trust-center badge.\n\n## First choice: Browserbase + Stagehand\n\nThis is the most proven stack for exactly this profile:\n\n- **Browserbase** — SOC 2 Type II, purpose-built cloud browsers. Covers every requirement: persistent authenticated sessions (per-client storage state/cookies), built-in session recordings, and live-view URLs so a human can take over a running session to enter an OTP, then hand control back. Usage pricing (~$0.10/browser-hour plus plan fees) means hundreds of sessions lands well under $1,000/month — plan tier and concurrency, not hours, will drive the bill.\n- **Stagehand** (Browserbase's open-source framework, Playwright underneath) — natural-language `act`/`observe`/`extract` for unfamiliar carrier portals, with a clean escape hatch to deterministic Playwright code. Use the AI to discover unfamiliar pages, then pin selectors and cache actions; keep the LLM away from final submit steps and add read-back verification (insurance submissions are too consequential for free-form agents).\n\n## Alternatives, and when they win\n\n- **Anchor Browser** / **Hyperbrowser** — newer Browserbase clones, meaningfully cheaper, similar feature sets (sessions, live view, proxies). Win if cost or a faster-moving vendor matters more than battle-tested reliability. Verify their SOC 2 reports specifically; they're young.\n- **Steel** (open source, self-host or cloud) — wins if you need data residency control or want infra cost near zero at scale. You inherit the SOC 2 evidence burden and ops work, which is a real tax on a 5-person team.\n- **Skyvern** — purpose-built for operating unfamiliar sites via LLM vision rather than DOM parsing. Wins if carrier portals have obfuscated/virtualized DOMs that break selector-based agents. Cloud pricing is per-step and can blow the budget; self-host if you go this route, and check compliance posture yourself.\n- **browser-use** — credible open-source swap for Stagehand as the agent layer if you prefer it; runs fine on Browserbase.\n\n## Avoid for this situation\n\n- **UiPath / Automation Anywhere / Power Automate** — per-seat licensing kills the budget; built for attended desktop RPA, not AI agents.\n- **Chrome-extension no-code recorders (Bardeen, Axiom, Browse AI)** — tied to a desktop browser, don't scale headless, no compliance story for client PII.\n- **Anti-detect profile browsers (Multilogin, AdsPower, GoLogin)** — wrong category (ad multi-accounting); no agent API, weak recordings/handoff, weak enterprise compliance.\n- **Bright Data Scraping Browser / Firecrawl** — scraping tools, not logged-in agent session infrastructure; no per-client session persistence story.\n- **DIY fleet of headless Chrome on Kubernetes** — you'll rebuild Browserbase badly (recordings, live view, proxies, session persistence) and distract the team for a quarter.\n\n## Three implementation notes\n\n1. Store per-client auth state (cookies/storageState) encrypted and strictly segregated — carrier portals carry policyholder PII, and your own SOC 2 posture depends on it. Same for recordings: set retention limits.\n2. Some carriers bind sessions to IP/device — budget for sticky proxies (both Browserbase and Steel support them) and keep sessions per client long-lived rather than re-logging in constantly.\n3. Watch idle browser-hours; agents that \"think\" while a session is open are billed. Pause/persist aggressively.",
+ "served_by": "z-ai/glm-5.4",
+ "provider": "Modal",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 211,
+  "completion_tokens": 4063,
+  "total_tokens": 4274,
+  "cost": 0.0181726,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0181726,
+   "upstream_inference_prompt_cost": 0.0002954,
+   "upstream_inference_completions_cost": 0.0178772
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 3285,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T20:26:35+00:00"
+}

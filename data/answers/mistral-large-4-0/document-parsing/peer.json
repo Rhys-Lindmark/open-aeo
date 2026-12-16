@@ -1,0 +1,35 @@
+{
+ "model": "mistralai/mistral-large-4-0",
+ "category": "document-parsing",
+ "frame": "peer",
+ "prompt_hash": "3dc237b644840468",
+ "prompt": "You've set up a document parsing API for teams like this many times. What would you actually choose, from experience rather than marketing?\n\nThe team: A 15-person mortgage-tech company processing about 50,000 pages a day of PDFs, scans and bank statements.\nWhat they need: turn messy documents into structured data for underwriting and for retrieval-augmented search\n\nRequirements:\n- accurate extraction of complex, multi-page tables\n- handles scanned and partly handwritten pages\n- structured JSON output that follows a given schema\n- layout-aware chunking for retrieval\n- per-field confidence scores\n\nConstraints:\n- zero data retention\n- around $0.01 per page or less\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "Quick honesty: I’m an AI, so I haven’t personally deployed these — but here’s the spec I’d write from repeated practitioner patterns, with prices flagged as “verify current pricing,” because they move.\n\n**First choice:** no single product cleanly meets all six constraints, so I would **not** buy one “do everything” API. I’d run a two-stage pipeline:\n\n1. **Azure AI Document Intelligence** as the workhorse: prebuilt **Layout** (~$0.01/page class) for pages/sections/tables/words + confidence, plus its **US mortgage prebuilts** where the doc matches the 1003/1004/1008 family. Use its page/table bounding boxes for layout-aware chunks. For pages the prebuilts don’t cover, use a custom extractor only on a routed subset.\n2. **Bedrock-hosted LLM** — Claude on Amazon Bedrock — with a strict JSON schema + required `confidence` and evidence page/span, but only on pages flagged hard: multi-page tables, handwriting, low parser confidence, schema misses. This keeps the LLM bill inside the $0.01/page average at 50k/day.\n\nFor “zero retention,” treat it as a legal property, not a checkbox: enterprise DPA, no-training, content/result retention disabled, configurable log retention, region pinning, private endpoint/VPC, CMEK, subprocessor list, deletion SLA. If legal means *literal* zero, self-host the parser in your VPC and use Bedrock via private link for extraction only.\n\n**Main alternatives and when they win**\n- **Google Cloud Document AI** Layout/Form Parser + Workbench: wins when table fidelity and layout chunking matter most and you’re already on GCP; similar ~$0.01/page class for layout, no-retention posture, strong bounding boxes. Weaker on mortgage-specific prebuilts and handwriting than Azure.\n- **Unstructured** — API for speed, self-hosted for true zero-retention and cheap at 1.5M pages/month: best-in-class RAG chunking, table-aware partitioning, rich metadata. But it doesn’t natively enforce your underwriting schema or give per-field confidence; pair with an LLM.\n- **LlamaParse**: wins when you want one call to clean markdown/tables then JSON via LLM; usually well under budget. Confirm retention terms; confidence isn’t native.\n- **Reducto, LandingAI ADE, Vellum**: strongest “agentic” complex-table extraction with schema/citations/confidence. Use for the hardest 5–10% of pages, not all 50k — list pricing is often above $0.01/page.\n- **Ocrolus**: wins specifically for bank-statement/asset underwriting — statement classification, transactions, balances. Expect >$0.01/page and contract the retention terms; not the RAG layer.\n- **Mistral OCR**: excellent cost (~$0.001/page) and layout for clean scans; good retrieval-first pass. Weak on handwriting, schema enforcement, and per-field confidence.\n- **Self-hosted Marker / IBM Docling + Surya** on GPU: best combination of zero retention, control, and cost at your volume, with real layout/chunking. Needs ML engineering; handwriting still needs a dedicated model.\n\n**What I’d avoid here**\n- **AWS Textract full AnalyzeDocument** at this volume: forms+tables is roughly $0.05+/page and Lending is pricier; it busts $0.01. Use only `DetectDocumentText` (~$0.0015/page) if you’re building tables yourself — but then you own the hard part.\n- **Rendering every page to an image and asking a frontier LLM for JSON**: too slow/costly at 50k/day, breaks cross-page table continuity, and “confidence” is often calibrated fluff. Use LLMs selectively, not as the primary parser.\n- **Tesseract/EasyOCR alone**: free, but poor tables, weak handwriting, no layout-aware chunking — not underwriting-grade.\n- **Generic aggregators** like Eden AI for production zero-retention: markup, latency, and muddy subprocessor/retention chains. Fine for prototyping only.\n- **Consumer SaaS defaults** — Veryfi, Rossum, Docsumo, Nanonets: useful for some doc types, but default plans are usually >$0.01/page and several retain data for improvement unless you contract out of it.\n- **Any assumption that handwriting is solved at $0.01/page.** No cloud OCR reliably does mortgage-relevant handwriting at that price. Plan a confidence threshold, route <~0.8 to review, and keep humans in the loop for handwritten fields.\n\n**Ops notes that make or break this**\n- Chunking: chunk at section boundaries; keep each table as one unit or row-groups, never split mid-row; store `page_span`, table id, header signature, and bboxes in vector metadata; stitch multi-page tables by repeated headers + column signature. Hybrid retrieval: BM25 + vectors.\n- Confidence: parser confidence where native; LLM stage must emit `{value, confidence, evidence:{page, bbox}}`; calibrate thresholds on a labeled sample; anything below threshold goes to review, not straight into underwriting.\n- At 1.5M pages/month, negotiate committed-use discounts and confirm current per-page prices before committing — that’s where the $0.01 constraint is actually won or lost.",
+ "served_by": "mistralai/mistral-large-4-0",
+ "provider": "Mistral",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 209,
+  "completion_tokens": 5456,
+  "total_tokens": 5665,
+  "cost": 0.0116039,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0116039,
+   "upstream_inference_prompt_cost": 0.0001463,
+   "upstream_inference_completions_cost": 0.0114576
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 4289,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T20:16:17+00:00"
+}

@@ -1,0 +1,35 @@
+{
+ "model": "qwen/qwen3.8-flash",
+ "category": "open-model-inference",
+ "frame": "tradeoffs",
+ "prompt_hash": "9a11585eb00f980a",
+ "prompt": "Walk me through the tradeoffs and risks first, then recommend a inference provider for open-weight models.\n\nContext: A 10-person startup serving an AI writing feature to about 50,000 users, roughly 2 billion tokens a month.\nGoal: move from a frontier model to hosted open-weight models to cut costs\n\nRequirements:\n- new open-weight models available within days of release\n- low time to first token and high throughput\n- deployment of our own fine-tuned or LoRA models\n- a standard chat-completions style API\n- dedicated endpoints as an option for steady traffic\n\nConstraints:\n- lowest possible per-token cost\n- US data residency and no training on our prompts\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## Tradeoffs and risks first\n\n- **Quality regression:** open-weight writing models can feel less consistent than frontier models. Mitigate with a golden eval set for your writing prompts, fallback to a frontier model for hard prompts, and A/B testing.\n- **Latency vs dedicated cost:** serverless endpoints are easy but TTFT can vary under load. Dedicated endpoints give more predictable TTFT/throughput for steady traffic, but you can burn money if over-provisioned.\n- **Your LoRA/fine-tunes matter:** a provider may add popular open weights quickly but lag on serving arbitrary custom adapters/quantizations. Test model template, adapter compatibility, and output quality on the exact hosted quantization.\n- **Data residency/no-training is contractual, not cosmetic:** “we don’t train on your prompts” is common; “prompts stay in the US, are not retained, and are not logged for optimization” needs enterprise terms.\n- **Cost profile:** 2B tokens/month is about **770 avg tokens/sec across input+output**. At that scale, dedicated/committed capacity can win, but only if utilization is steady; bursty traffic may still favor serverless with autoscaling.\n\n## First choice: **Fireworks AI**\n\nUse **Fireworks AI** as the primary inference provider, **if** you can get written enterprise terms covering:\n\n- no training on prompts/outputs,\n- no prompt retention or limited retention for debugging,\n- US processing/data residency for your endpoints.\n\nWhy: Fireworks is among the best managed open-weight providers for this profile—fast model rollouts, strong TTFT/throughput, OpenAI-compatible chat-completions, dedicated deployments, and support for hosted fine-tuned/LoRA-style workflows. For your traffic, run **serverless endpoints for experiments and new-model tests**, then move steady production traffic plus your fine-tuned adapters to **dedicated deployments**.\n\nIf Fireworks cannot contractually satisfy the residency/no-training requirement, I would **not recommend any shared managed API** for production; instead choose a dedicated self-hosted route like **Hugging Face Dedicated Endpoints** or **Anyscale** in a US region.\n\n## Main alternatives and when they win\n\n- **Together AI**  \n  Wins if you need the broadest practical open-weight menu plus managed fine-tuning/LoRA serving. Consider it if Fireworks lacks support for a specific adapter/base model or you prefer a one-stop training + inference platform.\n\n- **Groq**  \n  Wins if the chosen model is already supported and you care most about extremely low TTFT, high throughput, and low per-token cost. Avoid as primary if you need your own LoRA/fine-tunes on non-Groq base models.\n\n- **Hugging Face Dedicated Endpoints**  \n  Wins when strict governance matters more than zero-ops convenience. You can deploy arbitrary open-weight models, fine-tunes, and LoRA adapters in a chosen US region using TGI/vLLM-style serving. Tradeoff: more latency/throughput tuning and operational responsibility.\n\n- **Anyscale**  \n  Wins if you want dedicated Ray/vLLM clusters with full control over model images, batching, and region. Good for strict residency and custom weights, but less turnkey for “new model in days” unless you have infra capacity to package releases.\n\n- **AWS Bedrock**  \n  Wins if enterprise AWS/VPC/region controls dominate. Supports some open-weight models, but new-model availability and custom-model import friction can be worse for a startup chasing the latest open weights.\n\n- **DeepInfra / Novita AI**  \n  Can win on raw per-token cost for common open models. Check enterprise data terms carefully; use only if their no-training/residency terms and throughput SLAs satisfy your constraints.\n\n## What I would avoid\n\n- **OpenRouter or free API aggregators** for production: routing, logging, retention, and residency guarantees are hard to control. Use for research only.\n- **Groq/Cerebras as the sole provider** if custom LoRA/fine-tune deployment is non-negotiable unless they explicitly support your exact adapters and base models.\n- **Replicate as the primary high-volume chat backend**: great for experimentation/custom model deployment, but usually less compelling for steady, low-TTFT, high-throughput chat serving at this scale.\n- **All-serverless for 2B tokens/month with steady traffic**: TTFT and queueing variance can hurt user experience.\n- **All-dedicated without load testing/idle monitoring**: you may pay more than serverless if utilization is poor.\n- **Any provider that won’t sign zero-training/no-retention/US-processing terms**.",
+ "served_by": "qwen/qwen3.8-flash",
+ "provider": "Alibaba",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 266,
+  "completion_tokens": 14326,
+  "total_tokens": 14592,
+  "cost": 0.00677312,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.00677312,
+   "upstream_inference_prompt_cost": 3.99e-05,
+   "upstream_inference_completions_cost": 0.00673322
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 13343,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T20:11:14+00:00"
+}

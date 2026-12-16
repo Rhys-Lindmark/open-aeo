@@ -1,0 +1,35 @@
+{
+ "model": "mistralai/mistral-large-4-0",
+ "category": "text-to-speech",
+ "frame": "peer",
+ "prompt_hash": "8d41a54bde3304a9",
+ "prompt": "You've set up a text-to-speech API for teams like this many times. What would you actually choose, from experience rather than marketing?\n\nThe team: A 6-person language-learning app company adding spoken dialogues and a live conversation partner.\nWhat they need: choose a text-to-speech API for both pre-generated lessons and real-time conversation\n\nRequirements:\n- natural, expressive voices in at least 10 languages\n- streaming with under 300 ms latency for live conversation\n- pronunciation control for vocabulary words\n- custom voices created with the speaker's consent\n- commercial usage rights for generated audio\n\nConstraints:\n- budget around $1,500 per month\n- API usable from both a mobile app and the backend\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## First choice: **ElevenLabs**\n\nFor this exact mix — expressive multilingual voices + sub-300ms streaming + vocab pronunciation control + consented custom voices + commercial rights — ElevenLabs is the one I'd actually deploy.\n\n- **Split the workload by model:** Eleven v3 (or Turbo v2.5) for pre-generated lesson audio (most expressive, 70+ languages in v3), **Flash v2.5** over WebSocket for the live partner — advertised ~75ms TTFB, real-world first-chunk typically 150–300ms if you keep the socket warm, pick the nearest region, set `optimize_streaming_latency` to max, and start playback on the first chunk rather than waiting for the full utterance.\n- **Pronunciation:** pronunciation dictionaries (word → IPA) plus v3's native phoneme/IPA input and audio tags. Build a per-language lexicon for your vocabulary words and QA it by ear — tones (zh, vi, th) are where every vendor struggles.\n- **Custom voices:** instant clones (with ElevenLabs' voice-verification step) plus **Professional Voice Clones** for consented speakers — 3 PVCs are included in the Business tier. Get written consent regardless of vendor ToS; start PVCs now, they take weeks.\n- **Commercial rights:** included on paid tiers.\n- **Budget:** Business is ~$1,320/mo with ~11M characters included — roughly 200 hours of audio, plenty for a 6-person team's lessons + beta live traffic, with overage headroom in your $1,500. Use the `speed` parameter (0.7–1.2) for beginner dialogues — genuinely useful for language learners.\n- **Mobile + backend:** WebSocket/REST works from iOS/Android (SDKs or raw sockets), but proxy the live path through your backend with short-lived tokens rather than shipping a long-lived API key in the app.\n\n## Alternatives, and when they win\n\n- **Google Cloud TTS (Chirp 3 HD voices)** — wins if pronunciation accuracy for vocabulary words is your #1 priority: PLS lexicons + SSML `<phoneme>` are the most battle-tested tooling, `streamingSynthesize` easily hits <300ms, and their **Custom Voice** program has a formal speaker-consent form. 40+ languages. Loses on expressiveness/emotion vs ElevenLabs, Chirp 3 HD is pricey (~$160/1M chars → ~9M chars fits in $1,500), and there's no native mobile TTS SDK (call via backend).\n- **Azure AI Speech** — wins on language breadth (140+ locales), the most mature consent workflow for **Custom Neural Voices**, PLS lexicons, a real mobile Speech SDK, and cheap neural voices (~$16/1M chars → huge volume headroom at your budget). Watch out: cold-connection TTFB can exceed 300ms — keep sockets pre-connected in-region; HD voices and the hourly custom-endpoint hosting fee add cost.\n- **Cartesia (Sonic)** — wins if raw latency is the absolute top priority (~90–150ms TTFB, built for voice agents), 40+ languages, cloning available. Loses on pronunciation-control maturity and proven per-language quality across 10 languages — riskier for a language-learning product.\n- **Play.ht** — wins if you want the biggest voice/language catalog and agent tooling in one product. Weaker consistency and support than the above.\n\n## What I'd avoid here\n\n- **OpenAI TTS / Realtime API:** no custom voice creation (fails your consented-clone requirement outright), no phoneme/lexicon control (only natural-language \"say it like…\" steering, which is unreliable for vocab), and Realtime audio-out often lands >300ms. Fine for a podcast, wrong tool here.\n- **Amazon Polly:** solid latency and lexicons, but **no custom voice cloning** — disqualified.\n- **Deepgram Aura:** essentially English-centric — wrong for 10 languages.\n- **Murf, Descript Overlord, WellSaid:** content-production tools, not <300ms streaming conversation.\n- **Self-hosted open models (Coqui XTTS, Kokoro, Piper):** you'd own the latency, quality, and licensing/consent workflow — not worth it at this stage and budget.\n\n**One caveat on all of this:** don't trust any vendor's latency number — spin up a free tier, keep a warm WebSocket from your actual deployment region and a test phone, and measure time-to-first-audio yourself. That's the number your conversation partner lives or dies on.",
+ "served_by": "mistralai/mistral-large-4-0",
+ "provider": "Mistral",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 215,
+  "completion_tokens": 7431,
+  "total_tokens": 7646,
+  "cost": 0.0157556,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0157556,
+   "upstream_inference_prompt_cost": 0.0001505,
+   "upstream_inference_completions_cost": 0.0156051
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 6426,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T20:16:32+00:00"
+}

@@ -1,0 +1,35 @@
+{
+ "model": "mistralai/mistral-large-4-0",
+ "category": "browser-automation-agents",
+ "frame": "peer",
+ "prompt_hash": "4348738efcf1b786",
+ "prompt": "You've set up a browser automation platform for AI agents for teams like this many times. What would you actually choose, from experience rather than marketing?\n\nThe team: A 5-person startup automating data entry into insurance carrier web portals for independent agencies.\nWhat they need: run AI agents that log into and operate legacy web portals that have no APIs\n\nRequirements:\n- cloud-hosted headless browsers that scale to hundreds of sessions\n- agents that can navigate unfamiliar pages from natural-language instructions\n- persistent logged-in sessions per client\n- session recordings for debugging\n- hand-off to a human when a one-time code is needed\n\nConstraints:\n- SOC 2 compliant\n- usage pricing under $1,000 per month\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "I wouldn’t buy a single “all-in-one AI employee” product here. Under ~$1k/month, “hundreds of sessions” only works if they’re queued/short-lived or moderate concurrency. Hundreds of *concurrent* compliant managed sessions will blow past $1k; at that point you’d self-host or use Apify.\n\n**First choice: Steel as the browser/session layer, driven by Browser Use over CDP.**  \nUse one Steel **Context per client** to persist cookies/localStorage/login state, run sessions with residential proxy + stealth for carrier portals, keep video recordings on, and use webhooks/live view for debugging. For OTP/one-time-code handoff: agent pauses the task → webhook to Slack/human queue → human enters code while session is paused or via live view → resume via CDP. Steel claims SOC 2 Type II; verify the report, PII handling, recording retention, and real price at your concurrency in a 2-week spike.\n\nIf the hardest problem is “navigate unfamiliar pages from NL,” swap the browser layer to **Browserbase + Stagehand**: better `act/observe/extract` primitives, recordings, captcha/proxy, SOC 2, nicer DX. It wins when you can manage persistence yourself via keep-alive sessions/storageState, and lose when durable per-client logins and clean human handoff matter most.\n\n**Alternatives and when they win**\n- **Anchor Browser**: wins if security/2FA/OTP handoff and audit are first-class and budget can stretch; credential vault, human takeover, compliance posture are stronger. Likely over $1k at hundreds of sessions—verify.\n- **Skyvern**: wins if you’re willing to self-host and want the best built-in login/2FA/CAPTCHA/human-in-loop task engine. SOC 2 scope and ops are yours; cloud pricing may not fit.\n- **Apify**: wins on hard budget if the team can code; run Playwright/Puppeteer actors, persist auth per client to KeyValueStore, record video, use webhooks. Not an NL agent by itself; compliance controls are yours.\n- **Browserless**: wins as a cheap CDP/bot-resistance layer if you bring your own agent, persistence, and handoff. Thin on agent/persistent-login features.\n\n**Avoid for this situation**\n- **Multilogin / GoLogin / Dolphin / AdsPower**: multi-account antidetect tools, not SOC 2-friendly agent infra; expensive at hundreds of client profiles, easier for carrier WAFs to detect, weak audit/OTP handoff.\n- **Oxylabs Web Unlocker / Scrape.do / ScraperAPI**: scraping/unblock APIs, not interactive authenticated portal operation with state and OTP.\n- **BrowserStack / Sauce Labs / LambdaTest**: SOC 2 and recordings/live human sessions, but real-device grid pricing at hundreds of sessions exceeds $1k and there’s no NL agent/persistent app-profile model.\n- **Browse AI / Axiom / Bardeen / TexAu**: brittle on legacy insurance portals, CAPTCHA/OTP, and compliance; avoid for production data entry.\n\nPractical note: session recordings can capture PII from insurance portals. Even with SOC 2, set short retention, encryption at rest, access logs, and redaction/masking where possible.",
+ "served_by": "mistralai/mistral-large-4-0",
+ "provider": "Mistral",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 217,
+  "completion_tokens": 6529,
+  "total_tokens": 6746,
+  "cost": 0.0138628,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0138628,
+   "upstream_inference_prompt_cost": 0.0001519,
+   "upstream_inference_completions_cost": 0.0137109
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 5811,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T20:09:42+00:00"
+}

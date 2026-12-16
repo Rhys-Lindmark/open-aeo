@@ -1,0 +1,35 @@
+{
+ "model": "moonshotai/kimi-k3",
+ "category": "llm-evals",
+ "frame": "tradeoffs",
+ "prompt_hash": "7e2ccdcda1cded03",
+ "prompt": "Walk me through the tradeoffs and risks first, then recommend a LLM evaluation platform.\n\nContext: A 5-person AI team at a legal-tech startup shipping a retrieval-augmented contract review feature.\nGoal: set up systematic evals so prompt and model changes stop causing silent regressions\n\nRequirements:\n- versioned datasets of test cases\n- LLM-as-judge plus custom code scorers\n- CI integration that blocks a deploy on regressions\n- a human annotation and review queue\n- side-by-side comparison of prompts and models\n\nConstraints:\n- customer contracts must stay in our own cloud\n- under $500 per month\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## Tradeoffs and risks first\n\n**SaaS vs. self-hosted.** The best eval DX (Braintrust, LangSmith) is SaaS-first, which violates your data constraint. Their VPC/self-host options are enterprise-tier — typically $2–5k+/month, over budget. Self-hosting is your realistic path, but it costs ops time: Postgres, ClickHouse, object storage, upgrades, backups. On a 5-person team, that's a real tax — budget ~0.5–1 eng-day/month.\n\n**Platforms vs. CI-native runners.** Platforms (Langfuse, Phoenix) give you annotation queues, datasets, and dashboards, but \"block the deploy\" is *not* a first-class feature — you script it yourself (run evals in CI, query scores, compare to baseline, exit non-zero). CI-native runners (Promptfoo) give you deterministic exit-code gating and git-versioned datasets, but weak/no human review workflows. Nobody nails both in the OSS tier.\n\n**Judge risks (the ones that actually bite):**\n- LLM-as-judge is non-deterministic and drifts when the judge model updates. Pin judge model versions; gate on custom code scorers where possible; treat judge deltas below a margin as noise, or your team will learn to route around flaky CI blocks.\n- **Data residency gotcha:** LLM-as-judge calls send contract text to the judge's endpoint. Point the judge at a model inside *your* tenant (your own Azure OpenAI / Bedrock deployment), not the vendor's default API. Teams miss this constantly.\n- Calibrate judges against a lawyer-labeled gold set before trusting them; measure agreement quarterly.\n\n**Process risks:** gate CI on a small, curated golden set (high signal, fast); run the full suite as advisory. Curate regression cases from every production failure. The tooling matters less than this discipline.\n\n## First choice: self-hosted Langfuse\n\nThe only OSS product that covers all five requirements today: versioned datasets, managed LLM-as-judge evaluators plus custom scores via SDK/API, annotation queues, side-by-side experiment/dataset-run comparison, and prompt management. CI gating is DIY but straightforward (pytest + SDK, compare run scores to baseline, fail the build). Deploy via Docker Compose or Helm on one decent VM; infra lands around $50–100/month, leaving headroom for judge model calls. Configure the judge to hit your in-VPC model endpoint.\n\n## Alternatives and when they win\n\n- **Promptfoo (OSS)** — wins if CI gating is your #1 priority and you can live without an annotation queue (or bolt on Label Studio). Config-as-code, git-versioned datasets, native exit-code gating. Weakest on ongoing human review and dashboards.\n- **Phoenix (Arize)** — wins if you want trace-first RAG debugging (attributing failures to retrieval vs. generation) alongside experiments; annotation support is newer/less mature than Langfuse.\n- **Braintrust** — wins immediately if the data constraint ever relaxes (e.g., de-identified test sets under a DPA). Best-in-class eval DX and CI integration; self-host tier blows your budget.\n- **Opik (Comet)** — similar coverage to Langfuse, younger project; a fallback if you hit Langfuse friction.\n\n## Avoid for this situation\n\n- **LangSmith, Humanloop, W&B Weave** — SaaS-only at your price point; self-host is enterprise-priced. Fails both constraints.\n- **Ragas / DeepEval alone** — good scorers, not platforms: no annotation queue, no dataset versioning UI. Use them *inside* Langfuse if you want their RAG metrics.\n- **Building in-house** — with 5 engineers, a homegrown eval platform is a trap. Spend that time on datasets and judge calibration instead.\n- **Running two platforms** (e.g., Promptfoo + Langfuse) — tempting, but split-brain datasets and scores will cost a small team more than it buys. Pick one; if forced, Langfuse + a thin CI script gets you closest to complete.",
+ "served_by": "moonshotai/kimi-k3",
+ "provider": "River",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 267,
+  "completion_tokens": 3978,
+  "total_tokens": 4245,
+  "cost": 0.060471,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.060471,
+   "upstream_inference_prompt_cost": 0.000801,
+   "upstream_inference_completions_cost": 0.05967
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 3111,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T20:14:26+00:00"
+}

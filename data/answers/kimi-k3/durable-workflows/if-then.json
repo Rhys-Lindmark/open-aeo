@@ -1,0 +1,35 @@
+{
+ "model": "moonshotai/kimi-k3",
+ "category": "durable-workflows",
+ "frame": "if-then",
+ "prompt_hash": "16045b946c17bbb9",
+ "prompt": "I'm advising A 12-person fintech backend team writing TypeScript and Go, running multi-step payout flows that call five external APIs. They need to adopt a durable workflow engine so long-running, multi-step jobs survive failures\n\nRequirements:\n- automatic retries with state that survives process crashes and deploys\n- waits that can last days, such as for a bank confirmation\n- a UI to inspect, retry and cancel running workflows\n- safe versioning when workflow code changes\n- either a managed cloud or a simple self-hosted setup\n\nConstraints:\n- no duplicate side effects when moving money\n- the team cannot operate a complex cluster\n\nUnder what conditions would you pick each serious durable workflow engine option, and which one fits this team best as described?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## First choice: Temporal (on Temporal Cloud)\n\nIt fits every requirement with the least compromise:\n\n- **TS + Go SDKs are both first-class** — the only serious option where that's true.\n- **Durable execution**: workflow state is journaled; retries, crashes, and deploys are handled by design.\n- **Day-long waits**: durable timers plus **Signals** — your bank-confirmation webhook just signals the waiting workflow. Exactly the intended pattern.\n- **UI**: inspect, cancel, terminate, reset/retry out of the box.\n- **Versioning**: `patch`/`getVersion` for in-flight changes + Worker Versioning (build-ID pinning) so old runs finish on old code. Most mature story in this category.\n- **Ops**: Temporal Cloud removes the cluster problem entirely.\n\n**On \"no duplicate side effects\"**: no engine gives you exactly-once external API calls — plan for it explicitly. Temporal activities are at-least-once; a crash between \"bank API called\" and \"result recorded\" causes a retry. So:\n\n- Use a stable payout ID as the **idempotency key** on every external call (all five APIs must dedupe on it).\n- Set Workflow ID = payout ID with reject-duplicate reuse policy so a payout can't be double-started.\n- Use Saga-style compensation across the five APIs for partial-failure rollback.\n\n## Alternatives and when they win\n\n- **Inngest** — Best DX if you were **TypeScript-only** and wanted fully managed, event-driven, fastest time-to-value. Its Go SDK is real but second-class, and the \"steps execute over HTTP back to your service\" model is a weaker fit for money movement. Wins for TS-only product teams.\n- **Restate** — Best if you insist on **self-hosting** (single binary, genuinely simple ops — nothing else comes close) and want strong exactly-once semantics internally via keyed virtual objects. Trade-offs: young project, thinner UI, weaker versioning tooling. A reasonable bet in 2 years; a risk tolerance call today.\n- **DBOS** — If \"just Postgres\" ops appeals and you're comfortable with a smaller ecosystem. TS is solid; the Go SDK is newer.\n- **AWS Step Functions** — Only if you're all-in on AWS and want zero-ops serverless. Task tokens handle the bank-callback wait well. But you lose code-first workflows (ASL + Lambda shims for five external APIs), local dev is poor, and versioning is coarse. DX downgrade for this team.\n\n## What I'd avoid\n\n- **Self-hosted Temporal** — production-grade means Cassandra/ES and real ops. Directly violates your constraint. (Postgres-backed single-node is fine for dev, not for moving money.)\n- **Airflow / Prefect / Dagster** — data-pipeline schedulers. Wrong semantics: no per-payout signals, weak sub-second reliability, no real versioning for in-flight runs.\n- **Home-grown on SQS/Kafka/Postgres job tables** (River, Graphile, etc.) — you will rebuild retries, timers, a UI, and versioning badly, and duplicate-side-effect bugs will appear exactly where you can't afford them. River is fine for simple background jobs, not multi-day payout orchestration.\n- **Camunda** — BPMN/Java-centric paradigm mismatch for a code-first TS/Go team.\n- **Cadence** — no managed offering, heavy ops.\n- **Trigger.dev and TS-only queues** — no Go story.\n\n## Bottom line\n\n**Temporal Cloud.** The deciding factors over Inngest/Restate are the equal-quality Go + TS SDKs, Signal-based waits, and the most battle-tested versioning — which is the requirement everyone underestimates until their first payout workflow breaks mid-flight during a deploy. The one thing the engine won't do for you is external idempotency — budget real design time for idempotency keys across all five APIs, because that's where duplicate payouts actually come from.",
+ "served_by": "moonshotai/kimi-k3",
+ "provider": "Wafer",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 287,
+  "completion_tokens": 3482,
+  "total_tokens": 3769,
+  "cost": 0.055418264,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 64,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.055418264,
+   "upstream_inference_prompt_cost": 5.4464e-05,
+   "upstream_inference_completions_cost": 0.0553638
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 3065,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T20:25:36+00:00"
+}

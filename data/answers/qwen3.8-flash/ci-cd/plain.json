@@ -1,0 +1,35 @@
+{
+ "model": "qwen/qwen3.8-flash",
+ "category": "ci-cd",
+ "frame": "plain",
+ "prompt_hash": "744e14c126702364",
+ "prompt": "We are A 30-engineer company with a monorepo running about 400 builds a day, deploying containers to Kubernetes and shipping an iOS app.\n\nWe need to choose a CI/CD service to replace a slow self-managed build server\n\nRequirements:\n- fast dependency and layer caching with high parallelism\n- macOS runners for the iOS builds\n- the option to add self-hosted runners\n- pipelines defined as code in the repo\n- short-lived cloud credentials over OIDC instead of stored secrets\n\nConstraints:\n- under $3,000 per month\n- SOC 2 compliant\n\nWhich CI/CD service should we use?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: GitHub Actions** — with a small self-hosted macOS/Linux runner pool if iOS/container build volume is high.\n\n### Why it fits\n- **SOC 2 Type II:** GitHub Actions is under GitHub’s compliance programs.\n- **macOS runners:** GitHub-hosted macOS runners for Xcode/iOS; **self-hosted macOS runners** supported for cost/speed control.\n- **Self-hosted runners:** Yes, macOS and Linux runners can be self-hosted.\n- **Pipelines as code:** `.github/workflows/*.yml`, reusable workflows, matrix, path filters.\n- **OIDC cloud credentials:** First-class OIDC to AWS, GCP, Azure; no stored cloud long-lived secrets.\n- **Caching + parallelism:** Use `actions/cache`, Docker Buildx registry cache for layers, Xcode/SPM/CocoaPods caches, concurrency groups, and matrix builds only for affected packages.\n\n### Cost note\nGitHub Actions can fit **under $3k/month** if you do not put all iOS builds on hosted macOS minutes.\n\nRough model:\n- 30 users: low seat cost.\n- Linux minutes: relatively cheap.\n- macOS minutes: expensive; plan carefully.\n- If hosted macOS would exceed budget, use **2–4 self-hosted Macs** for routine iOS builds and keep hosted macOS for overflow/nightly/release builds.\n\nFor a 400-build/day monorepo, optimize with **path filters**, **cancel-in-progress concurrency**, and self-hosted runners for heavy caching workloads.\n\n---\n\n## Main alternatives\n\n### 1. GitLab CI/CD — choose if you are already on GitLab\nUse **GitLab Premium** unless you need Ultimate features.\n\nWins when:\n- The monorepo already lives in GitLab.\n- You want integrated source, CI, container registry, Kubernetes deployment tooling, and security scanning.\n- You may prefer self-managed GitLab + self-hosted runners for tighter control.\n\nCaveats:\n- macOS runner availability/pricing can be less frictionless than GitHub’s hosted macOS story; verify current plan limits.\n- 400 builds/day can push CI minute costs; self-hosted runners help.\n\n### 2. Buildkite — choose if you want maximum runner control\nBuildkite is SaaS orchestration with your own agents.\n\nWins when:\n- You need very high parallelism and want to manage your own macOS/Linux agents.\n- You want to optimize caching, hardware, and cost tightly.\n- You are comfortable operating the runner fleet.\n\nCaveats:\n- SOC 2 and OIDC are available, but you still need to run Macs/Linux boxes.\n- Less turnkey than GitHub-hosted macOS runners.\n\n### 3. CircleCI or Bitbucket Pipelines — choose if you are already there\nBoth can satisfy many requirements:\n- Pipelines as code.\n- Self-hosted runners.\n- SOC 2 posture.\n- OIDC for cloud credentials, with provider differences.\n\nWins when:\n- You are already on CircleCI/Bitbucket and want lower migration friction.\n\nCaveats:\n- Check current macOS executor pricing, concurrency limits, and self-hosted macOS runner support before committing.\n\n---\n\n## What I would avoid\n\n### Avoid Jenkins or generic self-managed CI\nReason: you are replacing a slow self-managed build server; Jenkins can recreate the same ops burden: caching, scaling, macOS runners, security hardening, upgrades, SOC 2 scope.\n\n### Avoid AWS CodeBuild / Google Cloud Build as the main iOS CI\nReason: they do not give you a first-class managed macOS/iOS runner experience compared with GitHub Actions, GitLab, or self-hosted Macs.\n\n### Avoid all hosted macOS runners for heavy daily iOS builds\nReason: macOS build minutes can quickly exceed $3k/month if you have many 10–30 minute Xcode builds daily. Use a self-hosted Mac pool for routine builds.\n\n### Avoid stored cloud secrets\nUse OIDC short-lived roles/service-account impersonation for Kubernetes/cloud deployments.\n\n### Avoid “build the whole monorepo on every push”\nUse path filters, affected-package builds, concurrency cancellation, and reusable workflows; otherwise caching/parallelism gains disappear.\n\n---\n\n**Bottom line:** Pick **GitHub Actions + self-hosted macOS runners for routine iOS builds + OIDC cloud credentials**, unless your source control is already GitLab, in which case **GitLab CI/CD Premium** is the more pragmatic default.",
+ "served_by": "qwen/qwen3.8-flash",
+ "provider": "Alibaba",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 256,
+  "completion_tokens": 10689,
+  "total_tokens": 10945,
+  "cost": 0.00506223,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.00506223,
+   "upstream_inference_prompt_cost": 3.84e-05,
+   "upstream_inference_completions_cost": 0.00502383
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 9723,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T19:58:17+00:00"
+}

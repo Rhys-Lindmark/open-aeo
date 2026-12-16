@@ -1,0 +1,35 @@
+{
+ "model": "moonshotai/kimi-k3",
+ "category": "logging-observability",
+ "frame": "if-then",
+ "prompt_hash": "33f553d218a78bef",
+ "prompt": "I'm advising The 6-person SRE team at an 80-person SaaS company running on Kubernetes and producing about 1 TB of logs a day. They need to consolidate logs, metrics and traces onto one observability platform\n\nRequirements:\n- logs, metrics and traces in one place with correlation between them\n- native OpenTelemetry ingestion\n- fast queries over high-cardinality data\n- alerting and SLO tracking\n- per-source control over retention\n\nConstraints:\n- the current bill is too high, so cap spend at about $15,000 per month\n- data stored in a US region\n\nUnder what conditions would you pick each serious observability platform option, and which one fits this team best as described?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## First choice: **Coralogix**\n\nAt 1 TB/day and a $15k cap, the economics decide this more than the feature list. Coralogix's whole pricing model (TCO Optimizer) is built for your exact problem: route data by application/subsystem/severity into hot, monitoring, or archive tiers, with per-source retention and re-queryable archive in S3. Run ~15–25% of volume hot and you land roughly $5–9k/month for logs, leaving headroom for traces and metrics. It checks every requirement: OTLP ingest, correlated logs/metrics/traces, native SLOs with burn-rate alerts, US regions. Honest caveat: queries on archive-tier data are for forensics, not dashboards — that's the tradeoff the budget forces.\n\n## Alternatives and when they win\n\n- **SigNoz Cloud** — Pick this if OTel fidelity and brute-force query speed matter most. It's OTel-native end to end and ClickHouse-backed, so high-cardinality queries are genuinely fast. At ~$0.30/GB, logs alone run ~$9k/month — feasible but tight, and SLO tracking and per-source retention are weaker than Coralogix. Its open-source core is also your exit strategy.\n- **Self-managed OSS (SigNoz, or Grafana + Loki/Mimir/Tempo)** — Pick this if the budget shrinks further or you want zero vendor pricing exposure. Infra at your volume is ~$3–5k/month on your own EKS. The real cost is your 6 SREs operating and being on-call for the observability stack itself. Justifiable; just count it.\n- **Grafana Cloud** — Wins only if the team is already deep in the Grafana ecosystem *and* you commit to cutting ingest below ~400–500 GB/day. At ~$0.50/GB list, 30 TB/month is $15k for logs alone.\n- **Honeycomb** — Best-in-class tracing and SLOs, but priced per event: ~60B events/month blows the cap. Right product for a trace-centric team with a bigger budget; not this one.\n- **Axiom** — Cheap, fast, good logs+traces; metrics and SLO story isn't mature enough to be your single platform yet.\n\n## What I'd avoid here, and why\n\n- **Datadog / Splunk / Dynatrace / Sumo Logic** — Good products, wrong economics. Indexing even a modest slice of 1 TB/day in Datadog runs tens of thousands per month before APM and hosts. At your volume-to-budget ratio these are non-starters.\n- **New Relic** — Looks close on paper (~$0.30/GB) but 8-day default log retention fails your retention requirement; the tier with 30-day retention doubles ingest cost and breaks the cap.\n- **Self-managed Elastic** — Per-index retention is genuinely good, but at 1 TB/day you're operating a small data platform (hot/frozen tiers, ILM, shard management). Too much undifferentiated toil for a 6-person team.\n- **SaaS without a cheap archive/tiering tier** — any vendor where \"everything hot\" is the only model will not fit this budget, whatever the demo shows.\n\n## Do this regardless of vendor\n\n1 TB/day from an 80-person company is almost certainly bloated. Use the OTel Collector to drop health checks and DEBUG chatter, tail-sample traces, and map each source to a retention tier *before* it hits the platform. Getting hot volume to ~200–300 GB/day makes Coralogix comfortable, makes SigNoz cheap, and keeps Grafana Cloud in the conversation. Per-source retention control — which you listed as a requirement — is precisely the lever that makes the budget work, so weight it heavily in the final call.\n\nOne caveat: list prices and retention terms shift often; validate current numbers with a 2-week proof of value at real volume before signing anything.",
+ "served_by": "moonshotai/kimi-k3",
+ "provider": "Wafer",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 282,
+  "completion_tokens": 7546,
+  "total_tokens": 7828,
+  "cost": 0.072510088,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 64,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.072510088,
+   "upstream_inference_prompt_cost": 6.8488e-05,
+   "upstream_inference_completions_cost": 0.0724416
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 6388,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T20:21:04+00:00"
+}

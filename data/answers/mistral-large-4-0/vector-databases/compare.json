@@ -1,0 +1,35 @@
+{
+ "model": "mistralai/mistral-large-4-0",
+ "category": "vector-databases",
+ "frame": "compare",
+ "prompt_hash": "1cd80dbc63a77306",
+ "prompt": "Compare the leading options for a vector database for this team, then pick one.\n\nTeam: A 20-person search and recommendations team at an e-commerce company with about 100 million product and review embeddings.\nGoal: choose a vector database for semantic search and recommendations in production\n\nMust have:\n- hybrid keyword and vector search\n- fast metadata filtering\n- p99 query latency under 100 ms\n- managed service with autoscaling\n- multi-tenancy for regional storefronts\n\nConstraints:\n- under $3,000 per month\n- no vendor lock-in on the index format if possible\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: Qdrant Cloud** (self-hostable Apache‑2.0 engine, so the index is not vendor‑locked — you can export points and rebuild on Qdrant OSS anywhere).\n\nWhy it fits this team:\n- **Hybrid search:** native dense vectors + sparse vectors (built‑in BM25/IDF) fused with RRF — real keyword+vector, not bolted‑on.\n- **Metadata filtering:** payload indexes with pre‑filtering before ANN; this is Qdrant’s strength at 100M scale.\n- **p99 < 100 ms:** achievable at 100M×1536‑d using scalar/int8 quantization + on‑disk HNSW with a warm cache and 1–2 replicas.\n- **Managed + autoscaling:** Qdrant Cloud scales nodes/storage; no self‑ops.\n- **Multi‑tenancy:** one collection per regional storefront, or a `region` payload field with filtered queries.\n- **Budget:** at ~100M vectors, plan quantization + on‑disk ANN + modest replicas; ballpark roughly **$1.5k–$3k/mo**. Validate with Qdrant’s calculator and a 10–20M‑vector PoC before committing.\n- **Lock‑in mitigation:** keep embeddings in Parquet/object storage as source of truth; because Qdrant is open source, the index is rebuildable anywhere.\n\n| Option | Wins when | Watch‑outs |\n|---|---|---|\n| **Qdrant Cloud** ✅ | Best balance of hybrid, filtering, openness, and cost at 100M | Tune quantization/replicas for the p99 bar |\n| **Zilliz Cloud (Milvus)** | You expect to grow well past 100M (toward billions), want the most mature distributed engine, open‑source portability; multi‑tenant via collections/partitions | Hybrid is via sparse BM25 + reranker (good, slightly less “native fusion” than Qdrant/Elastic); cost competitive — strong runner‑up |\n| **Weaviate Cloud** | Team wants the richest open‑source ecosystem/modules and built‑in tenants (multi‑tenancy); strict no‑lock‑in | Dedicated Cloud at 100M can approach/push $3k; Serverless may risk p99 — verify with load test |\n| **Elastic Cloud / Amazon OpenSearch (managed or Serverless vector)** | Lexical/keyword precision + filtering are the top priority; best‑in‑class BM25+kNN RRF; multi‑tenant via indices | 100M×1536 HNSW on dedicated hot nodes is memory‑heavy and often **>$3k**; Lucene format is not cleanly portable; Serverless vector at 100M needs a latency PoC |\n\n**Avoid for this situation:**\n- **Pinecone** — feature‑rich and managed, but proprietary index format = lock‑in, and cost at 100M with replicas/hybrid can exceed $3k.\n- **Redis Cloud / RedisVL** — in‑memory; 100M×1536 float32 (~600 GB+) is far over $3k/mo even before replicas.\n- **MongoDB Atlas Vector Search** — RAM‑heavy at 100M, hybrid needs manual `$search` + `$vectorSearch` composition, p99<100 ms is risky, heavier lock‑in.\n- **pgvector (RDS/Aurora/Supabase)** — at 100M, HNSW p99<100 ms is hard to guarantee; hybrid is manual. Fine for <10M, not for this bar.\n- **Chroma Cloud, Turbopuffer** — not proven at 100M under a strict p99 + filtering + budget; Turbopuffer cost/latency at this volume is high and it’s proprietary.\n- **Vespa Cloud** — technically excellent for e‑commerce (hybrid/filtering/multi‑tenant) but 100M large vectors likely pushes past $3k and adds config complexity.\n- **Azure AI Search / Vertex AI Vector Search** — Azure is hybrid‑capable but proprietary index (lock‑in) and vector limits/cost; Vertex lacks clean native BM25+vector fusion.\n\nPractical anti‑lock‑in regardless of vendor: store raw embeddings in Parquet in object storage and treat any vector index as disposable/rebuildable. Among managed options, only the open‑source‑backed ones (Qdrant, Milvus/Zilliz, Weaviate, OpenSearch) truly let you walk away. **Pick Qdrant Cloud, with Zilliz Cloud as the scale‑out runner‑up.**",
+ "served_by": "mistralai/mistral-large-4-0",
+ "provider": "Mistral",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 189,
+  "completion_tokens": 5830,
+  "total_tokens": 6019,
+  "cost": 0.0123753,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0123753,
+   "upstream_inference_prompt_cost": 0.0001323,
+   "upstream_inference_completions_cost": 0.012243
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 4853,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T20:10:09+00:00"
+}

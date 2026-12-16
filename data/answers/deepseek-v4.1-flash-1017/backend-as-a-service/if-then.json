@@ -1,0 +1,35 @@
+{
+ "model": "deepseek/deepseek-v4.1-flash-1017",
+ "category": "backend-as-a-service",
+ "frame": "if-then",
+ "prompt_hash": "8434cb12a4d7ff24",
+ "prompt": "I'm advising A 3-person startup building a cross-platform iOS and Android social app for running clubs, with no dedicated backend engineer. They need to pick a backend platform for database, auth, file storage and realtime so they do not run their own servers\n\nRequirements:\n- realtime updates for feeds and chat\n- file storage with image resizing\n- fine-grained access rules enforced on the server\n- serverless functions for custom logic\n- offline support on mobile\n\nConstraints:\n- open source or self-hostable, to limit lock-in\n- under $100 per month until about 50,000 users\n\nUnder what conditions would you pick each serious backend-as-a-service platform option, and which one fits this team best as described?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**Verdict:** I would **not recommend any single open-source BaaS as a clean fit** because mobile offline support is the weak spot. My practical first choice is **Supabase (managed) + PowerSync** for offline sync. If they refuse an extra sync layer and offline is non-negotiable, then technically **Firebase** fits best—but it violates the open-source/self-hostable constraint and increases lock-in.\n\n| Option | Pick it when | Why it does/doesn’t fit this team |\n|---|---|---|\n| **Supabase + PowerSync** — **first choice** | You want open-source/self-hostable, Postgres, strong server-side rules, and are willing to add a sync layer for offline. | Supabase gives Auth, Postgres + **RLS** for fine-grained server rules, Storage with **image transformations**, Edge Functions, and Realtime. **But Supabase alone is not offline-first**; add **PowerSync** or similar for mobile offline sync. Best fit if they accept that extra piece. Use Realtime Broadcast/Presence for chat rather than relying only on Postgres Changes. |\n| **Firebase** | You optimize for lowest ops, best React Native/Flutter mobile offline/realtime, and can accept lock-in. | Strongest single-product fit technically: Firestore offline persistence, Realtime DB, Auth, Storage, Security Rules, Cloud Functions, Resize Images extension. Not open source/self-hostable. Cost risk at 50k users with chat/feed reads/writes. Choose only if the open-source constraint is relaxed. |\n| **Appwrite** | You want a simple open-source/self-hostable all-in-one BaaS and the app is more club/event management than chat-heavy social. | Auth, DB, Storage with image previews/transformations, Functions, Realtime, document-level permissions. Weaker/no real offline-first story and less proven for chat-heavy scale. Good for simple apps, not this one unless offline is relaxed. |\n| **Parse Platform / Back4App** | Offline-first native mobile and a self-host escape hatch matter more than modern tooling and image pipeline. | Parse has ACLs/CLPs, LiveQuery realtime, Cloud Code, and native mobile SDK offline datastore. **Back4App** gives managed Parse without running servers. But image resizing is DIY/external, cross-platform SDK maturity is weaker, and the ecosystem is older. Serious alternative if offline is top priority and they accept rough edges. |\n| **PocketBase** | Prototype or very small single-club app. | Avoid for this. Single-node SQLite, no managed service, weak scale/offline story, DIY image resizing. Fine for demos, not a 50k-user social app. |\n| **AWS Amplify / AppSync / DataStore** | Team already knows AWS and wants strong offline sync with Cognito/S3/Lambda. | Technically capable offline and realtime, but complex IAM/Cognito/AppSync setup, heavy lock-in, and cost/ops complexity. Avoid for a 3-person team without a backend engineer unless they are AWS-native. |\n| **Convex / Backendless / proprietary BaaS** | You explicitly trade lock-in for developer speed and don’t need self-hosting. | Avoid here: the self-host/open-source constraint and/or offline support are not met cleanly. |\n\n**Budget warning:** Under **$100/month until 50,000 users** is only realistic if that means registered users with low DAU, careful image/CDN usage, and throttled realtime. At **50k MAU with feeds, chat, and image resizing**, most managed BaaS options will likely exceed $100/month. Design for low read/write volume, use broadcast/presence for chat, cache feeds, and offload images to storage/CDN.\n\n**Bottom line:** Pick **Supabase + PowerSync** if open-source/self-hosting matters and they can absorb the sync layer. If they need one product with native offline today, pick **Firebase** and knowingly accept lock-in. If offline + open-source are both hard constraints, use **Back4App/Parse** but expect to build more around image resizing and cross-platform SDK gaps.",
+ "served_by": "deepseek/deepseek-v4.1-flash-1017",
+ "provider": "Relace",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 233,
+  "completion_tokens": 6758,
+  "total_tokens": 6991,
+  "cost": 0.00069444,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.00069444,
+   "upstream_inference_prompt_cost": 1.864e-05,
+   "upstream_inference_completions_cost": 0.0006758
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 5952,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T01:03:51+00:00"
+}

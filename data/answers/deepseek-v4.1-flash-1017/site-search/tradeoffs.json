@@ -1,0 +1,35 @@
+{
+ "model": "deepseek/deepseek-v4.1-flash-1017",
+ "category": "site-search",
+ "frame": "tradeoffs",
+ "prompt_hash": "af832dd0f98a9379",
+ "prompt": "Walk me through the tradeoffs and risks first, then recommend a search engine for a website or app.\n\nContext: A 25-person online marketplace for secondhand furniture with about 2 million listings.\nGoal: replace slow database queries with a dedicated search engine for listing search\n\nRequirements:\n- typo-tolerant search-as-you-type with responses under 50 ms\n- faceted filtering by price, location and category\n- synonyms and merchandising rules the business team can edit\n- hybrid keyword and semantic search\n- search analytics\n\nConstraints:\n- under $1,000 per month\n- an open source or self-hosted option is preferred\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## Tradeoffs and risks first\n\n- **<50 ms search-as-you-type is a design constraint, not just an engine choice.** Fuzzy matching + facets + hybrid vector search on every keystroke will blow latency. Use debounce, prefix/edge-ngram keyword search for typeahead, fuzzy only on short queries, and semantic search as a submit-time or second-stage reranker.\n- **Hybrid semantic search adds real cost and freshness risk.** 2M listings with 768-dim vectors is roughly 6 GB of raw vectors before HNSW overhead and replicas. Embeddings must be generated/refreshed when listings change; stale vectors are a product risk. Under $1k/month is feasible self-hosted with smaller/quantized embeddings, but tight if you want HA plus managed service.\n- **Business-editable merchandising rules are not equally mature.** Synonyms are easy; query rules, overrides, pinning, and ranking controls vary by product. You need staging/audit/validation so the business team cannot accidentally break relevance.\n- **Search analytics is often the hidden gap.** Many open-source engines lack turnkey analytics self-hosted. You may need to log queries, clicks, and zero-results into a warehouse (e.g., ClickHouse/S3) and build dashboards. Cloud editions often include this but add cost/lock-in.\n- **Operational burden matters at 25 people.** OpenSearch/Elasticsearch/Solr are feature-rich but need an owner for shards, JVM/heap, upgrades, and relevance tuning. Typesense/Meilisearch are simpler but less complete for enterprise query rules/analytics.\n- **Licensing risk:** Elasticsearch is not OSI open source under current licensing; OpenSearch is Apache-2.0. Some “open source” features are cloud-only.\n- **Facet risk:** high-cardinality location facets can be expensive. Prefer geo filters plus city/region facets, not every address field.\n\n## Recommendation\n\n**First choice: Typesense, self-hosted.** Use it as the keyword-first typeahead engine with typo tolerance, facets, synonyms, and overrides/curations; add a vector field for semantic recall and rerank on submitted queries. It is the best balance of speed, simplicity, and cost for a small team with 2M listings. If you need built-in analytics and a curation UI, use **Typesense Cloud** only if its quote stays under $1,000/month; otherwise ship query/click logs to an analytics store.\n\n**Main alternatives:**\n\n- **OpenSearch self-managed** — choose this if you have a dedicated search/ops engineer and need mature built-in hybrid BM25+kNN, query rules, and Dashboards analytics. More feature-complete, but higher ops and tuning burden; fuzzy typeahead needs careful mapping.\n- **Meilisearch** — wins for simple keyword-only typeahead and business-friendly synonyms/ranking. Weaker for mature hybrid semantic, merchandising rules, and built-in analytics; choose only if semantic search can be phase two.\n- **Vespa** — excellent hybrid ranking at scale, but steep learning/ops curve; not for a 25-person team without search expertise.\n- **Apache Solr** — mature facets/synonyms and vector support, but ops-heavy; only if you already have Solr expertise.\n- **Algolia** — best SaaS UX, rules, and analytics, but likely expensive at typeahead volume and not open source; avoid unless you prove the bill fits.\n\n**Avoid as the primary engine:** pure vector databases such as **Qdrant, Weaviate, or Milvus** — they lack mature keyword/typo/facet/merchandising behavior for this use case. Avoid **Elasticsearch** for a new build here because of licensing and ops burden; avoid **Postgres full-text** as the main search layer because typo tolerance, hybrid ranking, and analytics will be DIY.",
+ "served_by": "deepseek/deepseek-v4.1-flash-1017",
+ "provider": "StepFun",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 212,
+  "completion_tokens": 5251,
+  "total_tokens": 5463,
+  "cost": 0.0015912,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0015912,
+   "upstream_inference_prompt_cost": 1.59e-05,
+   "upstream_inference_completions_cost": 0.0015753
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 4426,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T01:26:02+00:00"
+}

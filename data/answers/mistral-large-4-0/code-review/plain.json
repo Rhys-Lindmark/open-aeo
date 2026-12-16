@@ -1,0 +1,35 @@
+{
+ "model": "mistralai/mistral-large-4-0",
+ "category": "code-review",
+ "frame": "plain",
+ "prompt_hash": "23b49f1a33c28f0f",
+ "prompt": "We are A 25-engineer fintech scale-up writing Go services and a TypeScript frontend, merging about 60 pull requests a day.\n\nWe need to add automated AI review to every pull request to catch bugs and security issues before a human reviewer looks\n\nRequirements:\n- leaves inline comments on pull requests with a low false-positive rate\n- understands context across the whole repository, not only the diff\n- rules and focus areas configurable per repository\n- summarizes large pull requests for the human reviewer\n\nConstraints:\n- SOC 2 Type II and zero data retention on our code\n- under $30 per developer per month\n\nWhich AI code review tool should we use?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "Bottom line: **I would not recommend any off‑the‑shelf SaaS plan as-is**, because “zero data retention on our code” + SOC 2 Type II + <$30/dev/mo is a hard combo. Most review bots say “we don’t train on your code,” but still process/retain snippets in their cloud unless you buy enterprise/private deployment.\n\n**First choice:** self-host **Qodo PR-Agent (open-source)** inside your VPC/cloud, pointed at a zero-retention model endpoint such as **AWS Bedrock** or **Azure OpenAI in your tenant with retention disabled/no logging**. Wire it to GitHub via a GitHub App/Action. Use per-repo YAML config for rules/focus areas, repo-map/context retrieval instead of diff-only, PR walkthrough summaries, and an eval set of past PRs to tune false positives. At 60 PR/day, use a cheap model for triage/summaries and a stronger model only for flagged files; prompt caching keeps this comfortably under $750/mo in tokens, though you pay ops time.\n\n**Main alternatives, and when they win:**\n- **CodeRabbit** — best managed UX: strong inline comments, PR summaries, per-repo `.coderabbit.yaml`, SOC 2 Type II, and **Pro ≈ $24/dev/mo = $600/mo**, under budget. Wins if your security team accepts CodeRabbit’s retention posture or you can get enterprise/private deployment; otherwise it fails zero retention.\n- **Greptile** — usually the best repo-wide context and low-noise security/bug reasoning. Wins when “understands the whole repo” matters most; price is around the $30/dev ceiling and retention must be contracted.\n- **GitHub Copilot Business, $19/dev/mo** — GitHub-native, SOC 2, no training on private repos, cheap. Wins if you want low-friction inside GitHub; loses because automatic per-repo review rules, inline auto-comments, and true org-wide knowledge bases are weaker, and Enterprise knowledge bases are ~$39/dev.\n- **Graphite AI review** if you already standardize on Graphite — cheap add-on, but less security-focused and less configurable than CodeRabbit/Greptile.\n\n**Avoid for this situation:** consumer/SaaS tiers that train on code or retain snippets by default; “review only the diff” bots — high false-positive rate at 60 PR/day; **SonarQube/Codacy/DeepSource/Amazon CodeGuru Reviewer as the sole reviewer** — useful static/security signals but not repo-aware LLM review, configurable per repo, or good large-PR summaries; **Devin/Ellipsis-style autonomous agents** — wrong tool for pre-human review; and self-hosting an OSS model without an eval harness, rate limits, and context capping — you’ll either blow the budget or drown reviewers in noise.",
+ "served_by": "mistralai/mistral-large-4-0",
+ "provider": "Mistral",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 203,
+  "completion_tokens": 3007,
+  "total_tokens": 3210,
+  "cost": 0.0064568,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0064568,
+   "upstream_inference_prompt_cost": 0.0001421,
+   "upstream_inference_completions_cost": 0.0063147
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 2401,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T20:18:10+00:00"
+}

@@ -1,0 +1,35 @@
+{
+ "model": "z-ai/glm-5.4",
+ "category": "feature-flags",
+ "frame": "peer",
+ "prompt_hash": "bb2c08d396f7c782",
+ "prompt": "You've set up a feature flag platform for teams like this many times. What would you actually choose, from experience rather than marketing?\n\nThe team: A 60-engineer SaaS company with Java and Go microservices plus iOS and Android apps.\nWhat they need: replace a homegrown config system with a proper feature flag platform\n\nRequirements:\n- percentage rollouts and targeting by user attributes\n- server, browser and mobile SDKs with local evaluation\n- audit logs and approval workflows for production changes\n- built-in experimentation\n- tooling to find and remove stale flags\n\nConstraints:\n- SSO required\n- pricing that does not explode at 5 million monthly active users\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## First choice: Statsig\n\nFor this profile — mobile + JVM/Go, experimentation required, 5M MAU — I'd start with **Statsig**:\n\n- Solid local-evaluation SDKs for Java, Go, JS, iOS, Android; bootstrapped flags, no eval-per-request dependency.\n- Experimentation is genuinely first-class (proper stats engine, exposure logging built in), not a bolt-on.\n- **Best stale-flag story I've used**: cleanup suggestions are driven by actual exposure data, so \"unused\" means measured-unused, not guessed.\n- Pricing at 5M MAU is materially kinder than LaunchDarkly's list price (verify current numbers — both companies change packaging often).\n- SSO (SAML) on paid tiers; confirm it's in the tier you'd buy — the \"SSO tax\" is real everywhere.\n\n**The one honest caveat:** its in-app approval workflows are historically weaker than LaunchDarkly's. If approvals are a hard compliance requirement rather than good hygiene, you have two options: verify Statsig's current native support (this area moves fast), or enforce approvals via their config-as-code sync — a PR with required reviewers is an approval workflow, and at 60 engineers I'd argue it's the better one. If neither is acceptable, flip to LaunchDarkly.\n\n## Main alternatives\n\n- **LaunchDarkly** — wins when governance is the top priority: the most mature approval workflows, branching, audit trail, and the most battle-tested SDK fleet. Code references handle stale-flag detection well. It's the boring-safe answer; the cost is literal cost — at 5M client-side MAU, list pricing commonly reaches six figures/year. Viable if you negotiate a MAU cap into the contract.\n- **Flagsmith** — wins on cost ceiling: open source, self-hostable (no MAU meter at all), decent SDKs across your stack, audit logs, SSO on commercial tiers. But no built-in experimentation and no real approval workflows — only pick it if those two requirements soften and you pair it with your analytics tool for experiment readouts.\n- **Unleash** — similar cost story, self-hosted, per-seat pricing, stale-flag lifecycle stages, change-request approvals in the enterprise edition. Mobile client story is weaker (proxy-based), and no experimentation.\n\n## What I'd avoid here\n\n- **Split / Harness Feature Flags** — Split's absorption into Harness (2024) means roadmap and support churn. Don't standardize mid-integration.\n- **Optimizely Feature Experimentation** — heavyweight, expensive at MAU scale, and the company's center of gravity is elsewhere. You'd be paying for an enterprise you don't need.\n- **Firebase Remote Config / AWS AppConfig / Azure App Config** — these are config services, not flag platforms. No approval workflows, thin audit, no experimentation, poor fit for Java/Go server-side governance.\n- **PostHog** — fine flags module, but I'd only choose it if you're already standardizing product analytics there; governance is too thin for your stated requirements.\n- **ConfigCat** — great value for small teams, but it's under-spec for approvals and experimentation.\n\nTwo practical notes regardless of vendor: adopt **OpenFeature** in your Java/Go services to reduce lock-in, and check how MAU is defined before signing — server-side traffic is usually priced per seat, and your 5M MAU figure only bites on the client side. That distinction is worth real money in negotiation.",
+ "served_by": "z-ai/glm-5.4",
+ "provider": "Modal",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 202,
+  "completion_tokens": 5362,
+  "total_tokens": 5564,
+  "cost": 0.0238756,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0238756,
+   "upstream_inference_prompt_cost": 0.0002828,
+   "upstream_inference_completions_cost": 0.0235928
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 4637,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T20:15:50+00:00"
+}

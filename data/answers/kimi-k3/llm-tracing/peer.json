@@ -1,0 +1,35 @@
+{
+ "model": "moonshotai/kimi-k3",
+ "category": "llm-tracing",
+ "frame": "peer",
+ "prompt_hash": "1c363cb35685d518",
+ "prompt": "You've set up a LLM observability and tracing tool for teams like this many times. What would you actually choose, from experience rather than marketing?\n\nThe team: A 15-person startup running multi-step customer support agents in production, about 1 million traces a month.\nWhat they need: get visibility into what the agents do in production and why they fail\n\nRequirements:\n- nested traces of every LLM call, tool call and retrieval step\n- cost and latency broken down per user and per feature\n- OpenTelemetry compatibility\n- replaying a failed trace with a changed prompt\n- framework-agnostic SDKs for Python and TypeScript\n\nConstraints:\n- open source with a self-hosted option\n- under $1,000 per month if using the managed cloud\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## First choice: Langfuse\n\nIt's the only option I'd pick here that meets all five requirements without contortions:\n\n- **Nested traces**: core data model is trace → spans/generations, handles agent/tool/retrieval trees well.\n- **Cost/latency per user and feature**: built-in token/cost accounting, users, sessions, and tags (tag by feature; the dashboards slice by all of these).\n- **OTel**: SDKs are built on OpenTelemetry and there's an OTel ingestion endpoint.\n- **Replay**: jump from any failed generation into the Playground, edit the prompt, re-run. (Caveat: this replays the LLM call, not the whole agent loop — for that you use datasets/experiments. True end-to-end deterministic replay barely exists anywhere.)\n- **SDKs**: first-class Python and TypeScript, framework-agnostic, with optional LangChain/LlamaIndex/Vercel AI integrations.\n\nOpen source (MIT core), real self-hosting. Managed cloud should fit under $1k at your volume — **but check the billing unit: Langfuse bills per observation (span), not per trace.** Multi-step agents mean 1M traces ≈ 5–15M observations. Estimate that first; if it busts the budget, self-host.\n\nFrom experience: self-hosted v3 is a real stack (Postgres + ClickHouse + Redis + S3) — don't take on that ops burden at 15 people unless cost or data residency forces it. Set feature tags and user IDs from day one; retrofitting cost attribution is miserable. Use the masking hook — this is customer support data.\n\n## Alternatives and when they win\n\n- **Arize Phoenix** — wins if you want OTel-native everything (OpenInference), the easiest self-host (single container), and stronger built-in evals. Has span replay with prompt editing. Weaker on productized per-user cost dashboards; TS instrumentation less mature.\n- **Braintrust** — if the open-source constraint is negotiable: best trace→experiment loop in the category. Closed platform, self-host is enterprise-only.\n- **LangSmith** — if you go all-in on LangGraph and drop the constraints. Excluded here: self-hosting is enterprise-tier.\n- **DIY (OpenInference/OpenLLMetry → Tempo/Jaeger + Grafana)** — wins only if you already run that stack and are willing to build cost dashboards and replay yourself. You'd be rebuilding Langfuse badly.\n\n## Avoid\n\n- **Helicone for this use case** — proxy-first; putting a proxy in the hot path of production support agents for tracing isn't worth it, and nested agent traces/replay are weaker.\n- **Datadog/APM-vendor LLM add-ons** — you'll blow past $1k/month fast at 1M traces, no prompt replay, no self-host.\n- **Weave and other SDK-open/backend-closed tools** — fail your constraint.\n- **Newer entrants (Opik, Langtrace, Lunary) for production** — fine to evaluate, but don't bet a 1M-trace/month prod workload on them to save money you'll lose in a migration.\n\nOne last thing: instrument with a thin wrapper around Langfuse's SDK rather than deep framework auto-instrumentation, so swapping vendors later costs days, not weeks.",
+ "served_by": "moonshotai/kimi-k3",
+ "provider": "Wafer",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 293,
+  "completion_tokens": 4855,
+  "total_tokens": 5148,
+  "cost": 0.046679524,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 64,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.046679524,
+   "upstream_inference_prompt_cost": 7.1524e-05,
+   "upstream_inference_completions_cost": 0.046608
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 4547,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T20:15:52+00:00"
+}

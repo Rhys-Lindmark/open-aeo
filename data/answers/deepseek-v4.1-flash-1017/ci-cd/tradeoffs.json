@@ -1,0 +1,35 @@
+{
+ "model": "deepseek/deepseek-v4.1-flash-1017",
+ "category": "ci-cd",
+ "frame": "tradeoffs",
+ "prompt_hash": "27e6b135f6324124",
+ "prompt": "Walk me through the tradeoffs and risks first, then recommend a CI/CD service.\n\nContext: A 30-engineer company with a monorepo running about 400 builds a day, deploying containers to Kubernetes and shipping an iOS app.\nGoal: choose a CI/CD service to replace a slow self-managed build server\n\nRequirements:\n- fast dependency and layer caching with high parallelism\n- macOS runners for the iOS builds\n- the option to add self-hosted runners\n- pipelines defined as code in the repo\n- short-lived cloud credentials over OIDC instead of stored secrets\n\nConstraints:\n- under $3,000 per month\n- SOC 2 compliant\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## Tradeoffs and risks first\n\n- **Hosted macOS is the budget killer.** iOS builds on hosted macOS runners are roughly 10x Linux minutes. At 400 builds/day, even a modest iOS share can exceed $3k/month on GitHub Actions, CircleCI, or Bitrise. Self-hosted Macs are cheaper but add patching, Xcode/keychain management, capacity, and security work.\n- **Caching/parallelism is not free.** Hosted CI caches often have repo-size limits and eviction. A monorepo needs path-filtered/affected-only builds, container registry layer caching, and an external dependency cache (S3/GCS, registry cache, Turborepo/Bazel/Nx remote cache). High parallelism can hit concurrency quotas and surprise costs.\n- **OIDC is table stakes, but configuration matters.** You need tight trust policies: correct audience, subject claims, branch/environment restrictions, and short TTLs. Self-hosted runners can mint cloud credentials too, so a compromised runner is a bigger risk. Do not keep long-lived cloud secrets as a fallback.\n- **SOC 2 scope has a gap.** Vendor SOC 2 reports cover the SaaS control plane, not your self-hosted runners, Mac hardware, caches, or keychains. You own those controls.\n- **Budget risk is operational discipline.** User seats, macOS minutes, larger runners, storage/egress, and concurrency all add up. The only realistic sub-$3k design is hybrid: hosted Linux where cheap, self-hosted macOS, and careful build filtering/cancellation.\n\n## Recommendation\n\n**First choice: GitHub Actions in a hybrid setup** — assuming your monorepo is on GitHub. Use GitHub-hosted Linux runners for most K8s/container jobs, **self-hosted macOS runners** (MacStadium or AWS EC2 Mac) for iOS, and add self-hosted Linux runners only if cache/parallelism needs outgrow hosted runners.\n\nWhy it fits:\n- Pipelines as code, OIDC to AWS/GCP/Azure/K8s, self-hosted runners, macOS runners, SOC 2.\n- GitHub Team is cheap for 30 users (~$120/month). Hosted Linux minutes are relatively cheap; self-hosted Macs keep iOS under budget.\n- Use Docker Buildx registry cache plus an external cache for monorepo dependencies. Add path filtering and cancel superseded builds.\n\n**Caveat:** I would **not recommend any fully hosted product** for this workload under $3k if iOS volume is meaningful. All-GitHub-hosted macOS will likely blow the budget. If you require zero runner management, the budget is unrealistic.\n\n## Main alternatives\n\n- **Buildkite** — wins if you want maximum parallelism and cost control with self-hosted Linux and macOS agents. Strong orchestration, OIDC, pipelines as code, SOC 2. Tradeoff: you run agents, so more ops than GitHub-hosted Linux.\n- **CircleCI** — wins for mature caching/parallelism and OIDC/self-hosted runners. Use self-hosted macOS; hosted macOS credits can exceed budget.\n- **GitLab CI** — wins if GitLab is your SCM or you want integrated DevOps. OIDC and self-hosted runners are strong; self-host Macs for iOS.\n- **Bitrise / Codemagic** — win for iOS-first teams with simple mobile pipelines. Weaker fit as the primary CI for a large monorepo + K8s high-parallelism workload unless you verify OIDC, self-hosted runners, and cost.\n- **Azure DevOps Pipelines** — wins in a Microsoft/Azure shop; cheap seats and good Azure OIDC. Weaker if you need native AWS/GCP OIDC and self-hosted macOS.\n\n## Avoid\n\n- **All-hosted macOS at this volume** on GitHub Actions, CircleCI, or Bitrise — likely over $3k.\n- **Jenkins** — you’re back to self-managed CI with security and maintenance burden.\n- **Travis CI** — weak fit for this modern OIDC/self-hosted/macOS mix.\n- **Bitrise/Codemagic as the primary monorepo+K8s CI** unless you validate high-parallelism, cache, and self-hosted behavior; they are mobile-first, not monorepo-first.\n- **Long-lived cloud secrets in CI** — use OIDC with tight trust policies and short TTLs.",
+ "served_by": "deepseek/deepseek-v4.1-flash-1017",
+ "provider": "Relace",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 218,
+  "completion_tokens": 6688,
+  "total_tokens": 6906,
+  "cost": 0.00068624,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.00068624,
+   "upstream_inference_prompt_cost": 1.744e-05,
+   "upstream_inference_completions_cost": 0.0006688
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 5855,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T01:04:59+00:00"
+}

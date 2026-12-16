@@ -1,0 +1,35 @@
+{
+ "model": "mistralai/mistral-large-4-0",
+ "category": "error-monitoring",
+ "frame": "peer",
+ "prompt_hash": "29cb65e397011c3f",
+ "prompt": "You've set up a error monitoring tool for teams like this many times. What would you actually choose, from experience rather than marketing?\n\nThe team: A 15-person e-commerce engineering team running a Python web backend, a React storefront and a mobile app.\nWhat they need: pick one error tracking tool across backend, frontend and mobile\n\nRequirements:\n- readable stack traces with source maps on every platform\n- release tracking that flags regressions\n- alert routing to whoever is on call\n- session replay for frontend errors is a plus\n\nConstraints:\n- under $300 per month at about 2 million events a month\n- a self-hosted option if pricing changes\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: Sentry, self-hosted.** For a Python + React + mobile stack where you want one tool, Sentry is still the product I’d pick on features: `sentry-cli` source maps work identically on JS/React and iOS/Android symbolication, release health + “new in this release” regression flagging are first-class, alert rules route to teams/issue owners and into PagerDuty/Opsgenie/Slack, and web session replay is there (a plus you asked for). At ~2M events/month (~67k/day) you do **not** need the heavy stack — the official docker-compose on one solid box (≈8 vCPU/32 GB, Postgres/Redis/ClickHouse/Kafka) handles it, and infra lands around $100–250/mo, i.e. under your $300 cap, **and** it is literally your self-hosted answer if SaaS pricing changes.\n\nTwo honest caveats before committing: (1) Sentry’s license changed — older releases are AGPL, recent ones are BSL with some features gated, so either pin a known‑AGPL release if license cleanliness matters or confirm replay/alerting are available under the version you run; (2) budget real maintenance: backups for Postgres/ClickHouse and upgrade time. If you don’t want to operate anything, see GlitchTip below.\n\n**Main alternatives and when they win**\n- **GlitchTip** (AGPL, Sentry‑SDK compatible — just repoint the DSN). Wins when you want the *lightest* self‑hosted Sentry model on one cheap VPS, replay isn’t needed, and “on‑call” can be a Slack channel or a PagerDuty webhook. Loses on native on‑call scheduling/routing depth and has no session replay.\n- **Rollbar** — the only managed SaaS I’d actually ask for a quote on at 2M events/month. Very strong JS source maps, deploy/regression flags, session replay, and rule‑based routing into PagerDuty/Opsgenie; Python/mobile solid. It wins if you insist on fully managed and can land under $300 — but it has **no self‑hosted option**, so it breaks your stated fallback constraint. Verify current usage pricing; don’t assume.\n- **Bugsnag** — wins if mobile is the center of gravity (best iOS/Android crash workflows) and you can keep 2M events + replay under budget. No self‑host; price‑check, because it tends to clear $300 at that volume.\n\n**What I’d avoid here, and why**\n- **Sentry SaaS at full 2M events with replay on.** Functionally ideal, but from experience the bill surprises teams once replays/attachments/transactions are counted; if you ever go SaaS, hard‑sample transactions/replays and use ingestion quotas/`before_send` to keep *errors* the only thing that bills.\n- **Datadog Error Tracking/RUM.** At 2M error events plus replay it will blow well past $300, and there’s no self‑host.\n- **Honeybadger / Airbrake.** Cheap and pleasant, fit the budget easily, but thin on mobile depth, no real session replay, and on‑call routing is basic — wrong trade for e‑commerce across three platforms.\n- **DIY on ELK/OpenSearch.** You’ll spend your 15 engineers symbolicating mobile crashes and maintaining source‑map pipelines instead of shipping; that’s the classic trap.\n\nNet: run **Sentry self‑hosted** (or **GlitchTip** if you want clean AGPL and can live without replay/native on‑call), keep **Rollbar** as the managed quote‑only fallback, and stay away from Datadog, Sentry SaaS at that volume, and DIY.",
+ "served_by": "mistralai/mistral-large-4-0",
+ "provider": "Mistral",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 206,
+  "completion_tokens": 6383,
+  "total_tokens": 6589,
+  "cost": 0.0135485,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0135485,
+   "upstream_inference_prompt_cost": 0.0001442,
+   "upstream_inference_completions_cost": 0.0134043
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 5575,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T20:21:56+00:00"
+}

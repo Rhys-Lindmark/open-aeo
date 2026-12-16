@@ -1,0 +1,35 @@
+{
+ "model": "mistralai/mistral-large-4-0",
+ "category": "transactional-email",
+ "frame": "peer",
+ "prompt_hash": "fa529381836221af",
+ "prompt": "You've set up a transactional email API for teams like this many times. What would you actually choose, from experience rather than marketing?\n\nThe team: A 3-person bootstrapped B2B SaaS with a Node.js backend sending about 200,000 emails a month: password resets, receipts and notifications.\nWhat they need: choose a service to send all transactional email through an API\n\nRequirements:\n- strong inbox deliverability, with a dedicated IP option as volume grows\n- templates that non-engineers can edit\n- webhooks for bounces, complaints and opens\n- a well-maintained TypeScript SDK and clear DKIM, SPF and DMARC setup\n\nConstraints:\n- under $100 per month at current volume\n- EU data residency available\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "No single product hits every line under **$100 + EU residency at 200k/mo**, so I’d optimize for deliverability + EU + price and accept one compromise.\n\n**First choice: Brevo (transactional), EU-hosted** — provided its current 200k/mo transactional pricing is ≤$100 (check the volume tier; don’t force it if it isn’t). It’s EU/GDPR-native, the drag‑and‑drop template editor is genuinely editable by a non‑engineer, webhooks cover delivered/open/click/bounce/spam‑complaint, `@brevo/client` is an official maintained TypeScript SDK, and DKIM/SPF/DMARC are point‑and‑click. Send from an isolated transactional subdomain (`mail.yourdomain.com`), warm it, and alert on complaint/bounce webhooks. Deliverability is good, not Postmark‑tier, and a dedicated IP exists later as a paid add‑on — at 200k stay on a clean shared IP.\n\n**Hard‑constraint fallback: Amazon SES in `eu-west-1` / `eu-central-1`.** This is the only one I’d treat as guaranteed to satisfy the hard constraints: ~$20 at 200k, EU region by choice, dedicated IP later (~$24.50/mo), `@aws-sdk/client-sesv2` is excellent, Easy DKIM + SPF + DMARC, and bounces/complaints/opens/clicks via SNS event publishing. The cost: you own reputation/warm‑up, and templates are console/API (`SendTemplatedEmail`) or a tiny internal editor — not a marketing GUI.\n\n**Alternatives and when they win**\n- **Postmark** — best deliverability/docs and `node-postmark` SDK, great webhooks, UI templates. Wins only if budget rises above $100 at 200k and you’d trade “no dedicated IP” for hands‑off deliverability; verify its current EU region before relying on it.\n- **Resend** — best Node/TS DX (`resend` SDK), strong deliverability, clean webhooks, dedicated IP on higher plans. Wins when DX matters most and templates can be code‑based (React Email) or its current editor is enough; verify EU region and 200k price.\n- **MailerSend** — transactional‑first, good drag‑drop templates, webhooks, `@mailersend` SDK, dedicated IP on upper tiers, EU (MailerLite family). Close second to Brevo if Brevo’s pricing/SDK ergonomics don’t fit.\n- **Mailgun (`eu.mailgun.org`) / SendGrid** — only if already in that ecosystem; at 200k they usually exceed $100.\n\n**Avoid for this situation**\n- **Postmark at this budget**: likely >$100 at 200k and no dedicated IP — don’t pick it on deliverability alone.\n- **SendGrid at 200k**: price/support and shared‑IP reputation concerns; EU residency is muddy. Avoid unless Twilio‑locked.\n- **Mailgun**: often >$100 at 200k, uneven deliverability, so‑so SDK.\n- **SES “set and forget”**: if you choose SES, don’t skip warm‑up, domain isolation, and complaint monitoring — failed password resets are the worst outcome.\n- **Marketing ESPs** (Mailchimp, etc.) for transactional mail: mixing streams poisons deliverability.\n\nOps baseline for any pick: dedicated sending subdomain, DKIM on, SPF include, DMARC starting `p=none` → quarantine/reject with `rua` reporting, one webhook handler writing all events to a table/alerts, and re‑evaluate at ~500k–1M/mo when a dedicated IP — and possibly Postmark/Resend — starts to make sense.",
+ "served_by": "mistralai/mistral-large-4-0",
+ "provider": "Mistral",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 226,
+  "completion_tokens": 10674,
+  "total_tokens": 10900,
+  "cost": 0.0225736,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0225736,
+   "upstream_inference_prompt_cost": 0.0001582,
+   "upstream_inference_completions_cost": 0.0224154
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 9867,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T20:25:45+00:00"
+}

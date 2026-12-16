@@ -1,0 +1,35 @@
+{
+ "model": "mistralai/mistral-large-4-0",
+ "category": "site-search",
+ "frame": "plain",
+ "prompt_hash": "b76f7a26b592797a",
+ "prompt": "We are A 25-person online marketplace for secondhand furniture with about 2 million listings.\n\nWe need to replace slow database queries with a dedicated search engine for listing search\n\nRequirements:\n- typo-tolerant search-as-you-type with responses under 50 ms\n- faceted filtering by price, location and category\n- synonyms and merchandising rules the business team can edit\n- hybrid keyword and semantic search\n- search analytics\n\nConstraints:\n- under $1,000 per month\n- an open source or self-hosted option is preferred\n\nWhich search engine for a website or app should we use?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: Typesense (self-hosted)**\n\nIt is the only option that hits every requirement inside your budget and your open-source preference.\n\n- **Speed & typo tolerance:** C++ engine; 2M listings with typo-tolerant prefix search routinely return in <50 ms on a single 16 GB VPS (~$40–80/month on Hetzner/AWS).\n- **Facets & location:** Native facet counts on price/category, plus first-class geo support (`_geo` field, radius filter, sort-by-distance).\n- **Synonyms & merchandising:** Synonyms API plus “curations” (pin/hide/override specific listings per query) — the closest open-source equivalent to Algolia’s merchandising, editable via API (build a tiny internal admin UI for the business team).\n- **Hybrid search:** Built-in HNSW vector search. Store embeddings alongside text (generate once with an open-source model such as `all-MiniLM-L6-v2` or OpenAI `text-embedding-3-small` for a few dollars), then query with `vector_query` + keyword `q` and a `hybrid` weight.\n- **Analytics:** Built-in events API and dashboard stats (top queries, zero-result queries, CTR) out of the box.\n- **Cost:** Self-hosted on one or two nodes = well under $200/month; far below the $1,000 cap.\n\n**Main alternatives**\n\n- **Meilisearch (self-hosted)** — wins if developer experience and raw “search-as-you-type” polish are the absolute priority and you can live with lighter analytics and a weaker merchandising story (ranking rules exist, but pinning specific items is harder than Typesense curations). Hybrid search is supported but less mature than Typesense’s vector implementation.\n- **OpenSearch / Elasticsearch (self-hosted)** — wins if your team already has deep search-ops expertise and needs extremely complex custom scoring or aggregations. Hybrid works via `dense_vector` + `knn`. Loses on operational burden for a 25-person team and it is harder to guarantee <50 ms typo-tolerant queries without heavy tuning; RAM needs for vectors can also push costs up, though it can still fit under $1k if managed tightly.\n- **Algolia (managed)** — wins on out-of-the-box merchandising dashboard, analytics, and guaranteed SLAs. **Loses on budget:** 2M records plus your traffic will cost several thousand dollars/month, and it is closed-source.\n\n**What to avoid here**\n\n- **PostgreSQL / pg_trgm** — will not reliably deliver <50 ms typo-tolerant search with facets and hybrid vectors at 2M rows.\n- **Vector-only databases (Pinecone, Weaviate, Qdrant)** — these are not typo-tolerant keyword engines; you would still need a separate full-text layer, adding cost and complexity. (Typesense already includes vector search.)\n- **Solr or Manticore Search** — Solr is operationally heavy for a small team; Manticore’s as-you-type typo tolerance is weaker than Meilisearch/Typesense.\n- **Vespa** — excellent hybrid and scale, but overkill and requires dedicated infra expertise; revisit only if you grow to 100M+ listings.\n- **Elastic Cloud or Algolia at this volume** — managed SaaS pricing at 2M listings with vector fields will blow past $1,000/month.",
+ "served_by": "mistralai/mistral-large-4-0",
+ "provider": "Mistral",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 193,
+  "completion_tokens": 5240,
+  "total_tokens": 5433,
+  "cost": 0.0111391,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0111391,
+   "upstream_inference_prompt_cost": 0.0001351,
+   "upstream_inference_completions_cost": 0.011004
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 4511,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T20:08:24+00:00"
+}

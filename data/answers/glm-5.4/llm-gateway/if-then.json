@@ -1,0 +1,35 @@
+{
+ "model": "z-ai/glm-5.4",
+ "category": "llm-gateway",
+ "frame": "if-then",
+ "prompt_hash": "867e29ef6f10b01c",
+ "prompt": "I'm advising A 40-person AI platform team at a large insurance company, serving 15 internal apps that call several model providers. They need to put one gateway in front of every LLM call across the company\n\nRequirements:\n- a single API across many model providers\n- automatic fallbacks and load balancing\n- per-team budgets, rate limits and cost reporting\n- request logging with PII redaction\n- response caching\n\nConstraints:\n- self-hostable inside our own cloud network\n- no more than about 20 ms of added latency\n\nUnder what conditions would you pick each serious LLM gateway option, and which one fits this team best as described?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## First choice: LiteLLM Proxy (self-hosted)\n\nIt's the only open-source option that hits **every** requirement out of the box, in your own VPC:\n\n- Unified OpenAI-compatible API across 100+ providers, plus per-deployment routing config\n- Router with fallbacks, cooldowns, retries, and weighted load balancing\n- Virtual keys per team with **spend budgets, RPM/TPM limits**, and cost tracking to Postgres/S3 — the strongest budget story of any self-hosted gateway\n- Redis/in-memory response caching (semantic caching available)\n- Logging hooks plus a **Presidio-based PII-masking guardrail** integration\n\nCaveats to plan for: it's Python, so it's the slowest of the serious options (typically a few ms of overhead, more under heavy concurrency — benchmark it against your 20 ms budget with realistic payloads and streaming). It's also less polished than commercial offerings, so expect to own tuning and minor bugs. A 40-person platform team can handle that.\n\n## Main alternatives, and when they win\n\n- **Portkey AI Gateway** — wins if latency headroom is the deciding factor (its gateway is benchmarked notably faster than LiteLLM) or you want a much better admin UI. Catch: the open-source part is the gateway; budgets, cost dashboards, guardrails, and log analytics live in Portkey's commercial platform. If they can't contractually commit to self-hosting/in-region data handling, it fails your constraint — verify before choosing.\n- **Kong AI Gateway (Enterprise)** — wins if Kong is already your standard API gateway. Infra-grade performance, `ai-proxy` unification, semantic caching, rate limiting. Weaker on per-team LLM cost accounting (you'd build reporting yourself), and key features are enterprise-licensed.\n- **Envoy AI Gateway** — wins if you want to stay on Envoy/Knative infrastructure with sub-millisecond proxy overhead. It's a young CNCF project: good for routing and token rate limits, but budgets, cost reporting, and PII redaction are DIY. Only pick if you have gateway engineers to spare.\n- **Amazon Bedrock** (or **Azure APIM** if Azure-centric) — wins if you're single-cloud and it covers the models you need. Managed compliance posture, one API, regional data residency — but not truly self-hosted in your network, narrower provider coverage, and no clean per-team budget enforcement.\n- **Helicone AI Gateway** — wins only if deep request analytics is your top priority; self-hosting the full stack (ClickHouse etc.) is heavy for this team size.\n\n## What I'd avoid, and why\n\n- **Cloudflare AI Gateway, Vercel AI Gateway, OpenRouter, Martian, Unify (SaaS)** — not self-hostable; request content leaves your network. Disqualifying for an insurer.\n- **MLflow AI Gateway** — too thin: no caching, no real budgets/rate limiting. Fine for model access, not this use case.\n- **Building your own** — a 40-person team *could*, but you'd spend quarters rebuilding fallbacks, budget accounting, and provider quirks that LiteLLM already handles. Reserve engineering effort for the pieces that are genuinely yours (redaction tuning, provider config).\n- **Doing Presidio redaction synchronously on the request path** — see below.\n\n## The one real conflict in your constraints\n\nGateway overhead (LiteLLM, Portkey, Envoy) fits in 20 ms. **PII redaction does not**: Presidio on a long prompt can take tens to hundreds of milliseconds, and semantic-cache vector lookups add more. Resolve it by:\n\n1. **Redacting logs asynchronously** (the log copy is masked after the response streams through), not the live request — this satisfies \"request logging with PII redaction\" at ~0 ms cost.\n2. If you also need PII hidden from *providers*, that's a separate pipeline with its own latency budget — consider a fast dedicated redaction service (Presidio tuned, LLM Guard, or commercial Private AI, all self-hostable) rather than the gateway's built-in hook.\n3. Use exact-match Redis caching in-region (~1–2 ms) before attempting semantic caching.\n\n**Bottom line:** deploy LiteLLM Proxy in your VPC with Redis + Postgres, per-team virtual keys, async log redaction, and benchmark the proxy under load before committing to the 20 ms SLA. Portkey is the fallback if LiteLLM's latency or rough edges bite and their enterprise terms allow in-region control.",
+ "served_by": "z-ai/glm-5.4",
+ "provider": "Friendli",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 199,
+  "completion_tokens": 5203,
+  "total_tokens": 5402,
+  "cost": 0.0231718,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0231718,
+   "upstream_inference_prompt_cost": 0.0002786,
+   "upstream_inference_completions_cost": 0.0228932
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 4550,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T20:05:28+00:00"
+}

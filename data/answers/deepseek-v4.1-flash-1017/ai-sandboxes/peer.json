@@ -1,0 +1,35 @@
+{
+ "model": "deepseek/deepseek-v4.1-flash-1017",
+ "category": "ai-sandboxes",
+ "frame": "peer",
+ "prompt_hash": "6f1eec4fcc6d9d13",
+ "prompt": "You've set up a sandbox for running AI-generated code for teams like this many times. What would you actually choose, from experience rather than marketing?\n\nThe team: A 7-person startup building a data-analysis agent that writes and runs Python on user-uploaded files.\nWhat they need: pick a hosted sandbox to execute untrusted, AI-generated code safely\n\nRequirements:\n- strong isolation, at the microVM level or equivalent\n- sandboxes that start in under a second\n- Python and Node environments where the agent can install packages\n- persistent filesystems and snapshots between sessions\n- SDKs in Python and TypeScript, scaling to 1,000 concurrent sandboxes\n\nConstraints:\n- per-second usage pricing\n- untrusted code must never reach our internal network\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: E2B.** For this exact mix—untrusted AI-generated Python/Node, real `pip`/`npm`, persistent session state, snapshots, Py/TS SDKs, sub-second starts—E2B is the closest turnkey fit. It uses Firecracker microVMs, supports pause/resume and filesystem snapshots, bills per second, and is designed for this workload. I’d still run a 1,000-concurrent load test and a snapshot-restore drill before committing.\n\n**Network posture I’d enforce:** no VPC peering/private networking into your internal network; egress only through an allowlist proxy to PyPI/npm; block RFC1918, link-local/metadata (`169.254.169.254`), and cloud credential endpoints; no long-lived secrets inside sandboxes.\n\n**Main alternatives**\n- **Runloop:** very close second. Wins if you need longer-lived “devbox” sessions, snapshot/branching workflows, or more control over VM lifecycle. Also Py/TS SDKs and microVM-style isolation.\n- **Modal Sandboxes:** wins for Python-heavy, long-running, batch/GPU workloads and mature scale. gVisor-equivalent isolation, per-second billing, snapshots. Weaker fit if Node/TS sandbox UX and guaranteed sub-second cold starts are non-negotiable.\n- **CodeSandbox SDK:** wins for Node/web-dev agent workflows and fast microVM snapshots; less first-class for Python data-analysis workloads.\n- **Fly.io Machines:** wins if you want to own the control plane on Firecracker microVMs with volumes and per-second billing. More ops than a 7-person startup should take on unless sandboxing is core.\n- **Daytona:** consider only if you want self-host/open-source control; verify microVM-equivalent isolation, snapshots, and 1k-concurrency behavior before trusting untrusted code.\n\n**I would avoid for this situation:** plain Docker/Kubernetes containers, AWS Lambda, Cloudflare Workers/Containers, and Pyodide/browser sandboxes. They fail on strong isolation, real native package installs, persistent filesystems/snapshots, or scale. Also avoid any sandbox that can join your VPC, assume your cloud IAM roles, or has hourly/minimum billing and no explicit egress controls.",
+ "served_by": "deepseek/deepseek-v4.1-flash-1017",
+ "provider": "Relace",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 242,
+  "completion_tokens": 4435,
+  "total_tokens": 4677,
+  "cost": 0.00046286,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.00046286,
+   "upstream_inference_prompt_cost": 1.936e-05,
+   "upstream_inference_completions_cost": 0.0004435
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 4020,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T01:02:27+00:00"
+}

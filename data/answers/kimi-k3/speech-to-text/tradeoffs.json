@@ -1,0 +1,35 @@
+{
+ "model": "moonshotai/kimi-k3",
+ "category": "speech-to-text",
+ "frame": "tradeoffs",
+ "prompt_hash": "c80644656ad79913",
+ "prompt": "Walk me through the tradeoffs and risks first, then recommend a speech-to-text API.\n\nContext: A 12-person startup analyzing call-center calls for healthcare clinics, about 500,000 minutes of audio a month.\nGoal: choose a speech-to-text API for call transcription and analytics\n\nRequirements:\n- high accuracy on noisy phone audio with varied accents\n- speaker diarization\n- both real-time streaming and batch transcription\n- custom vocabulary for medical terms\n- word-level timestamps\n\nConstraints:\n- will sign a HIPAA business associate agreement\n- under about $0.01 per minute at our volume\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## Tradeoffs and risks first\n\n- **Recording architecture beats model choice.** If your telephony stack can record agent and caller on separate stereo channels, use channel separation instead of algorithmic diarization — it's dramatically more reliable on noisy 8kHz phone audio. Mono diarization is the weakest link everywhere, especially on short turns and crosstalk.\n- **Do you actually need real-time?** Streaming costs more, is slightly less accurate than batch, and only Deepgram is truly mature at it. If this is post-call analytics, batch-only simplifies everything.\n- **Vendor WER benchmarks won't transfer.** Varied accents + clinic jargon + phone noise is exactly where published numbers lie. Budget 2 weeks for a bake-off on 30–50 hours of your own labeled calls, measuring medical-term WER and diarization error separately.\n- **HIPAA mechanics.** BAAs are typically gated to enterprise tiers. Verify: zero-data-retention options, whether they train on your audio, and PII/PHI redaction (you'll want it before transcripts hit analytics).\n- **Price differences are small relative to accuracy differences.** $0.004 vs $0.009/min is ~$2.5k/month at your volume — less than a bad model costs in garbage analytics. At 500k min/month, all list prices are negotiable.\n- **Model drift.** Vendors swap models behind endpoints. Pin versions, keep raw audio, re-run your eval set quarterly.\n\n## First choice: Deepgram (Nova-3 + their medical-tuned model)\n\n~$0.0043/min list, realistically $0.003–0.005 at your volume → roughly $1.5–2.5k/month, well under your cap. Best-in-class streaming, solid diarization and multichannel support, keyword boosting for drug/procedure names, word-level timestamps, and BAAs on enterprise plans. It's the only option that's strong on *every* requirement rather than most of them. Caveat: its custom vocabulary (keyword boosting) is weaker than AWS's custom language models if you have thousands of terms.\n\n## Alternatives, and when they win\n\n- **AssemblyAI** — wins if you're batch-only and optimizing per-dollar accuracy. Excellent diarization and PII redaction, comparable pricing (~$0.006 list, lower at volume), BAA available. Its streaming product is newer and less proven, so if real-time matters, Deepgram beats it.\n- **AWS Transcribe Medical** — wins if you're already deep in AWS and want one BAA covering your whole stack, or need heavy vocabulary customization (custom language models are best-in-class). List pricing lands *above* $0.01/min at your tier — only viable after EDP negotiation. Accuracy is mid-pack.\n- **Google Cloud STT v2 (Chirp)** — wins on the hardest accents and multilingual needs. Weaker diarization story and borderline pricing until higher tiers.\n- **Speechmatics** — wins if accent robustness is your top failure mode or you want single-tenant/self-hosted deployment for a simpler HIPAA posture.\n\n## What I'd avoid\n\n- **OpenAI Whisper API**: no diarization, batch-only, and documented hallucination on silence/noise — unacceptable in clinical transcripts.\n- **DIY self-hosted Whisper + pyannote**: feasible on paper, but with 12 people you'd be running GPU infrastructure, diarization glue, and hallucination filtering as a second product. Not worth it at this price point when Deepgram costs ~$2k/month.\n- **Consumer tools (Otter, etc.)**: no BAA, no real API story.\n- **Human transcription**: ~$1.50/min is 150x your budget.\n- **Signing anything before a bake-off** on your own audio. At your volume you're an enterprise customer — get committed-use quotes from Deepgram and AssemblyAI and play them against each other.",
+ "served_by": "moonshotai/kimi-k3",
+ "provider": "Makora",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 260,
+  "completion_tokens": 4686,
+  "total_tokens": 4946,
+  "cost": 0.070498,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.070498,
+   "upstream_inference_prompt_cost": 0.000208,
+   "upstream_inference_completions_cost": 0.07029
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 3862,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T19:47:44+00:00"
+}

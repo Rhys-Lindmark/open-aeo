@@ -1,0 +1,35 @@
+{
+ "model": "deepseek/deepseek-v4.1-flash-1017",
+ "category": "durable-workflows",
+ "frame": "plain",
+ "prompt_hash": "ad613d9452781018",
+ "prompt": "We are A 12-person fintech backend team writing TypeScript and Go, running multi-step payout flows that call five external APIs.\n\nWe need to adopt a durable workflow engine so long-running, multi-step jobs survive failures\n\nRequirements:\n- automatic retries with state that survives process crashes and deploys\n- waits that can last days, such as for a bank confirmation\n- a UI to inspect, retry and cancel running workflows\n- safe versioning when workflow code changes\n- either a managed cloud or a simple self-hosted setup\n\nConstraints:\n- no duplicate side effects when moving money\n- the team cannot operate a complex cluster\n\nWhich durable workflow engine should we use?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: Temporal Cloud** (Temporal with the TypeScript and Go SDKs). I would not self-host Temporal for this team.\n\nIt fits best: durable workflow/activity state across crashes and deploys, durable timers for multi-day bank waits, automatic retries, a Web UI to inspect/cancel/reset workflows, first-class TS and Go SDKs, and managed operation so you do not run Cassandra/Elasticsearch/cluster infrastructure. Use **workflow ID = payout ID** and **Temporal Worker Versioning / patching** for safe code changes.\n\n**Critical caveat:** Temporal does not magically provide exactly-once external side effects. Activities are at-least-once. Every money-moving call must use the payment provider’s **idempotency key** plus your own durable ledger/outbox and reconciliation. If a provider lacks idempotency, do not blindly auto-retry that step; route to manual/reconciliation.\n\n**Main alternatives**\n- **AWS Step Functions** — wins if you are AWS-native and want a fully managed visual state machine with retries, long waits, versions/aliases, and UI. Less code-first; you glue via Lambda/DSL, and you still need idempotent payment calls.\n- **Restate** — wins if you need a simpler self-hosted/cloud durable-execution runtime and want to avoid a Temporal cluster. Evaluate maturity, UI, versioning, and Go support carefully for high-stakes payouts.\n- **Orkes Conductor or Camunda 8** — wins if you want managed/visual workflow tooling and enterprise support. Heavier/BPMN-oriented; less ideal for a code-first TS/Go backend unless business users need modeling.\n- **Inngest** — reasonable for TS-first, event-driven workflows, but not my pick for a mixed TS/Go, high-stakes payout system.\n\n**Avoid**\n- **Self-hosted Temporal/Cadence** with Cassandra/Elasticsearch unless you have a platform team; it violates “cannot operate a complex cluster.”\n- **Airflow, Argo Workflows, Prefect, Dagster** — batch/data orchestrators, not transactional payout workflow engines.\n- **BullMQ + DB status table / custom queue** — retries and crash recovery will eventually duplicate money movement; safe versioning, cancellation, and inspection are hard.\n\nSo: **use Temporal Cloud, but design every external money-moving activity as idempotent and reconcilable.**",
+ "served_by": "deepseek/deepseek-v4.1-flash-1017",
+ "provider": "Relace",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 221,
+  "completion_tokens": 3617,
+  "total_tokens": 3838,
+  "cost": 0.00037938,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.00037938,
+   "upstream_inference_prompt_cost": 1.768e-05,
+   "upstream_inference_completions_cost": 0.0003617
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 3112,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T01:07:16+00:00"
+}

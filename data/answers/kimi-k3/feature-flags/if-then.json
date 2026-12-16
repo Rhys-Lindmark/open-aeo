@@ -1,0 +1,35 @@
+{
+ "model": "moonshotai/kimi-k3",
+ "category": "feature-flags",
+ "frame": "if-then",
+ "prompt_hash": "8d65dd9cad5d3c44",
+ "prompt": "I'm advising A 60-engineer SaaS company with Java and Go microservices plus iOS and Android apps. They need to replace a homegrown config system with a proper feature flag platform\n\nRequirements:\n- percentage rollouts and targeting by user attributes\n- server, browser and mobile SDKs with local evaluation\n- audit logs and approval workflows for production changes\n- built-in experimentation\n- tooling to find and remove stale flags\n\nConstraints:\n- SSO required\n- pricing that does not explode at 5 million monthly active users\n\nUnder what conditions would you pick each serious feature flag platform option, and which one fits this team best as described?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## First choice: Statsig\n\nIt's the only platform that natively covers all six requirements *and* has a pricing model that survives 5M MAU:\n\n- Feature flags/gates are unmetered — you pay for experimentation/analytics events, not MAU. Client-side evaluation at 5M MAU (browser + mobile) is exactly where MAU-priced vendors get painful; Statsig's model avoids it.\n- Local-evaluation SDKs for Java, Go, JS, iOS, and Android are all first-class.\n- Experimentation is its core product (ex-Facebook team): exposure logging, metrics layer, stats engine, holdouts — not a bolt-on.\n- Audit logs, required-review/approval workflows, RBAC, and SAML SSO exist but are tier-gated — confirm the exact tier in the contract.\n- Stale-flag tooling (lifecycle statuses, last-evaluation data) is decent, though a notch below LaunchDarkly's code references.\n\n## Alternatives and when they win\n\n- **GrowthBook** — wins if cost predictability is the dominant constraint or open-source/self-host matters. Per-seat pricing, unlimited flag evaluations, local-eval SDKs including mobile, and warehouse-native experimentation (metrics in SQL against your existing data). Caveats: SSO/approvals sit on higher tiers, stale-flag tooling is thin, mobile SDK polish is slightly behind.\n- **LaunchDarkly** — the feature benchmark: best governance (approvals, roles, audit), best stale-flag/code-reference tooling, most mature SDKs. Pick it if governance maturity outweighs cost *and* procurement negotiates MAU caps. At list price with browser+mobile at 5M MAU, it's the classic six-figure-plus cost explosion — client-side MAU metering is precisely the constraint you flagged.\n- **Split (Harness FME)** — strong flags + measurement with local-eval SDKs. Wins if you're already standardizing on Harness; otherwise, usage-based pricing plus post-acquisition roadmap uncertainty makes it a weaker bet.\n- **Flagsmith or ConfigCat** — win if experimentation will live elsewhere (Amplitude, your warehouse) and you want cheap, simple flags. ConfigCat bills per config download; Flagsmith can self-host. Both fail \"built-in experimentation\" as stated.\n- **Unleash** — wins on data sovereignty, but mobile \"local evaluation\" means running their Edge/proxy layer, and there's no real experimentation engine. Doesn't meet your requirements.\n- **Eppo** — only if rigorous warehouse-native experimentation is the dominant need and you have enterprise budget; the flags side is younger.\n\n## Avoid for this situation\n\n- **Firebase Remote Config** — mobile-centric, no real server-side story for Java/Go microservices, weak audit/approvals.\n- **AWS AppConfig** — no built-in experimentation (CloudWatch Evidently is being sunset), thin targeting and governance.\n- **PostHog as the flag platform** — iOS/Android flags evaluate remotely (no on-device local eval), approval workflows are weak. Fails two hard requirements. Fine as product analytics *alongside* Statsig/GrowthBook.\n- **LaunchDarkly at uncapped MAU pricing** — if you do choose it, cap client-side MAU contractually.\n- **Rebuilding in-house** — they already learned that lesson once.\n\n## Bottom line\n\nRun a two-week bake-off between **Statsig** and **GrowthBook** against your real traffic estimates; pick Statsig unless budget discipline argues hard for GrowthBook's per-seat model. Integrate through OpenFeature where the providers are mature (server side especially) to limit lock-in.",
+ "served_by": "moonshotai/kimi-k3",
+ "provider": "Particle AI",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 268,
+  "completion_tokens": 7592,
+  "total_tokens": 7860,
+  "cost": 0.114818,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.114818,
+   "upstream_inference_prompt_cost": 0.000938,
+   "upstream_inference_completions_cost": 0.11388
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 6836,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T20:02:57+00:00"
+}

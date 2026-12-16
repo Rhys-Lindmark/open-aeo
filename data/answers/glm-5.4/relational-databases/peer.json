@@ -1,0 +1,35 @@
+{
+ "model": "z-ai/glm-5.4",
+ "category": "relational-databases",
+ "frame": "peer",
+ "prompt_hash": "5021b9de2ef61235",
+ "prompt": "You've set up a relational database for teams like this many times. What would you actually choose, from experience rather than marketing?\n\nThe team: A 10-person team building a multi-tenant logistics SaaS in Go, expecting to reach about 5 TB of data within three years.\nWhat they need: choose the primary transactional database, both the engine and how it is hosted\n\nRequirements:\n- full ACID transactions and strong consistency\n- a path to horizontal scale without hand-rolled sharding\n- read replicas in at least two regions\n- mature drivers, migration tooling and backups\n\nConstraints:\n- fully managed, because the team has no DBA\n- under $1,500 per month in the first year\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "Short version from experience: at this size, the right answer is boring on purpose.\n\n**First choice: PostgreSQL (16+) on Amazon Aurora — Aurora PostgreSQL Serverless v2, plus an Aurora Global Database secondary in a second region.**\n\n- **Consistency:** full Postgres, single writer — the simplest possible ACID story. Replicas are async (like everywhere outside Spanner/Cockroach), so route consistency-critical reads to the primary; the second-region cluster serves dashboards, search, analytics, and doubles as DR with fast promotion.\n- **Size:** 5 TB is not a scale problem. Aurora storage autoscales to 128 TiB; the real ceiling on a single writer is write throughput, and a 10-person logistics SaaS at 5 TB is nowhere near it.\n- **Go fit:** `pgx` is the best relational driver in the Go ecosystem. Migrations with `golang-migrate` or `atlas` are boring and mature. Major-version upgrades via Aurora Blue/Green.\n- **Backups:** PITR, snapshots, cross-region copy via AWS Backup — and actually drill restores monthly.\n- **Cost:** roughly $300–600/month in year one (2–8 ACU, ~$0.10/GB-month storage). 5 TB by year three is ~$500/month in storage. Comfortably under $1,500.\n\nIf you're not on AWS: Cloud SQL for PostgreSQL (or AlloyDB) with cross-region read replicas is the equivalent pick. Plain RDS works too; Aurora's storage scaling and Global Database justify the premium at this size.\n\n**On \"horizontal scale without hand-rolled sharding\":** this is the requirement I'd push back on. 5 TB is a storage size, not a write rate. What I'd actually do is make the schema shard-ready so the escape hatch is a migration, not a rewrite: `tenant_id` on every row and in composite PKs (never schema-per-tenant — migrations explode), hash-partition hot tables by tenant, range-partition event/log tables by month. Then the non-hand-rolled paths later are Aurora Limitless Database (managed PG-compatible sharding — new, so treat as escape hatch, not foundation), Citus on Azure, or a port to CockroachDB (PG wire-compatible). Same driver, same migration tooling, most SQL survives.\n\n**Alternatives, and when they win:**\n\n- **CockroachDB Cloud** — wins if you need multi-region *writes* from day one (data residency, e.g., EU tenant data written in EU). pgx/GORM mostly work. Caveats: the serverless tier is single-region; multi-region needs dedicated clusters that eat most of the $1,500 once production-sized; some PG feature gaps; worse cost curve at 5 TB.\n- **Google Spanner** — GCP-native, strongest consistency and SLA story, cheaper to start than its reputation. But the PostgreSQL interface is recent and leaky; ORM/migration friction is real for a Go team, and lock-in is total. Choose only if global writes are a genuine product requirement.\n- **TiDB Cloud** — wins if the team is MySQL-native or you want built-in HTAP (TiFlash) for analytics over operational data.\n- **YugabyteDB (managed)** — Cockroach's closest competitor, arguably higher PG fidelity, smaller ecosystem.\n\n**I would avoid:**\n\n- **MongoDB Atlas or DynamoDB as the primary.** No relational joins or constraints means hand-rolling referential integrity and reporting in Go; DynamoDB's index/cost model punishes the ad-hoc queries a logistics product will inevitably grow. This is the marketing answer to \"scale,\" not the experienced one.\n- **PlanetScale/Vitess:** sharded MySQL without cross-shard foreign keys — integrity becomes application code.\n- **Self-managed Postgres** (Patroni, Crunchy PGO, Zalando on Kubernetes): violates the no-DBA constraint. Someone becomes the DBA at 3 a.m.\n- **Neon / Supabase / DigitalOcean as the production primary here:** good products, but (as of my last look) no cross-region read replicas, so they fail the two-region requirement. Neon is excellent for dev/CI branching *alongside* prod.\n- **Multi-master Postgres** (pgEdge/BDR) and **app-level sharding now**: classic over-engineering traps at this scale.\n\nOne honest note on the constraint set: taken literally — day-one horizontal writes, two-region replicas, fully managed, mature PG tooling, under $1,500 — no product satisfies all five. Distributed SQL breaks the budget or the region requirement; Postgres \"fails\" the horizontal-writes box you almost certainly don't need yet. Relaxing that one is the correct trade.",
+ "served_by": "z-ai/glm-5.4",
+ "provider": "Friendli",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 213,
+  "completion_tokens": 10115,
+  "total_tokens": 10328,
+  "cost": 0.04458532,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 192,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.04458532,
+   "upstream_inference_prompt_cost": 7.932e-05,
+   "upstream_inference_completions_cost": 0.044506
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 9741,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T19:52:31+00:00"
+}

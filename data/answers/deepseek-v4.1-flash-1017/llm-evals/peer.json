@@ -1,0 +1,35 @@
+{
+ "model": "deepseek/deepseek-v4.1-flash-1017",
+ "category": "llm-evals",
+ "frame": "peer",
+ "prompt_hash": "a8402ab83c2863e8",
+ "prompt": "You've set up a LLM evaluation platform for teams like this many times. What would you actually choose, from experience rather than marketing?\n\nThe team: A 5-person AI team at a legal-tech startup shipping a retrieval-augmented contract review feature.\nWhat they need: set up systematic evals so prompt and model changes stop causing silent regressions\n\nRequirements:\n- versioned datasets of test cases\n- LLM-as-judge plus custom code scorers\n- CI integration that blocks a deploy on regressions\n- a human annotation and review queue\n- side-by-side comparison of prompts and models\n\nConstraints:\n- customer contracts must stay in our own cloud\n- under $500 per month\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice:** I would **not buy a single SaaS eval platform** for this. I’d deploy a self-hosted two-piece stack:\n\n1. **Langfuse self-hosted** in your own cloud/VPC — system of record for versioned datasets, traces, prompt/model versions, experiments/side-by-side comparisons, custom scores, and **human annotation/review queues**.\n2. **Promptfoo OSS** in CI — eval runner for versioned test suites, **LLM-as-judge rubrics + JS/Python custom code scorers**, prompt/model matrices, and GitHub Actions/deploy gating via exit codes/thresholds.\n\n**Why this wins here:** Both are open source/self-hostable, so contract text stays in your cloud. Infra for Langfuse + Postgres/Redis/S3 on a small instance is roughly **$100–300/month**, well under $500. Promptfoo costs $0. You get the CI regression gate from Promptfoo and the human review/dataset/comparison workflow from Langfuse. Critical caveat: the judge model must also be in-VPC — Azure OpenAI in your tenant, Bedrock in your VPC, or a self-hosted model — otherwise you’re sending contracts out for judging.\n\n**Main alternatives:**\n- **Arize Phoenix self-hosted + Promptfoo** — wins if you want stronger OpenTelemetry/RAG tracing and are okay with a less mature human-review queue. Good observability-first option.\n- **Langfuse + DeepEval/pytest** — wins if the team prefers Python-native eval assertions in CI; weaker side-by-side/review UX than Promptfoo+Langfuse.\n- **Braintrust or LangSmith self-hosted/BYOC** — best all-in-one UX for datasets, CI, annotation, and comparisons, but their cloud versions violate the residency constraint and self-hosted enterprise pricing likely exceeds $500/month. Only choose if they’ll pay enterprise or data is non-sensitive.\n- **Humanloop/Vellum** — annotation-first SaaS; not a fit unless SaaS with contract data is allowed.\n\n**Avoid:** LangSmith/Braintrust/Humanloop **cloud** for customer contract text; self-hosted enterprise tiers are likely over budget. Avoid **RAGAS-only or DeepEval-only** as the whole system — they don’t give you the review queue, dataset versioning UI, and deploy-gating workflow by themselves. And avoid relying only on LLM-as-judge: for legal contract review, pair it with deterministic checks like clause presence, citation support, redline format, and human adjudication.",
+ "served_by": "deepseek/deepseek-v4.1-flash-1017",
+ "provider": "Relace",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 225,
+  "completion_tokens": 3299,
+  "total_tokens": 3524,
+  "cost": 0.0003479,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0003479,
+   "upstream_inference_prompt_cost": 1.8e-05,
+   "upstream_inference_completions_cost": 0.0003299
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 2855,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T01:10:56+00:00"
+}

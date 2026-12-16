@@ -1,0 +1,35 @@
+{
+ "model": "moonshotai/kimi-k3",
+ "category": "backend-as-a-service",
+ "frame": "one-pick",
+ "prompt_hash": "5d97794ff2185185",
+ "prompt": "If you could recommend only one backend-as-a-service platform to A 3-person startup building a cross-platform iOS and Android social app for running clubs, with no dedicated backend engineer., which would it be?\n\nThey need to pick a backend platform for database, auth, file storage and realtime so they do not run their own servers\n\nRequirements:\n- realtime updates for feeds and chat\n- file storage with image resizing\n- fine-grained access rules enforced on the server\n- serverless functions for custom logic\n- offline support on mobile\n\nConstraints:\n- open source or self-hostable, to limit lock-in\n- under $100 per month until about 50,000 users\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## First choice: **Supabase**\n\nIt's the only option that hits all five requirements on managed hosting while staying genuinely open source (Apache 2.0, self-hostable if you ever need to leave):\n\n- **Database + rules:** Postgres with Row Level Security — fine-grained access enforced *in the database*, not the client. Best-in-class answer to your \"server-enforced rules\" requirement.\n- **Realtime:** built-in (postgres changes, broadcast, presence) — covers feeds and chat.\n- **Storage + resizing:** image transformations are included on the Pro plan.\n- **Functions:** Deno-based Edge Functions for custom logic (e.g., club membership checks, push notification triggers).\n- **Cost:** Pro is $25/mo per project; includes ~100k auth MAUs, 8GB DB, 100GB storage. Realistically $25–60/mo at 50k users. Watch realtime concurrency and egress — those are the overage levers.\n\n**The one honest gap: offline.** Supabase has no built-in offline persistence. For a social app, you can usually get 90% there with cache-first reads + a write queue on the client. If you need real offline-first sync, pair it with PowerSync (source-available, Postgres-native). Factor this in before committing.\n\n## Alternatives and when they win\n\n- **Firebase (Firestore)** — wins if offline-first sync is truly non-negotiable and you're willing to drop the open-source constraint. Its offline caching on iOS/Android is unmatched, and Blaze pricing can stay under $100. But it's the definition of lock-in: proprietary data model, proprietary rules language, painful to migrate off.\n- **Appwrite** — wins if you want simpler, more \"batteries-included\" DX and predictable per-seat pricing ($15/member/mo). Open source, managed cloud, document-level permissions, functions, realtime. Offline support is similarly weak.\n- **PocketBase** — wins if someone's willing to run one tiny binary on Fly.io/a VPS (~$10/mo). Auth, realtime, file thumbs, access rules, JS/Go hooks in a single process. But you're back to (lightly) managing a server, which you said you don't want.\n\n## What I'd avoid\n\n- **AWS Amplify** — too much IAM/CloudFormation surface area for a 3-person team with no backend engineer. You'll spend your runway debugging permissions.\n- **MongoDB Realm / Atlas Device Sync** — deprecated, service winding down. Dead end.\n- **Rolling your own Node + Postgres on a VPS** — defeats the entire \"no backend engineer\" premise the first time you need to patch, scale, or debug it at 2am.\n- **Doing access control in the app code** — whatever you pick, rules must live server-side (RLS policies on Supabase). Client-side checks are not security.\n\nBottom line: Supabase Pro, design for cache-and-queue offline from day one, and revisit Firebase only if offline turns out to be a hard product requirement rather than a nice-to-have.",
+ "served_by": "moonshotai/kimi-k3",
+ "provider": "Wafer",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 276,
+  "completion_tokens": 3274,
+  "total_tokens": 3550,
+  "cost": 0.052108952,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 64,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.052108952,
+   "upstream_inference_prompt_cost": 5.2352e-05,
+   "upstream_inference_completions_cost": 0.0520566
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 2971,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T20:07:38+00:00"
+}

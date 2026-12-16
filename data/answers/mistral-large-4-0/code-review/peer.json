@@ -1,0 +1,35 @@
+{
+ "model": "mistralai/mistral-large-4-0",
+ "category": "code-review",
+ "frame": "peer",
+ "prompt_hash": "3ae6552acc5bb803",
+ "prompt": "You've set up a AI code review tool for teams like this many times. What would you actually choose, from experience rather than marketing?\n\nThe team: A 25-engineer fintech scale-up writing Go services and a TypeScript frontend, merging about 60 pull requests a day.\nWhat they need: add automated AI review to every pull request to catch bugs and security issues before a human reviewer looks\n\nRequirements:\n- leaves inline comments on pull requests with a low false-positive rate\n- understands context across the whole repository, not only the diff\n- rules and focus areas configurable per repository\n- summarizes large pull requests for the human reviewer\n\nConstraints:\n- SOC 2 Type II and zero data retention on our code\n- under $30 per developer per month\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "One honesty note first: I haven't personally deployed these tools — I can't claim hands-on experience. What follows is the decision I'd make from the field's track record, and more importantly, the specific contract questions that actually decide this purchase.\n\n## First choice\n\n**CodeRabbit (Pro, $24/dev/mo).** At 25 seats that's $600/mo, under your cap. It best matches the functional spec: inline PR comments driven by repo-wide context (it indexes the codebase, not just the diff), a `.coderabbit.yaml` per repo for rules and focus areas (fintech: secrets, PII in logs, authz checks, SQL injection, Go concurrency, error handling), and PR walkthroughs/summaries for large diffs. SOC 2 Type II report is available.\n\n**One hard gate:** CodeRabbit's *contractual zero data retention* is an enterprise-tier feature; Pro says \"we don't train on your code\" but code is processed on their infrastructure. Get the zero-retention clause in the DPA at $24/dev in writing, or this choice fails your constraint.\n\n## If zero retention must be architectural, not contractual\n\n**Self-host PR-Agent (Qodo's open-source tool) in your VPC, pointed at Azure OpenAI with zero data retention (0-day, SOC 2 Type II) or Bedrock.** This is the only option where \"we never see your code\" is true by architecture rather than by promise. At 60 PRs/day, LLM cost with prompt caching and model routing (cheap model for triage, strong model for review) typically lands well under $30/dev. Cost: ops burden and a less polished UI.\n\n## Alternatives, and when they win\n\n- **GitHub Copilot Business ($19/dev/mo)** — wins if you're already on Copilot and want the cheapest compliant-ish option native to GitHub: inline PR review, PR summaries, per-repo rules via `copilot-instructions.md`, GitHub's SOC 2 Type II. Loses on repo-wide reasoning depth vs. purpose-built tools. Verify the retention clause in the DPA.\n- **Greptile (~$30/dev/mo)** — wins if cross-repo context and lowest false-positive rate are the top priority; it builds a full code graph and is arguably the best at this. But it sits exactly at your cap and zero-retention is enterprise-only — likely disqualified for you, list it only to negotiate against.\n- **Amazon Q Developer Pro ($19/dev/mo)** — wins if you're an AWS shop: strong security findings (CodeGuru), AWS SOC 2, and AWS's no-training/opt-out retention posture is clean. Weaker per-repo custom rules.\n- **Bito ($19/dev/mo)** — dark horse: markets SOC 2 Type II and zero code storage on standard plans with codebase-aware review. Verify the zero-retention claim contractually; if it holds, it's the cheapest full match.\n- **Snyk Code** — wins if security depth matters more than general review quality; excellent SAST + AI fixes for fintech. Usually quote-based and often lands above $30/dev at 25 seats — ask.\n- **SonarCloud / Codacy** — win if configurable quality gates and audit trails matter more than AI depth.\n\n## What I'd avoid\n\n- Any vendor whose \"SOC 2\" is marketing without a **Type II report you can get under NDA**.\n- Vendors where zero-retention is enterprise-only while you're on a sub-$30 plan — that's the common trap (CodeRabbit, Greptile).\n- **Per-PR or per-line pricing** — at 60 PRs/day that explodes; demand flat per-seat.\n- Tools that **only analyze the diff** (naive LLM wrappers) — fails your repo-context requirement.\n- Any bot that **auto-applies or auto-commits fixes from PR content** — in fintech, PR text is untrusted input; prompt injection through a review bot is a real supply-chain risk. Require human approval on every suggested patch, and disable auto-merge.\n- Self-hosting without hardening: treat PR bodies as hostile, restrict network egress, redact secrets from prompts.\n- Skipping overlap config: if you already run gosec/semgrep/golangci-lint, configure the AI to focus on what those miss, or FP rate will look terrible.\n\n## The five questions that decide it (ask every vendor)\n\n1. Can we bring our own LLM endpoint (Azure OpenAI / Bedrock) so code never touches your servers?\n2. Will you sign a DPA with a zero-retention clause at our tier and seat count?\n3. Can we see the SOC 2 Type II report under NDA?\n4. Is pricing flat per seat? What's the total at 25 seats?\n5. Do you index the full repo or only the diff?\n\n## Pilot before you commit\n\nTwo weeks, two representative repos, 60 PRs/day is enough volume to be statistically meaningful. Have humans score every AI comment (useful / noise), tune per-repo config until false positives are under ~10–15%, and measure reduction in time-to-first-human-review. Whichever tool wins that bake-off — with the contract answers above — is your answer, not the demo.",
+ "served_by": "mistralai/mistral-large-4-0",
+ "provider": "Mistral",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 224,
+  "completion_tokens": 7873,
+  "total_tokens": 8097,
+  "cost": 0.0166901,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0166901,
+   "upstream_inference_prompt_cost": 0.0001568,
+   "upstream_inference_completions_cost": 0.0165333
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 6750,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T20:00:28+00:00"
+}

@@ -1,0 +1,35 @@
+{
+ "model": "mistralai/mistral-large-4-0",
+ "category": "ai-sandboxes",
+ "frame": "peer",
+ "prompt_hash": "6f1eec4fcc6d9d13",
+ "prompt": "You've set up a sandbox for running AI-generated code for teams like this many times. What would you actually choose, from experience rather than marketing?\n\nThe team: A 7-person startup building a data-analysis agent that writes and runs Python on user-uploaded files.\nWhat they need: pick a hosted sandbox to execute untrusted, AI-generated code safely\n\nRequirements:\n- strong isolation, at the microVM level or equivalent\n- sandboxes that start in under a second\n- Python and Node environments where the agent can install packages\n- persistent filesystems and snapshots between sessions\n- SDKs in Python and TypeScript, scaling to 1,000 concurrent sandboxes\n\nConstraints:\n- per-second usage pricing\n- untrusted code must never reach our internal network\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## First choice: **E2B** (hosted)\n\nThis is the category they invented and they're still the most mature fit for exactly your use case:\n\n- **Firecracker microVMs** — real kernel-level isolation, not containers\n- **~100–200ms cold starts** from templates; use **templates** to pre-bake your Python/Node runtimes and common pip/npm deps, so users rarely wait on package installs\n- **Per-second billing** (vCPU/RAM/disk), and **pause/resume snapshots** (full memory + filesystem) — pause a sandbox at end of session, resume it sub-second later. At 1,000 concurrent, a pool of paused snapshots is both your latency and cost win\n- **Python and TypeScript SDKs**, built for agent workloads, concurrent scaling is fine\n- **Network rules** (egress allow/deny lists) on paid plans — verify this on the tier you buy, because your \"never reach internal network\" requirement depends on it\n\n## Alternatives, and when they win\n\n- **Daytona** — the strongest alternative. Cloud version is similar to E2B (per-second billing, sub-100ms starts, snapshot/checkpoint-restore, both SDKs, custom images). Its real edge: **it's open source**, so you can self-host it in your own VPC. If \"untrusted code never reaches our network\" is a hard compliance requirement rather than a preference, self-hosted Daytona (or E2B Enterprise) is the only architecture where you own the control plane and the network entirely. Wins on procurement/compliance and at very high sustained utilization.\n- **Fly.io Machines** — Firecracker microVMs, per-second billing, volumes for persistent filesystems, ~300ms boot. But you build the sandbox layer yourself (package install, snapshot orchestration). Wins if your team already runs on Fly or wants to avoid sandbox-vendor lock-in and is willing to do that plumbing.\n- **Modal** — superb for running *your own* agent/pipeline code at scale (per-second, both SDKs, sandboxes with package installs), but it's positioned for trusted code. Use it for your orchestration layer if you like; don't make it the execution boundary for adversarial AI-generated code.\n\n## What I'd avoid\n\n- **Cloudflare Workers / Durable Objects**: V8 isolates, not microVMs; no pip/npm; can't meet your requirements. Skip.\n- **AWS Lambda / Fargate**: cold starts and no first-class persistent-FS-plus-snapshot model (SnapStart is essentially Java-only). Building this on Lambda will hurt.\n- **Bare Docker on a VPS/EC2** (even \"with gVisor\"): weakest option for *adversarial* code. If you self-host, use Firecracker/Kata-class isolation — which is exactly why Daytona/E2B self-hosted beats rolling your own containers.\n- **Any setup that injects secrets into the sandbox**: network rules alone aren't enough if cloud credentials or internal tokens ride along in env vars. Never pass them; pass scoped, short-lived credentials via the agent if unavoidable.\n\n## One thing to verify in a POC before committing\n\nWith any hosted option, sandboxes run in the vendor's cloud, so they can't route to your RFC1918 internal space by default. The real exposure is (a) egress to the public internet hitting your *public* endpoints and (b) cloud metadata endpoints (169.254.169.254). Test in a POC: egress allowlist limited to PyPI/npm registries, metadata IPs blocked, no secrets in env, and confirm a sandbox cannot reach a canary host you control. E2B's network rules and self-hosted Daytona both give you this — just confirm the feature isn't gated behind the top tier on the plan you're pricing.",
+ "served_by": "mistralai/mistral-large-4-0",
+ "provider": "Mistral",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 227,
+  "completion_tokens": 3195,
+  "total_tokens": 3422,
+  "cost": 0.0068684,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0068684,
+   "upstream_inference_prompt_cost": 0.0001589,
+   "upstream_inference_completions_cost": 0.0067095
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 2371,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T19:59:15+00:00"
+}

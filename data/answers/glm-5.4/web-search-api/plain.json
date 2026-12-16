@@ -1,0 +1,35 @@
+{
+ "model": "z-ai/glm-5.4",
+ "category": "web-search-api",
+ "frame": "plain",
+ "prompt_hash": "133b8dbb3244191e",
+ "prompt": "We are A 4-person startup building a research assistant that answers questions with cited sources.\n\nWe need to give the agent a reliable way to search the live web\n\nRequirements:\n- fresh results with full page content, not only snippets\n- clean, LLM-ready text extraction\n- domain and date filters\n- high rate limits with low latency\n\nConstraints:\n- under $500 per month for about 200,000 queries\n- terms that allow caching and storing results\n\nWhich web search API for AI agents should we use?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**Budget math first:** $500 ÷ 200k = **$2.50 per 1,000 queries**. No reputable API that bundles search *plus* full-text extraction lists at that price — so plan on negotiating custom pricing, splitting search from extraction, or cutting volume with caching. (Prices below are approximate list rates; verify before committing.)\n\n## First choice: Tavily (on a negotiated plan)\n\nIt's the closest single-API match to your spec:\n\n- Purpose-built for LLM agents; returns cleaned full-page text (`include_raw_content`), not just snippets\n- `include_domains` / `exclude_domains` and date-range filters built in\n- Terms explicitly allow caching and storing results — the caching right also lets you dedupe repeated queries and cut effective volume\n- Decent latency; 200k/mo is <0.1 qps on average, so rate limits are a non-issue\n\n**Caveat:** list pricing (~$8/1k credits) is ~3× over budget at your volume. At 200k queries/month you qualify for a custom/enterprise quote — negotiate before ruling it out.\n\n## Main alternatives\n\n- **Brave Search API + self-hosted extraction** — the budget-fitting architecture. Independent index, ~$3/1k (~$600/mo at your volume, negotiable at higher tiers), excellent rate limits and the lowest latency here. But it's snippets-only, so you'd fetch pages yourself and extract with `trafilatura`/Readability (free), with **Jina Reader** or **Firecrawl** as fallback for hard pages. Wins on cost and latency; loses on convenience, and confirm Brave's caching/storage terms — historically tighter than Tavily/Exa.\n- **Exa** — wins when discovery quality dominates: neural/embeddings search, precise publish-date filtering, clean full text via its `/contents` endpoint, permissive storage terms. Great for \"find pages like this / papers since date X.\" Roughly $4–6/1k with content, so over budget at full volume — negotiate, or use Exa only for the hard minority of queries.\n- **Jina (s.jina.ai)** — cheapest one-call search-plus-clean-markdown option; fits budget easily. Wins purely on price; weaker search relevance and reliability at scale than Tavily/Exa. Reasonable as a fallback or extraction layer.\n\n## Avoid for this situation\n\n- **Google Custom Search JSON API** — $5/1k (~$1,000/mo), 10k/day cap, snippets only, and Google's terms prohibit storing results long-term. Fails your budget *and* your caching requirement.\n- **Bing Web Search API** — retired (2025). Its replacement, \"Grounding with Bing Search,\" is for Azure AI Foundry agents with usage restrictions — not a general-purpose search API. Don't build on it.\n- **Google SERP scrapers (Serper, SerpAPI, SearchApi, ScaleSerp)** — cheap ($0.30–1/1k) and fast, but they scrape Google, so you inherit Google's ToS exposure: storing results violates the terms your requirement depends on, plus blocking/brittleness risk. Fine for prototypes, risky as a commercial foundation with cited sources.\n- **OpenAI/Anthropic built-in web-search tools** — easy integration, but $10–30 per 1k calls means $2k–6k at your volume. Only viable at much smaller scale.\n\n**Practical path:** get quotes from Tavily (and Exa) at your volume first. If neither lands near $2.50/1k, ship the Brave + self-hosted-extraction stack and keep Tavily for the queries where retrieval quality matters most.",
+ "served_by": "z-ai/glm-5.4",
+ "provider": "Modal",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 171,
+  "completion_tokens": 7901,
+  "total_tokens": 8072,
+  "cost": 0.0350038,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0350038,
+   "upstream_inference_prompt_cost": 0.0002394,
+   "upstream_inference_completions_cost": 0.0347644
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 7112,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T20:04:14+00:00"
+}

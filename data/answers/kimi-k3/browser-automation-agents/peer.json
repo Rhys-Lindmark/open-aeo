@@ -1,0 +1,35 @@
+{
+ "model": "moonshotai/kimi-k3",
+ "category": "browser-automation-agents",
+ "frame": "peer",
+ "prompt_hash": "4348738efcf1b786",
+ "prompt": "You've set up a browser automation platform for AI agents for teams like this many times. What would you actually choose, from experience rather than marketing?\n\nThe team: A 5-person startup automating data entry into insurance carrier web portals for independent agencies.\nWhat they need: run AI agents that log into and operate legacy web portals that have no APIs\n\nRequirements:\n- cloud-hosted headless browsers that scale to hundreds of sessions\n- agents that can navigate unfamiliar pages from natural-language instructions\n- persistent logged-in sessions per client\n- session recordings for debugging\n- hand-off to a human when a one-time code is needed\n\nConstraints:\n- SOC 2 compliant\n- usage pricing under $1,000 per month\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## First choice: Browserbase (infra) + Stagehand (agent layer)\n\nThis is the closest thing to a default answer for your exact case:\n\n- **Cloud browsers at scale** — that's the core product; session-based, billed per browser-hour.\n- **Natural-language navigation** — Stagehand (their open-source framework, Playwright-based) gives you `act`/`extract`/`observe` in plain English. Key point from experience: Stagehand is *hybrid* — you write deterministic steps where you can and let the LLM handle unfamiliar layouts. For repetitive data entry into known carrier portals, that hybrid approach is far more reliable and cheaper in tokens than a fully autonomous agent loop.\n- **Persistent logins** — their \"contexts\" persist cookies/storage across sessions, so clients stay logged in. This matters more than anything else, because re-login is what triggers the OTP every time.\n- **Recordings** — full session replay in the dashboard.\n- **Human hand-off** — every session has a live-view URL; you build the hand-off yourself (pause agent → Slack alert with live link → human enters code → resume). It's glue code, not a feature, but it works.\n- **SOC 2 Type II** — yes.\n- **Pricing** — hundreds of short sessions/month lands in the low hundreds of dollars. Two caveats: (1) if \"hundreds of sessions\" means *hundreds concurrent*, no vendor fits $1k — that's a different budget; (2) budget LLM tokens alongside browser hours — vision-heavy agent loops can cost as much as the infra. Cache `observe` results aggressively.\n\n## Alternatives worth considering\n\n- **Skyvern** — open-source agent built for exactly this (their demo use case is literally insurance quote portals), with built-in 2FA/TOTP handling. Wins if you want less custom code and more turnkey workflows. Loses on maturity: verify SOC 2 status and prove it at your concurrency before committing.\n- **Browser Use** — the fully-autonomous Python agent framework, often pointed at Browserbase as the backend. Wins when portals are truly unknown each run; loses on reliability and token cost for repetitive, structured entry.\n- **Browserless / Bright Data** — cheaper raw browser infra at high volume. Consider when Browserbase's bill stings, but you'll rebuild recordings, replay, and hand-off tooling yourself.\n- **UiPath / Automation Anywhere** — only if you pivot to selling to enterprise carriers who mandate it. Wrong shape and price for you now.\n\n## What I'd avoid\n\n- **Self-hosted Playwright/Selenium Grid** — a 5-person team will lose a month to zombie Chrome processes and flaky sessions, and you still won't have replays or hand-off.\n- **Scraping platforms (Apify, Bright Data's scraping products)** — built for stateless extraction; authenticated, stateful, human-in-the-loop workflows aren't their center of gravity.\n- **Raw computer-use APIs (Anthropic/OpenAI)** — you'd be rebuilding everything above yourself.\n- **Storing client credentials in your own database** — use a secrets manager; contexts mean you rarely need the password after first login.\n\nOne last note: persistent sessions won't save you forever — carriers expire sessions and force periodic password resets regardless. Build the re-login + human-OTP path before you need it, and check carrier ToS on automation before you scale.",
+ "served_by": "moonshotai/kimi-k3",
+ "provider": "Particle AI",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 282,
+  "completion_tokens": 3933,
+  "total_tokens": 4215,
+  "cost": 0.04543983,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.04543983,
+   "upstream_inference_prompt_cost": 0.00064296,
+   "upstream_inference_completions_cost": 0.04479687
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 3225,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T20:26:19+00:00"
+}

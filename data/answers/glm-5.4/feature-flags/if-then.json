@@ -1,0 +1,35 @@
+{
+ "model": "z-ai/glm-5.4",
+ "category": "feature-flags",
+ "frame": "if-then",
+ "prompt_hash": "8d65dd9cad5d3c44",
+ "prompt": "I'm advising A 60-engineer SaaS company with Java and Go microservices plus iOS and Android apps. They need to replace a homegrown config system with a proper feature flag platform\n\nRequirements:\n- percentage rollouts and targeting by user attributes\n- server, browser and mobile SDKs with local evaluation\n- audit logs and approval workflows for production changes\n- built-in experimentation\n- tooling to find and remove stale flags\n\nConstraints:\n- SSO required\n- pricing that does not explode at 5 million monthly active users\n\nUnder what conditions would you pick each serious feature flag platform option, and which one fits this team best as described?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## First choice: Statsig — as described\n\nNo product checks every box at a sane price, so the decision is about which gap is cheaper to close. Statsig covers the most requirements without MAU-metered billing:\n\n- Official Java/Go server SDKs, JS, iOS, Android — all with local evaluation (server streaming + on-device cached config)\n- Percentage rollouts, attribute targeting, holdouts\n- Best-in-class built-in experimentation (stats engine, CUPED, sequential testing)\n- Audit logs; SSO (SAML) on paid tiers\n- Usage/event-based pricing rather than per-MAU — at 5M MAU it typically costs a small fraction of LaunchDarkly (model your event volume with their calculator before committing)\n\n**Known gaps:** no native change-approval workflow and no stale-flag sweeper (as of my information — verify current roadmap, this space moves fast). Both are patchable: force all production flag changes through IaC/CI (Terraform or API calls gated by a required-review PR), and run a scheduled \"unreferenced flags\" report via the admin API.\n\n## When each alternative wins\n\n- **LaunchDarkly** — the only platform that natively covers *everything*: approval workflows, code-reference-based stale-flag detection, experimentation, the most mature SDKs. Pick it **if the budget constraint is soft**: pricing meters context instances, so 5M monthly contexts means an enterprise deal, typically six figures a year even negotiated. If procurement lands an acceptable number, LD is the safest functional fit.\n- **Flagsmith** — pick it when you want **flat, MAU-insensitive pricing or self-hosting/data residency**. Covers rollouts, targeting, solid Java/Go/iOS/Android/JS SDKs with local eval, audit logs, SAML (Enterprise tier), and decent-but-shallow Bayesian experiments. Weaker than Statsig on experimentation depth; no approvals or stale-flag tooling.\n- **Unleash** — wins on **self-hosted simplicity and cost** (open source, trivial to run), with change-request approvals and SSO in Enterprise. But no built-in experimentation and mobile is second-class (via proxy) — fails two of your stated requirements, so it's only for teams that will do stats elsewhere.\n- **GrowthBook** — flat pricing and strong experimentation, but results require wiring in your own warehouse/event pipeline, and the Java/Go server and governance story is thinner. Verify SDK coverage in a spike.\n- **PostHog** — if they also want product analytics in one tool; usage-priced, no approval workflows, SSO gated to enterprise.\n- **Harness Feature Flags (Split)** — Split's engine is genuinely strong, but only sensible if the company is already standardized on Harness CD; standalone-direction uncertainty post-acquisition, and pricing at 5M MAU needs a quote.\n\n## Avoid for this situation\n\n- **Optimizely Feature Experimentation** — enterprise MAU-based pricing explodes at 5M; heavyweight admin.\n- **Firebase Remote Config** — cheap, but no real audit/approvals, weak targeting, experimentation tied to GA; fails the governance requirements.\n- **Extending the homegrown system** — the explicit goal is replacing it; at 60 engineers the hidden maintenance and incident cost is real.\n- **Any per-MAU-metered vendor at 5M MAU** if the pricing constraint is genuinely hard — this rules out LD and Optimizely at list pricing.\n\n## Practical notes\n\n- Standardize on **OpenFeature** so a future platform swap is configuration, not a rewrite.\n- Before signing: spike Java/Go local eval + streaming latency, test mobile offline cache behavior, confirm SSO/SCIM and audit-log export, and get written quotes modeled at 5M MAU *plus* experimentation event volume.\n\n**Bottom line:** Statsig if the pricing constraint is firm (bolt on CI-based change control for the approvals gap); LaunchDarkly if they can stomach an enterprise quote; Flagsmith if flat cost or self-hosting dominates.",
+ "served_by": "z-ai/glm-5.4",
+ "provider": "Modal",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 197,
+  "completion_tokens": 10444,
+  "total_tokens": 10641,
+  "cost": 0.0462294,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0462294,
+   "upstream_inference_prompt_cost": 0.0002758,
+   "upstream_inference_completions_cost": 0.0459536
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 9603,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T20:18:04+00:00"
+}

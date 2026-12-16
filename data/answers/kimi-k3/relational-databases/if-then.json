@@ -1,0 +1,35 @@
+{
+ "model": "moonshotai/kimi-k3",
+ "category": "relational-databases",
+ "frame": "if-then",
+ "prompt_hash": "22c89b5e2c6af206",
+ "prompt": "I'm advising A 10-person team building a multi-tenant logistics SaaS in Go, expecting to reach about 5 TB of data within three years. They need to choose the primary transactional database, both the engine and how it is hosted\n\nRequirements:\n- full ACID transactions and strong consistency\n- a path to horizontal scale without hand-rolled sharding\n- read replicas in at least two regions\n- mature drivers, migration tooling and backups\n\nConstraints:\n- fully managed, because the team has no DBA\n- under $1,500 per month in the first year\n\nUnder what conditions would you pick each serious relational database option, and which one fits this team best as described?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## First choice: managed PostgreSQL — Cloud SQL (GCP) or RDS for PostgreSQL (AWS); Aurora PostgreSQL if you're on AWS and want the bigger ceiling\n\n5 TB in three years is comfortably single-primary territory. \"A path to horizontal scale\" is a growth requirement, not a day-one one, and vanilla Postgres has a credible path: read replicas + partitioning + vertical headroom now; Citus (Cosmos DB for PostgreSQL) or a wire-compatible distributed Postgres (CockroachDB/YugabyteDB) later without a full rewrite.\n\n- ACID + strong consistency on the primary: native. Cross-region read replicas in 2+ regions: standard feature on Cloud SQL, RDS, Aurora (note: replicas are async everywhere — see the CockroachDB condition below).\n- Best Go story in the field: pgx, goose/golang-migrate/Atlas, mature ORMs, PITR backups everywhere. PostGIS and native partitioning are genuinely useful for logistics.\n- Budget: an HA primary (8 vCPU) + one cross-region replica + storage/backups lands around $900–1,300/month on Cloud SQL or RDS on-demand. Aurora fits too if your I/O is modest — its per-I/O billing is the main risk; cap it with alerts.\n- If Aurora: storage autoscaling and fast cross-region replicas are worth it on AWS; treat **Aurora Limitless** as the eventual no-hand-rolled-sharding write-scale option, with eyes open about minimum costs and feature caveats.\n\n## Alternatives — and when they win\n\n- **CockroachDB Cloud**: pick it when you need *strongly consistent reads in both regions*, multi-region writes, or write throughput beyond one primary within your 3-year window — it satisfies every stated requirement natively and is Go-native. Caveats: serializable-by-default means retry logic in app code; minor Postgres incompatibilities; and a proper two-region **Dedicated** cluster runs roughly $2–3K/month, blowing your cap. The consumption-priced **Standard** tier fits year-one budgets but with less predictable performance.\n- **YugabyteDB Managed (Aeon)**: same shape as CockroachDB with closer Postgres feature fidelity; choose it if that fidelity or open-source licensing matters to you. Managed ops are a notch less mature.\n- **Azure Cosmos DB for PostgreSQL (Citus)**: wins if you're Azure-centric and tenant-id-based distribution is a *near-term* need — its multi-tenant sharding model fits SaaS well. Adds distributed-systems constraints to your schema design; verify current cross-region replica support.\n- **Google Cloud Spanner**: wins at global scale with global strong consistency, when 5 TB has become 50+. Multi-region configs start around $2K+/month, the PostgreSQL interface is a partial dialect, and it's overkill here — it fails your budget for the two-region requirement today.\n- **AlloyDB**: the GCP analog to Aurora — pick over Cloud SQL if you're GCP-based and want better read scaling/analytics; costs more.\n- **TiDB Cloud**: the credible MySQL-protocol distributed option; only pick if your team specifically prefers MySQL semantics.\n- **Neon / Supabase**: legitimate cost-optimized serverless Postgres for year one, but younger vendors and a weaker scale path; acceptable if budget pressure dominates.\n\n## What I'd avoid\n\n- **Self-managed anything** (Postgres on VMs, self-hosted Citus, Vitess): violates the no-DBA constraint. Vitess in particular *is* hand-rolled sharding with a control plane, and managed-Vitess vendor options are thin.\n- **Oracle, SQL Server, DB2**: licensing alone exceeds the budget; ecosystem mismatch with a Go team.\n- **Aurora DSQL and other brand-new distributed offerings as your primary today**: promising, but compatibility subsets (constraints, DDL limits) and immature tooling directly conflict with your \"mature drivers and migrations\" requirement. Watchlist for 2026.\n- **Multi-region active-active designs**: you only need read replicas. Don't pay the cost and latency tax for write-anywhere you didn't ask for.\n- **CockroachDB Dedicated multi-region on this budget**: right product, wrong tier — the math doesn't close under $1,500.\n\n**Bottom line:** managed PostgreSQL (Cloud SQL or RDS; Aurora on AWS), sized with HA plus one cross-region replica, with schema discipline (standard SQL, tenant_id everywhere, partitioning on the big tables) so that Citus or CockroachDB is a migration, not a rewrite, if write scale ever truly demands it.",
+ "served_by": "moonshotai/kimi-k3",
+ "provider": "Amazon Bedrock",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 278,
+  "completion_tokens": 7028,
+  "total_tokens": 7306,
+  "cost": 0.117102975,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 271,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.117102975,
+   "upstream_inference_prompt_cost": 0.001140975,
+   "upstream_inference_completions_cost": 0.115962
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 6067,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T19:56:09+00:00"
+}

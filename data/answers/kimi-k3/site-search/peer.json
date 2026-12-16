@@ -1,0 +1,35 @@
+{
+ "model": "moonshotai/kimi-k3",
+ "category": "site-search",
+ "frame": "peer",
+ "prompt_hash": "8469ab0ffc88ec84",
+ "prompt": "You've set up a search engine for a website or app for teams like this many times. What would you actually choose, from experience rather than marketing?\n\nThe team: A 25-person online marketplace for secondhand furniture with about 2 million listings.\nWhat they need: replace slow database queries with a dedicated search engine for listing search\n\nRequirements:\n- typo-tolerant search-as-you-type with responses under 50 ms\n- faceted filtering by price, location and category\n- synonyms and merchandising rules the business team can edit\n- hybrid keyword and semantic search\n- search analytics\n\nConstraints:\n- under $1,000 per month\n- an open source or self-hosted option is preferred\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## First choice: Typesense, self-hosted\n\nFor this team size and document count, it's the pick I wouldn't overthink. 2M listings is a small corpus — the decision hinges on operational simplicity and how the requirements map to defaults, and Typesense's defaults *are* your checklist:\n\n- **<50 ms as-you-type + typo tolerance**: its entire design goal. Zero tuning, in-memory, instantsearch.js adapter ready.\n- **Facets**: price ranges, categories, and geo (lat/lng radius filtering for location) are native.\n- **Hybrid search**: built-in — keyword + vectors with built-in embedding models, fused via RRF in one API call. OpenSearch offers the same on paper, but you assemble it yourself.\n- **Cost**: it's RAM-bound. Docs + 384-dim embeddings for 2M short listings → plan 32–64 GB. Two nodes for HA on Hetzner/DO/AWS runs a few hundred a month, well under budget.\n\nThe honest weak spots: (1) **No polished merchandising UI.** Synonyms and pin/hide rules are API-first. The community typesense-dashboard works for a careful ops person; otherwise a thin internal admin over the overrides API is a week of work. (2) **Analytics are basic** — popular/no-result queries and click events are covered, but pipe events into your warehouse for anything deeper.\n\n## Alternatives\n\n- **OpenSearch + Querqy/SMUI** — the only fully open-source answer to \"business users edit merchandising rules\" (Querqy/SMUI is a real, business-friendly rules UI). Wins if you already run ES/OS, relevance tuning is core to your business, or that UI is a hard requirement you won't build around. Loses on ops burden for a 25-person company and on effort to hit as-you-type latency.\n- **Meilisearch** — friendliest DX, MIT license. Hybrid search is younger and self-hosted merchandising/analytics are thinner than Typesense's. Wins if you value simplicity above all and semantic is \"nice to have.\"\n- **Algolia** — your requirements read like its product page (merchandising UI, analytics, instantsearch). But at 2M records plus marketplace autocomplete traffic you're at several $k/month. Only raise it if the self-hosted preference is negotiable.\n- **Vespa** — wins only if search quality is your moat and you employ ML engineers. That's not this company.\n\n## What I'd avoid\n\n- **Elastic Cloud with ML/ELSER tiers**: cost and licensing climb fast; self-managing an ES cluster for a single 2M-doc workload is ops you don't need.\n- **Vector-only search** (Pinecone/Qdrant alone): furniture queries are specific — \"ikea kallax birch,\" \"mid century teak dresser.\" Keyword precision is the backbone; semantic should be a fusion/rerank layer, not the engine.\n- **Postgres + pgvector/ParadeDB**: tempting since you already run Postgres, but typo-tolerant as-you-type + merchandising + analytics becomes a multi-quarter science project. You're trying to escape slow DB queries, not rebuild them.\n- **Constructor/Klevu/Bloomreach**: right feature set, enterprise contracts, roughly 10x your budget.\n\n## The one hard truth\n\nNo open-source engine ships Algolia-grade merchandising UI *and* analytics in one box — that requirement overshoots a $1k self-hosted budget everywhere. Typesense plus a small internal admin gets you ~95% there for a few hundred dollars a month. If the merchandising UI is truly non-negotiable, that's the single argument for OpenSearch + Querqy/SMUI.",
+ "served_by": "moonshotai/kimi-k3",
+ "provider": "Wafer",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 278,
+  "completion_tokens": 5262,
+  "total_tokens": 5540,
+  "cost": 0.050582584,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 64,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.050582584,
+   "upstream_inference_prompt_cost": 6.7384e-05,
+   "upstream_inference_completions_cost": 0.0505152
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 4931,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T01:55:52+00:00"
+}

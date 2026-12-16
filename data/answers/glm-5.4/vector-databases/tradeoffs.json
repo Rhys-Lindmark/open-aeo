@@ -1,0 +1,35 @@
+{
+ "model": "z-ai/glm-5.4",
+ "category": "vector-databases",
+ "frame": "tradeoffs",
+ "prompt_hash": "4e86b11a736e9395",
+ "prompt": "Walk me through the tradeoffs and risks first, then recommend a vector database.\n\nContext: A 20-person search and recommendations team at an e-commerce company with about 100 million product and review embeddings.\nGoal: choose a vector database for semantic search and recommendations in production\n\nRequirements:\n- hybrid keyword and vector search\n- fast metadata filtering\n- p99 query latency under 100 ms\n- managed service with autoscaling\n- multi-tenancy for regional storefronts\n\nConstraints:\n- under $3,000 per month\n- no vendor lock-in on the index format if possible\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "No live data access here — pricing and feature details below are from memory (as of early 2025) and this market moves fast; verify against current pricing calculators before committing.\n\n## Tradeoffs and risks\n\n- **Budget is dominated by RAM.** 100M × 768-dim ≈ 300 GB of vectors; in-memory HNSW needs ~1.5–2× that. You fit under $3k only with quantization (int8/binary + rescoring) or serverless pricing. Provisioned pricing is predictable; serverless autoscales better but metered reads can blow up for recommendation workloads (bulk \"similar items\" retrieval is enormous query volume).\n- **Filtering × ANN is the real latency risk.** Hitting p99 < 100ms with rich metadata filters requires engines that apply filters *during* index traversal, not post-filter. This eliminates weaker options.\n- **Hybrid implementations differ.** Built-in BM25 (Weaviate, Elasticsearch) vs. sparse vectors you generate or configure (Qdrant, Pinecone, Zilliz). Similar fusion quality (RRF); different ops burden.\n- **Multi-tenancy models differ.** Native tenant isolation (Weaviate tenants, Milvus partition keys, Pinecone namespaces) vs. filtering on a region field (Qdrant). A handful of regional storefronts → filtering is fine. Hundreds of tenants → pick native tenancy.\n- **The lock-in constraint, honestly:** no managed service lets you export a usable index format. The practical anti-lock-in is (a) your raw embeddings live in your own warehouse (they should anyway), and (b) the engine is open source so you can re-host. That effectively rules out proprietary-only engines if lock-in is hard for you.\n\n## First choice\n\n**Qdrant Cloud.** Best-in-class filtered search (payload indexes integrated into HNSW traversal — protects your p99), native hybrid dense+sparse with RRF, open source so no index-format lock-in, and the cost profile at 100M vectors with quantization fits the budget comfortably (roughly $1–1.5k/mo from memory). Caveat: tenancy is via payload filtering — fine for a few regional storefronts, less ideal if you expect many.\n\n## Alternatives worth considering\n\n- **Weaviate Cloud** — wins if tenant count grows (true per-tenant index isolation is its headline feature) or you want built-in BM25 with zero sparse-embedding plumbing. Open source, so lock-in risk is low.\n- **Zilliz Cloud (managed Milvus)** — wins on serverless economics at 100M+ scale and partition-key tenancy. Slightly more operational rough edges.\n- **Pinecone** — wins on ops simplicity and mature serverless scaling, but it's proprietary with no self-host path. Only pick it if your lock-in constraint is softer than stated.\n- **Elasticsearch/OpenSearch** — only wins if it's already your keyword stack and team expertise. The cluster needed for 100M in-RAM vectors will likely bust $3k, and vector features lag specialists.\n\n## Avoid for this situation\n\n- **pgvector/Postgres** at 100M vectors: p99 < 100ms plus autoscaling is beyond what managed Postgres comfortably delivers (fine under ~10M).\n- **Vertex AI Vector Search / Azure AI Search**: hybrid and filtering are workable, but cost at this scale likely exceeds budget and there's no open-source escape hatch — double lock-in.\n- **Self-hosting Vespa or Milvus** with a 20-person team: powerful, but you'll spend headcount on ops instead of search quality, unless you already have spare infra capacity.\n\n## Before committing\n\nPilot the top two candidates on a 10–20M vector slice, with your *hardest* filter-heavy queries (low-selectivity filters are where recall and latency collapse). Measure recall@k and p99 under realistic filter combinations — that benchmark, not the feature matrix, should make the final call.",
+ "served_by": "z-ai/glm-5.4",
+ "provider": "PrimeIntellect",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 220,
+  "completion_tokens": 4466,
+  "total_tokens": 4686,
+  "cost": 0.018128,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.018128,
+   "upstream_inference_prompt_cost": 0.000264,
+   "upstream_inference_completions_cost": 0.017864
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 3618,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T20:08:17+00:00"
+}

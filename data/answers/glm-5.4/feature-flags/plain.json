@@ -1,0 +1,35 @@
+{
+ "model": "z-ai/glm-5.4",
+ "category": "feature-flags",
+ "frame": "plain",
+ "prompt_hash": "22081e63a569380e",
+ "prompt": "We are A 60-engineer SaaS company with Java and Go microservices plus iOS and Android apps.\n\nWe need to replace a homegrown config system with a proper feature flag platform\n\nRequirements:\n- percentage rollouts and targeting by user attributes\n- server, browser and mobile SDKs with local evaluation\n- audit logs and approval workflows for production changes\n- built-in experimentation\n- tooling to find and remove stale flags\n\nConstraints:\n- SSO required\n- pricing that does not explode at 5 million monthly active users\n\nWhich feature flag platform should we use?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## First choice: Statsig\n\nIt's the only platform that hits all seven requirements without a pricing cliff at 5M MAU:\n\n- **Rollouts/targeting**: percentage rollouts and rule-based targeting on user attributes, with evaluations running locally in SDKs (Java, Go, JS, iOS, Android all supported).\n- **Governance**: audit logs, and review/approval controls on config changes (added relatively recently — verify the depth of approval enforcement in a trial).\n- **Experimentation**: the best built-in stats engine of any flag platform (proper variance reduction, holdouts, auto-readouts) — it's Statsig's core competency, not an add-on.\n- **Pricing**: gates are effectively included; you pay for the event volume you *choose* to send for analysis. At 5M MAU this is typically an order of magnitude cheaper than per-MAU vendors. SSO (SAML) requires the enterprise tier — true at every vendor.\n- **Weak spot**: stale-flag tooling is basic (per-flag usage analytics, no code-reference scanning). Mitigate with OpenFeature + a CI grep/flag inventory job.\n\n## Main alternatives\n\n**LaunchDarkly** — the most mature SDKs and streaming infrastructure, excellent audit log, and the best stale-flag tooling in the market (code references that scan your repos, lifecycle states, technical-debt reports). It wins if you want the lowest-risk option and can negotiate enterprise pricing down from the low-to-mid six figures/year that 5M MAU implies at list. Two gaps: no native approval workflows (you enforce them via their GitOps/CI integrations) and experimentation is a separate paid add-on.\n\n**Flagsmith** — open source, so you can self-host and pay nothing per MAU. Has change requests (approvals), audit logs, SSO (paid tiers), decent SDK coverage including Java/Go/iOS/Android. It wins if cost certainty is your hardest constraint and you'll accept lighter experimentation (basic A/B metrics, no serious stats engine) and the operational burden of self-hosting. Also consider it if data residency matters.\n\n**PostHog** — only if you're adopting it for product analytics anyway; flags and experiments are cheap and integrated, but approval workflows and flag-hygiene tooling are thin.\n\n## Avoid for this situation\n\n- **Harness Feature Flags / Split** — per-MAU pricing blows up at 5M, and Split's acquisition leaves product direction uncertain.\n- **Optimizely, DevCycle** — both per-MAU priced; enterprise-quote territory at your scale.\n- **Firebase Remote Config** — cheap and mobile-friendly, but no real audit log or approval workflows, and experimentation is tied to Firebase/GA with weak server-side governance.\n- **Unleash** — attractive flat pricing and solid open-source product, but no built-in experimentation stats or approval workflows, so it fails two of your requirements outright.\n- **AWS AppConfig / ConfigCat** — fine toggle tools; neither has built-in experimentation or change approvals. That's rebuilding your current gap, not closing it.\n- **Keeping the homegrown system** — you're solving exactly the problems (governance, experimentation, cleanup) that are expensive to build and cheap to buy.\n\n**Bottom line**: pilot Statsig and LaunchDarkly head-to-head. Statsig wins on cost and experimentation; LD wins on maturity and stale-flag tooling. Get real 5M-MAU quotes from both before deciding — at that scale every vendor's list price is negotiable.",
+ "served_by": "z-ai/glm-5.4",
+ "provider": "Friendli",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 181,
+  "completion_tokens": 6369,
+  "total_tokens": 6550,
+  "cost": 0.028277,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.028277,
+   "upstream_inference_prompt_cost": 0.0002534,
+   "upstream_inference_completions_cost": 0.0280236
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 6107,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T19:53:21+00:00"
+}

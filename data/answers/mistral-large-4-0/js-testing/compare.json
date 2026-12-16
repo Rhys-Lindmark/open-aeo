@@ -1,0 +1,35 @@
+{
+ "model": "mistralai/mistral-large-4-0",
+ "category": "js-testing",
+ "frame": "compare",
+ "prompt_hash": "e96a640584e7af2b",
+ "prompt": "Compare the leading options for a JavaScript test runner for this team, then pick one.\n\nTeam: An 8-person frontend team with a TypeScript monorepo and about 3,000 slow legacy unit tests.\nGoal: pick the test runner to migrate unit and component tests onto\n\nMust have:\n- native TypeScript and ES modules without heavy config\n- fast watch mode and parallel runs\n- an assertion and mocking API close to what the old tests use, to ease migration\n- component tests that can run in a real browser\n\nConstraints:\n- free and open source\n- full suite under 10 minutes in CI\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: Vitest (v3+), with Playwright as its browser provider for component tests.** I would recommend it; it fits every must-have.\n\nWhy it fits:\n- **Native TS/ESM, low config:** transforms TS via esbuild and runs native ESM out of the box. One `vitest.config.ts` (or `projects`/`workspace` for the monorepo), set `environment: 'happy-dom'` (fast) or `'jsdom'` for unit tests and browser mode for components. Enable `globals: true` so existing `describe/it/expect` need no imports. Note: Vitest does not type-check tests — keep `tsc --noEmit` in CI.\n- **Speed/watch/parallel:** watch mode re-runs only affected tests via the module graph; runs parallel across forks (`pool: 'forks'`, `maxWorkers`); CI sharding with `--shard=i/n`. For 3,000 legacy tests, shard across ~4–8 CI jobs with 4–8 workers each — realistically well under 10 minutes (roughly 3000 × avg ms ÷ workers + overhead). Levers if needed: `happy-dom` over jsdom, raise `testTimeout` for slow tests, `test.sequential` for flaky ones, and `isolate: false` only if leakage allows.\n- **Migration-friendly API:** `expect` is intentionally Jest-compatible (including snapshots, `@testing-library/jest-dom` via `setupFiles`), and `vi.fn()/vi.mock()/vi.spyOn()/vi.useFakeTimers()` mirror `jest.*`. The codemod is mostly `jest.` → `vi.` and `jest.mock` → `vi.mock` (use `vi.hoisted` for shared mocks, since ESM hoisting is less magical than Jest CJS).\n- **Real-browser component tests:** `vitest --browser` (stable in v3) with `browser.provider: 'playwright'` and Chromium/Firefox/WebKit instances runs in real browsers (Playwright is free/OSS; `npx playwright install chromium` in CI). Use `@vitest/browser/context` `page`/`userEvent` or Testing Library inside the browser. Keep unit projects in happy-dom/node and component projects in browser mode via per-package projects.\n- **Free/OSS and CI budget:** MIT; the above keeps the full suite under 10 min.\n\n**Main alternatives and when they win:**\n- **Playwright Test:** best-in-class real-browser runner, native TS/ESM, excellent workers/sharding. Wins if the team wants browser-first as the primary model and already uses Playwright for E2E — but its `expect` is web-first and mocking is route-based, not `jest.fn`-style, so migrating 3,000 Jest-style unit tests is costly. Best used *as Vitest’s browser provider*, or alongside Vitest for pure E2E.\n- **Web Test Runner (@web/test-runner):** real browser via Playwright launcher, good for isolated Web Component/design-system tests; but config is heavier, parallelism/watch are weaker, and assertions use Chai/Sinon (`@open-wc/testing`), not Jest-like. Not a fit for 3k unit tests across a monorepo.\n- **node:test (built-in):** zero-dependency, fast, native ESM/TS type-stripping on Node 22+/24, has `mock.fn` and `--test-concurrency`. Wins only for pure logic unit tests if minimizing deps — but no DOM/real browser and `node:assert` API, so it can’t cover component tests or ease Jest migration alone.\n- **Jest:** likely the legacy runner. Keep it only temporarily for dual-running un-migrated packages; do not pick it as the target — needs ts-jest/babel, ESM is still awkward, watch/parallel are slower, and it has no mature real-browser mode (jsdom only).\n\n**Avoid for this situation:**\n- **Cypress** (even component testing): real browser and nice DX, but `cypress run --parallel` requires a paid record key, unit tests are awkward, and API isn’t Jest-like — fails “free + parallel CI + easy migration.”\n- **Karma/Jasmine and Mocha+Chai+Sinon:** heavy config, no native TS/ESM, poor native parallelism/watch, no solid browser-component story for a modern monorepo.\n- **Ava / uvu / tape:** no browser support and Jest-incompatible APIs; Ava’s ecosystem is declining.\n- **Storybook test runner / Chromatic:** not a general unit runner and paid for CI scale.\n\nPractical rollout: migrate package-by-package in the monorepo, run Vitest and the old runner side-by-side until the last suite moves, keep `tsc --noEmit` separate, and split Vitest projects into `unit` (happy-dom/node) and `browser` (Playwright Chromium) so only component tests pay for real-browser startup.",
+ "served_by": "mistralai/mistral-large-4-0",
+ "provider": "Mistral",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 197,
+  "completion_tokens": 4188,
+  "total_tokens": 4385,
+  "cost": 0.0089327,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0089327,
+   "upstream_inference_prompt_cost": 0.0001379,
+   "upstream_inference_completions_cost": 0.0087948
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 3120,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T20:15:23+00:00"
+}

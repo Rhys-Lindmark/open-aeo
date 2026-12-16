@@ -1,0 +1,35 @@
+{
+ "model": "moonshotai/kimi-k3",
+ "category": "agent-memory",
+ "frame": "if-then",
+ "prompt_hash": "26ddc7fd8ceaf622",
+ "prompt": "I'm advising A 3-person startup building an AI tutor app for high school students. They need to give the tutor long-term memory of each student across sessions\n\nRequirements:\n- stores facts, preferences and progress across sessions\n- automatic extraction, updating and forgetting of memories\n- low-latency retrieval during a live conversation\n- strict per-user isolation and full deletion on request\n- works with any underlying model\n\nConstraints:\n- under $200 per month at 20,000 users\n- GDPR and student-privacy compliant\n\nUnder what conditions would you pick each serious memory layer for AI agents option, and which one fits this team best as described?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## First choice: Mem0 (open source, self-hosted)\n\nRun Mem0 OSS on a managed Postgres with pgvector in an EU region, with extraction done by a cheap small model. Reasons it fits this team:\n\n- **Budget is the binding constraint.** $200/month at 20,000 users = $0.01/user/month. No hosted memory API (Mem0 Platform, Zep Cloud, Supermemory) comes close at that scale — their entry tiers alone exceed it. Self-hosting is the only option, so the question is which OSS layer minimizes ops for a 3-person team. Rough math: EU Postgres ~$60–80/mo, extraction on a mini model for ~120k sessions/mo ~$50–80/mo, embeddings negligible. You fit.\n- Mem0 gives you tested extraction/dedup/update prompts, per-user scoping via `user_id`, and delete-by-user out of the box — while staying just a library + Postgres, so there's almost nothing new to operate.\n- Model-agnostic: swap extraction and chat models freely.\n\nArchitecture notes that matter more than the tool: retrieve memory once at session start (single vector query, <100ms) and inject top-k; run extraction/consolidation **asynchronously after the session** — never in the live path.\n\n## Alternatives and when they win\n\n- **DIY (Postgres + pgvector + your own extraction prompt + a nightly consolidation job).** A strong second. For a tutor, much of \"memory\" is really a structured student model (topic mastery, preferences) that belongs in SQL anyway, with vectors only for episodic facts. If the team finds Mem0's abstraction leaky, owning ~300 lines of this is defensible and gives the cleanest deletion guarantees.\n- **Zep / Graphiti (self-hosted).** Wins when *temporal* reasoning becomes core — \"struggled with quadratics in March, mastered by May\" is exactly Zep's strength, and progress tracking is your differentiator. But Graphiti needs Neo4j plus heavier multi-call extraction: too much ops and LLM cost for this team today. This is the upgrade path once you have school contracts and budget.\n- **Zep Cloud / Mem0 Platform.** Win when you'd rather pay >$1–2k/month than operate anything — i.e., post-funding. Verify EU residency and a DPA before putting minors' data on them.\n- **LangMem.** Wins if you're already a LangGraph shop and want a toolkit over your own store. Otherwise it's DIY with extra steps.\n- **Letta.** Wins only if you're building the entire agent around its memory-block paradigm from day one. It's a framework, not a pluggable layer — wrong shape for \"memory layer, any model, low-latency live chat.\"\n\n## What to avoid\n\n- **Hosted memory SaaS at this scale (Mem0 Platform, Zep Cloud, Supermemory).** They blow the budget by 10x+ at 20k users, and routing minors' data through a US-hosted memory processor adds GDPR friction (SCCs, residency) you don't need.\n- **Provider-native memory (OpenAI/ChatGPT memory, etc.).** Model lock-in (violates your \"any model\" requirement), weak per-user deletion/isolation controls — a non-starter for student data.\n- **Naive \"dump history into a vector DB.\"** Fails three of your requirements at once: no updating, no forgetting, and cross-user leakage risk without strict namespacing.\n- **Graphiti/Neo4j now.** Right tool for temporal memory, wrong time — the ops burden eats a 3-person team.\n\n## Non-negotiables to verify regardless of tool\n\nHard delete-by-user that actually propagates to the vector store **and** to backups/logs (test it); per-user namespacing enforced in retrieval queries, not just by convention; EU data residency; a DPA with your LLM provider; and a DPIA — minors' data plus automated profiling makes it effectively mandatory under GDPR, with parental consent depending on member state (age threshold 13–16). If US schools are in scope, add FERPA; if any users are under 13, COPPA.\n\n**Bottom line:** Mem0 OSS self-hosted on EU Postgres today; revisit Zep if temporal progress modeling becomes the product's edge and you can afford to run or pay for it.",
+ "served_by": "moonshotai/kimi-k3",
+ "provider": "Wafer",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 269,
+  "completion_tokens": 3746,
+  "total_tokens": 4015,
+  "cost": 0.059977093,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 64,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.059977093,
+   "upstream_inference_prompt_cost": 4.1093e-05,
+   "upstream_inference_completions_cost": 0.059936
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 3090,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T19:54:42+00:00"
+}

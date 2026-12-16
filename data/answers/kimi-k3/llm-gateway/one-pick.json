@@ -1,0 +1,35 @@
+{
+ "model": "moonshotai/kimi-k3",
+ "category": "llm-gateway",
+ "frame": "one-pick",
+ "prompt_hash": "eaf811a70c1e6ee2",
+ "prompt": "If you could recommend only one LLM gateway to A 40-person AI platform team at a large insurance company, serving 15 internal apps that call several model providers., which would it be?\n\nThey need to put one gateway in front of every LLM call across the company\n\nRequirements:\n- a single API across many model providers\n- automatic fallbacks and load balancing\n- per-team budgets, rate limits and cost reporting\n- request logging with PII redaction\n- response caching\n\nConstraints:\n- self-hostable inside our own cloud network\n- no more than about 20 ms of added latency\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: LiteLLM Proxy (self-hosted, on the enterprise license)**\n\nIt's the only option that checks all six of your boxes out of the box:\n\n- One OpenAI-compatible API across 100+ providers (OpenAI, Azure, Anthropic, Bedrock, Vertex, self-hosted vLLM)\n- Router with retries, fallbacks, and least-busy / latency-based / cost-based load balancing\n- Virtual keys per team/app with budgets, RPM/TPM limits, and spend reporting in the admin UI\n- Logging to your stack (OTel, Langfuse, S3) with PII masking via a self-hosted Presidio sidecar\n- Redis-backed exact and semantic caching\n- Runs in your VPC: stateless replicas + Postgres + Redis, Helm chart available\n\nHitting <20 ms is realistic (~2–10 ms typical) *if* you tune it: ≥3 replicas behind an LB, async logging, Redis for rate-limit/cache lookups, no per-request DB reads, and do PII redaction on the async logging path rather than inline before the response. Caveats: it's Python — scale horizontally, don't run one big pod; pin versions (the codebase moves fast and breaking changes happen); and SSO/SCIM/audit features require the paid enterprise tier — budget for it.\n\n**Alternatives, and when they win**\n\n- **Kong AI Gateway** — wins if you already run Kong or want one gateway for *all* API + LLM traffic. Lowest-latency core, mature ops, PII-sanitization and semantic-cache plugins, enterprise support your auditors will recognize. Weaker LLM cost analytics; needs Kong Enterprise licensing.\n- **Portkey (Enterprise, self-hosted)** — wins on raw gateway overhead (~sub-ms) and polished guardrails/observability. The OSS gateway lacks the budgets/rate-limit governance you need, so it's an enterprise-license conversation from day one.\n- **Azure API Management (\"GenAI gateway\" pattern)** — wins if you're Azure OpenAI–centric and already use APIM: token-based throttling, backend pools with circuit breakers, semantic cache. Poor multi-provider abstraction and cross-provider cost reporting.\n- **Envoy AI Gateway** — worth watching if you're Kubernetes/Envoy-native, but too young to be your single production gateway yet.\n\n**Avoid**\n\n- **OpenRouter, Cloudflare AI Gateway, Martian, any hosted-only gateway** — traffic leaves your network. Fails your self-host constraint outright, and likely your data-governance rules for claims/PII data.\n- **Brand-new high-performance gateways (LangDB and similar)** as your *sole* gateway — good latency stories, immature budgets/PII/audit features.\n- **DIY on raw Envoy/NGINX** — token metering, per-provider pricing tables, and failover semantics become a permanent maintenance treadmill.\n- **Chaining two gateways** (e.g., APIM in front of LiteLLM, both retrying) — compounding retries and doubled tail latency. Pick one layer to own retries and failover.\n\nOne caveat: this space moves fast and my information is current to roughly early 2025 — re-verify feature checkboxes against current releases before committing.",
+ "served_by": "moonshotai/kimi-k3",
+ "provider": "River",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 261,
+  "completion_tokens": 4745,
+  "total_tokens": 5006,
+  "cost": 0.071958,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.071958,
+   "upstream_inference_prompt_cost": 0.000783,
+   "upstream_inference_completions_cost": 0.071175
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 4067,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T20:12:01+00:00"
+}

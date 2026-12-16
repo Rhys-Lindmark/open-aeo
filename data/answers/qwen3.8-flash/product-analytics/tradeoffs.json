@@ -1,0 +1,35 @@
+{
+ "model": "qwen/qwen3.8-flash",
+ "category": "product-analytics",
+ "frame": "tradeoffs",
+ "prompt_hash": "fc0d095903767b41",
+ "prompt": "Walk me through the tradeoffs and risks first, then recommend a product analytics tool.\n\nContext: A 20-person consumer subscription app for language learning with a 3-person growth team.\nGoal: choose a product analytics tool to understand activation, retention and conversion\n\nRequirements:\n- event-based funnels, retention curves and cohorts\n- session replay\n- analysis of A/B experiments\n- SQL access or a sync to the data warehouse\n\nConstraints:\n- about 50 million events a month for under $2,000 per month\n- GDPR compliant with EU data hosting\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## 1. Tradeoffs and risks first\n\n### Cost risk: 50M events/month is high for a $2k budget\nAt this event volume, the biggest risk is pricing surprise. Tools may charge per event, per tracked user, per session, or separately for session replay. You likely need to:\n\n- Track only meaningful events, not every pageview/click.\n- Use session replay with sampling or “record only relevant users/funnels.”\n- Keep raw event retention in the product tool limited, and send long-term data to a warehouse if needed.\n\nIf you require full-volume session replay across all users, the $2k/month cap may be unrealistic even for cheaper tools.\n\n### GDPR/EU compliance risk: hosting is not the whole problem\nEU hosting is necessary, but not sufficient. You still need:\n\n- A GDPR DPA and appropriate data transfer terms.\n- Ability to delete a user’s data by user ID.\n- Consent controls, especially for cookies/session replay.\n- Input masking and DOM blocking for sensitive fields.\n- Careful event design so you are not storing unnecessary personal data in analytics.\n\nA language-learning app may capture typed text, profile data, payment status, or behavioral data that can be sensitive. Session replay is the main privacy risk.\n\n### Tool depth vs operational simplicity\nAmplitude and Mixpanel generally offer stronger mature analytics workflows: sophisticated funnels, retention, segmentation, and warehouse-native data governance. But they can be expensive at 50M events/month and may require separate tooling for replay or experimentation.\n\nPostHog is more all-in-one: analytics, replay, feature flags/experiments, and warehouse access. That is valuable for a 3-person growth team, but it may be less polished than best-of-breed enterprise analytics tools for complex cohorting or governance.\n\n### Autocapture risk: easy setup, bad event hygiene\nHeap-style autocapture can help a small team move faster, but at 50M events/month it can create:\n\n- Unclear event names.\n- Harder funnel definitions.\n- Weak experiment attribution.\n- More privacy exposure.\n- Higher cost later when you clean up instrumentation.\n\nFor subscription metrics, you need manual control over key events: signup, activation, practice completion, trial start, purchase, renewal, cancellation.\n\n### A/B testing risk: analytics tools are not always experiment engines\nYou need exposure logging, variant assignment, statistical significance, and guardrail metrics. Some tools can analyze experiments after the fact, but may not provide proper feature-flag delivery and exposure events. If A/B testing is central, choose a tool that treats experiments as first-class.\n\n### SQL/warehouse risk\nDirect SQL is useful, but for a 20-person app with a 3-person growth team, the best setup is usually:\n\n- Product analytics tool for fast self-serve funnels, cohorts, retention, and experiments.\n- Warehouse sync for revenue, CRM, payments, long retention, and cross-tool joins.\n\nAvoid depending only on the analytics tool’s query layer if your data will grow.\n\n---\n\n## 2. First recommendation\n\n### First choice: **PostHog EU Cloud**\n\nFor your constraints, PostHog is the strongest practical recommendation.\n\nIt covers the requirements:\n\n- Event-based funnels\n- Retention curves and cohorts\n- Session replay\n- Feature flags / A/B experiments\n- SQL / HogQL access and warehouse sync\n- EU hosting option with GDPR controls\n\nIt is also more likely to fit under $2,000/month than Amplitude or Mixpanel if you control event volume and sample session replay.\n\n### Why PostHog wins here\n\n**1. All-in-one coverage**  \nPostHog gives you product analytics, replay, and experimentation in one tool. For a 3-person growth team, that reduces tool sprawl and integration cost.\n\n**2. Budget fit is realistic**  \nAt 50M events/month, PostHog can likely work within $2k if:\n\n- You use EU Cloud, not self-hosting.\n- You avoid recording every session.\n- You mask inputs and DOM elements.\n- You sync to a warehouse instead of storing everything long-term in PostHog.\n\nThe main variable is session replay volume. If you record all sessions, costs can exceed the budget quickly.\n\n**3. Good for subscription apps**  \nYou can track:\n\n- Onboarding completion\n- First meaningful practice/event\n- Trial start\n- Conversion to paid\n- D1/D7/D30 retention\n- Cohort-based subscription retention\n- Churn and cancellation paths\n\n**4. A/B experiments are native**  \nYou can use PostHog feature flags to serve experiments and analyze results using the same event data. This avoids the common problem of analytics tools where the experiment was run in one system and the events are queried in another.\n\n### How to make it work under $2k/month\n\nUse a conservative setup:\n\n1. **Instrument only core events**\n   Example:\n   - `user_signed_up`\n   - `onboarding_step_completed`\n   - `first_lesson_completed`\n   - `trial_started`\n   - `subscription_started`\n   - `subscription_renewed`\n   - `subscription_canceled`\n   - `ab_test_exposure`\n\n2. **Do not send raw PII**\n   Use a stable pseudonymous `user_id`. Hash emails if absolutely needed. Do not put names, emails, exact locations, or payment details in event properties.\n\n3. **Sample session replay**\n   For example:\n   - Record 5–10% of sessions generally.\n   - Record 100% of sessions",
+ "served_by": "qwen/qwen3.8-flash",
+ "provider": "Alibaba",
+ "finish_reason": "length",
+ "usage": {
+  "prompt_tokens": 240,
+  "completion_tokens": 8000,
+  "total_tokens": 8240,
+  "cost": 0.003796,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.003796,
+   "upstream_inference_prompt_cost": 3.6e-05,
+   "upstream_inference_completions_cost": 0.00376
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 6795,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T01:55:36+00:00"
+}

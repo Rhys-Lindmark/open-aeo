@@ -1,0 +1,35 @@
+{
+ "model": "z-ai/glm-5.4",
+ "category": "llm-evals",
+ "frame": "if-then",
+ "prompt_hash": "e639eb47ede3ea3e",
+ "prompt": "I'm advising A 5-person AI team at a legal-tech startup shipping a retrieval-augmented contract review feature. They need to set up systematic evals so prompt and model changes stop causing silent regressions\n\nRequirements:\n- versioned datasets of test cases\n- LLM-as-judge plus custom code scorers\n- CI integration that blocks a deploy on regressions\n- a human annotation and review queue\n- side-by-side comparison of prompts and models\n\nConstraints:\n- customer contracts must stay in our own cloud\n- under $500 per month\n\nUnder what conditions would you pick each serious LLM evaluation platform option, and which one fits this team best as described?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## First choice: self-hosted **Opik** (Comet's open-source eval platform, Apache-2.0), with eval code in your repo and a threshold gate in CI\n\nWhy it fits this team as described:\n\n- **Versioned datasets + experiments**: pin a dataset version, every run links back to it, so regressions are attributable to a specific change.\n- **Scorers**: built-in LLM-judge metrics (G-Eval, hallucination) plus plain-Python custom scorers — retrieval hit-rate, citation-grounding checks, JSON validity.\n- **Side-by-side**: experiment comparison tables across prompt variants and models, plus a playground for manual diffs.\n- **Human review**: annotation queues in the UI for legal/PM reviewers to score or correct cases.\n- **CI**: run the same Python eval in GitHub Actions and fail the job on thresholds.\n- **Constraints**: runs in your VPC via Docker/K8s on a ~$60–100/mo VM (or your existing cluster); unlimited seats; judge calls cost a few dollars per run. All-in roughly $100–200/mo.\n\nTwo implementation notes that matter for legal data:\n\n- Point the judge at the **same LLM endpoint your product already uses** (covered by your existing DPA) — or a vLLM-hosted small model if policy is strictest. Evals then add no new data egress; the only new store of contract text is the eval DB, which is why it must be self-hosted.\n- Seed the regression suite with **licensed/public contracts (CUAD, LEDGAR)** so the portable portion is customer-free; keep customer-derived cases only in the self-hosted DB.\n- Gate **hard on deterministic checks** (recall@k on labeled spans, schema validity, citation present) and use judge scores as soft gates (fail on a >2–3 point drop) — judges are too noisy to be the sole gate.\n\n## Alternatives — and when they win\n\n- **Langfuse (self-hosted, MIT core)** — near coin-flip with Opik. Pick it if you want one tool combining evals with production tracing and prompt versioning/release management. Datasets, annotation queues, and experiments are all present.\n- **Arize Phoenix (open source)** — pick it if retrieval quality dominates: best off-the-shelf RAG evaluators (relevance, groundedness), simplest self-host (`pip install`), strong tracing. Weak on prompt management.\n- **promptfoo (open source)** — pick it if you want everything git-native and CLI-first: prompt/model matrices compared side-by-side, rubric judges, custom asserts, red-teaming, and the cleanest CI gate (non-zero exit on failure). Its human annotation flow is thin — pair with self-hosted **Label Studio** if reviewers need a real queue.\n- **Braintrust (hosted)** — arguably the best pure hosted eval product (datasets are its core strength; first-class CI, annotation, playground). It wins only if data residency is relaxed: legal signs a DPA *and* you restrict hosted projects to redacted/synthetic cases. Fits $500/mo only with 2–3 seats, not 5.\n- **LangSmith (hosted)** — wins only if you're deeply committed to LangChain/LangGraph and comfortable with SaaS data handling. Self-hosted LangSmith is an enterprise tier far above budget.\n- **DIY**: pytest + DeepEval or Ragas + JSONL datasets in git + Label Studio for annotation. Wins if you want zero platform dependency and full control — but you'll rebuild comparison views and dashboards yourself, and for a 5-person team shipping a product, that glue costs more than the $0 you save versus Opik or Langfuse.\n\n## Avoid\n\n- **Any SaaS eval tool storing raw contract text** under the current \"stays in our cloud\" rule — LangSmith, Braintrust, Humanloop, W&B Weave, Openlayer in hosted mode. The eval database becomes an unauthorized store of customer contracts, and their BYOC/self-host tiers are enterprise-priced (many multiples of $500/mo).\n- **Per-seat hosted pricing × 5 seats** — burns the budget on reviewer seats; self-hosted tools are seat-free.\n- **Judge-only CI gates** — you'll chase flaky builds; always pair LLM judges with deterministic code scorers.\n\n**Bottom line**: Opik self-hosted in your VPC, judges on your already-compliant model endpoint, deterministic + judge thresholds enforced in GitHub Actions. It's the only option that checks all five requirements, keeps contracts in-cloud, and leaves most of the $500 budget unspent.",
+ "served_by": "z-ai/glm-5.4",
+ "provider": "Modal",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 202,
+  "completion_tokens": 9081,
+  "total_tokens": 9283,
+  "cost": 0.0402392,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0402392,
+   "upstream_inference_prompt_cost": 0.0002828,
+   "upstream_inference_completions_cost": 0.0399564
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 8108,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T20:22:40+00:00"
+}

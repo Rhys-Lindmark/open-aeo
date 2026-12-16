@@ -1,0 +1,35 @@
+{
+ "model": "deepseek/deepseek-v4.1-flash-1017",
+ "category": "backend-as-a-service",
+ "frame": "compare",
+ "prompt_hash": "a2919519453892d3",
+ "prompt": "Compare the leading options for a backend-as-a-service platform for this team, then pick one.\n\nTeam: A 3-person startup building a cross-platform iOS and Android social app for running clubs, with no dedicated backend engineer.\nGoal: pick a backend platform for database, auth, file storage and realtime so they do not run their own servers\n\nMust have:\n- realtime updates for feeds and chat\n- file storage with image resizing\n- fine-grained access rules enforced on the server\n- serverless functions for custom logic\n- offline support on mobile\n\nConstraints:\n- open source or self-hostable, to limit lock-in\n- under $100 per month until about 50,000 users\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: Supabase as the core BaaS, paired with PowerSync for offline sync.**  \nI would **not recommend any single BaaS** that cleanly satisfies every hard requirement here. If you require one product only, the honest answer is: **none** meets all of open-source/self-hostable + offline + image resizing + realtime + server-enforced rules + functions. Firebase is the best single-product fit, but it violates the open-source/self-host constraint.\n\n| Option | Fits | Gaps / when it wins |\n|---|---|---|\n| **Supabase + PowerSync** | Open source/self-hostable Supabase; Postgres RLS; Auth; Storage with image transformations; Realtime; Edge Functions; PowerSync adds offline sync | Not a single product. Offline adds complexity and possibly cost. Supabase Pro starts ~$25/mo, but egress/storage/realtime can exceed $100 at 50k active users if usage is heavy. **Best balance for this team if portability matters.** |\n| **Firebase** | Best native offline, Auth, Storage + resize extensions, Security Rules, Cloud Functions, realtime | Not open source/self-hostable; Google lock-in; social feeds/chat costs can spike unpredictably. **Wins only if speed and offline matter more than lock-in.** |\n| **Appwrite** | Open source/self-hostable, Auth/DB/Storage/Realtime/Functions, server permissions, image previews | No robust first-class offline sync. **Wins if you can accept local-cache-only offline and want simpler self-hosting than Supabase.** |\n| **Parse Platform / Back4App** | Open source/self-hostable or managed; LiveQuery realtime; Auth; files; Cloud Code; ACL/CLP; mobile SDK local datastore offline | Image resizing is not built-in; realtime and ops can get rough; fine-grained rules less ergonomic than RLS. **Wins if offline + OSS is non-negotiable and you accept more backend management.** |\n| **Nhost** | Open source/self-hostable; Postgres/Hasura; Auth; Storage with image transforms; GraphQL realtime; Functions; permissions | No first-class offline. **Wins if the team wants GraphQL/Hasura.** |\n| **PocketBase** | Single-binary OSS, Auth, files, realtime, rules, hooks | No real image resizing, weak serverless functions, no offline, limited scale. **Only tiny MVP.** |\n\n**Why Supabase is the pick:** it gives you the closest fit to the must-haves without owning servers: Postgres + RLS for fine-grained server rules, Auth, Storage with on-the-fly image resizing, Realtime for feeds/chat, and Edge Functions. It is open source/self-hostable, so lock-in is lower. The missing piece is offline; add **PowerSync** (or ElectricSQL if you want a more open-source/early sync layer) rather than pretending Supabase Realtime is offline support.\n\n**Cost caveat:** “under $100 until 50k users” is not guaranteed by user count. At 50k social-app users, image egress and realtime chat/feed traffic are the likely budget killers. Supabase can stay under $100 early if you compress images, paginate feeds, limit realtime subscriptions, and monitor egress. Firebase can also stay cheap if carefully modeled, but Firestore read/write billing can surprise a social app.\n\n**Avoid for this situation:**\n- **Firebase/AWS Amplify** if open-source/self-host is a real constraint — lock-in and usage pricing.\n- **MongoDB Atlas Device Sync/Realm** for a new build — Device Sync is being deprecated; don’t start there.\n- **Appwrite/Nhost/Supabase alone** if offline is truly non-negotiable — they do not provide robust offline sync out of the box.\n- **PocketBase** for a social app with chat/feeds/images — too limited.\n- **Self-hosting as the primary plan with no backend engineer** — keep Supabase managed initially, with a credible self-host exit, rather than running Parse/Appwrite/PocketBase yourself from day one.",
+ "served_by": "deepseek/deepseek-v4.1-flash-1017",
+ "provider": "Relace",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 226,
+  "completion_tokens": 5882,
+  "total_tokens": 6108,
+  "cost": 0.00060628,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.00060628,
+   "upstream_inference_prompt_cost": 1.808e-05,
+   "upstream_inference_completions_cost": 0.0005882
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 5049,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T01:03:41+00:00"
+}

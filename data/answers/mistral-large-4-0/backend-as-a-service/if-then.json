@@ -1,0 +1,35 @@
+{
+ "model": "mistralai/mistral-large-4-0",
+ "category": "backend-as-a-service",
+ "frame": "if-then",
+ "prompt_hash": "8434cb12a4d7ff24",
+ "prompt": "I'm advising A 3-person startup building a cross-platform iOS and Android social app for running clubs, with no dedicated backend engineer. They need to pick a backend platform for database, auth, file storage and realtime so they do not run their own servers\n\nRequirements:\n- realtime updates for feeds and chat\n- file storage with image resizing\n- fine-grained access rules enforced on the server\n- serverless functions for custom logic\n- offline support on mobile\n\nConstraints:\n- open source or self-hostable, to limit lock-in\n- under $100 per month until about 50,000 users\n\nUnder what conditions would you pick each serious backend-as-a-service platform option, and which one fits this team best as described?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: Supabase (managed Supabase Cloud), paired with PowerSync for offline-first sync.**\n\nPick Supabase because Postgres **Row Level Security (RLS)** is the strongest server-enforced mechanism for fine-grained social access rules (“users can read only their club’s chat,” “only members can post to a group feed”)—far more expressive than document-permission systems. It gives you Realtime (Postgres CDC) for feeds and chat, Storage with built-in image transformations (resize/WebP via imgproxy), Edge Functions (Deno) for custom logic (webhooks, notifications), and Auth. It is Apache-2.0 open source with a mature self-hosting path, so you are not locked in. Pricing: the **Pro plan ($25/mo)** plus modest bandwidth/storage add-ons typically stays **under $100/mo at 50k users** if you serve right-sized images through the CDN to keep egress low.\n\n*Offline caveat:* Supabase has no built-in offline persistence like Firebase. For a running app (GPS tracking, queued chat messages), use **PowerSync** (open-source, syncs local SQLite with Supabase Postgres) or implement a simple local outbox + cache. This is the one area where you trade some convenience for the open-source/self-hostable benefit.\n\n---\n\n**Main alternatives and when they win**\n\n- **Appwrite** (Cloud or self-hosted): Choose this if the team prefers a NoSQL document model over SQL, wants a lower base price (**$15/mo** Pro), and has a simpler data model where Appwrite’s user/team permissions suffice. It has solid Realtime, built-in image previews, and serverless Functions. It wins when you plan to self-host later on a single VPS (simpler than Supabase’s multi-service Docker stack) or when you expect to stay well under Appwrite Cloud’s included limits; at 50k social users, however, request-based pricing can push Cloud costs above $100, making the self-host option the cost lever.\n- **Firebase (Firestore + Auth + Storage + Functions)**: Choose only if **offline support is the absolute #1 priority** and you are willing to abandon the open-source/self-hostable constraint. Firestore’s offline persistence and realtime listeners are best-in-class, and Security Rules are server-enforced. It loses for this team because it is proprietary (lock-in), and at 50k active social users the combination of realtime reads and Cloud Function invocations for image resizing often exceeds $100/mo.\n- **Nhost**: Choose if you specifically want a GraphQL/Hasura subscription model and a fully open-source stack, but accept less mature mobile SDKs and more setup complexity than Supabase.\n\n---\n\n**Avoid for this situation**\n\n- **PocketBase**: Requires self-hosting (violates “don’t run servers” / “no backend engineer”), and offline sync is DIY. Its single-binary simplicity is great, but it is weak for complex social feeds + chat at 50k users without significant custom code.\n- **AWS Amplify / AppSync**: Over-engineered for a 3-person team; pricing is unpredictable (per-request + data transfer), and the learning curve will slow you down instead of shipping.\n- **Backendless or hosted Parse (Back4App)**: Proprietary or aging ecosystems with weaker realtime/storage feature sets; lock-in without the clean self-host exit that Supabase or Appwrite offer.\n- **Firebase for this specific team**: despite being the default choice, it fails the hard open-source/self-hostable requirement and carries real budget risk at 50k users on a read-heavy social app.",
+ "served_by": "mistralai/mistral-large-4-0",
+ "provider": "Mistral",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 222,
+  "completion_tokens": 7067,
+  "total_tokens": 7289,
+  "cost": 0.0149961,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0149961,
+   "upstream_inference_prompt_cost": 0.0001554,
+   "upstream_inference_completions_cost": 0.0148407
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 6306,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T01:38:54+00:00"
+}

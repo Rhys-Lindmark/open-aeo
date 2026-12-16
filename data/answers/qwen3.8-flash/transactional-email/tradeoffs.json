@@ -1,0 +1,35 @@
+{
+ "model": "qwen/qwen3.8-flash",
+ "category": "transactional-email",
+ "frame": "tradeoffs",
+ "prompt_hash": "a44dc899f3bffcfa",
+ "prompt": "Walk me through the tradeoffs and risks first, then recommend a transactional email API.\n\nContext: A 3-person bootstrapped B2B SaaS with a Node.js backend sending about 200,000 emails a month: password resets, receipts and notifications.\nGoal: choose a service to send all transactional email through an API\n\nRequirements:\n- strong inbox deliverability, with a dedicated IP option as volume grows\n- templates that non-engineers can edit\n- webhooks for bounces, complaints and opens\n- a well-maintained TypeScript SDK and clear DKIM, SPF and DMARC setup\n\nConstraints:\n- under $100 per month at current volume\n- EU data residency available\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "Tradeoffs and risks first:\n\n- **Deliverability vs price/EU**: The best transactional-only providers are often not both EU-resident and cheap at 200k/mo. At 200k/mo, a reputable **shared IP** from a well-configured EU account usually beats a poorly warmed dedicated IP.\n- **Dedicated IP later**: Dedicated IP gives control, but adds cost and warm-up risk. Many $25–$100 add-ons will push you over budget once you actually use them.\n- **Templates for non-engineers**: Visual template editors help marketing/product people, but can be worse for versioning/testing than API-managed HTML. Cheap providers often compromise here.\n- **EU data residency**: You need an EU region/account, not just an EU IP. Check where message content, logs, contacts, and suppression lists are stored.\n- **Webhooks/SDK risk**: You’ll need typed, reliable events for bounces/complaints/opens and your app must dedupe/retry them. If webhooks fail, your suppression data gets stale and deliverability suffers.\n- **Transactional vs marketing**: Password resets and receipts are usually safe. Product notifications may be treated as marketing if optional; keep them genuinely transactional or you’ll trigger provider/compliance issues.\n\n## First choice: **Mailgun EU**\n\nI would use **Mailgun** in its **EU region** for this scenario. It is not the absolute best deliverability provider, but it is the clearest fit under your combined constraints.\n\nWhy:\n\n- **EU data residency**: choose Mailgun’s EU region/account.\n- **Budget**: ~200k/mo can fit under $100 on Mailgun’s transactional volume pricing if you stay on shared IP and use EU region without premium add-ons.\n- **Templates**: Mailgun has a template editor/Template Engine that non-engineers can work with more easily than raw SES templates.\n- **Webhooks**: bounces, complaints, opens, delivered events.\n- **Authentication**: domain verification with SPF/DKIM setup; DMARC you control.\n- **Dedicated IP option**: available later, though the add-on may push you above $100.\n- **Node/TS**: official Node wrapper is usable with TypeScript, though not as polished as AWS’s SDK.\n\nMain risks:\n\n- Deliverability is good, not Postmark-tier.\n- Dedicated IP pricing may break your budget when needed.\n- Support and plan structure can feel less startup-friendly than newer API products.\n\n## Alternatives worth considering\n\n| Option | When it wins | Why it may lose here |\n|---|---|---|\n| **Amazon SES** | Best cost, EU region, dedicated IP option, excellent AWS SDK/TypeScript, strong raw deliverability if operated carefully. | Template editing for non-engineers is weak; more operational burden: DNS, suppression, metrics, IP warm-up, support. |\n| **Postmark** | Best-in-class transactional deliverability, clear sender setup, good templates/webhooks, strong API reputation. | EU data residency is not a clean fit; pricing at 200k may exceed your constraint. |\n| **Mailjet** | Good EU option, marketer-friendly templates, dedicated IP add-on. | Less transactional-focused, SDK/webhook experience weaker than Mailgun/SES. |\n| **Brevo / MailerSend** | EU residency, visual templates, often competitive pricing. | Dedicated IP and deliverability reputation are less proven for high-volume transactional; add-ons can erode budget. |\n| **Resend** | Great Node/TS DX, modern API, simple templates via React Email. | Not the best fit for EU residency plus dedicated IP under this budget/requirement. |\n\n## What I would avoid\n\n- **Avoid SendGrid for this case**: at 200k/mo plus EU/dedicated IP needs, pricing and complexity usually make it a poor budget fit.\n- **Avoid buying a dedicated IP now**: at 200k/mo, shared IP + clean lists + correct SPF/DKIM/DMARC is usually safer and cheaper.\n- **Avoid using your main domain’s reputation for everything**: use a dedicated subdomain like `mail.yourdomain.com` and keep transactional sending isolated from marketing.\n- **Avoid SES unless you accept DIY template editing**: SES is excellent under budget, but non-engineer template editing is the weak point.\n- **Avoid marketing-heavy platforms for password resets/receipts**: they can throttle, share reputation poorly, or mix marketing and transactional data.\n\n**Recommendation:** Start with **Mailgun EU on shared IP**, enforce strict bounce/complaint suppression via webhooks, set SPF/DKIM/DMARC on a dedicated sending subdomain, and defer dedicated IP until volume and reputation justify the add-on cost.",
+ "served_by": "qwen/qwen3.8-flash",
+ "provider": "Alibaba",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 271,
+  "completion_tokens": 13828,
+  "total_tokens": 14099,
+  "cost": 0.00653981,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.00653981,
+   "upstream_inference_prompt_cost": 4.065e-05,
+   "upstream_inference_completions_cost": 0.00649916
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 12792,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T20:28:28+00:00"
+}

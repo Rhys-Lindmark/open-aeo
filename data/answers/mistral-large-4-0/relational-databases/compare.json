@@ -1,0 +1,35 @@
+{
+ "model": "mistralai/mistral-large-4-0",
+ "category": "relational-databases",
+ "frame": "compare",
+ "prompt_hash": "e3e220acd4a53b30",
+ "prompt": "Compare the leading options for a relational database for this team, then pick one.\n\nTeam: A 10-person team building a multi-tenant logistics SaaS in Go, expecting to reach about 5 TB of data within three years.\nGoal: choose the primary transactional database, both the engine and how it is hosted\n\nMust have:\n- full ACID transactions and strong consistency\n- a path to horizontal scale without hand-rolled sharding\n- read replicas in at least two regions\n- mature drivers, migration tooling and backups\n\nConstraints:\n- fully managed, because the team has no DBA\n- under $1,500 per month in the first year\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## First choice: Amazon Aurora PostgreSQL (Serverless v2), with Aurora Global Database for the second region\n\nUse **Aurora PostgreSQL 15/16 on Aurora Serverless v2** as the primary, and add **one Aurora Global Database secondary region** for cross‑region read replicas.\n\nWhy it fits:\n\n- **ACID + strong consistency:** full PostgreSQL semantics, serializable isolation available; the primary region is strongly consistent, and in‑region replicas share Aurora’s storage so they are effectively consistent with the writer.\n- **Horizontal scale without hand‑rolled sharding:** the built‑in path is **Aurora Limitless Database** (distributed shards, same SQL/Postgres wire protocol) when a single writer is no longer enough. You do not write shard logic yourself.\n- **Read replicas in ≥2 regions:** Aurora Global Database gives up to 5 read‑only secondary regions with typically <1 s lag; in‑region you can also add up to 15 Aurora replicas.\n- **Maturity/tooling:** excellent Go support via `pgx`/`database/sql`, `golang-migrate` or Atlas for migrations, automated backups + PITR + cross‑region snapshot copy.\n- **Managed/no DBA:** patching, failover, backups are AWS‑handled.\n- **Year‑1 budget:** at a realistic year‑1 footprint (say ≤1–2 TB, modest ACUs), Serverless v2 primary + one Global secondary usually lands around **$800–$1,400/month**, under your $1,500 cap. Caveat: by year 3 at 5 TB, expect roughly **$2.5k–$4k/month** (storage is billed per region); plan for that with reserved/provisioned instances or cold‑data archiving to S3/Parquet.\n\nConsistency nuance: the Global Database secondary is **asynchronous (~<1 s)**. If you need *synchronous, strongly consistent reads across regions*, Aurora is not that — see CockroachDB/Yugabyte below.\n\n## Main alternatives, and when they win\n\n- **CockroachDB Serverless / Dedicated** — wins when you need true multi‑region **active‑active or synchronous cross‑region strong consistency** and automatic rebalancing with zero sharding. Serializable by default, Postgres‑wire compatible (`pgx`). Cost is higher per GB than Aurora; at 5 TB multi‑region expect several $k/month, so validate year‑1 pricing carefully.\n- **Azure Cosmos DB for PostgreSQL (managed Citus)** — wins if you are Azure‑centric and want managed sharding with cross‑region read replicas. Strong consistency *within* the cluster; cross‑region is async. Citus‑specific operational knowledge is needed; cost at 5 TB is high.\n- **YugabyteDB Managed (or Aiven for YugabyteDB)** — wins if you want Postgres‑compatible distributed SQL with more deployment/compliance control than CockroachDB Serverless. More operational surface than Aurora; usually pricier at this size.\n- **Amazon RDS for PostgreSQL Multi‑AZ + cross‑region read replica** — wins on **year‑1 cost** (often well under $1k/month) and simplicity. It does *not* by itself give a no‑sharding horizontal path; you’d be accepting a future migration to Aurora Limitless/Citus. Only choose this if budget is the dominant constraint and you’re comfortable planning that migration.\n\n## What to avoid here\n\n- **PlanetScale / Vitess (MySQL)** — no cross‑shard ACID and cross‑region reads are eventual; wrong fit for a transactional logistics core.\n- **Neon, Supabase, Google Cloud SQL** — all single‑writer Postgres; they scale storage/reads but not writes, so they fail the “horizontal scale without hand‑rolled sharding” requirement.\n- **Google Cloud Spanner (even with the Postgres interface)** — meets consistency/scale, but 5 TB across multiple regions is far above $1,500/month and the ecosystem is less SaaS‑typical.\n- **Self‑managed Citus/sharded Postgres on EC2/Kubernetes** — violates the “fully managed, no DBA” constraint.\n- **Aurora MySQL / RDS MySQL** — workable, but Postgres is the better fit for Go, complex logistics schemas, and stronger consistency semantics; don’t choose MySQL just for price.\n\n**Bottom line:** pick **Aurora PostgreSQL Serverless v2 + Aurora Global Database** now; revisit **CockroachDB** only if synchronous multi‑region writes become a real requirement, and revisit cost at the 3‑5 TB mark.",
+ "served_by": "mistralai/mistral-large-4-0",
+ "provider": "Mistral",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 205,
+  "completion_tokens": 7273,
+  "total_tokens": 7478,
+  "cost": 0.0154168,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0154168,
+   "upstream_inference_prompt_cost": 0.0001435,
+   "upstream_inference_completions_cost": 0.0152733
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 6275,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T19:51:22+00:00"
+}

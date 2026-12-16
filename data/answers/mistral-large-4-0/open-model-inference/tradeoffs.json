@@ -1,0 +1,35 @@
+{
+ "model": "mistralai/mistral-large-4-0",
+ "category": "open-model-inference",
+ "frame": "tradeoffs",
+ "prompt_hash": "9a11585eb00f980a",
+ "prompt": "Walk me through the tradeoffs and risks first, then recommend a inference provider for open-weight models.\n\nContext: A 10-person startup serving an AI writing feature to about 50,000 users, roughly 2 billion tokens a month.\nGoal: move from a frontier model to hosted open-weight models to cut costs\n\nRequirements:\n- new open-weight models available within days of release\n- low time to first token and high throughput\n- deployment of our own fine-tuned or LoRA models\n- a standard chat-completions style API\n- dedicated endpoints as an option for steady traffic\n\nConstraints:\n- lowest possible per-token cost\n- US data residency and no training on our prompts\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**Tradeoffs & risks first**\n\n- **Managed vs. self-hosted.** At 2B tokens/mo, managed providers cost roughly $0.20–$1.00 per million tokens depending on model size; self-hosted vLLM on rented H100s/H200s can drop that to ~$0.05–$0.20, but a 10-person team must own scaling, GPU shortages, model upgrades, and uptime. Unless you already have ML-infra depth, the ops risk usually outweighs the savings at this volume.\n- **Latency vs. cost.** The fastest TTFT usually comes from specialized hardware (Groq LPUs, Cerebras) or heavily optimized engines (Fireworks), but those are either model-limited or pricey. Quantized (AWQ/GPTQ/INT4) endpoints are cheaper but can degrade writing quality; pin full-precision (BF16/FP8) if quality matters.\n- **Model velocity vs. optimization.** “New model in days” often means it is available but running on a generic kernel—slower and more expensive per token until the provider tunes it. Expect a 1–2 week performance ramp.\n- **Dedicated endpoints lock you into reserved capacity.** You pay for idle GPUs during traffic dips, but you get predictable TTFT and no queueing at peak. At 2B tokens/mo (≈770 tokens/sec average, likely spiky), shared serverless will throttle or queue without negotiated enterprise rate limits.\n- **Lock-in via fine-tunes.** LoRA adapters are small and portable; full fine-tunes are bulkier. Keep your training data and adapter weights outside the vendor so you can re-serve elsewhere.\n- **Compliance.** “US residency” must be contractual (region-pinned inference, not just a US company). “No training on prompts” needs to be in the DPA, not just marketing.\n\n---\n\n**First choice: Together AI**\nUse `api.together.xyz/v1/chat/completions` (true OpenAI-compatible), with **Dedicated Endpoints** for your steady 2B-token baseline and serverless for overflow.\n\nWhy it fits: fastest open-weight rollout in the industry (Llama, Qwen, DeepSeek, Mistral often land within hours to days); native **LoRA adapter serving** (upload your adapter, get an endpoint) plus full fine-tuning; dedicated reserved-capacity endpoints; US-only inference regions; enterprise DPA with explicit no-training clause; and volume discounts at 2B tokens bring per-token cost near the bottom of the managed tier.\n\nCaveat: TTFT is good but not class-leading, and you must negotiate enterprise rate limits or move to dedicated to avoid throttling at your volume.\n\n---\n\n**Main alternatives and when they win**\n\n- **Fireworks AI** — Wins when TTFT and streaming throughput are the top UX priority (e.g., real-time autocomplete). Their FireAttention engine is faster than Together’s; day-one model support; LoRA + fine-tuning; “on-demand dedicated” deployments. Costs roughly 10–20% more per token.\n- **DeepInfra** — Wins when every dollar counts among managed vendors. Cheapest serverless per-token pricing, OpenAI-compatible API, US regions, supports fine-tunes/LoRA and dedicated instances. Model rollout can lag Together/Fireworks by a few days, and dedicated-endpoint tooling is newer.\n- **AWS Bedrock** (or Azure AI Foundry / Vertex) — Wins only if procurement requires a big-cloud contract, VPC/private-link integration, or you have massive AWS credits. Fails your “days” requirement (new open-weights usually take weeks–months), uses the Converse API rather than native chat-completions, and runs ~2–3× more expensive.\n- **Groq** — Wins on raw TTFT (<100 ms) and cheap per-token for supported models (Llama, etc.), but **fails your fine-tune/LoRA requirement** and has no true dedicated endpoints. Only consider if you drop custom models.\n- **Modal** (or self-hosted vLLM on **CoreWeave** / **Lambda Cloud** / **RunPod**) — Wins on absolute lowest cost (potentially 3–10× cheaper than managed) and full control over LoRA, quantization, and batching. You deploy vLLM behind a thin OpenAI-compatible wrapper, choose US regions, and own uptime/scaling. Best when you can dedicate even 0.5–1 engineer to inference ops; risky for a 10-person team without that.\n\n---\n\n**What to avoid for this situation**\n\n- **Replicate** and **Hugging Face Inference Endpoints** — Not built for 2B tokens/mo steady production: cold starts, per-token costs 2–5× higher than the above, and weak dedicated-capacity options.\n- **Bedrock / Azure / Vertex as the primary path** — Too slow for “new models within days,” wrong API shape, and not lowest cost.\n- **Groq** — Despite the speed, it cannot serve your fine-tuned/LoRA models, so it does not meet a core requirement.\n- **Low-cost providers without explicit US region pinning + no-training DPA** (e.g., several Asia-based inference startups) — Compliance risk; US data residency must be contractual.\n- **Ultra-cheap quantized-only endpoints without quality checks** — 4-bit AWQ can visibly degrade long-form writing; verify you can pin BF16/FP8 before committing.",
+ "served_by": "mistralai/mistral-large-4-0",
+ "provider": "Mistral",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 209,
+  "completion_tokens": 6381,
+  "total_tokens": 6590,
+  "cost": 0.0135464,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0135464,
+   "upstream_inference_prompt_cost": 0.0001463,
+   "upstream_inference_completions_cost": 0.0134001
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 5211,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T20:23:19+00:00"
+}

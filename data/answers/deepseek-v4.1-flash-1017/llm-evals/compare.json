@@ -1,0 +1,35 @@
+{
+ "model": "deepseek/deepseek-v4.1-flash-1017",
+ "category": "llm-evals",
+ "frame": "compare",
+ "prompt_hash": "6182681093f38f71",
+ "prompt": "Compare the leading options for a LLM evaluation platform for this team, then pick one.\n\nTeam: A 5-person AI team at a legal-tech startup shipping a retrieval-augmented contract review feature.\nGoal: set up systematic evals so prompt and model changes stop causing silent regressions\n\nMust have:\n- versioned datasets of test cases\n- LLM-as-judge plus custom code scorers\n- CI integration that blocks a deploy on regressions\n- a human annotation and review queue\n- side-by-side comparison of prompts and models\n\nConstraints:\n- customer contracts must stay in our own cloud\n- under $500 per month\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: Langfuse, self-hosted OSS in your own cloud.**  \nIt is the only leading option I’d pick that plausibly satisfies all must-haves under $500/month **and** keeps contract text in your cloud. License cost is $0; you pay infra/ops (small Postgres/ClickHouse/Redis/S3 stack). You’ll need a small CI harness, but that’s normal.\n\n**Why Langfuse fits**\n- Versioned datasets: Langfuse datasets/experiments; keep canonical eval fixtures in Git and sync per release for auditable versions.\n- LLM-as-judge + custom code scorers: evaluators plus SDK/API custom scores.\n- CI deploy gate: run a GitHub Actions job that executes the RAG pipeline over the dataset, scores it, asserts thresholds, and exits non-zero.\n- Human annotation/review queue: annotation queues in Langfuse.\n- Side-by-side prompt/model comparison: prompt management + experiment/run comparison.\n- Data residency: fully self-hosted; no contract text to a vendor.\n- Cost: OSS + modest cloud infra, likely under $500 at your scale.\n\n**Alternatives worth considering**\n| Product | When it wins | Why not first here |\n|---|---|---|\n| **Arize Phoenix (OSS, self-hosted)** | You want strong tracing/evals and are comfortable building more CI and annotation/review glue. Good if already Arize/OpenTelemetry-oriented. | Less turnkey for human review queue + CI gating than Langfuse; more assembly required. |\n| **Braintrust** | Best turnkey eval UX: datasets, CI gates, side-by-side, human review. Wins if SaaS or private deployment is allowed and budget can exceed $500. | SaaS conflicts with data residency; self-host/private is likely enterprise-priced. |\n| **LangSmith** | Strong if you’re already LangChain/LangGraph-heavy. | Cloud sends data to vendor; self-host is enterprise/expensive. |\n| **Humanloop / Vellum** | Polished annotation and prompt/model comparison workflows. | Likely SaaS/private-enterprise pricing; data-residency and <$500 constraints fail. |\n\n**Avoid for this situation**\n- **SaaS-only eval platforms** as the system of record: LangSmith Cloud, Braintrust Cloud, Humanloop, Vellum—customer contract text would leave your cloud.\n- **Prompt-management/tracing tools with weak eval workflow** as the primary platform: PromptLayer, generic observability tools. They may help with prompts/traces but don’t give you the full dataset→judge→CI gate→human review loop cheaply.\n- **Enterprise self-host eval suites** unless you can absorb >$500/month and ops overhead.\n- **Notebooks/spreadsheets as the eval system**—that’s how silent regressions continue.\n\n**Bottom line:** pick **Langfuse self-hosted**. If your security team later allows a vendor private deployment and budget rises, **Braintrust** is the turnkey upgrade. Under the stated constraints, I would not recommend a SaaS-only product.",
+ "served_by": "deepseek/deepseek-v4.1-flash-1017",
+ "provider": "Relace",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 213,
+  "completion_tokens": 4011,
+  "total_tokens": 4224,
+  "cost": 0.00041814,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.00041814,
+   "upstream_inference_prompt_cost": 1.704e-05,
+   "upstream_inference_completions_cost": 0.0004011
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 3364,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T01:10:56+00:00"
+}

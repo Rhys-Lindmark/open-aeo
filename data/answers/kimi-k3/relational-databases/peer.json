@@ -1,0 +1,35 @@
+{
+ "model": "moonshotai/kimi-k3",
+ "category": "relational-databases",
+ "frame": "peer",
+ "prompt_hash": "5021b9de2ef61235",
+ "prompt": "You've set up a relational database for teams like this many times. What would you actually choose, from experience rather than marketing?\n\nThe team: A 10-person team building a multi-tenant logistics SaaS in Go, expecting to reach about 5 TB of data within three years.\nWhat they need: choose the primary transactional database, both the engine and how it is hosted\n\nRequirements:\n- full ACID transactions and strong consistency\n- a path to horizontal scale without hand-rolled sharding\n- read replicas in at least two regions\n- mature drivers, migration tooling and backups\n\nConstraints:\n- fully managed, because the team has no DBA\n- under $1,500 per month in the first year\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: managed PostgreSQL — concretely, Aurora PostgreSQL (I/O-Optimized) on AWS.** Writer + reader in your main region, Aurora Global Database for the second-region read replica. Plain RDS PostgreSQL with a cross-region replica is the cheaper near-equivalent if you want maximum boring. (On GCP: Cloud SQL for Postgres, HA + cross-region replica.)\n\nWhy, from experience:\n\n- **5 TB is not a horizontal-scaling problem.** Aurora storage autogrows to 128 TB, and one Postgres writer with sane batching goes much further than people assume. You will not outgrow a single writer in three years at this team size.\n- **The Go ecosystem is unmatched**: pgx/v5, sqlc, goose/golang-migrate, and every managed service gives you PITR backups. No distributed database comes close on tooling maturity.\n- **The \"path to horizontal scale\" is planned, not day-one**: put `tenant_id` on every table and in every query from the start, natively partition the big append-only tables, and your escape hatches are Citus (still real Postgres) or CockroachDB (wire-compatible, most pgx code ports). Odds are you never take them.\n- Pick I/O-Optimized — Aurora's per-I/O billing is the classic invoice surprise.\n\nHonest gap: cross-region replicas are async. Strong consistency is in-region only. If you need strongly consistent reads in two regions, that's CockroachDB/Spanner territory, paid for in write latency. Year-1 cost: roughly $700–1,000/mo at r6g.large-class sizes (prices move; sanity-check).\n\n**Alternatives and when they win**\n\n- **CockroachDB Dedicated** — wins if horizontal scale and multi-region are literal and imminent (multi-region writes, or write throughput past one node soon). Native multi-region with follower reads; pgx works. Real costs: serializable-by-default means mandatory retry loops on 40001 errors; sequential PKs hotspot (use UUIDs/ULIDs); PG-compat edge cases; fits the budget on small nodes but multi-region at 5 TB gets expensive.\n- **Azure Cosmos DB for PostgreSQL (Citus)** — wins if your queries are cleanly tenant-scoped: sharding by `tenant_id` is its canonical use case, and it's genuinely Postgres. Sharp edges around cross-shard transactions; Azure-only; smaller talent pool.\n- **Cloud Spanner** — wins only if you're GCP-native and need *globally* consistent transactions (e.g., cross-continent inventory correctness). Excellent first-party Go client, but non-Postgres idioms, thin migration tooling, total lock-in, oversized for you.\n- **YugabyteDB Aeon** — credible distributed-Postgres second source if CockroachDB pricing pinches; younger managed track record.\n\n**Avoid**\n\n- **Self-hosting anything** (EC2, or k8s operators like CloudNativePG): with no DBA, failover/backup/upgrade toil becomes someone's nights and weekends.\n- **Aurora Limitless as a day-one bet**: \"managed sharded Postgres\" is exactly what you asked for on paper, but it's young, has real feature restrictions, and a thin cross-region story. Watch it; don't build on it yet.\n- **PlanetScale/Vitess**: good product, wrong fit — FK enforcement arrived late with caveats, vindex design is closer to designing your own sharding than your requirement allows, and you give up Postgres features (jsonb, native partitioning, rich indexes) that logistics schemas lean on.\n- **Neon/serverless-first Postgres as the system of record**: great DX, wrong economics and region story at 5 TB steady write load. Fine for dev/CI.\n- **MongoDB/DynamoDB**: you'd rebuild relational integrity in application code.\n\nOne related warning: don't size the OLTP database for tracking telemetry. High-volume event ingestion belongs on a stream into a columnar store later; the transactional core (tenants, shipments, billing) stays modest.\n\nIn short: boring Postgres now, tenant-key discipline from day one, CockroachDB/Citus as the pre-planned exit you probably never take.",
+ "served_by": "moonshotai/kimi-k3",
+ "provider": "Wafer",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 283,
+  "completion_tokens": 9286,
+  "total_tokens": 9569,
+  "cost": 0.147701096,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 64,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.147701096,
+   "upstream_inference_prompt_cost": 5.3696e-05,
+   "upstream_inference_completions_cost": 0.1476474
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 9228,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T20:14:35+00:00"
+}

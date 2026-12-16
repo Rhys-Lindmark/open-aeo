@@ -1,0 +1,35 @@
+{
+ "model": "deepseek/deepseek-v4.1-flash-1017",
+ "category": "agent-frameworks",
+ "frame": "if-then",
+ "prompt_hash": "1489736a3a58d00a",
+ "prompt": "I'm advising An 8-person engineering team at a B2B SaaS company, working in Python, building an agent that triages and drafts replies to support tickets. They need to pick the framework to build the production agent on\n\nRequirements:\n- tool calling and structured outputs\n- multi-step and multi-agent orchestration with human approval steps\n- persistent state so runs can pause and resume\n- model-agnostic across providers\n- hooks for tracing and evals\n\nConstraints:\n- open source\n- stable enough for production, not a research prototype\n\nUnder what conditions would you pick each serious AI agent framework option, and which one fits this team best as described?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: LangGraph.** For an 8-person Python team building a production support-ticket triage/drafting agent, I would start with **LangGraph** and design a constrained supervisor/workflow graph—not a free-form “multi-agent chat.”\n\nWhy it fits:\n- **Stateful orchestration:** graph nodes/edges, subgraphs, checkpointers (Postgres) for pause/resume.\n- **Human approval:** `interrupt`/resume model is built for approval steps.\n- **Tools + structured outputs:** good tool-calling and schema/structured-output support through model adapters.\n- **Model-agnostic:** works across providers via LangChain model integrations; keep adapters thin.\n- **Tracing/evals:** callbacks, OpenTelemetry, optional LangSmith; evals can be custom or LangSmith.\n- **Open source and production-used:** MIT library; LangGraph Platform/LangSmith are optional commercial layers. Pin versions and avoid legacy `AgentExecutor`.\n\nCaveat: LangGraph is the best fit **if** the team accepts graph/checkpoint abstractions and LangChain’s integration surface. If they already run Temporal and want less “framework magic,” the close second is **PydanticAI + Temporal**.\n\n### Alternatives and when they win\n\n| Option | Pick when | Why not default here |\n|---|---|---|\n| **PydanticAI + Temporal/DBOS** | You want typed Python agents, strict schemas, model-agnostic agents, and durable pause/resume/retries/signals handled by a mature workflow engine. Wins if durable state/audit is the hardest requirement and the team knows Temporal. | More assembly: you own more HITL and multi-agent orchestration glue. |\n| **LlamaIndex Workflows** | You already use LlamaIndex for RAG/document retrieval and want event-driven, serializable workflows. | Less turnkey for production HITL/multi-agent support workflows than LangGraph. |\n| **OpenAI Agents SDK** | OpenAI is your primary provider, and you want simple handoffs, guardrails, and tracing. | Weak fit if model-agnostic and durable pause/resume are hard requirements; you’ll build durability/HITL. |\n| **Microsoft AutoGen** | Microsoft/Azure ecosystem or research-style multi-agent conversation experiments. | Conversation-centric, API churn; not my pick for stable production support orchestration. |\n| **Semantic Kernel** | Org standard is Microsoft/Azure/.NET; Process Framework for HITL matters. | Python story is less compelling than LangGraph/PydanticAI for this use case. |\n| **CrewAI** | Rapid demos/prototypes of role-based “crews.” | Role-play abstractions and weaker durable HITL/state; avoid for this production requirement. |\n| **Haystack** | Search/RAG pipelines are the core, with some agentic steps. | Not the strongest fit for multi-step multi-agent orchestration with durable approvals. |\n| **Temporal / DBOS / Inngest alone** | You need a durable execution substrate with retries, signals, audit, pause/resume. | Not an agent framework; pair with **PydanticAI** or **LangGraph**. Temporal is the serious choice if workflow durability dominates. |\n\n### What I would avoid\n- **CrewAI** for this production support agent: quick demos, weak fit for durable approvals/state.\n- **AutoGen** for this exact use case: too conversation-centric and churn-prone compared with a constrained graph.\n- **Legacy LangChain agents** (`AgentExecutor`/`initialize_agent`): hidden control flow and weak durable HITL.\n- **OpenAI Assistants/Responses-only as the framework**: vendor lock-in and not model-agnostic; OpenAI Agents SDK is better but still provider-centric.\n- **Research/prototype frameworks** like **smolagents** for production.\n- **Overbuilding multi-agent**: for ticket triage/drafting, one supervisor graph with specialized tools/subgraphs and an approval node is usually enough.\n\n**Bottom line:** choose **LangGraph** unless the team already has strong Temporal experience and prioritizes typed, minimally magical workflows—then choose **PydanticAI + Temporal**.",
+ "served_by": "deepseek/deepseek-v4.1-flash-1017",
+ "provider": "Relace",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 218,
+  "completion_tokens": 4426,
+  "total_tokens": 4644,
+  "cost": 0.00046004,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.00046004,
+   "upstream_inference_prompt_cost": 1.744e-05,
+   "upstream_inference_completions_cost": 0.0004426
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 3620,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T01:01:45+00:00"
+}

@@ -1,0 +1,35 @@
+{
+ "model": "deepseek/deepseek-v4.1-flash-1017",
+ "category": "llm-evals",
+ "frame": "plain",
+ "prompt_hash": "ee58896ed290c1cf",
+ "prompt": "We are A 5-person AI team at a legal-tech startup shipping a retrieval-augmented contract review feature.\n\nWe need to set up systematic evals so prompt and model changes stop causing silent regressions\n\nRequirements:\n- versioned datasets of test cases\n- LLM-as-judge plus custom code scorers\n- CI integration that blocks a deploy on regressions\n- a human annotation and review queue\n- side-by-side comparison of prompts and models\n\nConstraints:\n- customer contracts must stay in our own cloud\n- under $500 per month\n\nWhich LLM evaluation platform should we use?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: Langfuse, self-hosted in your own cloud/VPC — with DeepEval/pytest (or Langfuse SDK scripts) as the CI gate.** I would **not** choose a SaaS-only eval vendor for raw customer contracts.\n\nWhy Langfuse: open-source/self-hostable, so contracts stay in your cloud; supports versioned prompt management, datasets/experiments, LLM-as-judge, custom scores via SDK/API, annotation queues, and side-by-side prompt/model comparisons. CI blocking is implemented in GitHub Actions/GitLab CI: run your eval suite, compare against baselines, fail the job on regression. Keep canonical test cases as versioned JSONL in Git and sync to Langfuse datasets. Cost: OSS license $0 plus modest self-host infra; enterprise support may exceed $500, so start OSS. Configure judges to call a self-hosted model or an approved in-tenant Azure/OpenAI endpoint; do not send raw contracts to an external judge API without legal/no-retention approval.\n\n**Alternatives worth considering**\n- **Opik (self-hosted, Comet):** close second; wins if you want stronger experiment tracking/UI and tracing. Verify annotation-queue depth for your workflow.\n- **Arize Phoenix (self-hosted):** wins if you are OTel/Arize-centric and tracing-heavy; weaker as a full human-review queue.\n- **DeepEval + pytest:** best CI-first runner for custom code scorers and LLM judges; pair it with Langfuse rather than using Confident AI cloud for raw contracts.\n- **Braintrust:** best all-in-one UX/CI, but only wins if enterprise VPC/on-prem is approved and budget can exceed $500.\n- **LangSmith:** wins if you are LangChain-heavy and can buy enterprise self-host; otherwise poor fit on cost/data residency.\n- **Humanloop/Vellum:** strong prompt/annotation ops, but enterprise/self-host pricing likely breaks the constraint.\n\n**Avoid**\n- SaaS-only tools that process raw contracts: **Braintrust cloud, LangSmith cloud, Confident AI, Humanloop/Vellum cloud, W&B Weave, PromptLayer, Helicone** — fine for metadata, not for customer contracts unless VPC/on-prem and legal-approved.\n- Pure observability/logging tools as your sole eval platform; they usually lack versioned datasets, annotation queues, and deploy-blocking gates.\n- LLM-judge-only evals without deterministic custom scorers and baseline thresholds.",
+ "served_by": "deepseek/deepseek-v4.1-flash-1017",
+ "provider": "Relace",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 204,
+  "completion_tokens": 4313,
+  "total_tokens": 4517,
+  "cost": 0.00044762,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.00044762,
+   "upstream_inference_prompt_cost": 1.632e-05,
+   "upstream_inference_completions_cost": 0.0004313
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 3895,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T01:10:56+00:00"
+}

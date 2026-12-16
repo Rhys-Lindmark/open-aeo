@@ -1,0 +1,35 @@
+{
+ "model": "moonshotai/kimi-k3",
+ "category": "document-parsing",
+ "frame": "if-then",
+ "prompt_hash": "f3285b2ec7040991",
+ "prompt": "I'm advising A 15-person mortgage-tech company processing about 50,000 pages a day of PDFs, scans and bank statements. They need to turn messy documents into structured data for underwriting and for retrieval-augmented search\n\nRequirements:\n- accurate extraction of complex, multi-page tables\n- handles scanned and partly handwritten pages\n- structured JSON output that follows a given schema\n- layout-aware chunking for retrieval\n- per-field confidence scores\n\nConstraints:\n- zero data retention\n- around $0.01 per page or less\n\nUnder what conditions would you pick each serious document parsing API option, and which one fits this team best as described?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## First choice: Azure AI Document Intelligence\n\nIt's the best fit *as described* because it uniquely hits all six requirements inside the budget at list price:\n\n- **Prebuilt models for your exact domain**: US mortgage 1003 (URLA), 1008, closing disclosure, bank statements, W-2s, paystubs — at ~$10/1,000 pages, i.e., exactly $0.01/page. Read-only OCR is ~$0.0015/page.\n- **Per-field confidence scores are native** — you can threshold and route low-confidence fields to human review, which is essential for underwriting.\n- **Zero retention**: no training on customer data, deletion after processing, standard Microsoft DPA/BAA machinery — the easiest compliance story of any vendor here.\n- **Layout model** outputs markdown with section roles and table structure, which is a workable base for layout-aware chunking (Azure AI Search already consumes it this way).\n- Handles scans and print handwriting well; mixed cursive is merely okay. Multi-page table stitching works in current versions but is its weakest link.\n\nCaveat: custom extraction models (~$0.03/page list) bust the budget — stick to prebuilts plus the layout model, or negotiate volume pricing (at 1.5M pages/month you have leverage).\n\n## Alternatives and when they win\n\n- **Reducto** — pick this if complex multi-page table fidelity and RAG chunk quality matter more than hitting $0.01 exactly. It's purpose-built for \"messy docs → schema-conformant JSON + layout-aware chunks\" in one API, handles handwriting, offers zero retention/SOC 2, and returns citations. List pricing is above your budget; at your volume it's negotiable. This is the strongest single-vendor match on capability.\n- **AWS Bedrock Data Automation** — pick if the team is AWS-native. ~$0.01/page list, schema \"blueprints,\" confidence scores, no retention/training, feeds Bedrock Knowledge Bases. Less proven than Azure on gnarly scans and mixed handwriting.\n- **Extend** — pick if extraction accuracy on the messiest docs is existential and budget can flex. Excellent on handwriting/degraded scans, confidence-driven review queues, good eval tooling. Likely over $0.01/page at list.\n- **DIY: Gemini Flash (or Mistral OCR + a small LLM)** — pick only if they'll dedicate 1–2 strong engineers. Unit cost can land at $0.002–0.005/page with no-training/zero-retention API terms, but per-field confidence is hand-rolled (logprobs/self-consistency, poorly calibrated), and you own table stitching and chunking. Wrong trade for most 15-person teams.\n\n## What I'd avoid here\n\n- **Google Document AI specialized/lending processors** — historically $0.05–0.30/page and the lending processor lineup has churned/deprecated; fails the price constraint outright.\n- **Ocrolus** — mortgage-specific and good on bank statements, but per-document pricing with human-in-the-loop review conflicts with *both* the $0.01 budget and zero retention.\n- **Textract as the whole solution** — it's a cheap OCR/table primitive, not a solution: no schema extraction, weak multi-page table stitching, and AWS's default service-improvement data use requires an org-level opt-out. Fine as a component; not as the answer.\n- **Hyperscience / Instabase / Rossum** — enterprise pricing and implementation overhead sized for banks, not 15-person startups.\n- **LlamaParse for the underwriting path** — excellent and cheap for prototyping RAG chunking, but no meaningful per-field confidence and less predictable accuracy on scans/handwriting. Fine for the search side, not for fields that drive credit decisions.\n- **Raw GPT-4o/Claude calls without zero-retention contracts**, and any vendor whose \"zero retention\" is a marketing line rather than a DPA term.\n\n## Practical notes\n\n- Define zero retention contractually: no training, no human review, deletion SLA in the DPA.\n- Before committing, run a ~500-page bake-off (Azure DI vs. Reducto vs. BDA) on *their* ugliest scans and bank statements; measure per-field accuracy and table-structure fidelity, not vendor demos.\n- Use per-field confidence to set a review threshold; that, not raw model accuracy, is what makes this safe for underwriting.",
+ "served_by": "moonshotai/kimi-k3",
+ "provider": "Wafer",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 269,
+  "completion_tokens": 5772,
+  "total_tokens": 6041,
+  "cost": 0.0554761,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 64,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0554761,
+   "upstream_inference_prompt_cost": 6.49e-05,
+   "upstream_inference_completions_cost": 0.0554112
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 5169,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T19:49:21+00:00"
+}

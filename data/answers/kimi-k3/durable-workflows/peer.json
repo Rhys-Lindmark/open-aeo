@@ -1,0 +1,35 @@
+{
+ "model": "moonshotai/kimi-k3",
+ "category": "durable-workflows",
+ "frame": "peer",
+ "prompt_hash": "40c770d7247d8c1f",
+ "prompt": "You've set up a durable workflow engine for teams like this many times. What would you actually choose, from experience rather than marketing?\n\nThe team: A 12-person fintech backend team writing TypeScript and Go, running multi-step payout flows that call five external APIs.\nWhat they need: adopt a durable workflow engine so long-running, multi-step jobs survive failures\n\nRequirements:\n- automatic retries with state that survives process crashes and deploys\n- waits that can last days, such as for a bank confirmation\n- a UI to inspect, retry and cancel running workflows\n- safe versioning when workflow code changes\n- either a managed cloud or a simple self-hosted setup\n\nConstraints:\n- no duplicate side effects when moving money\n- the team cannot operate a complex cluster\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: Temporal, on Temporal Cloud.**\n\nIt maps 1:1 onto your requirements and it's the most battle-tested option in fintech (Stripe, Coinbase, and a lot of payroll/payout shops run on it — relevant when the blast radius is real money):\n\n- Multi-day waits are durable timers; bank confirmation webhooks arrive as **signals** — this exact pattern is Temporal's home turf.\n- Go and TypeScript SDKs are both first-class; activities are callable cross-language. Pick one language for the workflow definitions themselves.\n- The UI covers inspect / signal / cancel / terminate / reset out of the box.\n- **Worker Versioning (build IDs)** runs old and new workflow code side by side so in-flight payouts finish on the code they started with — this solves your safe-deploy requirement, but you must actually adopt it.\n- Cloud removes the cluster: self-hosted production Temporal is 4 services + Cassandra/Postgres + Elasticsearch, which is exactly what you said you can't operate.\n\nHonest costs: per-action pricing (negligible at payout volumes), and the replay-determinism model has a real learning curve — budget a week of onboarding and enforce versioning discipline from day one.\n\n**One thing no engine gives you:** exactly-once external side effects don't exist. Every money-moving call needs an idempotency key derived from workflow ID + activity ID (stable across retries). For bank APIs without idempotency support, write intent to your ledger first and reconcile by status-polling on timeout. This is application code regardless of engine — anyone who tells you otherwise is selling something.\n\n**Alternatives worth considering**\n\n- **Restate** — wins if you want genuinely simple self-hosting (single binary, TS + Go SDKs), built-in idempotency keys, and deployment pinning that makes versioning conceptually cleaner than Temporal's. Tradeoff: youngest project, smallest community, fewest money-movement war stories.\n- **Inngest** — wins if the workload is mostly TypeScript and event-driven, and you like steps running inside your own infra with a managed control plane and an excellent dashboard (replay/cancel). Go SDK is thinner.\n- **DBOS / Hatchet** — Postgres-backed, dead-simple ops. Fine if you already run Postgres and accept the least mature options.\n- **AWS Step Functions** — wins only if you're already deep in AWS and accept orchestrating Lambdas in ASL instead of writing code-first workflows.\n\n**Avoid**\n\n- **Self-hosted Temporal cluster** (Cassandra + ES) — directly violates your ops constraint.\n- **Camunda/Zeebe** — BPMN, Java-centric, heavy cluster operations; wrong fit for a code-first TS/Go team.\n- **Airflow/Prefect/Dagster** — data-pipeline tools; wrong latency and programming model for per-transaction payout orchestration.\n- **bullmq/pg-boss + cron as a \"workflow engine\"** — these are job queues, not durable execution. You'll re-implement timers, retries, and versioning badly, and find out during an incident involving money.\n\nRollout: put one payout flow on Temporal, implement idempotency keys *before* anything else, then migrate the rest.",
+ "served_by": "moonshotai/kimi-k3",
+ "provider": "River",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 292,
+  "completion_tokens": 4697,
+  "total_tokens": 4989,
+  "cost": 0.071331,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.071331,
+   "upstream_inference_prompt_cost": 0.000876,
+   "upstream_inference_completions_cost": 0.070455
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 4026,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T20:13:18+00:00"
+}

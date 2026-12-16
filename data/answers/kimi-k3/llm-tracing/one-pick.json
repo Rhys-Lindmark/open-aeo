@@ -1,0 +1,35 @@
+{
+ "model": "moonshotai/kimi-k3",
+ "category": "llm-tracing",
+ "frame": "one-pick",
+ "prompt_hash": "785c7aa9f22609f0",
+ "prompt": "If you could recommend only one LLM observability and tracing tool to A 15-person startup running multi-step customer support agents in production, about 1 million traces a month., which would it be?\n\nThey need to get visibility into what the agents do in production and why they fail\n\nRequirements:\n- nested traces of every LLM call, tool call and retrieval step\n- cost and latency broken down per user and per feature\n- OpenTelemetry compatibility\n- replaying a failed trace with a changed prompt\n- framework-agnostic SDKs for Python and TypeScript\n\nConstraints:\n- open source with a self-hosted option\n- under $1,000 per month if using the managed cloud\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## First choice: Langfuse\n\nIt's the only tool that cleanly hits every requirement:\n\n- **Nested traces**: traces → spans/generations/events; handles LLM calls, tool calls, and retrieval steps natively.\n- **Cost/latency per user and feature**: first-class `user_id`, sessions, and tags/metadata (use a tag per feature); built-in cost tracking via a model price database or ingested token usage, plus dashboards.\n- **OpenTelemetry**: v3 has OTLP ingestion, and the newer Python SDK is built on OTel.\n- **Replay**: jump from any failed LLM generation directly into the Prompt Playground, edit the prompt, re-run. Paired with prompt management + datasets, you can turn failures into regression tests.\n- **SDKs**: framework-agnostic Python and TypeScript, plus optional integrations (LangChain, LlamaIndex, OpenAI SDK, etc.).\n- **Open source**: MIT-licensed core, straightforward self-hosting (Docker/k8s). Some enterprise security features are EE-licensed.\n- **Cost**: Cloud is ~$59/mo base plus usage (~$10 per 100k observations past the included quota). 1M multi-step traces likely means several million observations — expect a few hundred to ~$1k/month. If it creeps up, self-hosting removes the question entirely. Bonus for customer-support data: self-hosting also solves PII/residency concerns.\n\nOne honest caveat: \"replay\" means re-running an individual LLM call with a changed prompt — true one-click replay of an entire agent run with a swapped prompt isn't something any of these tools do; you'd rebuild that from datasets/evals.\n\n## Alternatives, and when they win\n\n- **Arize Phoenix** — wins if evaluation and experimentation matter more than production cost analytics. OTLP-native, excellent evals/experiments, free self-hosted. Weaker on per-user/per-feature cost dashboards; their managed cloud (Arize AX) is enterprise-priced, so plan to self-host.\n- **LangSmith** — the most polished product overall, but fails your constraints: not open source, self-hosting is enterprise-contract-only. If you ever drop those constraints, it's the one to re-evaluate.\n- **Helicone** — wins if you want a proxy/gateway (caching, rate limits, flat cheap pricing) and mostly need request-level logging. Its agent-tree tracing is noticeably weaker than Langfuse's.\n- **Opik (Comet)** — Apache 2.0, self-hostable, promising eval story, but younger ecosystem; a fallback if you hit something you hate in Langfuse.\n\n## What I'd avoid\n\n- **Datadog/New Relic LLM modules**: proprietary, no prompt-replay workflow, and pricing at your volume will blow past $1k/mo.\n- **Building on Jaeger/Grafana Tempo + OpenLLMetry/OpenLIT**: tempting because it's \"just OTel,\" but you'll be building cost accounting, per-user analytics, and a replay UI yourself — more than $1k/mo in engineer time for a 15-person team.\n- **Braintrust / W&B Weave**: good products, but proprietary/self-host-limited — they fail your stated constraints.",
+ "served_by": "moonshotai/kimi-k3",
+ "provider": "Makora",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 278,
+  "completion_tokens": 3279,
+  "total_tokens": 3557,
+  "cost": 0.0494074,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0494074,
+   "upstream_inference_prompt_cost": 0.0002224,
+   "upstream_inference_completions_cost": 0.049185
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 2602,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T19:59:32+00:00"
+}

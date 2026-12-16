@@ -1,0 +1,35 @@
+{
+ "model": "z-ai/glm-5.4",
+ "category": "llm-gateway",
+ "frame": "compare",
+ "prompt_hash": "283fc18e6e53f03e",
+ "prompt": "Compare the leading options for a LLM gateway for this team, then pick one.\n\nTeam: A 40-person AI platform team at a large insurance company, serving 15 internal apps that call several model providers.\nGoal: put one gateway in front of every LLM call across the company\n\nMust have:\n- a single API across many model providers\n- automatic fallbacks and load balancing\n- per-team budgets, rate limits and cost reporting\n- request logging with PII redaction\n- response caching\n\nConstraints:\n- self-hostable inside our own cloud network\n- no more than about 20 ms of added latency\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## First choice: LiteLLM Proxy (self-hosted)\n\nLiteLLM's open-source proxy is the only option that covers **all five must-haves out of the box**: one OpenAI-format API across 100+ providers, a router with fallbacks/weighted load balancing/cooldowns, first-class per-team/per-key budgets with cost tracking and rate limits, request logging hooks, and Redis-backed response caching. It deploys cleanly in your VNet with Postgres + Redis and no data leaving your network — the right shape for an insurer.\n\n- **Latency:** typically ~5–15 ms added, inside your 20 ms budget — but it's Python. Run multiple replicas with several uvicorn workers, keep inline middleware lean, and load-test p99 under peak.\n- **PII redaction:** built-in Presidio-based masking middleware exists; keep the regex-based mode inline (cheap) and push heavier NLP-based redaction to async log processing.\n- **Watch-outs:** some admin features (SSO, audit-log UI) sit behind a paid enterprise license — budget for it, it's cheaper than building.\n\n## Quick comparison\n\n| Option | Unified API | Fallbacks/LB | Budgets + cost | PII redaction | Caching | Added latency |\n|---|---|---|---|---|---|---|\n| **LiteLLM** | ✅ 100+ | ✅ | ✅ best-in-class | ✅ Presidio + hooks | ✅ Redis | ~5–15 ms |\n| **Portkey Gateway** (OSS, Rust) | ✅ | ✅ | ⚠️ tied to their platform | ✅ guardrails | ✅ | <1 ms claimed |\n| **Kong AI Gateway** | ✅ | ✅ | ⚠️ weak on cost budgets | ✅ sanitizer plugin | ✅ | ~1–5 ms |\n| **Apache APISIX ai-proxy** | ✅ | ✅ | ❌ | ❌ | ✅ | ~1–5 ms |\n| **Bifrost (Maxim)** (Go) | ✅ | ✅ | ✅ | ⚠️ | ✅ | low single-digit ms |\n\n## When the alternatives win\n\n- **Portkey:** if your latency budget tightens below ~5 ms or you want vendor-supported guardrails and observability rather than assembling them. Confirm which features (PII guardrails, spend analytics, logs) work fully self-hosted — some assume Portkey's cloud control plane.\n- **Kong AI Gateway:** if you already run Kong for API management and want one gateway for all traffic. Fast (OpenResty), solid token-based rate limiting. But several AI features are Konnect (SaaS control plane) only, and per-team LLM cost budgets aren't native — verify the self-hosted gap before committing.\n- **Apache APISIX:** if you only need fast routing and rate limiting and are willing to build cost governance and PII handling yourself. For your must-have list, that's real extra work.\n- **Bifrost:** a credible faster-than-Python option with good governance coverage, but a young project with a small community — pilot-worthy, risky as a company-wide standard today.\n\n## What to avoid, and why\n\n- **Cloudflare AI Gateway** (and other managed-only gateways like Martian): can't be self-hosted inside your network — fails a hard constraint for insurance data.\n- **MLflow AI Gateway:** largely dormant and missing budgets, PII, and routing maturity — not production-grade for this role.\n- **Using observability tools as the gateway** (Helicone, Langfuse alone): they log and evaluate; they don't own traffic, budgets, or failover. Pair one with LiteLLM as a logging backend instead.\n- **Building your own from scratch:** the 40-person team has better things to do; customize LiteLLM via callbacks/middleware instead.\n\n**Bottom line:** deploy LiteLLM Proxy as the standard, front it with your existing WAF/load balancer, wire logs into your SIEM with async deep PII scrubbing, and load-test p99 to confirm the latency budget.",
+ "served_by": "z-ai/glm-5.4",
+ "provider": "Inferact vLLM",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 192,
+  "completion_tokens": 4964,
+  "total_tokens": 5156,
+  "cost": 0.0221104,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0221104,
+   "upstream_inference_prompt_cost": 0.0002688,
+   "upstream_inference_completions_cost": 0.0218416
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 4092,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T01:48:11+00:00"
+}

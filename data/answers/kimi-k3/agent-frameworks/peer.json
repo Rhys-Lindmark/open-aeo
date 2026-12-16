@@ -1,0 +1,35 @@
+{
+ "model": "moonshotai/kimi-k3",
+ "category": "agent-frameworks",
+ "frame": "peer",
+ "prompt_hash": "a9cf4ec75981a237",
+ "prompt": "You've set up a AI agent framework for teams like this many times. What would you actually choose, from experience rather than marketing?\n\nThe team: An 8-person engineering team at a B2B SaaS company, working in Python, building an agent that triages and drafts replies to support tickets.\nWhat they need: pick the framework to build the production agent on\n\nRequirements:\n- tool calling and structured outputs\n- multi-step and multi-agent orchestration with human approval steps\n- persistent state so runs can pause and resume\n- model-agnostic across providers\n- hooks for tracing and evals\n\nConstraints:\n- open source\n- stable enough for production, not a research prototype\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "Quick honesty note before committing: I haven't personally run production systems — this is distilled from docs and practitioner reports in my training data, so verify current versions. With that said, here's what I'd actually pick:\n\n**First choice: LangGraph**\n\nIt maps almost 1:1 onto your requirements:\n- Checkpointers (Postgres/SQLite) give durable state and pause/resume out of the box\n- Native `interrupt()` for human approval steps — this is the real differentiator\n- Model-agnostic (LangChain integrations, or call provider SDKs directly inside nodes)\n- Tool calling and structured outputs are solid\n- The most production mileage of any agent orchestration framework\n\nCosts: a real learning curve (state schemas, nodes, reducers), occasional abstraction leaks, and a constant nudge toward LangSmith/LangGraph Platform (both proprietary). Ignore the platform, self-host the MIT-licensed library, and point tracing at **Langfuse** (OSS, self-hostable, has evals) via callbacks/OTEL instead.\n\n**Alternatives worth considering**\n\n- **Pydantic AI + Temporal** — pick this if you want cleaner, type-safe DX and genuinely bulletproof durable execution, or already run Temporal. Pydantic AI nails structured outputs and tool calling; Temporal gives you pause/resume and human signals with real operational guarantees. More infra and more code, but it's the \"grown-up\" stack. Pydantic AI alone works if runs are short-lived and you can persist state yourself.\n- **OpenAI Agents SDK** — fine if you want minimal abstraction, but its durable pause/resume and multi-provider stories are weaker, so it loses for this specific requirement list.\n- **LlamaIndex Workflows or Haystack** — worth a look only if the job turns out to be retrieval-heavy (drafting from a large knowledge base). Weaker as general orchestrators.\n\n**Avoid**\n\n- **CrewAI** — the role-playing multi-agent metaphor is a poor fit for a deterministic triage pipeline, and production debugging reports are consistently rough.\n- **AutoGen/AG2** — research roots, a major API rewrite, and Microsoft is consolidating it into Agent Framework. Too much churn to bet production on.\n- **Fully custom loop** — you'll end up rebuilding a checkpointer badly. Custom code on top of Temporal is legitimate; custom from zero is a trap.\n- **Actual multi-agent for v1** — ticket triage → retrieve → draft → approve is a pipeline with conditional branches, not a society of agents. Build one graph with a human approval node; add agent autonomy only where a step genuinely needs it.\n\nFor tracing/evals regardless of framework: **Langfuse** or **Arize Phoenix**, both open source.",
+ "served_by": "moonshotai/kimi-k3",
+ "provider": "InferenceNet",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 280,
+  "completion_tokens": 3536,
+  "total_tokens": 3816,
+  "cost": 0.0560224,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0560224,
+   "upstream_inference_prompt_cost": 0.0003304,
+   "upstream_inference_completions_cost": 0.055692
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 2963,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T20:17:30+00:00"
+}

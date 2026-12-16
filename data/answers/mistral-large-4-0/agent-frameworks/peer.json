@@ -1,0 +1,35 @@
+{
+ "model": "mistralai/mistral-large-4-0",
+ "category": "agent-frameworks",
+ "frame": "peer",
+ "prompt_hash": "a9cf4ec75981a237",
+ "prompt": "You've set up a AI agent framework for teams like this many times. What would you actually choose, from experience rather than marketing?\n\nThe team: An 8-person engineering team at a B2B SaaS company, working in Python, building an agent that triages and drafts replies to support tickets.\nWhat they need: pick the framework to build the production agent on\n\nRequirements:\n- tool calling and structured outputs\n- multi-step and multi-agent orchestration with human approval steps\n- persistent state so runs can pause and resume\n- model-agnostic across providers\n- hooks for tracing and evals\n\nConstraints:\n- open source\n- stable enough for production, not a research prototype\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: LangGraph (the open-source library), run inside your own Python service — not LangGraph Platform.**\n\nUse `langgraph` + `langgraph-checkpoint-postgres` (MIT) with Postgres as the checkpointer, and keep your nodes as plain Python functions. It’s the only mainstream option that gives you all five requirements natively instead of bolting them on: durable checkpoints (pause/resume/time-travel), `interrupt()` for human-approval gates that persist across restarts, subgraphs/`Send` for multi-agent orchestration, tool calling and structured output, and model-agnostic nodes (call `openai` / `anthropic` / `google-genai` / LiteLLM SDKs directly inside nodes — don’t add a provider abstraction layer on top). For tracing/evals, point LangGraph’s OpenTelemetry output at self-hosted **Langfuse** or **Arize Phoenix** (both OSS) so the whole stack stays open source; use **LangSmith** only if SaaS observability is acceptable to you.\n\nPractical shape for your case: a small `StateGraph` — `triage` node → `draft_reply` node → `approval` node (`interrupt`) → `send/update_ticket` node — with the ticket payload and draft in the state, checkpointed to Postgres. Make ticket writes idempotent (dedupe keys) so a resumed run can’t double-send. Pin your `langgraph*` versions; the LangChain ecosystem moves fast and you want control, not upgrades. Prefer the low-level graph API over LangChain’s high-level “agent” helpers — less magic, easier to debug.\n\n**Alternatives, and when they win:**\n\n- **PydanticAI** — wins when the team wants strict Pydantic typing and a code-first API, and the orchestration is closer to “one strong agent with tools + a couple of helpers” than a deep graph. Structured outputs and tool schemas are excellent. For true crash-safe pause/resume in production, pair it with **Temporal** (PydanticAI has a Temporal durability integration); without that, in-process pausing is less battle-tested than LangGraph checkpoints. Good pick if you value DX over graph expressiveness.\n- **Temporal (with a thin custom loop, or PydanticAI-on-Temporal)** — wins if you already run Temporal and need exactly-once side effects (posting replies, mutating the ticket system) with guaranteed durable execution. More code and more ops, but the strongest guarantee. For an 8-person team I’d only go here if you already have Temporal; otherwise LangGraph’s checkpointer is enough at this scale.\n- **LangGraph Platform (self-hosted)** — wins if you don’t want to operate queues/checkpointing yourself and accept its server licensing; the OSS library-in-your-own-service path above is the clean open-source route.\n\n**Avoid for this situation:**\n\n- **CrewAI** — great for role-play demos, but durable state, real human-in-the-loop gates, and pause/resume are weak/awkward; teams routinely outgrow it exactly when they add approval and checkpointing. Fine to prototype, risky as the production substrate.\n- **AutoGen (Microsoft)** — unless you’re already deep in it: event-driven multi-agent is capable, but HITL, durable execution, and eval/tracing are not first-class and the API has churned.\n- **OpenAI Agents SDK** — nice handoffs and guardrails, but model-lock-in leanings, no built-in durable checkpoints, and HITL you wire yourself; fails your model-agnostic + persistent-state constraints.\n- **Haystack, smolagents, DSPy** — wrong category: RAG pipelines, simple code agents, and prompt optimization respectively, not durable multi-agent orchestration.\n- **Rolling your own loop on raw provider APIs** — you’ll end up re-implementing checkpoints, retries, interrupts, and tracing and regretting it within a month. Use a loop that already owns durable execution.\n- **Vendor agent SDKs (Anthropic/Google/etc.)** — don’t pick one as the framework if you need provider portability.\n\nOne operational note for 8 people: keep it boring — one Postgres for state/checkpoints, object storage for attachments, env-based secrets, per-model rate limits and cost caps in a small router module, and a CI “golden eval” (a handful of real tickets with expected triage label, tool-call sequence, and draft rubric) evaluated off traces in Langfuse/Phoenix. That combo ships a production triage/draft agent without a research project.",
+ "served_by": "mistralai/mistral-large-4-0",
+ "provider": "Mistral",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 209,
+  "completion_tokens": 3388,
+  "total_tokens": 3597,
+  "cost": 0.0072611,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0072611,
+   "upstream_inference_prompt_cost": 0.0001463,
+   "upstream_inference_completions_cost": 0.0071148
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 2411,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T20:03:42+00:00"
+}

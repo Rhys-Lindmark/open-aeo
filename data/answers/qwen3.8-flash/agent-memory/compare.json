@@ -1,0 +1,35 @@
+{
+ "model": "qwen/qwen3.8-flash",
+ "category": "agent-memory",
+ "frame": "compare",
+ "prompt_hash": "eadc74372c4a4b4e",
+ "prompt": "Compare the leading options for a memory layer for AI agents for this team, then pick one.\n\nTeam: A 3-person startup building an AI tutor app for high school students.\nGoal: give the tutor long-term memory of each student across sessions\n\nMust have:\n- stores facts, preferences and progress across sessions\n- automatic extraction, updating and forgetting of memories\n- low-latency retrieval during a live conversation\n- strict per-user isolation and full deletion on request\n- works with any underlying model\n\nConstraints:\n- under $200 per month at 20,000 users\n- GDPR and student-privacy compliant\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: Mem0 — self-hosted, not a raw vector DB.**  \nUse Mem0 with **Postgres/pgvector or Qdrant + Redis** on EU infrastructure (e.g., Supabase/Railway/Fly.io). It is the closest fit for your constraints: per-student memory, fact extraction/updating/deletion, model-agnostic, and low-cost predictable infra.\n\n**Why Mem0**\n- Stores **facts, preferences, learning progress** scoped by `user_id`.\n- Has purpose-built memory operations: extract, consolidate, update, delete.\n- Works with any LLM/provider via configuration.\n- Self-hosting gives you **strict isolation, deletion control, and data residency** — important for minors/student privacy.\n- At 20,000 users, if you store **derived memories, not raw transcripts**, and run extraction asynchronously, the memory-layer infra can plausibly stay under $200/mo.  \n  Caveat: if $200 must include all LLM extraction calls, you’ll need cheap models, batching, and per-session — not per-message — extraction.\n\n---\n\n### Leading alternatives\n\n| Product | When it wins | Why I’m not picking it first |\n|---|---|---|\n| **Zep** | Best for **temporal knowledge graph memory**: facts changing over time, invalidation, relationship-aware retrieval. | Strong automatic memory semantics, but heavier graph/infra complexity; managed pricing and EU student-data posture need careful validation. May exceed $200 at scale. |\n| **Letta** / **MemGPT** | Best if you want an **agent memory runtime** with core memory blocks, self-hosting, and model-agnostic agents. | Memory policy is powerful but less turnkey for “automatically forget/update every student fact” compared with Mem0/Zep. You still design consolidation/expiration. |\n| **LangMem** | Best if your app is already built on **LangChain/LangGraph** and you want memory patterns inside that framework. | More SDK than standalone production memory service; you own isolation, deletion, retention, privacy controls. |\n| **Cognee / Hindsight / Graphiti** | Interesting for graph memory or experimental agent memory consolidation. | Too immature for first production launch where GDPR + student privacy + deletion guarantees matter. |\n\n---\n\n### What to avoid for this situation\n\n- **Vector DB only**: Pinecone, Qdrant, Chroma, Weaviate, pgvector alone.  \n  They give retrieval, not memory lifecycle: no automatic extraction, contradiction handling, forgetting, or per-user deletion semantics.\n\n- **OpenAI/Anthropic native memory or provider-assistant memory**:  \n  Not model-agnostic, not per-user app-scoped, harder to guarantee deletion and compliance.\n\n- **Full-transcript RAG as “memory”**:  \n  Violates data minimization for student privacy and makes deletion/forgetting harder. Store only distilled facts/progress/preferences.\n\n- **US-only managed memory services without a DPA, EU data residency, and tested user-delete flow**:  \n  For minors’ data, avoid anything where you cannot prove deletion from DB, vector index, logs, and backups.\n\n---\n\n### Practical recommendation\n\nPick **Mem0 self-hosted** with:\n\n- `user_id` per student,\n- row-level security or strict app-level isolation,\n- async memory extraction after sessions,\n- TTL + explicit deletion endpoints,\n- no sensitive PII unless absolutely necessary,\n- small/cheap extraction model, e.g. Gemini Flash or a GPT-mini equivalent,\n- EU Postgres/vector store.\n\nIf you require a **managed service only**, consider **Mem0 Cloud** or **Zep**, but only after confirming DPA, EU/region support, retention policy, deletion SLA, and per-user pricing at 20k users.",
+ "served_by": "qwen/qwen3.8-flash",
+ "provider": "Alibaba",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 251,
+  "completion_tokens": 6326,
+  "total_tokens": 6577,
+  "cost": 0.00301087,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.00301087,
+   "upstream_inference_prompt_cost": 3.765e-05,
+   "upstream_inference_completions_cost": 0.00297322
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 5503,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T01:49:32+00:00"
+}

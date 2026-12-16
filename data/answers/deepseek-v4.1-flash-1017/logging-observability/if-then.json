@@ -1,0 +1,35 @@
+{
+ "model": "deepseek/deepseek-v4.1-flash-1017",
+ "category": "logging-observability",
+ "frame": "if-then",
+ "prompt_hash": "33f553d218a78bef",
+ "prompt": "I'm advising The 6-person SRE team at an 80-person SaaS company running on Kubernetes and producing about 1 TB of logs a day. They need to consolidate logs, metrics and traces onto one observability platform\n\nRequirements:\n- logs, metrics and traces in one place with correlation between them\n- native OpenTelemetry ingestion\n- fast queries over high-cardinality data\n- alerting and SLO tracking\n- per-source control over retention\n\nConstraints:\n- the current bill is too high, so cap spend at about $15,000 per month\n- data stored in a US region\n\nUnder what conditions would you pick each serious observability platform option, and which one fits this team best as described?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "At 1 TB/day, you’re at ~30 TB/month. A $15k/month cap is ~$0.50/GB **all-in** before metrics and traces. That is very tight for full-fidelity managed observability. So the real first decision is data reduction/tiering: collector-side filtering, log sampling, trace tail-sampling, and per-source retention. Without that, almost no managed platform meets the cap.\n\n**First choice:** **self-managed Grafana LGTM stack on Kubernetes in a US region** — Grafana + Grafana Mimir (metrics) + Loki (logs) + Tempo (traces), fed by OpenTelemetry Collector/Grafana Alloy, with S3 object storage and per-tenant/per-stream retention. It best satisfies OTel-native ingestion, correlation, high-cardinality metrics, SLOs/alerts, per-source retention, US residency, and the $15k cap at 1 TB/day. The tradeoff is real SRE ownership.\n\nIf they insist on fully managed at full 1 TB/day, **I would not recommend any product as meeting all constraints**. The closest managed option is **Grafana Cloud**, but only if log volume is reduced substantially—e.g., ~200–400 GB/day full-fidelity, with the rest sampled, filtered, or archived—or retention is short/ tiered.\n\n| Option | Pick it when… | Why it wins / caveats |\n|---|---|---|\n| **Grafana Cloud / self-hosted LGTM** | You want one OTel-native stack, strong correlation, per-tenant retention, and cost control. Cloud if you can reduce logs; self-hosted if full 1 TB/day must fit $15k. | Best fit overall. Loki is not for high-cardinality labels—use OTel attributes as structured metadata. Self-hosted requires capacity planning, but 6 SRE can run it. |\n| **Datadog** | Budget is higher, log volume is much lower, and you want turnkey UX, integrations, retention filters, SLOs, and alerting. | Excellent product, but full indexing 1 TB/day plus metrics/traces will blow past $15k—often 2–4x+. Only wins with aggressive exclusion filters, Flex Logs, sampling, and fewer custom metrics. |\n| **New Relic** | You want a simpler single SaaS with OTel, NRDB high-cardinality queries, SLOs, and moderate log volume. | At 1 TB/day logs alone are roughly $10k+ before metrics/traces. Per-source retention is weaker than Grafana/Elastic; validate your hard requirement. |\n| **Dynatrace** | You’re enterprise, value automatic Kubernetes/APM, high-cardinality, governance, and can spend above $15k or cut log ingest sharply. | Strong all-in-one, but expensive at 1 TB/day. Wins on automation and operational simplicity, not on tight budget. |\n| **Elastic Observability** | Team has Elastic skills; you need strong search/high-cardinality log querying and per-data-stream ILM retention; you can self-manage or use Elastic Cloud with hot/warm/cold/frozen tiers. | Serious alternative to LGTM. Self-managed can fit if hot retention is short and data is tiered to object storage. Cloud at full hot 1 TB/day likely exceeds cap; mapping discipline matters. |\n| **Honeycomb** | Your main pain is high-cardinality traces/wide events and SLO debugging, not cheap log retention. | Excellent for high-cardinality trace exploration and SLOs, OTel-native. Not a full cheap log/metrics platform at 1 TB/day; use alongside a cheaper log store. |\n| **SigNoz** | You want OTel-native, ClickHouse-backed logs/metrics/traces, high-cardinality queries, and cost-sensitive self-hosting or cloud. | Good budget alternative if you can operate ClickHouse and validate SLO/per-source retention maturity. Less turnkey than Grafana ecosystem. |\n| **Splunk / Splunk Observability Cloud** | You already have Splunk, regulatory/search needs, and a much larger budget. | Avoid here: 1 TB/day full retention will far exceed $15k. Good product, wrong budget. |\n\n**Avoid for this situation:**\n- **Datadog, Splunk, Dynatrace, New Relic at full 1 TB/day** under $15k unless you first cut/sample/tier logs aggressively.\n- **Loki with high-cardinality log labels**; it will perform poorly. Use structured metadata/OTel attributes and filter at query time.\n- **A single SaaS without real per-source retention** if that requirement is hard.\n- **Honeycomb/Axiom-type tools as the only platform**; they are excellent at parts of the problem but not a complete cheap replacement for logs+metrics+traces at this volume.\n\n**Bottom line:** deploy **self-managed Grafana LGTM** with OTel Collector/Alloy, S3 in `us-east-1`/`us-west-2`, tail sampling for traces, log filtering/routing, and per-tenant retention classes. If the team will not operate it, use **Grafana Cloud** only after cutting full-fidelity logs to roughly a few hundred GB/day or accepting short hot retention plus archive.",
+ "served_by": "deepseek/deepseek-v4.1-flash-1017",
+ "provider": "Relace",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 230,
+  "completion_tokens": 6938,
+  "total_tokens": 7168,
+  "cost": 0.0007122,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0007122,
+   "upstream_inference_prompt_cost": 1.84e-05,
+   "upstream_inference_completions_cost": 0.0006938
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 5835,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T01:12:15+00:00"
+}

@@ -1,0 +1,35 @@
+{
+ "model": "moonshotai/kimi-k3",
+ "category": "logging-observability",
+ "frame": "peer",
+ "prompt_hash": "c466aa150988326d",
+ "prompt": "You've set up a observability platform for teams like this many times. What would you actually choose, from experience rather than marketing?\n\nThe team: The 6-person SRE team at an 80-person SaaS company running on Kubernetes and producing about 1 TB of logs a day.\nWhat they need: consolidate logs, metrics and traces onto one observability platform\n\nRequirements:\n- logs, metrics and traces in one place with correlation between them\n- native OpenTelemetry ingestion\n- fast queries over high-cardinality data\n- alerting and SLO tracking\n- per-source control over retention\n\nConstraints:\n- the current bill is too high, so cap spend at about $15,000 per month\n- data stored in a US region\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## First choice: self-hosted Grafana LGTM (Loki + Mimir + Tempo) in your own US region\n\nAt 1 TB/day and a $15k cap, every per-GB SaaS vendor is either priced out or forces you into sampling gymnastics. The self-hosted stack is the only option that meets all six requirements *comfortably* under budget:\n\n- **Cost reality:** Loki compresses ~10:1 into S3, so storage is trivial; the bill is mostly compute. Expect **$3–5k/month** all-in at your volume.\n- **Requirements fit:** one UI with trace/log/metric correlation, native OTLP everywhere (put an OTel Collector gateway in front), Mimir handles high-cardinality metrics well, Loki per-stream/per-tenant retention + S3 lifecycle covers per-source retention, Grafana Alerting + SLO app covers the rest.\n- **The honest tradeoff:** ~0.25–0.5 FTE to run well. With 6 SREs on K8s that's affordable; if your team is already underwater, take a managed option below.\n\n**Before you buy anything:** 1 TB/day from an 80-person company almost always means 50–70% junk (debug noise, health checks, chatty libraries). Do filtering/tail-sampling in the collector first. Getting to ~300 GB/day changes every pricing conversation below.\n\n## Alternatives and when they win\n\n- **Grafana Cloud** — the zero-ops version of my first choice, but at list price (~$0.50/GB logs) 1 TB/day is $15k *for logs alone*. Wins after volume reduction, or if you'd rather pay headroom than spend FTE time.\n- **New Relic** — the one per-GB SaaS whose math roughly fits: $0.30/GB × 30 TB ≈ $9k plus a handful of users. Good OTel support, real SLOs. Weaknesses: retention is per-account/data-type, not per-source, and one traffic spike blows your cap.\n- **Coralogix** — wins if you want managed *with* per-source cost/retention control: route noisy sources to the archive tier (S3 in your own account) and keep only what matters hot. Traces/metrics are fine, not best-in-class.\n- **ClickHouse (self-host or Cloud) + HyperDX** — wins if high-cardinality *log analytics* is your top priority; nothing queries high-cardinality data faster per dollar. Alerting/SLO story is thin, so you end up pairing it with Grafana anyway.\n- **groundcover / Kloudfuse** (BYOC, per-node pricing) — worth a look if you're K8s-only and want data in your own cloud without running the stack yourself. Younger vendors, thinner SLO features.\n\n## What I'd avoid\n\n- **Datadog, Splunk, Sumo Logic, Elastic Cloud** at 1 TB/day: ingest + index economics land at $25–60k/month. The only way Datadog fits is indexing <10% of logs — which defeats \"fast queries over everything\" and turns rehydration into a ritual.\n- **Honeycomb**: excellent for traces/wide events, but it's not a log consolidation platform; you'd still need a logs answer.\n- **One operational trap regardless of platform:** never put user-id/request-id as Loki labels. High cardinality belongs in the log line / structured metadata, or you'll melt the index and query performance with it.",
+ "served_by": "moonshotai/kimi-k3",
+ "provider": "Nebius",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 287,
+  "completion_tokens": 5379,
+  "total_tokens": 5666,
+  "cost": 0.0813732,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 64,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0813732,
+   "upstream_inference_prompt_cost": 0.0006882,
+   "upstream_inference_completions_cost": 0.080685
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 4646,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T19:58:53+00:00"
+}

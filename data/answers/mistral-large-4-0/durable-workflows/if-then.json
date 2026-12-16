@@ -1,0 +1,35 @@
+{
+ "model": "mistralai/mistral-large-4-0",
+ "category": "durable-workflows",
+ "frame": "if-then",
+ "prompt_hash": "16045b946c17bbb9",
+ "prompt": "I'm advising A 12-person fintech backend team writing TypeScript and Go, running multi-step payout flows that call five external APIs. They need to adopt a durable workflow engine so long-running, multi-step jobs survive failures\n\nRequirements:\n- automatic retries with state that survives process crashes and deploys\n- waits that can last days, such as for a bank confirmation\n- a UI to inspect, retry and cancel running workflows\n- safe versioning when workflow code changes\n- either a managed cloud or a simple self-hosted setup\n\nConstraints:\n- no duplicate side effects when moving money\n- the team cannot operate a complex cluster\n\nUnder what conditions would you pick each serious durable workflow engine option, and which one fits this team best as described?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: Temporal — specifically Temporal Cloud (managed).** For a 12‑person team moving money with TS + Go, I’d take Temporal Cloud over anything self‑hosted. It gives you deterministic workflow replay, activities for side effects, day‑long timers, a real UI (Cloud console / Temporal Web UI) to inspect/signal/terminate/retry runs, worker versioning (Build IDs / `GetVersion` patching) for safe deploys, and mature TypeScript **and** Go SDKs. It is the most battle‑tested in payments/fintech. The “no complex cluster” constraint is exactly why you choose Cloud; self‑hosted Temporal in prod (Postgres/MySQL + server + visibility + upgrades) is more ops than this team wants.\n\nCritical correctness rule for **any** engine: none gives you exactly‑once external side effects for free. Keep all HTTP calls to the five APIs **inside activities**, never in workflow code, and send a stable idempotency key per logical action (e.g. `{workflowId}:{activityName}`) so a retry after a timeout can’t double‑pay. Deliver bank confirmations via signals/updates, not polling. Temporal then gives you at‑least‑once activity execution + deterministic replay; your idempotency keys make it effectively once for money.\n\n**Alternatives, and when they win**\n- **AWS Step Functions (Standard)** — pick if you are already AWS‑native, want ASL/infra‑as‑code instead of SDK code, and accept console UI + state‑machine versions/aliases for deploys. Long waits (up to 1 yr) and retries are fine; side‑effect idempotency must live in Lambda/the API. Weaker first‑class Go/TS “workflow code”; managed only.\n- **Azure Durable Functions** — pick if you’re Azure‑centric (strong .NET/TS). Go is not a first‑class citizen; self‑host via Durable Task Framework is more ops than you want.\n- **DBOS** — pick if you insist on *simple self‑host*: workflows checkpoint into Postgres, so it’s basically “your app + Postgres,” with durable sleep, retries, a console UI, and app versioning. Best if workflow logic is TypeScript (verify Go support before committing). Simpler to run than Temporal, but smaller ecosystem/less fintech track record; still requires idempotency keys for the bank APIs.\n- **Hatchet** — similar “Postgres + one service” self‑host or cloud, nice dashboard, TS‑first; newer/smaller community, so I’d treat it as higher risk for money movement unless Go SDK maturity checks out.\n- **Camunda 8 / Zeebe** — only if you specifically need BPMN process modeling. Self‑host is a real cluster (broker + OpenSearch/Elasticsearch + gateway); use SaaS or skip. Overkill for payout flows.\n- **Google Cloud Workflows** — only if GCP‑native; YAML‑centric and weaker TS/Go ergonomics for this use case.\n\n**Avoid for this situation**\n- **Airflow / Prefect / Dagster / Kestra** as the payout state machine: batch/ETL‑oriented, no durable execution/replay, poor model for thousands of day‑long per‑payout waits with safe code changes.\n- **Ad‑hoc queues + Lambda** (SQS/Lambda, pg‑boss, River, Graphile Worker, Inngest, Trigger.dev) as the core of money movement unless you build dedup/idempotency/long delays/replay/versioning yourself. Great DX, but at‑least‑once and exactly where duplicate payouts happen (retry after timeout when the bank actually succeeded).\n- **Self‑hosted Temporal or Zeebe/Camunda clusters** given “cannot operate a complex cluster”; use Temporal Cloud, or Postgres‑simple DBOS/Hatchet.\n- **Mutating running workflow logic in place** in Temporal: use worker versioning/Build IDs and `GetVersion` patches so deploys don’t break in‑flight payouts.\n\n**Bottom line:** pick **Temporal Cloud** now; if budget forces self‑host and Go workflows aren’t mandatory, evaluate **DBOS on Postgres**; if the team is AWS‑only and prefers no SDK framework, **Step Functions Standard** with strict idempotency keys is the pragmatic runner‑up.",
+ "served_by": "mistralai/mistral-large-4-0",
+ "provider": "Mistral",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 226,
+  "completion_tokens": 4444,
+  "total_tokens": 4670,
+  "cost": 0.0094906,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0094906,
+   "upstream_inference_prompt_cost": 0.0001582,
+   "upstream_inference_completions_cost": 0.0093324
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 3507,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T20:25:20+00:00"
+}

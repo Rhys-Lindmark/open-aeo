@@ -1,0 +1,35 @@
+{
+ "model": "moonshotai/kimi-k3",
+ "category": "internal-tools",
+ "frame": "tradeoffs",
+ "prompt_hash": "b18e7a8be1bd8afd",
+ "prompt": "Walk me through the tradeoffs and risks first, then recommend a internal tool builder.\n\nContext: The operations team at a 150-person logistics company, supported by 2 developers.\nGoal: build admin panels and approval tools on top of a Postgres database and a few REST APIs\n\nRequirements:\n- drag-and-drop UI over SQL queries and REST endpoints\n- role-based permissions and audit logs\n- a self-hosted deployment option\n- apps kept in version control with staging and production\n\nConstraints:\n- under $1,000 per month for about 40 users\n- SSO with the company identity provider\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## Tradeoffs and risks first\n\n- **Feature gating drives this decision.** SSO, audit logs, RBAC, and self-hosting are exactly the features vendors reserve for upper tiers. Your requirements list is essentially an \"enterprise checklist,\" so packaging and price matter more than drag-and-drop polish.\n- **Per-seat economics.** 40 users today; internal tools spread. Check builder vs. end-user pricing and model what happens at 80 users. Retool in particular tends to outgrow budgets as adoption grows.\n- **\"Git sync\" is not real version control.** In this category, apps serialize to large JSON/YAML blobs: diffs are noisy, code review is painful, merge conflicts are worse. It's good enough for audit/rollback and staging→prod promotion, but don't expect a real PR workflow.\n- **Self-hosting has an ops cost.** With 2 developers, you own upgrades, backups, patching, and monitoring. These tools are usually one container + Postgres, so it's manageable — but budget a few hours a month.\n- **Security blast radius.** The builder holds broad DB credentials and becomes a privileged path into production. Use least-privilege DB users, read-only defaults on query panels, and lean on the audit log.\n- **Lock-in.** Apps don't port between tools; switching means rebuilding. Keep business logic in Postgres views/functions and your REST APIs, not in tool-side JavaScript.\n- **Approval workflows.** Simple approve/reject over a status column works in any tool. Multi-step stateful approvals need workflow features or a DB-side state machine — decide that design before picking.\n\n## First choice: Appsmith (self-hosted, Business plan)\n\nIt's the only mainstream option that clears all six requirements inside $1,000/month.\n\n- Apache-2.0 core; self-hosts via Docker; paid license unlocks SAML/OIDC SSO, audit logs, and RBAC (standard roles; confirm the tier if you need custom granular roles).\n- Best Git integration in this class: apps live in your repo, branches map to staging/prod, plus staging/prod datasource environments.\n- Cost: usage-based, roughly $15–20/user/month effective → ~$600–800/month for 40 users. Verify current pricing — it changes often in this category.\n- Caveats: less polished builder and fewer widgets than Retool; the JSON-diff caveat above applies.\n\n## Alternatives and when they win\n\n- **Retool (Business, cloud)** — pick this if self-hosting is negotiable. Best builder UX, mature RBAC/audit logs/environments/source control; roughly $670/month (2 builders + 38 end users). Self-hosted Retool is Enterprise-gated with custom pricing that won't fit your budget.\n- **ToolJet** — wins if budget tightens or you want to start free/open-source and pay later. Similar feature set, cheaper; smaller ecosystem; community edition is AGPL (fine to use, a consideration if you modify it).\n- **Windmill** — wins if the 2 developers will build everything and prefer code-first: apps and flows as code with a genuine Git/PR workflow, self-hosted. Weaker drag-and-drop for non-developers.\n\n## What I'd avoid here\n\n- **Retool self-hosted / Enterprise** — pricing mismatch at this budget; you'll burn the evaluation cycle in a negotiation you won't win.\n- **Budibase** — solid self-hosted CRUD/forms, but no real Git-based app versioning, so it fails your version-control and staging/prod requirement outright.\n- **Hand-rolling with react-admin or Refine** — perfect Git fit, but 2 developers will drown in maintenance on top of their other work. Revisit only if these tools become strategically core.\n- **Smaller vendors (UI Bakery, Illa, DronaHQ)** for business-critical ops tooling — support and bus-factor risk.\n\nOne caveat: pricing and packaging in this space shift quarterly — verify the exact tier gates for SSO, audit logs, and self-hosting before committing.",
+ "served_by": "moonshotai/kimi-k3",
+ "provider": "River",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 258,
+  "completion_tokens": 7098,
+  "total_tokens": 7356,
+  "cost": 0.107244,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.107244,
+   "upstream_inference_prompt_cost": 0.000774,
+   "upstream_inference_completions_cost": 0.10647
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 6260,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T20:09:51+00:00"
+}

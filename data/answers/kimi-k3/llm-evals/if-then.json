@@ -1,0 +1,35 @@
+{
+ "model": "moonshotai/kimi-k3",
+ "category": "llm-evals",
+ "frame": "if-then",
+ "prompt_hash": "e639eb47ede3ea3e",
+ "prompt": "I'm advising A 5-person AI team at a legal-tech startup shipping a retrieval-augmented contract review feature. They need to set up systematic evals so prompt and model changes stop causing silent regressions\n\nRequirements:\n- versioned datasets of test cases\n- LLM-as-judge plus custom code scorers\n- CI integration that blocks a deploy on regressions\n- a human annotation and review queue\n- side-by-side comparison of prompts and models\n\nConstraints:\n- customer contracts must stay in our own cloud\n- under $500 per month\n\nUnder what conditions would you pick each serious LLM evaluation platform option, and which one fits this team best as described?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## First choice: **Langfuse, self-hosted (open source)**\n\nYour two constraints — data stays in your cloud *and* <$500/mo — eliminate almost every SaaS option at the tiers you'd actually buy. Self-hosted Langfuse is the one platform that covers all five requirements in a single tool:\n\n- **Versioned datasets**: first-class datasets + versioned prompt management\n- **LLM-as-judge + code scorers**: managed evaluators plus a scores API for arbitrary custom scorers\n- **Human annotation queue**: built-in annotation queues, assignable to reviewers\n- **Side-by-side comparison**: dataset run comparison views for prompt/model A/Bs\n- **CI gating**: the one gap — no turnkey \"block deploy\" button. You run the eval dataset via the SDK in GitHub Actions and fail the job if scores drop below threshold vs. baseline. ~50 lines of scripting; documented pattern.\n\n**Cost**: infra for the self-host stack (app + Postgres + ClickHouse + Redis) runs ~$100–250/mo on a modest VM or small K8s node. Well under budget.\n\n**Critical gotcha**: point your LLM-as-judge at your own Azure OpenAI/Bedrock/in-VPC models. Self-hosting the platform but judging via the public OpenAI API leaks contract text — this is the most common way teams break their own residency rule.\n\n## Alternatives and when they win\n\n- **Arize Phoenix (self-hosted OSS)** — co-equal second. Wins if you're already on OpenInference/LlamaIndex instrumentation or want its stronger retrieval-specific evals (it's RAG-native). Annotation features are newer and thinner than Langfuse's queues; same DIY CI story.\n- **Braintrust** — the best integrated UX for exactly this workflow (CI GitHub Action, comparisons, review queues are all excellent). Wins the day your residency rule relaxes or enterprise budget appears — self-host/VPC is enterprise-priced, likely above $500/mo.\n- **LangSmith** — wins if you're deep in LangChain and later get enterprise budget (self-host is enterprise-only; the $39/seat SaaS tier fits your budget but sends contract text to their cloud).\n- **Promptfoo (OSS, runs fully local)** — wins if CI gating and prompt×model matrix comparison matter most; its config-as-code + Git versioning is genuinely nice. No annotation queue, so you'd pair it with Langfuse or Argilla for human review.\n- **DeepEval** — wins if the team wants pytest-native evals living in the repo. Keeps data local, but you build your own dashboards and there's no annotation queue (its companion SaaS, Confident AI, breaks residency).\n- **LangWatch** — credible OSS option with annotation queues; smaller community, more risk.\n\n## What I'd avoid\n\n- **Any SaaS-only tier** (LangSmith cloud, Braintrust cloud, Humanloop, Confident AI, Langfuse Cloud, W&B Weave cloud) — several fit your budget, but traces and datasets contain contract text. Residency kills them; don't let a nice demo talk you out of this.\n- **Building in-house** — a 5-person team will underinvest; annotation queues and comparison UIs are solved problems. Don't burn two engineers' quarter on it.\n- **Heavyweight MLOps eval platforms** (Arize AX, Fiddler, WhyLabs) — enterprise-priced, built for a different scale.\n- **Gating CI on LLM-judge scores alone** — judges are noisy. Gate the deploy on deterministic code scorers (citation presence, format, retrieval hit rate, exact-match fields); use LLM judges for dashboards and trend alerts, or gate only on large deltas.\n\nSince you're shipping RAG: eval retrieval separately from generation (hit rate/faithfulness), or you'll chase generation regressions that are actually chunking/embedding regressions.",
+ "served_by": "moonshotai/kimi-k3",
+ "provider": "Nebius",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 274,
+  "completion_tokens": 4692,
+  "total_tokens": 4966,
+  "cost": 0.0710292,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 64,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0710292,
+   "upstream_inference_prompt_cost": 0.0006492,
+   "upstream_inference_completions_cost": 0.07038
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 4310,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T20:22:05+00:00"
+}

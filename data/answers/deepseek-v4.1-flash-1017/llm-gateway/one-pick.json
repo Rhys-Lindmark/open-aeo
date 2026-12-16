@@ -1,0 +1,35 @@
+{
+ "model": "deepseek/deepseek-v4.1-flash-1017",
+ "category": "llm-gateway",
+ "frame": "one-pick",
+ "prompt_hash": "eaf811a70c1e6ee2",
+ "prompt": "If you could recommend only one LLM gateway to A 40-person AI platform team at a large insurance company, serving 15 internal apps that call several model providers., which would it be?\n\nThey need to put one gateway in front of every LLM call across the company\n\nRequirements:\n- a single API across many model providers\n- automatic fallbacks and load balancing\n- per-team budgets, rate limits and cost reporting\n- request logging with PII redaction\n- response caching\n\nConstraints:\n- self-hostable inside our own cloud network\n- no more than about 20 ms of added latency\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: LiteLLM Proxy (self-hosted, HA inside your VPC).**  \nIt is the best single fit for your checklist: one OpenAI-compatible API over OpenAI/Anthropic/Azure/Bedrock/Gemini/etc.; retries, fallbacks and load balancing; virtual keys per team with budgets, RPM/TPM limits and spend reporting; Redis response caching; Postgres-backed logging/callbacks; guardrails including Presidio-based PII masking. Run 2+ stateless proxy pods behind an internal LB, with Postgres and Redis in the same region/AZ, async logging, and redaction before persistence. Treat 20 ms as a p95 SLO: benchmark with PII redaction and cache enabled; if Presidio NER is too slow, use regex/field-level redaction synchronously and deeper scanning asynchronously. Buy commercial support if your security team requires an SLA.\n\n**Alternatives worth considering**\n- **Portkey Enterprise self-hosted** — wins if you want a polished commercial control plane, stronger built-in guardrails/governance UI, and vendor support; verify self-host feature parity and p95 latency.\n- **Kong AI Gateway** — wins if Kong is already your API-gateway standard; excellent API-gateway ops/RBAC/mTLS and low latency, but per-team LLM budgets, cost reporting and PII redaction need more assembly.\n- **Envoy AI Gateway / Apache APISIX AI Gateway** — win if your platform is already Envoy/K8s or APISIX-centric and you want a low-level data plane; less turnkey for LLM cost governance and PII redaction.\n- **Bifrost** — wins if latency is the dominant constraint and you need a fast self-hosted Go proxy; check maturity of budgets/PII/logging for insurance-grade requirements.\n- **TrueFoundry AI Gateway** — wins if you want a commercial enterprise LLM gateway with governance/guardrails and are willing to buy rather than assemble.\n\n**Avoid for this situation**\n- **Cloudflare AI Gateway, OpenRouter, and other managed-only gateways** — they violate the “self-hosted inside our cloud” and data-residency constraints.\n- **Provider-native gateways alone** (Azure AI Foundry, Bedrock) — they do not give you a clean multi-provider single API and company-wide governance.\n- **Rolling your own Envoy/Lua gateway from scratch** — too much operational and compliance burden for PII redaction, budgets and cost reporting.\n- **Default LiteLLM logging** — do not let raw prompts/responses hit logs; configure redaction before persistence and avoid synchronous heavy callbacks on the hot path.",
+ "served_by": "deepseek/deepseek-v4.1-flash-1017",
+ "provider": "Relace",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 206,
+  "completion_tokens": 5036,
+  "total_tokens": 5242,
+  "cost": 0.00052008,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.00052008,
+   "upstream_inference_prompt_cost": 1.648e-05,
+   "upstream_inference_completions_cost": 0.0005036
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 4543,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T01:11:23+00:00"
+}

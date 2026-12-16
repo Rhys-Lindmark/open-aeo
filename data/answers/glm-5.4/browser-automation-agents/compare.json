@@ -1,0 +1,35 @@
+{
+ "model": "z-ai/glm-5.4",
+ "category": "browser-automation-agents",
+ "frame": "compare",
+ "prompt_hash": "68f6110fbc54d829",
+ "prompt": "Compare the leading options for a browser automation platform for AI agents for this team, then pick one.\n\nTeam: A 5-person startup automating data entry into insurance carrier web portals for independent agencies.\nGoal: run AI agents that log into and operate legacy web portals that have no APIs\n\nMust have:\n- cloud-hosted headless browsers that scale to hundreds of sessions\n- agents that can navigate unfamiliar pages from natural-language instructions\n- persistent logged-in sessions per client\n- session recordings for debugging\n- hand-off to a human when a one-time code is needed\n\nConstraints:\n- SOC 2 compliant\n- usage pricing under $1,000 per month\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## First choice: Browserbase (with Stagehand as the agent layer)\n\nIt's the only option I'd trust to hit every must-have out of the box today:\n\n- **Cloud browsers at scale** — headless sessions run on their infra; hundreds of sessions is a normal workload (ask for a concurrency bump on your tier if you need 50–100+ *simultaneous*).\n- **NL navigation of unfamiliar pages** — Stagehand (Browserbase's open-source agent framework) does `act(\"click submit on the quote page\")`-style natural-language steps. Practical pattern for carrier portals: let the AI learn a portal once, then cache the learned flow as deterministic steps for reliability and cost.\n- **Persistent logins** — save/restore cookies and storage state per client per carrier, so sessions survive across runs.\n- **Debugging** — session logs, screenshots, Playwright traces, live view of running sessions.\n- **Human hand-off for OTP/MFA** — keep the session alive and send a human a live-view link to type the code, then let the agent resume. (You wire the pause into your own orchestration; it's a supported pattern, not a one-click button.)\n- **Compliance/pricing** — SOC 2 Type II. Usage runs roughly $0.10/browser-hour, so ~3,000 hours/month lands well under $1,000. The risk to your budget is concurrency tiers, not hours.\n\n## Alternatives, and when they win\n\n| Option | Wins when… | Watch out for |\n|---|---|---|\n| **Hyperbrowser** | You want similar infra (sessions, recordings, proxy, SOC 2) at aggressive pricing with higher default concurrency | Younger ecosystem; ask for the SOC 2 report before loading client credentials |\n| **Anchor Browser** | Human-in-the-loop hand-off and stealth against carrier bot-detection are your top pain | Newer, smaller vendor; verify SOC 2 status directly |\n| **Browser Use (open source), self-hosted on AWS/GCP** | You need full data control for insurer partners; you inherit SOC 2 from your cloud | You build recordings, scale, and hand-off yourself — weeks of work |\n\n## What I'd avoid, and why\n\n- **Browser Use's managed cloud** for this workload — it has had reported exposures of users' recorded session logs (including logins) in 2025. For insurance carrier credentials, that's disqualifying until proven otherwise. The open-source library is fine on your own infra.\n- **UiPath / Power Automate RPA** — per-bot licensing blows past $1,000/month at hundreds of sessions, selector-based automation is brittle on legacy portals, and NL navigation of unfamiliar pages is weak.\n- **DIY Playwright on a VPS** — no SOC 2 inheritance, and you'd rebuild persistence, recording, and hand-off from scratch. Wrong use of a 5-person team.\n- **Raw computer-use agents (Anthropic computer use, OpenAI Operator-style) with no browser platform** — you get the model but none of the compliance, session persistence, recordings, or hand-off scaffolding.\n\n## Before signing\n\n1. Get the current SOC 2 Type II report and DPA in writing (all vendors above — posture changes).\n2. Store carrier credentials in a KMS/vault, never in session state alone.\n3. Check carriers' terms of service on automated access; keep a human-review audit trail per submission — it helps both compliance and agency trust.",
+ "served_by": "z-ai/glm-5.4",
+ "provider": "Modal",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 199,
+  "completion_tokens": 4668,
+  "total_tokens": 4867,
+  "cost": 0.0208178,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0208178,
+   "upstream_inference_prompt_cost": 0.0002786,
+   "upstream_inference_completions_cost": 0.0205392
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 3937,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T20:15:06+00:00"
+}

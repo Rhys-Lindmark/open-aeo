@@ -1,0 +1,35 @@
+{
+ "model": "mistralai/mistral-large-4-0",
+ "category": "agent-memory",
+ "frame": "if-then",
+ "prompt_hash": "26ddc7fd8ceaf622",
+ "prompt": "I'm advising A 3-person startup building an AI tutor app for high school students. They need to give the tutor long-term memory of each student across sessions\n\nRequirements:\n- stores facts, preferences and progress across sessions\n- automatic extraction, updating and forgetting of memories\n- low-latency retrieval during a live conversation\n- strict per-user isolation and full deletion on request\n- works with any underlying model\n\nConstraints:\n- under $200 per month at 20,000 users\n- GDPR and student-privacy compliant\n\nUnder what conditions would you pick each serious memory layer for AI agents option, and which one fits this team best as described?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice:** don’t buy a hosted memory SaaS. Build the memory layer self‑hosted on **Postgres + pgvector + Row Level Security**, with a small async “memory worker” that extracts/updates/forgets, and **Redis only as a short‑TTL cache** in front. If you want less custom code, run **Mem0 open‑source (`mem0ai/mem0`) self‑hosted on your own Postgres**, with your own LLM/embedder configured — *not* the hosted `mem0.ai`. This is the only pattern that plausibly fits **$200/mo at 20k users**, keeps data in one place for clean **GDPR Art. 17 hard delete**, stays **model‑agnostic** (store raw text + `embedding_model` version; re‑embed later if you switch), and keeps the hot path to one fast per‑user vector query plus a preloaded profile.\n\nHot path: at session start, load the student’s structured profile + top‑k memories into context (~one query). During the turn, do **one** `WHERE user_id = $1` pgvector HNSW query (target p95 < ~100 ms via connection pool). Run extraction **after** the reply, queued/batched — never synchronously in the live turn.\n\n---\n\n**Alternatives, and when they win**\n\n- **Mem0 managed (`mem0.ai`)** — wins only at low volume / paid pilots where you need automatic extract/update/graph quickly and can get a DPA, zero‑retention, EU residency, verified deletion and sub‑processor list. At 20k active students with per‑message extraction, usage pricing and DSR/backup semantics usually break both the $200 cap and the “strict deletion” requirement.\n- **Zep + Graphiti (temporal knowledge graph)** — wins when the tutor must model *changing* understanding over time (topics, misconceptions, prerequisites) with entity/edge recall and contradiction handling, e.g. “student mastered fractions in Oct, regressed in Jan.” Costs/complexity: needs Neo4j + LLM calls; heavier for a 3‑person team and harder to hard‑delete than plain rows.\n- **Letta (MemGPT) self‑hosted** — wins if you need long‑running autonomous agents with first‑class context/memory blocks and server‑side state, not just chat memory. Overkill for a tutor chat loop.\n- **LangGraph/LangChain + Postgres/Redis Store** — wins if you’re already building on LangGraph and need threads/checkpoints/store; extraction, decay and deletion are still your code. Good middle ground, still self‑hosted and model‑agnostic.\n- **Managed vector DBs — Pinecone, Qdrant Cloud, Weaviate, Milvus/Zilliz** — win beyond roughly >100k users, global regions, heavy hybrid/metadata filtering. At 20k they’re usually overkill, more expensive than pgvector, and you must contractually verify namespace delete, index rebuilds and backup purge. Pinecone namespaces + delete‑by‑metadata are decent isolation, but deletion guarantees are weaker than “DELETE row in Postgres.”\n- **Cognee / Supermemory** — win for ingesting textbooks/curriculum into a knowledge graph/RAG for the *content* side. Not the right primary store for per‑student interactive memory under a tight budget.\n\n---\n\n**Avoid for this situation**\n\n- **Chat‑provider memory / cloud agent memory**: OpenAI/Anthropic conversation memory, **AWS Bedrock Agents memory**, Azure/Vertex agent memory. They break “works with any model,” make per‑user hard delete and portability opaque, and route student data under terms you don’t control.\n- **Hosted memory APIs as the sole system of record** (Mem0 Cloud, Zep Cloud, Supermemory) at 20k students under $200 — cost, telemetry, backup retention and DSR risk.\n- **A global vector namespace with no user scoping** — fails isolation; require `user_id` in every query, RLS in Postgres (`SET LOCAL app.user_id`), and never cross‑tenant code paths.\n- **Embedding‑only storage** with no raw text/model version — you can’t audit, re‑embed on model change, or reconstruct after deletion.\n- **Synchronous extraction on every message** — latency and cost explode; batch/sample (e.g. every N turns or end‑of‑session).\n- **Indefinite backups/logs** — violates Art. 17; set encrypted PITR/backups to a short cap (e.g. 7–30 days), scrub logs, automate DSR (export Art. 20 + delete + cache purge + subprocessor notices).\n\n**Compliance notes (not legal advice):** treat this as high‑risk processing of minors — DPIA, data minimization, no model training on student data (zero‑retention endpoints/contracts), parental/school consent flows, and in the US consider COPPA/FERPA/state student‑privacy laws plus DPAs and EU residency where needed.\n\n**Budget reality:** at 20k users (~30 turns each), keep extraction sampled/async; memory‑specific spend (cheap embedder like `text-embedding-3-small` + `gpt‑4o‑mini` extraction) lands in the tens of dollars, and a single VPS + Postgres/pgvector + Redis is ~$40–80/mo. The base chat LLM inference is separate and is the real budget risk — $200 comfortably covers the *memory layer + infra*, not necessarily 20k users of frontier chat.",
+ "served_by": "mistralai/mistral-large-4-0",
+ "provider": "Mistral",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 203,
+  "completion_tokens": 5318,
+  "total_tokens": 5521,
+  "cost": 0.0113099,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0113099,
+   "upstream_inference_prompt_cost": 0.0001421,
+   "upstream_inference_completions_cost": 0.0111678
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 4134,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T20:15:13+00:00"
+}

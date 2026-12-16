@@ -1,0 +1,35 @@
+{
+ "model": "z-ai/glm-5.4",
+ "category": "durable-workflows",
+ "frame": "tradeoffs",
+ "prompt_hash": "f0d45fb06c460ab3",
+ "prompt": "Walk me through the tradeoffs and risks first, then recommend a durable workflow engine.\n\nContext: A 12-person fintech backend team writing TypeScript and Go, running multi-step payout flows that call five external APIs.\nGoal: adopt a durable workflow engine so long-running, multi-step jobs survive failures\n\nRequirements:\n- automatic retries with state that survives process crashes and deploys\n- waits that can last days, such as for a bank confirmation\n- a UI to inspect, retry and cancel running workflows\n- safe versioning when workflow code changes\n- either a managed cloud or a simple self-hosted setup\n\nConstraints:\n- no duplicate side effects when moving money\n- the team cannot operate a complex cluster\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "Quick caveat: I have no tools here, so this is from training data (early 2025) — pricing, SDK maturity, and self-host options for newer engines (Restate, Hatchet) may have changed; verify current docs before committing.\n\n## Tradeoffs and risks to weigh first\n\n- **No engine gives exactly-once side effects.** All of them retry at-least-once. \"No duplicate payouts\" must come from *your* side: idempotency keys passed to the five external APIs plus a dedupe record in your own DB, written inside the same step. Treat the engine as guaranteeing at-least-once execution, not correctness of money movement.\n- **Replay-based engines constrain your code.** Temporal/Restate achieve crash survival by replaying workflow code deterministically. That means no random values, wall-clock reads, or unguarded side effects in workflow code — a real onboarding cost and a source of subtle bugs.\n- **Versioning is a discipline, not a feature.** In-flight workflows (your multi-day bank waits!) will execute code that is weeks old. You need worker versioning or pinning so old runs replay against old code. This is the requirement teams most often underestimate.\n- **Ops burden varies wildly.** \"Self-hosted\" ranges from a single Postgres-backed binary to a multi-service cluster. Given your constraint, insist on engines whose *small* deployment mode is genuinely production-viable.\n- **Maturity vs. simplicity.** The simplest new engines have the least battle-testing — a real consideration when moving money.\n\n## First choice: Temporal\n\nIt's the best fit on every requirement:\n\n- **First-class Go and TypeScript SDKs** (the two you use, unlike most rivals).\n- **Crash/deploy-surviving state** is its core design; retries and multi-day timers are native and cheap.\n- **Web UI** covers inspect, signal, cancel, and retry out of the box.\n- **Versioning primitives** (patching/`GetVersion`, worker versioning) are the most mature answer to in-flight code changes.\n- **Deployment:** Temporal Cloud (managed, and the sane choice for a 12-person team), or a simple Postgres-backed self-host via docker-compose/Helm for modest scale — avoid the full Cassandra multi-node setup.\n- Battle-tested in payments-adjacent workloads, which matters for your risk profile.\n\nRisks: determinism learning curve, Cloud cost at scale, and the versioning discipline above.\n\n## Alternatives, and when they win\n\n- **Restate** — win if you want the simplest ops: single binary on Postgres, Go/TS SDKs, idempotency and journaling built in. Trade-off: much younger ecosystem and community.\n- **AWS Step Functions** — win if you're already all-in on AWS and want zero ops; long waits are nearly free and the console is fine. Trade-off: JSON state machines are less code-native, versioning is manual, AWS lock-in.\n- **DBOS Transact** — excellent if you were TypeScript/Python only (durable workflows embedded in your app on Postgres). Weak Go support makes it a poor fit here.\n- **Hatchet** — Postgres-native, Go/TS, simpler than Temporal. Younger; reasonable dark-horse option.\n\n## Avoid for this situation\n\n- **Airflow / Argo Workflows** — batch/data-pipeline tools; Argo demands Kubernetes operations you've ruled out; neither is built for durable app logic.\n- **Netflix Conductor** — heavy operational footprint and uncertain maintenance of the self-hosted path.\n- **Camunda / Zeebe** — BPMN overhead and Java-centricity for no benefit to you; Zeebe self-hosting is a cluster.\n- **Rolling your own on a queue (BullMQ/SQS + cron)** — no durable state, hacky multi-day timers, no UI; unacceptable risk for money movement.\n\n**Bottom line:** Temporal Cloud with idempotency keys on every external call, plus enforced worker versioning before your first deploy with in-flight workflows.",
+ "served_by": "z-ai/glm-5.4",
+ "provider": "PrimeIntellect",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 244,
+  "completion_tokens": 2467,
+  "total_tokens": 2711,
+  "cost": 0.0101608,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0101608,
+   "upstream_inference_prompt_cost": 0.0002928,
+   "upstream_inference_completions_cost": 0.009868
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 1608,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T01:33:06+00:00"
+}

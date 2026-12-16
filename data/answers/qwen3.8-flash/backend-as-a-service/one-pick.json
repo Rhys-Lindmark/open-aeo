@@ -1,0 +1,35 @@
+{
+ "model": "qwen/qwen3.8-flash",
+ "category": "backend-as-a-service",
+ "frame": "one-pick",
+ "prompt_hash": "5d97794ff2185185",
+ "prompt": "If you could recommend only one backend-as-a-service platform to A 3-person startup building a cross-platform iOS and Android social app for running clubs, with no dedicated backend engineer., which would it be?\n\nThey need to pick a backend platform for database, auth, file storage and realtime so they do not run their own servers\n\nRequirements:\n- realtime updates for feeds and chat\n- file storage with image resizing\n- fine-grained access rules enforced on the server\n- serverless functions for custom logic\n- offline support on mobile\n\nConstraints:\n- open source or self-hostable, to limit lock-in\n- under $100 per month until about 50,000 users\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: Supabase**  \nIf offline sync must be **turnkey built-in**, I would not recommend any single BaaS that meets all constraints. But as the best one-product compromise: **Supabase**.\n\n### Why Supabase\n- **Database/auth/storage/realtime/functions in one open-source stack**\n  - Postgres + **Row Level Security (RLS)** is the strongest fit for server-enforced fine-grained rules: club membership, private/public feeds, chat participant ACLs, moderation visibility, etc.\n- **Realtime for feeds/chat**\n  - Postgres-change subscriptions + broadcast/presence channels.\n- **File storage with image resizing**\n  - Built-in storage transformations: resize, crop, convert formats, quality control.\n- **Serverless functions**\n  - Supabase Edge Functions / Deno for webhooks, push notifications, moderation, custom signup flows, payment events, etc.\n- **Open source / self-hostable**\n  - Start on **Supabase Cloud**, but keep data and RLS in standard Postgres; migration/self-hosting path exists.\n- **Cost**\n  - For ~50k users, **Pro at $25/month + usage** can plausibly stay under $100/month if you paginate feeds, cache images, and control realtime/chat bandwidth. Heavy media/chat traffic may exceed it earlier.\n\n### Major caveat: offline support\nSupabase does **not** provide robust offline-first sync as a turnkey feature. You’ll need one of:\n- client-side local cache: SQLite / Hive / Isar / Realm-like storage + pending mutation queue;\n- or add **PowerSync** alongside Supabase for Postgres-backed offline sync.\n\nIf “offline support” means full local CRUD + conflict resolution with minimal custom work, then **no single BaaS below fully meets your constraints**.\n\n## Alternatives worth considering\n\n### Appwrite Cloud / Appwrite self-host\n**Win if:** you want a simpler all-in-one BaaS with easier self-hosting and less SQL/RLS complexity.\n\n- Realtime, auth, storage, functions, image transformations.\n- Open source and easy Docker deployment.\n- Fine-grained permissions exist via database/document/role policies, but weaker than Postgres RLS for complex social visibility logic.\n- Still needs custom offline sync.\n\n### Parse Server\n**Win if:** you need mature self-hostable BaaS with some offline caching/local datastore support and LiveQuery realtime.\n\n- Open source, self-hostable.\n- Auth, DB, files, ACL/CLP, cloud functions.\n- Better offline/cache primitives than most, but image resizing is not as turnkey; you may need Cloudinary/ImageMagick/custom functions.\n- Self-hosting/maintenance burden is higher; not ideal for a team with no backend/infra owner.\n\n### Nhost / Hasura-style GraphQL BaaS\n**Win if:** you want GraphQL APIs with strong relational modeling and RLS.\n\n- Hasura/Postgres auth/storage/functions ecosystem.\n- Realtime via GraphQL subscriptions / live queries.\n- Good for complex relational apps.\n- Offline mobile sync still not turnkey; GraphQL + client caching complexity can grow.\n\n### Firebase Firestore\n**Win if:** offline persistence and realtime are absolute must-haves and you can ignore the open-source constraint.\n\n- Great realtime + offline support.\n- Fine-grained Security Rules, Cloud Functions, Storage.\n- **But not open source/self-hostable**, and lock-in is significant, so it fails your constraints.\n\n## What I would avoid\n\n- **Firebase / AWS Amplify / Convex** for this setup if open-source/self-hostability is non-negotiable. Good DX, but proprietary/locked-in or not practical self-hosted.\n- **Self-hosting Supabase from day one** with no backend/infra engineer. Supabase self-hosting is possible, but Postgres backups, upgrades, auth, realtime, storage, Edge Functions, secrets, and scaling are operational work. Use Supabase Cloud first, keep the architecture portable.\n- **A custom REST + Postgres backend** unless you have engineering capacity. Your constraints strongly point to a BaaS.\n- **Parse without an image-processing plan** if user-uploaded club photos are core. File storage alone won’t handle resize/CDN/cost control cleanly.\n- **Over-engineering realtime chat on raw WebSockets**. Use the BaaS realtime layer unless you have a specific reason not to.\n\n**Bottom line:** Use **Supabase** for Postgres, RLS, storage transformations, realtime, and Edge Functions. Treat **offline sync as separate mobile client work** or add PowerSync if offline reliability is critical.",
+ "served_by": "qwen/qwen3.8-flash",
+ "provider": "Alibaba",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 263,
+  "completion_tokens": 7472,
+  "total_tokens": 7735,
+  "cost": 0.00355129,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.00355129,
+   "upstream_inference_prompt_cost": 3.945e-05,
+   "upstream_inference_completions_cost": 0.00351184
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 6477,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T20:26:41+00:00"
+}

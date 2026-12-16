@@ -1,0 +1,35 @@
+{
+ "model": "z-ai/glm-5.4",
+ "category": "logging-observability",
+ "frame": "plain",
+ "prompt_hash": "b93edfe1ac2d2965",
+ "prompt": "We are The 6-person SRE team at an 80-person SaaS company running on Kubernetes and producing about 1 TB of logs a day.\n\nWe need to consolidate logs, metrics and traces onto one observability platform\n\nRequirements:\n- logs, metrics and traces in one place with correlation between them\n- native OpenTelemetry ingestion\n- fast queries over high-cardinality data\n- alerting and SLO tracking\n- per-source control over retention\n\nConstraints:\n- the current bill is too high, so cap spend at about $15,000 per month\n- data stored in a US region\n\nWhich observability platform should we use?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## First choice: Datadog\n\nThe only mainstream option that checks every requirement and fits the budget with discipline.\n\n- **Unified + correlated**: logs, metrics, traces in one store with automatic trace↔log↔metric correlation (auto-instrumentation plus OTLP intake endpoints — you can send native OpenTelemetry data directly, no agent lock-in required).\n- **Per-source retention**: the best in class — route by pipeline into indexes with different retention (7/15/30/60+ days), plus cheap S3 archives for cold logs. This is your main cost lever.\n- **High-cardinality queries**: Live Search over ingested logs and Metrics Explorer handle this well.\n- **SLOs + alerting**: Datadog's SLO product is the most mature of any vendor here.\n\nBudget math (~30 TB/month of logs): index the ~30% you actually query at 30-day retention (~$0.10/GB list) and the rest at 7-day (~$0.03/GB) or archive-only → roughly **$2–4k for logs**. Add metrics with cardinality caps (~$1–3k) and tail-sampled traces (~$1–2k) → lands around **$8–12k**. Caveat: Datadog's bill only stays there if you govern metric cardinality, sample traces, and index deliberately — and negotiate a commit discount at this spend level.\n\n## Alternatives worth considering\n\n- **New Relic** — wins if you want the simplest cost model: flat ~$0.30/GB for everything (logs ≈ $9k, total ~$10–12k), genuinely OTLP-native, built-in SLOs and US-region hosting. Trade-offs: retention control is coarser (7/30-day rules with filters, not per-index tiers) and long-window queries are slower.\n- **Elastic Cloud (Observability, with the EDOT OpenTelemetry collector)** — wins if per-source retention is your top priority: ILM per data stream gives unlimited granularity, and it's often the cheapest per TB retained (~$8–14k). Trade-off: most tuning/operational burden of the managed options.\n- **SigNoz (self-hosted on ClickHouse)** — the cost floor (~$4–6k infra), OTel-native and fast on high-cardinality data. Only pick this if budget pressure gets worse and the team accepts running it; per-source retention and SLO tracking are immature.\n\n## Avoid for this situation\n\n- **Splunk and Dynatrace** — their per-GB/per-host pricing models put ~30 TB/month at 3–10× your cap. This is likely the class of bill you're escaping.\n- **Grafana Cloud** — Loki/Mimir/Tempo are good, but per-GB log pricing at 1 TB/day consumes most/all of the $15k on logs alone. Self-hosting the LGTM stack is the cheapest raw option but is a part-time job for a 6-person SRE team; don't build it unless cost becomes existential.\n- **Honeycomb** — excellent OTel-native high-cardinality analysis, but it lacks real per-source retention control and its log pricing at this volume likely breaks the cap. Better as a tracing sidecar than your primary platform.\n- **Sumo Logic, Observe, Better Stack** — none offers a compelling advantage on your specific requirement list at this volume.\n\nBottom line: Datadog with strict indexing/routing and a negotiated commit; New Relic if you'd trade retention granularity for a predictable single price per GB.",
+ "served_by": "z-ai/glm-5.4",
+ "provider": "Modal",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 196,
+  "completion_tokens": 9492,
+  "total_tokens": 9688,
+  "cost": 0.0420392,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0420392,
+   "upstream_inference_prompt_cost": 0.0002744,
+   "upstream_inference_completions_cost": 0.0417648
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 8741,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T19:56:54+00:00"
+}

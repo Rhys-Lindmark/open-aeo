@@ -1,0 +1,35 @@
+{
+ "model": "moonshotai/kimi-k3",
+ "category": "feature-flags",
+ "frame": "tradeoffs",
+ "prompt_hash": "bda2814ad8ee63a5",
+ "prompt": "Walk me through the tradeoffs and risks first, then recommend a feature flag platform.\n\nContext: A 60-engineer SaaS company with Java and Go microservices plus iOS and Android apps.\nGoal: replace a homegrown config system with a proper feature flag platform\n\nRequirements:\n- percentage rollouts and targeting by user attributes\n- server, browser and mobile SDKs with local evaluation\n- audit logs and approval workflows for production changes\n- built-in experimentation\n- tooling to find and remove stale flags\n\nConstraints:\n- SSO required\n- pricing that does not explode at 5 million monthly active users\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## Tradeoffs to internalize first\n\n1. **Pricing model matters more than vendor at 5M MAU.** Three models: per-MAU (LaunchDarkly, Split), per-event/request (Statsig analytics events, PostHog, Flagsmith API calls), per-seat/flat (GrowthBook, Unleash, self-hosted anything). At 5M MAU the first model is exactly where bills explode. Client-side traffic drives cost; server-side evaluation is cheap everywhere.\n2. **\"Local evaluation\" on mobile means two different things.** True on-device rule evaluation (Statsig on-device SDKs, GrowthBook, Split, ConfigCat): works offline, user attributes never leave the device — but your targeting rules ship inside the app binary (decompilable; don't put secrets in conditions). Precomputed values streamed to the device (LaunchDarkly's client model, Statsig's default client path): rules stay server-side, but each user's attributes go to the vendor. Decide which property you actually need — privacy/offline vs. rule secrecy.\n3. **Built-in experimentation quality varies enormously.** Statsig and Split have real stats engines (CUPED, sequential testing). GrowthBook is rigorous but warehouse-native — you need Snowflake/BigQuery and a data-literate team. LaunchDarkly's is serviceable but weakest of that set. Flagsmith, Unleash, ConfigCat have essentially none — bolting on a separate experiment tool recreates the two-system problem you're escaping. (Eppo, the other warehouse-native option, is now part of Datadog.)\n4. **Governance is tier-gated.** SSO/SAML, audit logs, and approvals live in enterprise tiers almost everywhere. Your SSO requirement likely forces enterprise pricing regardless — normalize quotes on that basis.\n5. **Self-host vs. SaaS.** Self-hosting kills the MAU cost problem but makes a release-critical system your ops burden. At 60 engineers, that's a real staffing question.\n\n## Risks (mostly migration)\n\n- **Don't lift-and-shift flag debt.** Inventory and delete dead homegrown flags *before* migrating, or you import the stale-flag problem on day one.\n- **Bucketing discontinuity.** The vendor's hash re-randomizes who gets which variant. Migrate flag-by-flag with dual-evaluation; restart live experiments at clean boundaries.\n- **Mobile versions never die.** Old app builds will call your homegrown config indefinitely — keep it read-only for N releases with a kill date.\n- **Cutover defaults.** Vendor SDK failure/timeout defaults must equal current production behavior, or a network blip flips features mid-migration.\n- **One bucketing key across surfaces** (web, iOS, Android, server), or the same user gets different variants per device.\n- **Lock-in.** Wrap the SDK behind an internal interface; check OpenFeature provider support for your server-side choice.\n\n## First choice: **Statsig**\n\nThe most complete fit for your list at 5M MAU: flag checks are unmetered under current pricing (you pay for analytics/experiment events, which you control; a warehouse-native option caps cost at your own compute — get the pricing mechanics in writing). Strongest experimentation engine among flag vendors. Java and Go server SDKs evaluate locally; on-device-evaluation SDKs exist for iOS/Android/web. Audit logs, change approvals, and gate-lifecycle/stale-gate tooling are present.\n\nVerify in a POC: (1) which tier includes SAML SSO and approvals; (2) on-device eval SDK maturity and operator parity with server SDKs; (3) modeled event-volume cost for your experiment load at 5M MAU; (4) stale-flag tooling depth — good, but LaunchDarkly's code references are better.\n\n## Alternatives, and when they win\n\n- **GrowthBook** — wins if you have a warehouse and want self-host/open-source. Seat-based pricing makes it cheapest at 5M MAU by far; local evaluation everywhere; experimentation is excellent. Weaker: approval workflows and stale-flag tooling are thinner (verify they meet your bar).\n- **LaunchDarkly** — wins if governance maturity (approvals, audit, flag lifecycle + code references for stale-flag hunting) outweighs cost, *and* you negotiate a flat deal decoupled from MAU. Gaps vs. your list: mobile gets precomputed values, not on-device rule eval; experimentation is the weakest of the three.\n- **Split (now Harness)** — wins on experimentation rigor with true local-eval mobile SDKs and strong governance. Concerns: usage-based pricing needs negotiating at 5M MAU; post-acquisition roadmap/pricing uncertainty under Harness.\n\n## Avoid for this situation\n\n- **LaunchDarkly at list/MAU pricing** — literally the \"explodes at 5M MAU\" pattern.\n- **Flagsmith / Unleash / ConfigCat as your single platform** — solid flags, no real built-in experimentation; you'd bolt on a second system. (ConfigCat's zombie-flag tooling is genuinely good; it still fails your experimentation requirement.)\n- **PostHog** — flags are an add-on to product analytics; no approval workflows; per-request flag billing on 5M mobile MAU gets expensive.\n- **DevCycle** — client SDKs evaluate server-side (attributes leave the device); experimentation thin.\n- **Optimizely** — priced and built for larger, marketing-led orgs; overkill at your size.",
+ "served_by": "moonshotai/kimi-k3",
+ "provider": "Nebius",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 261,
+  "completion_tokens": 10725,
+  "total_tokens": 10986,
+  "cost": 0.1614852,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 64,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.1614852,
+   "upstream_inference_prompt_cost": 0.0006102,
+   "upstream_inference_completions_cost": 0.160875
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 11037,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T19:58:36+00:00"
+}

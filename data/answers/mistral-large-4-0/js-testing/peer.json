@@ -1,0 +1,35 @@
+{
+ "model": "mistralai/mistral-large-4-0",
+ "category": "js-testing",
+ "frame": "peer",
+ "prompt_hash": "97454f8d1d230f12",
+ "prompt": "You've set up a JavaScript test runner for teams like this many times. What would you actually choose, from experience rather than marketing?\n\nThe team: An 8-person frontend team with a TypeScript monorepo and about 3,000 slow legacy unit tests.\nWhat they need: pick the test runner to migrate unit and component tests onto\n\nRequirements:\n- native TypeScript and ES modules without heavy config\n- fast watch mode and parallel runs\n- an assertion and mocking API close to what the old tests use, to ease migration\n- component tests that can run in a real browser\n\nConstraints:\n- free and open source\n- full suite under 10 minutes in CI\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: Vitest** — with **Vitest Browser Mode** (Playwright provider) for the component tests. It’s the only option here that hits all five requirements at once.\n\nMap to requirements:\n- **Native TS/ESM:** yes, via Vite/esbuild. No babel, no ts-jest, no `--experimental-vm-modules`. tsconfig path aliases just work.\n- **Watch/parallel:** best-in-class. Watch re-runs only affected files; full runs use worker forks (`pool: 'forks'`) with `maxWorkers`, and CI sharding via `--shard=i/n`.\n- **Jest-like API:** `globals: true` keeps bare `describe/it/expect`; `vi.fn/vi.spyOn/vi.mock` are drop-in for `jest.*` (use a codemod or a `jest → vi` alias). `@testing-library/jest-dom` and Testing Library work unchanged. Caveat: `vi.mock` factories can’t close over outer variables unless you use `vi.hoisted` — that’s the main migration gotcha.\n- **Real browser components:** `browser.enabled: true` with the Playwright provider, render via `vitest-browser-react`/`-vue` + Testing Library. Same `expect`/RTL matchers as the unit tests, so component tests migrate easily. (WebdriverIO provider exists too.)\n- **Free/OSS + <10 min:** MIT. 3,000 legacy tests is very achievable — split CI into a 4–8 job matrix with `--shard`, cache `node_modules`, and most suites land in low single-digit minutes. If memory-bound, tune `maxWorkers`/`isolate:false` carefully; prefer `happy-dom` over `jsdom` where DOM fidelity allows.\n\nMonorepo: one root `vitest.config.ts` with `projects:` (per-package configs inherit it), so `pnpm -r test` / Nx affected works cleanly.\n\nMinimal shape:\n```ts\n// vitest.config.ts\nexport default defineConfig({\n  test: {\n    globals: true,\n    projects: [\n      { test: { name: 'unit', environment: 'node', include: ['**/*.test.ts'] } },\n      { test: { name: 'dom', environment: 'jsdom', include: ['**/*.test.tsx'] } },\n      { test: { name: 'browser', browser: { enabled: true, provider: 'playwright', instances: [{ browser: 'chromium' }] }, include: ['**/*.browser.test.tsx'] } },\n    ],\n  },\n});\n```\n\n**Alternatives, and when they win**\n- **Playwright Test alone:** wins if the suite is mostly true E2E/browser and you’re fine with `page.route` for network stubs — excellent sharding, retries, web-first assertions. It loses here because it has no Jest-style module mocking/`vi.fn`, so migrating 3,000 unit tests is painful. Use it as the *provider inside* Vitest instead, or alongside for E2E.\n- **Jest (stay put):** wins only if the org refuses to change. You can shard Jest to maybe hit 10 min, but ESM needs flags, watch is slower, and there’s no real browser (jsdom only) — so it fails two stated requirements.\n- **@web/test-runner:** wins for a small, standards-based browser component suite with zero build config. Not for 3,000 legacy unit tests (no Jest-like mocks).\n- **node:test + tsx:** wins for pure-logic, zero-dependency tests. Fails on real-browser components and Jest-like mocking.\n\n**Avoid for this situation**\n- **Cypress** as the unit/component runner: real browser but poor unit ergonomics, no Jest-like module mocks, and fast parallelism is effectively gated behind Cypress Cloud (paid).\n- **Karma:** legacy, config-heavy, slow.\n- **Mocha + Chai + Sinon:** heavy config, no native TS, and Sinon isn’t close enough to `jest.fn` to make 3,000 tests easy.\n- **AVA:** fast but tiny assertion API and no mocking; wrong fit for a Jest migration.\n- **Treating jsdom/happy-dom as “real browser”** for the component tests — don’t; keep the browser project for anything that depends on real layout/APIs.\n\nBottom line: migrate to **Vitest**, keep unit tests in node/jsdom, put component tests in **Vitest Browser Mode + Playwright**, shard CI, and use `globals` + a `jest→vi` codemod to make the 3,000 existing tests mostly mechanical to move.",
+ "served_by": "mistralai/mistral-large-4-0",
+ "provider": "Mistral",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 209,
+  "completion_tokens": 3939,
+  "total_tokens": 4148,
+  "cost": 0.0084182,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0084182,
+   "upstream_inference_prompt_cost": 0.0001463,
+   "upstream_inference_completions_cost": 0.0082719
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 2935,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T20:10:01+00:00"
+}

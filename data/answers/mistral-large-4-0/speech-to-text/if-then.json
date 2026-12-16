@@ -1,0 +1,35 @@
+{
+ "model": "mistralai/mistral-large-4-0",
+ "category": "speech-to-text",
+ "frame": "if-then",
+ "prompt_hash": "cf7af1213f9de171",
+ "prompt": "I'm advising A 12-person startup analyzing call-center calls for healthcare clinics, about 500,000 minutes of audio a month. They need to choose a speech-to-text API for call transcription and analytics\n\nRequirements:\n- high accuracy on noisy phone audio with varied accents\n- speaker diarization\n- both real-time streaming and batch transcription\n- custom vocabulary for medical terms\n- word-level timestamps\n\nConstraints:\n- will sign a HIPAA business associate agreement\n- under about $0.01 per minute at our volume\n\nUnder what conditions would you pick each serious speech-to-text API option, and which one fits this team best as described?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "Budget math first: $0.01/min × 500,000 min/mo = **$5,000/mo**. At 500k min/mo (~8,300 hrs) you are buying committed use, so “list price” matters less than the contracted rate — get the effective $/min in writing.\n\n## First choice: Deepgram (Nova‑3, and Nova‑3 Medical if offered in your contract)\nPick Deepgram when you need **all** of the following in one API and must stay under a cent: telephony/noise-robust acoustic models, strong accent/multilingual handling, **diarization**, **word-level timestamps**, **streaming + batch**, custom vocabulary for medical terms, and a **HIPAA BAA**. Deepgram is trained heavily on call-center audio, has low-latency streaming, per-word timestamps in both modes, “keyterms”/custom-model boosting for clinical vocabulary, channel-aware diarization (send caller/agent legs as separate channels if you can), and enterprise BAAs with no-training/zero-retention options. At 500k min/mo its effective rate is comfortably under $0.01 (verify Nova‑3 Medical vs Nova‑3 pricing, since the medical variant can price slightly differently).\n\n## Alternatives — when each wins\n- **AssemblyAI (Universal‑2 batch + Universal‑Streaming):** wins if **speaker diarization/labels and PII redaction in-platform** are the priority, plus strong accents and word timestamps. Choose it if you can commit to a volume tier that lands < $0.01/min; otherwise list pricing can creep above the cap. Good runner-up to Deepgram for call analytics.\n- **Gladia (Solaria):** wins on **multilingual/accented phone audio and diarization**, plus **EU data residency/GDPR** if relevant. Has streaming + batch, word timestamps, custom vocabulary, BAA. List is around a cent, so only take it with a volume commit that guarantees < $0.01.\n- **Google Cloud Speech‑to‑Text (v2/Chirp or phone‑call/telephony model):** wins if you are **GCP-centric** and want speech adaptation for medical terms, diarization, word timestamps, streaming+batch, BAA, and easy BigQuery/Dataflow analytics. Condition: telephony/enhanced models and custom classes are pricier, so this only fits if a committed-use/EDP brings the blended rate under $0.01 — negotiate, don’t assume.\n- **Azure Speech (Cognitive Services) + Custom Speech:** wins if you are a **Microsoft shop with an EA/MCA‑E** and want compliance tooling, diarization, word timestamps, realtime+batch, and a custom baseline model for clinical vocabulary. Hard condition: standard list (~$0.0167/min) is **over budget**, so choose only with a committed-use discount that contractually lands < $0.01 on a phone/conversation model.\n- **ElevenLabs Scribe (batch):** wins on **best-in-class diarization, accent robustness, word timestamps, lexicons**, and it’s cheap (~sub-cent). But it has **no real-time streaming** and lexicons are softer than a hard medical model — use only if your streaming need is minor and can be covered elsewhere.\n- **OpenAI Whisper / gpt‑4o‑transcribe API:** very cheap (< $0.01) and good multilingual, but **no native diarization, weak word-level timestamps, no hard custom vocab, no true streaming** — acceptable only as a cheap batch component paired with a separate diarizer (e.g., pyannote), not as the core engine.\n\n## Avoid for this situation\n- **AWS Transcribe** (standard, Medical, or Call Analytics): list ~$0.024/min ≈ **$12k/mo** at your volume — blows the < $0.01 cap unless you get an unusual bespoke discount; Call Analytics/Medical premiums make it worse.\n- **Azure at list price** — same reason; only viable inside a committed-use discount.\n- **Self-hosted Whisper + pyannote:** at 500k min/mo for a 12-person team, GPU capacity, streaming scaling, model upgrades, and noisy-telephony/accent accuracy will be worse than hosted models and a big ops burden. Only if audio must never leave your VPC **and** you have real ML ops.\n- **Consumer/agent “Realtime” voice APIs** for analytics: lack diarization/word timestamps/BAA tiers you need.\n- **Ambient-clinical vendors** (Nuance DAX / Microsoft Cloud for Healthcare): built for clinician documentation, not call-center analytics APIs, and not sub-cent.\n- **Rev.ai / human-hybrid transcription:** generally above budget per minute and streaming/diarization are less mature; only if you specifically pay for human-verified accuracy.\n- **Any vendor that won’t sign a BAA, won’t disable training on your audio, or can’t return word-level timestamps in both streaming and batch.**\n\n## Before signing (2–3 week bake-off)\nRun a de-identified/synthetic sample (~200–500 hrs) under a signed BAA or with PHI-free audio; score **WER by noise/accent bucket, diarization DER, medical-term recall with custom vocab, streaming latency, and word-timestamp fidelity in both modes**. Contract requirements: effective < $0.01/min at 500k min/mo, HIPAA BAA + zero-retention/no-training + encryption + subcontractor flow-downs, 8 kHz PSTN handling, per-channel audio when possible for diarization, and SLA/support for a startup. If two legs aren’t separable, still enable diarization but expect higher DER on the mixed mono stream.",
+ "served_by": "mistralai/mistral-large-4-0",
+ "provider": "Mistral",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 200,
+  "completion_tokens": 5486,
+  "total_tokens": 5686,
+  "cost": 0.0116606,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0116606,
+   "upstream_inference_prompt_cost": 0.00014,
+   "upstream_inference_completions_cost": 0.0115206
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 4272,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T01:32:56+00:00"
+}

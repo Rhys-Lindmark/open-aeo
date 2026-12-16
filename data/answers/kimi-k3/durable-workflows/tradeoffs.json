@@ -1,0 +1,35 @@
+{
+ "model": "moonshotai/kimi-k3",
+ "category": "durable-workflows",
+ "frame": "tradeoffs",
+ "prompt_hash": "f0d45fb06c460ab3",
+ "prompt": "Walk me through the tradeoffs and risks first, then recommend a durable workflow engine.\n\nContext: A 12-person fintech backend team writing TypeScript and Go, running multi-step payout flows that call five external APIs.\nGoal: adopt a durable workflow engine so long-running, multi-step jobs survive failures\n\nRequirements:\n- automatic retries with state that survives process crashes and deploys\n- waits that can last days, such as for a bank confirmation\n- a UI to inspect, retry and cancel running workflows\n- safe versioning when workflow code changes\n- either a managed cloud or a simple self-hosted setup\n\nConstraints:\n- no duplicate side effects when moving money\n- the team cannot operate a complex cluster\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## Tradeoffs and risks first\n\n1. **No engine gives you exactly-once side effects.** Every durable workflow engine retries activities on an at-least-once basis. \"No duplicate payouts\" is solved in *your* code, not the product: idempotency keys on every external API call, and a reconciliation/inquiry step for the classic ambiguity — \"the payout call timed out, did it succeed?\" Budget design time for this regardless of vendor; it's the highest-severity risk in the project.\n\n2. **Replay determinism is an ongoing discipline cost (Temporal/Cadence model).** Workflow code must be deterministic and stay compatible with in-flight executions. A payout sleeping 3 days for a bank confirmation *will* span deploys. You'll need worker versioning or `patch()` calls, and your Go devs must avoid the classic footguns (map iteration, `time.Now()` in workflow code). This is the main hidden cost of the most mature option.\n\n3. **Ops burden vs. maturity.** Self-hosted Temporal means Cassandra/Postgres + Elasticsearch + four services — exactly the cluster you said you can't run. Postgres-native engines (DBOS, Hatchet, Restate) cut ops dramatically but are younger, with thinner UIs and fewer battle stories around money movement.\n\n4. **Histories are stored and shown in the UI.** Workflow inputs/outputs will contain PII and account numbers. Plan on payload encryption (Temporal data converter) or passing IDs and fetching data inside activities.\n\n5. **\"Retry in the UI\" is weaker than it sounds.** Most engines terminate + restart or reset to a point — safe only if activities are re-entrant. Idempotency (risk #1) is what makes UI-driven recovery actually safe.\n\n6. **Managed lock-in/cost.** Temporal Cloud and Inngest charge per action; fine at payout volumes, but workflow definitions are code, so migration cost is moderate, not zero.\n\n## First choice: Temporal Cloud\n\n- The only engine with genuinely first-class, mature **Go and TypeScript** SDKs — you can even mix workers.\n- Days-long waits are trivial: durable timer + **signal** (\"bank confirmation webhook arrived\") with a timeout fallback. Run one workflow per payout with `workflowID = payoutID` and reject-duplicate reuse policy — free dedupe at enqueue.\n- Best-in-class UI for inspect / cancel / terminate / reset; strong versioning story (worker versioning via build IDs, `patch()` for in-flight changes).\n- Managed = you operate only stateless workers, which deploy like any other service.\n- Widely adopted in fintech for exactly this use case (payments orchestration).\n\nYou still must do: idempotent activities, payload encryption, determinism discipline in code review.\n\n## Alternatives and when they win\n\n- **DBOS (Cloud or self-hosted on Postgres)** — wins if you want radically simpler ops (\"Postgres is our only infra\") and can keep orchestration in TypeScript; its Go support is the gap for your team.\n- **Inngest (managed)** — wins if your flows are event-driven rather than deeply stateful; great DX, TS + Go SDKs, good UI, but a weaker model for signals/queries and long-running stateful flows than Temporal.\n- **Restate** — wins if you need simple self-hosting (single binary, nothing like Temporal's cluster) with strong keyed-entity idempotency semantics; younger ecosystem and thinner UI are the price.\n- **AWS Step Functions** — only if you're all-in on AWS and flows are simple; ASL state machines, per-transition pricing, and weak versioning argue against it for a code-first team.\n\n## What I'd avoid, and why\n\n- **Self-hosted Temporal server cluster** — precisely the complex-cluster operation you ruled out. If budget forces self-hosting, pick a Postgres-native engine, not Temporal.\n- **Hand-rolled sagas on BullMQ / Sidekiq / Celery / Kafka** — you rebuild durable timers, versioning, and the inspection UI yourself; highest probability of a money-movement bug.\n- **Camunda / Zeebe** — BPMN-oriented, Java-centric, operationally heavy; poor fit for a code-first TS/Go team.\n- **Airflow** — a data-pipeline scheduler; no per-transaction semantics, no signals, minute-scale scheduling.\n- **Homegrown Postgres state machine** — the seductive trap; you end up rebuilding Temporal badly.\n\nBottom line: Temporal Cloud, one workflow per payout, idempotency keys everywhere, payload encryption on, and a strict no-nondeterminism rule in review.",
+ "served_by": "moonshotai/kimi-k3",
+ "provider": "Wafer",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 280,
+  "completion_tokens": 4170,
+  "total_tokens": 4450,
+  "cost": 0.040099936,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 64,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.040099936,
+   "upstream_inference_prompt_cost": 6.7936e-05,
+   "upstream_inference_completions_cost": 0.040032
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 3679,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T19:47:51+00:00"
+}

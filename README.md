@@ -36,6 +36,9 @@ export OPENROUTER_API_KEY=...        # https://openrouter.ai/keys
 python3 aeo.py all --set open        # ask, extract, score
 ```
 
+The first open-weight run (1,871 answers) cost about $36 for answers, over half of it Kimi K3,
+which writes long answers; `estimate` underestimates models like that. Extraction cost $0.59.
+
 Answers and extractions are cached by prompt hash, so a rerun only pays for what is new:
 add a category and only that category is asked; reword a frame and only that frame is re-asked.
 Filter any command with `--set open|frontier`, `--model <id>` or `--category <slug>`.
@@ -49,7 +52,8 @@ cd site && python3 -m http.server 8000   # then open http://localhost:8000
 ## How scoring works
 
 1. A cheap open-weight model (`EXTRACT_MODEL` in `aeo.py`) lists each product an answer names,
-   its role, and an exact quote supporting that role.
+   its role, and an exact quote supporting that role. It runs with reasoning off; answers where
+   that pass doesn't find exactly one first choice get a second pass with reasoning on.
 2. Each quote is checked against the answer text. Products whose quote isn't found are dropped,
    and an answer with nothing left isn't scored.
 3. Points per role: first choice 60, alternative 25, mention 15, warned against for this buyer

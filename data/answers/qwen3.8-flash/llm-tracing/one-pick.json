@@ -1,0 +1,35 @@
+{
+ "model": "qwen/qwen3.8-flash",
+ "category": "llm-tracing",
+ "frame": "one-pick",
+ "prompt_hash": "785c7aa9f22609f0",
+ "prompt": "If you could recommend only one LLM observability and tracing tool to A 15-person startup running multi-step customer support agents in production, about 1 million traces a month., which would it be?\n\nThey need to get visibility into what the agents do in production and why they fail\n\nRequirements:\n- nested traces of every LLM call, tool call and retrieval step\n- cost and latency broken down per user and per feature\n- OpenTelemetry compatibility\n- replaying a failed trace with a changed prompt\n- framework-agnostic SDKs for Python and TypeScript\n\nConstraints:\n- open source with a self-hosted option\n- under $1,000 per month if using the managed cloud\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: Langfuse** — self-hosted, with optional managed cloud if you confirm current usage pricing.\n\nIt is the best fit for a 15-person startup needing open-source, OTel-compatible, Python/TS tracing for ~1M traces/month.\n\n**Why Langfuse wins**\n- Nested traces for LLM calls, tool calls, retrieval spans, agents, retries, errors.\n- Python and TypeScript SDKs, plus OTLP/OpenTelemetry ingestion.\n- Cost/latency rollups via `user_id`, `session_id`, tags, and metadata; you can break down by feature using tags like `feature:billing-agent`.\n- Prompt management + Playground/dataset experiments for testing changed prompts against captured inputs.\n- Open source with self-hosted Docker/K8s option; 1M traces/month is feasible under $1k if self-hosted. Managed cloud may still fit, but test with representative traffic because “traces” vs “observations” pricing can change quickly.\n\n**Important caveat on replay**\nLangfuse does not provide a magic deterministic “resume production agent” replay for arbitrary tool/retrieval state. It can replay or rerun prompt generations from trace data, and you can build a small test endpoint that takes a failed trace’s input + new prompt version. If you require turnkey multi-step agent replay, I would not recommend any product that also satisfies open-source/self-host + <$1k.\n\n**Alternatives worth considering**\n- **LangSmith**: better if you can drop open-source/self-host. Stronger turnkey trace debugging, prompt replay, evals, UI. But closed source/enterprise self-host and likely cost risk at 1M traces.\n- **Arize Phoenix**: best if you want an OTel-first, open-source eval/experiment platform. Good for tracing and experiments, but less mature for product-style per-user/per-feature cost dashboards and TS ecosystem.\n- **OpenTelemetry + SigNoz / Grafana Tempo + OpenLLMetry**: best if you already run OTel/Grafana infrastructure and will build LLM-specific cost/replay tooling yourself. More control, more engineering.\n\n**Avoid for this situation**\n- **Helicone, Portkey, LiteLLM as primary observability**: good proxies for token cost/latency by API key, but weaker for nested agent traces, retrieval/tool spans, prompt replay, and why agents failed.\n- **Generic APM alone**: Datadog/New Relic/CloudWatch without LLM span semantics won’t give you reliable token cost, prompt versioning, or agent trace replay.\n- **Any managed tool priced per observation without caps**: at 1M traces/month, observation-heavy agents can blow up the bill fast.\n\n**Recommendation:** self-host **Langfuse** first, instrument every LLM/tool/retrieval step as a span, tag each trace with user and feature, store prompt versions and captured inputs, and build a thin replay harness for full agent reruns.",
+ "served_by": "qwen/qwen3.8-flash",
+ "provider": "Alibaba",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 265,
+  "completion_tokens": 6886,
+  "total_tokens": 7151,
+  "cost": 0.00327617,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.00327617,
+   "upstream_inference_prompt_cost": 3.975e-05,
+   "upstream_inference_completions_cost": 0.00323642
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 6258,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T20:10:31+00:00"
+}

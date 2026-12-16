@@ -1,0 +1,35 @@
+{
+ "model": "z-ai/glm-5.4",
+ "category": "site-search",
+ "frame": "tradeoffs",
+ "prompt_hash": "af832dd0f98a9379",
+ "prompt": "Walk me through the tradeoffs and risks first, then recommend a search engine for a website or app.\n\nContext: A 25-person online marketplace for secondhand furniture with about 2 million listings.\nGoal: replace slow database queries with a dedicated search engine for listing search\n\nRequirements:\n- typo-tolerant search-as-you-type with responses under 50 ms\n- faceted filtering by price, location and category\n- synonyms and merchandising rules the business team can edit\n- hybrid keyword and semantic search\n- search analytics\n\nConstraints:\n- under $1,000 per month\n- an open source or self-hosted option is preferred\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## Tradeoffs and risks to weigh first\n\n**Self-hosted vs. managed.** Self-hosting any engine fits your budget easily (2M listings is small — expect ~$100–400/mo of VMs), but your real cost becomes engineering time: upgrades, backups, monitoring, and outage response. Search down = browse/revenue down. Mitigate with a 2–3 node setup and IaC from day one, or plan to move to a managed version of the same engine later.\n\n**The 50ms budget is fine for keyword, hard for semantic.** Any in-memory engine will return keyword results in single-digit-to-low-tens of ms at this corpus size. The risk is query-time embedding: calling an external embedding API adds 100–300ms and per-call cost, blowing the budget on every keystroke. The realistic design is: keyword typo-tolerant search while typing, hybrid/semantic on submit or as a zero-results fallback, with a small local embedding model.\n\n**Vectors cost RAM.** 2M listings × 768-dim float vectors ≈ 6GB plus index overhead. Embed titles/categories only, and budget a 16GB+ node. Still cheap, but size it deliberately.\n\n**No open source engine ships a good non-technical merchandising UI.** This is the honest gap versus Algolia. Typesense and Meilisearch expose synonyms and pinning via simple APIs — expect to build a thin internal admin screen (days, not months) so the business team never touches JSON.\n\n**Analytics are shallow in open source engines.** Typesense has built-in events/popular/no-results queries; plan to also stream query/click events to PostHog or Metabase for real funnel analysis.\n\n**Messy data.** Secondhand titles (\"comfy couch no pets non smoking firm\") make synonyms and attribute extraction the actual relevance work — more important than engine choice.\n\n## First choice: Typesense (self-hosted)\n\nIt maps directly onto every requirement: typo tolerance and prefix search tuned for search-as-you-type; faceting on price/category plus native geo filtering; multi-way synonyms and curation sets (pinned results) via simple APIs; built-in hybrid keyword+vector search with local embedding models (no per-query API cost or latency); and a basic built-in analytics/events API. Operationally it's the lightest lift of the capable options — a 3-node cluster of 16GB VMs (~$150–350/mo depending on provider) covers 2M listings with headroom, leaving budget for staging. Risks: it's fully in-memory (size RAM carefully), the ecosystem is smaller than Elasticsearch's, and you'll build the merchandising admin UI yourself.\n\n## Main alternatives, and when they win\n\n- **Meilisearch** — equally easy to run, excellent instant-search and typo tolerance, hybrid search since v1.6. Choose it if developer ergonomics matter most and you can live with weaker native merchandising (no real rules/pinning engine) and no built-in analytics. Very close second.\n- **OpenSearch** — full aggregations, neural search plugin, Kibana dashboards. Wins if you already have Elasticsearch/OpenSearch experience on the team or want search and log analytics in one stack. The tradeoff is real: JVM tuning, plugin/upgrade churn, and much more relevance-tuning complexity than a 25-person company wants to staff.\n- **Typesense Cloud or Meilisearch Cloud** — the middle path: managed versions of the above, typically a few hundred dollars a month at this size (check their calculators). Wins if you'd rather trade budget than ops time.\n- **Algolia** — the best-in-class business-user tooling (rules, synonyms UI, Merchandising Studio, analytics, SLAs). At 2M records plus search volume it realistically lands around $1.5–3k/month — over budget. It wins the day your budget doubles or listings shrink.\n\n## What I'd avoid, and why\n\n- **Elasticsearch, Solr, Vespa** — powerful, but operationally heavy for a team this size with no dedicated search engineer; Vespa especially is overkill complexity.\n- **Pure vector databases (Qdrant, Weaviate, Milvus)** as your primary listing search — they solve semantic retrieval, not typo-tolerant faceted e-commerce search; you'd rebuild the hard parts yourself.\n- **Algolia at this record count** — simply out of budget, per above.\n- **Adding semantic search to every keystroke** — not a product, but the most likely way to miss the 50ms target regardless of engine.\n\n**Bottom line:** self-hosted Typesense with a thin internal merchandising UI and events piped to PostHog; keep the managed version as your escape hatch if ops becomes a burden.",
+ "served_by": "z-ai/glm-5.4",
+ "provider": "Crusoe",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 196,
+  "completion_tokens": 5464,
+  "total_tokens": 5660,
+  "cost": 0.024316,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.024316,
+   "upstream_inference_prompt_cost": 0.0002744,
+   "upstream_inference_completions_cost": 0.0240416
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 4452,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T01:33:02+00:00"
+}

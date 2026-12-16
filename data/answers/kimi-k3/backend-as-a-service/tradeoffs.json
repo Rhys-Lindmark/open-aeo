@@ -1,0 +1,35 @@
+{
+ "model": "moonshotai/kimi-k3",
+ "category": "backend-as-a-service",
+ "frame": "tradeoffs",
+ "prompt_hash": "140d52cd8e161689",
+ "prompt": "Walk me through the tradeoffs and risks first, then recommend a backend-as-a-service platform.\n\nContext: A 3-person startup building a cross-platform iOS and Android social app for running clubs, with no dedicated backend engineer.\nGoal: pick a backend platform for database, auth, file storage and realtime so they do not run their own servers\n\nRequirements:\n- realtime updates for feeds and chat\n- file storage with image resizing\n- fine-grained access rules enforced on the server\n- serverless functions for custom logic\n- offline support on mobile\n\nConstraints:\n- open source or self-hostable, to limit lock-in\n- under $100 per month until about 50,000 users\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## Tradeoffs and risks first\n\n- **Your constraints conflict.** Best-in-class offline sync is proprietary (Firestore). Every open-source option (Supabase, Appwrite, Nhost, PocketBase) has weak or no built-in offline. You'll either bolt on a sync engine (PowerSync, Electric) or relax the open-source requirement. Decide this consciously — it's the biggest fork.\n- **\"Open source\" ≠ no lock-in.** Your security rules, realtime subscriptions, storage API calls, and functions are all written against one vendor's model. Supabase's Row Level Security is the most portable (it's just Postgres SQL); Appwrite's permissions are not. Treat self-hosting as an escape hatch, not a day-one plan — actually self-hosting Supabase well is a job your 3-person team doesn't have bandwidth for.\n- **Fine-grained rules are a security liability without a backend engineer.** Misconfigured RLS/rules are the #1 cause of BaaS data leaks. Whatever you pick, budget time to write and *test* negative cases (\"user A cannot read club B's messages\").\n- **Your real cost drivers at 50k users are realtime concurrency and image egress**, not row counts. Aggressive image resizing + CDN caching is what keeps you under $100. Chat fan-out is the thing most likely to blow the budget.\n- **Scope offline honestly.** \"Read cache + queued writes\" is achievable; \"full offline-first with conflict resolution\" is a project by itself.\n\n## First choice: Supabase\n\n- Covers everything: Postgres + RLS (server-enforced, fine-grained), auth, storage with image transformations, Realtime (feeds, chat, presence), Edge Functions.\n- **Offline is the gap**: pair with PowerSync (works on Flutter/React Native, handles offline writes) or scope v1 to read-caching. Accept this tax knowingly.\n- Cost: Pro is ~$25/mo; realistically $25–80 at your scale once realtime overage and egress appear. Fits the budget if you manage image delivery.\n- RLS in SQL is the steepest learning curve — but it's also the most portable thing you'll write.\n\n## Alternatives and when they win\n\n- **Firebase (Firestore)** — wins if offline sync is truly day-one critical and you'll accept lock-in. Best mobile DX for exactly your feature set. Costs are per-operation and spiky; data model is painful to migrate out.\n- **Appwrite** — wins if you want simpler, UI-driven permissions and a cleaner self-host story, and don't need SQL. Offline story is similarly weak; realtime less proven at scale.\n- **Nhost** — wins if your team prefers GraphQL/Hasura semantics over REST/SQL. Same offline gap, smaller ecosystem.\n- **PocketBase** — wins only if budget is near-zero and someone will babysit a $10 VPS. Single-node SQLite contradicts \"no servers\" and your realtime ambitions.\n\n## What I'd avoid\n\n- **AWS Amplify / AppSync + Cognito** — violates the open-source constraint, and the operational complexity will eat a 3-person team alive. Cognito migrations are famously one-way.\n- **Convex** — excellent realtime DX, but no meaningful offline support (a hard requirement for you) and fully proprietary.\n- **DIY Postgres + sockets + storage glue** — you have no backend engineer; this is how you never ship.\n\n**Bottom line:** Supabase + PowerSync, plan for RLS testing time, keep images behind aggressive resize-and-cache, and re-evaluate chat infra only if messaging becomes the product's core.",
+ "served_by": "moonshotai/kimi-k3",
+ "provider": "Wafer",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 279,
+  "completion_tokens": 3951,
+  "total_tokens": 4230,
+  "cost": 0.062873828,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 64,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.062873828,
+   "upstream_inference_prompt_cost": 5.2928e-05,
+   "upstream_inference_completions_cost": 0.0628209
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 3513,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T01:53:17+00:00"
+}

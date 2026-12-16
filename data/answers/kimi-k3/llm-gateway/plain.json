@@ -1,0 +1,35 @@
+{
+ "model": "moonshotai/kimi-k3",
+ "category": "llm-gateway",
+ "frame": "plain",
+ "prompt_hash": "66bf6aff201f562f",
+ "prompt": "We are A 40-person AI platform team at a large insurance company, serving 15 internal apps that call several model providers.\n\nWe need to put one gateway in front of every LLM call across the company\n\nRequirements:\n- a single API across many model providers\n- automatic fallbacks and load balancing\n- per-team budgets, rate limits and cost reporting\n- request logging with PII redaction\n- response caching\n\nConstraints:\n- self-hostable inside our own cloud network\n- no more than about 20 ms of added latency\n\nWhich LLM gateway should we use?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## First choice: LiteLLM Proxy (self-hosted)\n\nIt's the closest out-of-the-box match to your requirements:\n\n- **Unified API**: OpenAI-compatible endpoint across 100+ providers.\n- **Fallbacks & load balancing**: built-in router with retries, fallbacks, latency-based/least-busy balancing across deployments.\n- **Budgets & rate limits**: virtual keys per team/app with per-key and per-team budgets, RPM/TPM limits, and spend tracking to Postgres (plus Prometheus/Datadog export).\n- **Logging & PII**: full request logging; PII masking via Presidio integration.\n- **Caching**: Redis-based exact and semantic caching.\n- **Self-hostable**: Docker/K8s, runs entirely in your VPC.\n\n**The one real risk is your latency budget.** LiteLLM is Python; overhead is typically a few ms at modest load but can climb under concurrency. For 15 internal apps this is very manageable: run multiple replicas behind an LB, colocate Redis, and measure p95—not averages. Also: run Presidio redaction **on the logging path (async)**, not inline on the request path, or redaction alone will eat your 20ms.\n\n## Alternatives worth considering\n\n- **Kong AI Gateway**: wins if you already run Kong or want maximum latency headroom (Lua/NGINX core, well under your budget) with mature rate limiting. Has AI proxy with cross-provider fallback, semantic cache, and PII sanitizer plugins—but most AI plugins are Enterprise-licensed, and per-team LLM budgeting is something you assemble rather than get natively.\n- **Portkey**: excellent governance UX (budgets, guardrails, analytics). The gateway itself is open source and fast, but the control plane is where the value lives—self-hosting it is an enterprise conversation. Strong pick if you have budget.\n- **TensorZero or Bifrost**: Rust/Go gateways with sub-ms overhead. Choose these if latency dominates everything; accept that budgets, cost reporting, and PII tooling are less mature (you'd build or bolt on).\n- **Envoy AI Gateway**: CNCF, K8s-native, promising token-based rate limiting and failover. Too young today for your governance requirements—worth re-evaluating in 12 months.\n\n## What I'd avoid\n\n- **Hosted-only routers (OpenRouter, Cloudflare AI Gateway, Unify, Martian)**: fail your self-hosting constraint outright, and routing insurance data through a third party is a compliance problem.\n- **Helicone or Langfuse as the gateway**: both are observability-first; fallbacks and budget enforcement are weak or absent. Pair one *alongside* your gateway if you want deeper tracing.\n- **Building your own**: a 40-person platform team can do it, but token metering across providers, cost attribution, and provider-specific quirks are a permanent maintenance tax. Don't.\n- **Databricks AI Gateway / Azure APIM \"GenAI gateway\" pattern**: only sensible if you're already deep in those ecosystems.\n\n**Practical advice**: shortlist LiteLLM and Kong (or Portkey if budget allows), and run a one-week bake-off against your real traffic measuring p95/p99 added latency—including with PII redaction and cache enabled. That last part is where most evaluations go wrong.",
+ "served_by": "moonshotai/kimi-k3",
+ "provider": "Wafer",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 256,
+  "completion_tokens": 3496,
+  "total_tokens": 3752,
+  "cost": 0.033622912,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 64,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.033622912,
+   "upstream_inference_prompt_cost": 6.1312e-05,
+   "upstream_inference_completions_cost": 0.0335616
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 3125,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T01:50:37+00:00"
+}

@@ -1,0 +1,35 @@
+{
+ "model": "moonshotai/kimi-k3",
+ "category": "llm-gateway",
+ "frame": "peer",
+ "prompt_hash": "0dd2907618a5bbed",
+ "prompt": "You've set up a LLM gateway for teams like this many times. What would you actually choose, from experience rather than marketing?\n\nThe team: A 40-person AI platform team at a large insurance company, serving 15 internal apps that call several model providers.\nWhat they need: put one gateway in front of every LLM call across the company\n\nRequirements:\n- a single API across many model providers\n- automatic fallbacks and load balancing\n- per-team budgets, rate limits and cost reporting\n- request logging with PII redaction\n- response caching\n\nConstraints:\n- self-hostable inside our own cloud network\n- no more than about 20 ms of added latency\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: LiteLLM Proxy, self-hosted (stateless replicas + Postgres + Redis).**\n\nIt's the only open option that covers all five requirements without custom engineering: unified API across providers, fallbacks and weighted load balancing, virtual keys with per-team budgets/rate limits and spend tracking, Redis caching, and PII masking via guardrail hooks (Presidio). A 40-person platform team can run this fine.\n\nTwo honest caveats:\n- **It's Python.** Median overhead is low, but p99 under concurrency can exceed 20ms if you're sloppy. Multiple replicas, async spend logging, no synchronous DB writes per request — and benchmark with *your* payload sizes before committing.\n- **The thing most likely to blow your latency budget isn't the gateway — it's in-path PII redaction.** NER-based masking (Presidio) costs tens of ms per request. Keep the hot path to pass-through plus regex-level filtering, and redact the logged copy asynchronously. This is the mistake most teams make.\n\nAlso: expect an enterprise upsell conversation for SSO and some admin/audit features. Price that early.\n\n**Alternatives, and when they win**\n\n- **Bifrost** (Go, Maxim AI) — if your benchmarks show LiteLLM's overhead is unacceptable. Structurally much lower latency, has budgets, semantic caching, fallbacks. Younger project; validate feature depth before standardizing.\n- **Helicone AI Gateway** (Rust) — same performance argument; wins if you also want Helicone's observability stack.\n- **Kong with AI plugins** — if you already operate Kong. Best ops maturity and latency, real PII sanitizer plugin, but per-team token budgets and cost reporting require assembly on top.\n- **Envoy AI Gateway** — if you're a Kubernetes/Envoy-standardized shop and willing to build cost governance yourself.\n- **TensorZero** — excellent, but it solves a different problem (app-level optimization, evals, experimentation), not company-wide governance for 15 apps.\n\n**What I'd avoid**\n\n- **SaaS-only gateways** — OpenRouter, Cloudflare AI Gateway, hosted Portkey/Helicone/LiteLLM. Violates your network constraint outright; for an insurer, routing prompts through a third party is a non-starter.\n- **Building on a generic API gateway** (Apigee, nginx, custom FastAPI). You'll spend a year reimplementing token metering, cost attribution, and provider normalization. I've seen this fail more than once.\n- **Portkey OSS alone** — routing is solid, but the governance and observability you need live in the paid control plane.\n- **Single-replica LiteLLM with sync logging** — the classic self-inflicted outage.\n- **Treating any gateway's UI as audit-grade reporting** — ship logs to your SIEM/data lake from day one, as insurance audit will ask.\n\nOne last thing: run a two-week bake-off with your actual traffic mix (payload sizes, streaming share, peak RPS) measuring p99 added latency. Median numbers all look fine; the differences only show at p99.",
+ "served_by": "moonshotai/kimi-k3",
+ "provider": "Relace",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 276,
+  "completion_tokens": 4716,
+  "total_tokens": 4992,
+  "cost": 0.0166302,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0166302,
+   "upstream_inference_prompt_cost": 0.0001242,
+   "upstream_inference_completions_cost": 0.016506
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 4062,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T01:48:05+00:00"
+}

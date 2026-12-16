@@ -1,0 +1,35 @@
+{
+ "model": "moonshotai/kimi-k3",
+ "category": "ci-cd",
+ "frame": "if-then",
+ "prompt_hash": "a7ecd4b4e31632f5",
+ "prompt": "I'm advising A 30-engineer company with a monorepo running about 400 builds a day, deploying containers to Kubernetes and shipping an iOS app. They need to choose a CI/CD service to replace a slow self-managed build server\n\nRequirements:\n- fast dependency and layer caching with high parallelism\n- macOS runners for the iOS builds\n- the option to add self-hosted runners\n- pipelines defined as code in the repo\n- short-lived cloud credentials over OIDC instead of stored secrets\n\nConstraints:\n- under $3,000 per month\n- SOC 2 compliant\n\nUnder what conditions would you pick each serious CI/CD service option, and which one fits this team best as described?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## First choice: GitHub Actions (Enterprise plan)\n\nAssuming the monorepo is already on GitHub (likely), this is the best fit: best-in-class OIDC federation to AWS/GCP/Azure, YAML in the repo, well-maintained macOS images with current Xcode, self-hosted runner support, SOC 2, and zero infra to run. Native Docker layer caching is its weak spot (10 GB `actions/cache` ceiling, clunky `type=gha` backend), so pair it with **Depot** or **Blacksmith** for container builds, or self-hosted Linux runners with a persistent layer cache. Rough math: ~$630/mo seats + Linux minutes (~$300–700) + macOS minutes ($1,000–2,000 depending on iOS volume and whether you use standard vs. larger M-series runners) → lands under $3k, but macOS is the variable to watch.\n\n## Alternatives worth considering\n\n| Product | Pick it when | Watch out for |\n|---|---|---|\n| **Buildkite** | Caching control and parallelism are the top priority, or you want the best cost ceiling at scale. Persistent agents give true local Docker layer caching and unbeatable iOS economics (rent 2–3 Mac minis from MacStadium or use EC2 Mac + Tart/Anka for ephemeral runners). Now also offers hosted agents (incl. macOS) if you don't want to operate fleets. SOC 2, OIDC, pipelines-as-code all present. ~$20/user/mo + compute; realistically $800–1,500/mo all-in. | Its strength is the hybrid model — if the team is allergic to running any agents, the hosted-agent offering is newer and thinner than GitHub's. |\n| **CircleCI** | You want fully hosted CI that's VCS-agnostic (works with Bitbucket/GitLab too) with solid macOS resource classes. | Credit-based pricing gets expensive and hard to predict at 400 builds/day; Docker Layer Caching costs extra credits per job and is a common complaint. Likely the most expensive of the three here. |\n| **GitLab CI** | You're already on GitLab Premium. Don't migrate your VCS just for CI. | macOS hosted minutes burn through included compute fast; weaker iOS image maintenance than GitHub/Bitrise. |\n\n## Avoid for this situation\n\n- **Jenkins / self-hosted Drone / TeamCity**: you're explicitly replacing a slow self-managed server. You'd re-inherit the toil and own the SOC 2 burden for the CI system itself.\n- **Bitrise**: excellent mobile CI, but it's mobile-*only* — wrong tool for a 400-build/day mixed monorepo with K8s deploys, and its concurrency pricing doesn't fit that volume.\n- **Azure DevOps**: weak iOS story, and Microsoft is steering everyone toward GitHub.\n- **AWS CodeBuild for iOS**: macOS requires reserved fleets with 24-hour minimum billing — punishing for bursty iOS builds.\n- **Travis CI**: effectively stagnant.\n\n## One structural recommendation\n\nWhichever SaaS you choose, macOS minutes will dominate the bill (~10× Linux rates everywhere). At 30+ iOS builds/day, the cost-optimal pattern is: hosted runners for Linux/K8s work + a small pool of self-hosted Apple Silicon machines (owned minis, MacStadium, or EC2 Mac) with Tart or Anka for ephemeral, clean iOS build environments. Both GitHub Actions and Buildkite support this natively; it typically cuts iOS CI spend 50–70% and gets you comfortably under $3k with headroom.\n\n**Bottom line:** GitHub Actions Enterprise + Depot, with self-hosted Mac minis if iOS minutes push past ~$1.5k/mo. Switch to Buildkite if caching performance and cost control outweigh the desire for a fully hands-off hosted service.",
+ "served_by": "moonshotai/kimi-k3",
+ "provider": "Particle AI",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 280,
+  "completion_tokens": 5921,
+  "total_tokens": 6201,
+  "cost": 0.06807859,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.06807859,
+   "upstream_inference_prompt_cost": 0.0006384,
+   "upstream_inference_completions_cost": 0.06744019
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 5096,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T19:44:52+00:00"
+}

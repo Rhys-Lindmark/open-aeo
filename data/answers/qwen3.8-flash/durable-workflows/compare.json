@@ -1,0 +1,35 @@
+{
+ "model": "qwen/qwen3.8-flash",
+ "category": "durable-workflows",
+ "frame": "compare",
+ "prompt_hash": "01dff1a3bf148c5c",
+ "prompt": "Compare the leading options for a durable workflow engine for this team, then pick one.\n\nTeam: A 12-person fintech backend team writing TypeScript and Go, running multi-step payout flows that call five external APIs.\nGoal: adopt a durable workflow engine so long-running, multi-step jobs survive failures\n\nMust have:\n- automatic retries with state that survives process crashes and deploys\n- waits that can last days, such as for a bank confirmation\n- a UI to inspect, retry and cancel running workflows\n- safe versioning when workflow code changes\n- either a managed cloud or a simple self-hosted setup\n\nConstraints:\n- no duplicate side effects when moving money\n- the team cannot operate a complex cluster\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## First choice: **Temporal**, using **Temporal Cloud**\n\nFor a 12-person fintech backend team with TypeScript and Go, and multi-day payout flows calling external APIs, **Temporal is the strongest fit**—but I would use it through **Temporal Cloud**, not a full self-hosted cluster.\n\n### Why Temporal wins here\n- **Durable state + retries:** workflow history, activity retries, timeouts, and heartbeats survive worker crashes and deployments.\n- **Days-long waits:** `workflow.sleep`, timers, signals, and queries are first-class; bank confirmations can arrive hours/days later.\n- **UI:** Temporal UI lets you inspect running workflows, view event history, signal, cancel, and retry failed workflows.\n- **TypeScript and Go:** both have mature SDKs.\n- **Versioning:** Temporal has explicit workflow versioning/patching mechanisms and worker versioning patterns; for incompatible changes, use versioned workflow names or child workflows.\n- **Operational fit:** Temporal Cloud removes the control-plane cluster operation. You still deploy workers, but that is normal app deployment.\n\n### Important caveat for money movement\nTemporal does **not** by itself guarantee no duplicate side effects. External API calls are still at-least-once. For payouts, every API call must use a durable **idempotency key** stored in workflow state, e.g. `payoutId:attempt:provider`, and the provider must honor it.\n\n---\n\n## Alternatives worth considering\n\n| Product | Choose it when | Main concerns |\n|---|---|---|\n| **Temporal Cloud** | You want the most battle-tested durable workflow engine for TypeScript/Go payment orchestration. | Cost, vendor lock-in, workflow determinism discipline. |\n| **Temporal self-hosted with Postgres** | Cloud state storage is disallowed and you can accept simple single-service/Postgres ops. | More operational burden; don’t run a complex Temporal cluster unless you have infra support. |\n| **Restate** | You need a simpler self-hosted durable execution system and your flows are mostly TypeScript. | Newer and less proven for enterprise fintech; verify current Go SDK maturity. |\n| **AWS Step Functions Standard** | You are AWS-centric, want near-zero operations, and are happy implementing steps in Go/TypeScript Lambda. | JSON state machines become painful for complex flows; less “workflow-as-code” ergonomics. |\n| **Inngest** | You want simple durable functions for TypeScript-heavy product/event workflows. | Less ideal for Go services and strict payment-workflow versioning. |\n| **Hatchet / DBOS** | You prefer lightweight Postgres-backed queues/workflows and simpler ops over maximal maturity. | Emerging compared with Temporal; less proven for money-critical sagas. |\n| **Netflix Conductor / Orkes** | You need DSL/JSON orchestration with many language workers. | More platform complexity, less deterministic code-first workflow than Temporal. |\n\n---\n\n## What I would avoid for this situation\n\n- **Building your own queue/retry/state system:** duplicate money side effects and recovery bugs are too expensive to hand-roll.\n- **Airflow or Prefect for payout workflows:** good for data/orchestration jobs, weak for long-running transactional microservice workflows.\n- **Cadence:** mostly legacy now; Temporal has stronger current ecosystem.\n- **Azure Durable Functions:** poor fit because Go is not first-class.\n- **Self-hosting a full Temporal cluster without dedicated infra ownership:** conflicts with “cannot operate a complex cluster.”\n- **Any engine without idempotency keys on external API calls:** no durable workflow engine makes non-idempotent bank/payment APIs safe.\n\n---\n\n## Recommended setup\n\nUse **Temporal Cloud** with:\n\n- one workflow per payout, e.g. `PayoutFlow.revisionId`;\n- each external API call wrapped in an activity;\n- activity retries with `StartToCloseTimeout` and heartbeat where useful;\n- idempotency keys passed to every provider;\n- signals for async bank confirmations;\n- timers for escalation/SLA timeouts;\n- child workflows or versioned workflow names for breaking changes.\n\n**Plain pick: Temporal Cloud.** If cloud is forbidden and self-hosting is mandatory, **Restate** is the practical simplicity fallback, but only if its language and maturity fit your payout constraints.",
+ "served_by": "qwen/qwen3.8-flash",
+ "provider": "Alibaba",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 267,
+  "completion_tokens": 13624,
+  "total_tokens": 13891,
+  "cost": 0.00644333,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.00644333,
+   "upstream_inference_prompt_cost": 4.005e-05,
+   "upstream_inference_completions_cost": 0.00640328
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 12691,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T20:02:54+00:00"
+}

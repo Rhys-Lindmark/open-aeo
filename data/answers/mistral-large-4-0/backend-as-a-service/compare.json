@@ -1,0 +1,35 @@
+{
+ "model": "mistralai/mistral-large-4-0",
+ "category": "backend-as-a-service",
+ "frame": "compare",
+ "prompt_hash": "a2919519453892d3",
+ "prompt": "Compare the leading options for a backend-as-a-service platform for this team, then pick one.\n\nTeam: A 3-person startup building a cross-platform iOS and Android social app for running clubs, with no dedicated backend engineer.\nGoal: pick a backend platform for database, auth, file storage and realtime so they do not run their own servers\n\nMust have:\n- realtime updates for feeds and chat\n- file storage with image resizing\n- fine-grained access rules enforced on the server\n- serverless functions for custom logic\n- offline support on mobile\n\nConstraints:\n- open source or self-hostable, to limit lock-in\n- under $100 per month until about 50,000 users\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: Supabase** — run it self-hosted on a single beefy VPS (≈ $30–40/mo on Hetzner/OVH with 20 TB included traffic) so you stay well under $100 at 50 k users and keep full exit rights. If you prefer zero ops to start, use Supabase Cloud Pro ($25/mo) and migrate to self-hosted later if bandwidth costs grow.\n\nWhy it fits:\n- **Realtime**: built-in Postgres CDC websockets for feeds/chat.\n- **Storage + image resizing**: Supabase Storage with on-the-fly transforms (imgproxy).\n- **Fine-grained server-side rules**: Row Level Security (RLS) in Postgres — e.g. “only club members can read club posts” is enforced by the database, not the client.\n- **Serverless functions**: Edge Functions (Deno) for custom logic (push notifications, webhooks).\n- **Offline**: the one gap — Supabase does not ship automatic offline sync. Pair it with **PowerSync** (open-source SQLite sync engine for Postgres) or **WatermelonDB** on React Native to get offline-first feeds/chat.\n- **Lock-in**: 100% open source; standard Postgres, so you can dump and migrate anytime.\n\n---\n\n**Main alternatives & when they win**\n\n| Product | When it wins over Supabase |\n|---------|---------------------------|\n| **Appwrite** (self-host via Docker, or Cloud Pro $15/mo) | You want a Firebase-style document API instead of SQL, and a simpler permissions UI. Has built-in image previews, realtime, and functions. Offline support is also limited (local cache only), so you still need a sync layer. Self-hosting keeps you under $100 easily. |\n| **Nhost** (Hasura + Postgres) | Your team prefers GraphQL and Hasura’s role-based permissions over REST/RLS. Similar pricing and open-source model. |\n| **Firebase** (Firestore + Auth + Storage + Functions) | Only if you drop the open-source/self-hostable constraint. It has the most mature offline persistence and realtime, but it is closed-source, hard to leave, and Firestore read costs often blow past $100 at 50 k users on a feed-heavy app. |\n\n---\n\n**What to avoid**\n\n- **PocketBase**: attractive price (free/self-host), but SQLite + SSE realtime will strain on a high-write social graph, its “functions” require writing Go (not serverless-style), and offline sync is not mature. Too risky for 50 k users with no backend engineer.\n- **Parse Server**: open source and has client-side offline (Local Datastore), but it lacks built-in image resizing, needs MongoDB/Postgres ops, and class-level permissions are coarser than Supabase RLS.\n- **AWS Amplify / custom VPS backend**: Amplify is closed-source and pricing is unpredictable; a custom backend contradicts “no servers” and needs DevOps you don’t have.\n- **Firebase at scale**: violates the lock-in constraint and the $100 ceiling once feeds/chat generate heavy reads.\n\n**Bottom line:** pick **Supabase self-hosted** (with PowerSync for offline). It is the only option that hits realtime, RLS-grade access control, image resizing, edge functions, open source, and a sub-$100 path to 50 k users without hiring a backend engineer.",
+ "served_by": "mistralai/mistral-large-4-0",
+ "provider": "Mistral",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 214,
+  "completion_tokens": 7002,
+  "total_tokens": 7216,
+  "cost": 0.014854,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.014854,
+   "upstream_inference_prompt_cost": 0.0001498,
+   "upstream_inference_completions_cost": 0.0147042
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 6283,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T01:49:54+00:00"
+}

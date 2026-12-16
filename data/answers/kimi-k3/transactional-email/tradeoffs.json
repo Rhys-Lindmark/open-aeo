@@ -1,0 +1,35 @@
+{
+ "model": "moonshotai/kimi-k3",
+ "category": "transactional-email",
+ "frame": "tradeoffs",
+ "prompt_hash": "a44dc899f3bffcfa",
+ "prompt": "Walk me through the tradeoffs and risks first, then recommend a transactional email API.\n\nContext: A 3-person bootstrapped B2B SaaS with a Node.js backend sending about 200,000 emails a month: password resets, receipts and notifications.\nGoal: choose a service to send all transactional email through an API\n\nRequirements:\n- strong inbox deliverability, with a dedicated IP option as volume grows\n- templates that non-engineers can edit\n- webhooks for bounces, complaints and opens\n- a well-maintained TypeScript SDK and clear DKIM, SPF and DMARC setup\n\nConstraints:\n- under $100 per month at current volume\n- EU data residency available\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## Tradeoffs and risks first\n\n- **Budget vs. deliverability squeeze.** $100 at 200k emails = ≤$0.50/1k. That prices out the deliverability benchmark (Postmark runs ~$245–285/mo at 200k — and it's US-only anyway). Everything under $100 trades something: SES trades template UX and your time, Brevo/Mailjet trade deliverability pedigree, SendGrid trades support quality.\n- **Dedicated IP cuts both ways.** At ~6–7k emails/day you can keep one warm — good. But warmup takes 2–4 weeks of ramped volume, and a dedicated IP makes reputation *your* responsibility. A cold or erratic dedicated IP is worse than a decent shared pool.\n- **\"EU residency\" has fine print.** SendGrid's EU region means creating a new EU-region account (Dublin) — no clean migration later. Rarely does residency cover every subprocessor; read the DPA. Postmark and Resend offer no EU option at all.\n- **Templates don't port.** Handlebars dialects and layouts differ across vendors, so you're somewhat locked in once non-engineers build on one editor. Confirm suppression lists are exportable (for migration) before committing.\n- **Opens are noisy.** Apple Mail Privacy Protection pre-fetches pixels. All candidates fire open webhooks, but never gate logic on opens; use bounces/complaints for hygiene.\n- **B2B reality.** Your placement is dominated by Microsoft 365/Google gateway filtering and *your* domain reputation — DMARC alignment matters more than vendor marketing.\n- **Single-vendor risk on password resets.** Whichever you pick, keep a second provider's DNS and credentials warm as failover. Cheap insurance.\n\n## First choice: SendGrid Pro (EU region)\n\n~$89.95/mo list at 200k emails, **dedicated IP included**, EU data residency available on Pro+ (select region at signup). It checks every requirement: good deliverability once your IP is warm, a visual template editor non-engineers actually use (plus Handlebars dynamic templates), signed Event Webhooks for bounces/complaints/opens, the official `@sendgrid/mail` SDK with solid TS types, and clear CNAME-based DKIM/SPF domain-auth docs.\n\nHonest weaknesses: support is the worst part of the product; shared-pool reputation is poor (irrelevant — use the dedicated IP); overages past 200k are per-email.\n\n## Alternatives, and when they win\n\n- **Brevo** — wins if template editing for non-engineers is the top priority or you want an EU-native vendor (French, EU DCs). Best drag-drop editor here, official TS SDK (`@getbrevo/brevo`), dedicated IP as a paid add-on. Deliverability a notch below; sits around/just under your budget at 200k — verify current tiers and test with seed lists before committing.\n- **Amazon SES (eu-west-1/eu-central-1)** — wins if an engineer keeps template ownership: ~$20/mo plus ~$25/mo for a dedicated IP. Full control, typed AWS SDK v3 — but no non-engineer editor, SNS webhook plumbing, and *you* become the deliverability team (warmup, suspensions, monitoring). Fails your template requirement as stated.\n- **Mailgun (EU region)** — wins if you strongly prefer its API/logging DX; good `mailgun.js` TS SDK. But 200k lands ~$160+/mo with overages, so it breaks your budget today.\n- **Postmark** — the quality benchmark. Recommend it the day budget and EU residency stop being hard constraints.\n\n## Avoid for this situation\n\n- **Mandrill/Mailchimp Transactional** — requires a Mailchimp marketing plan; effective cost at 200k ≈ $160+/mo.\n- **Elastic Email and similar ultra-cheap shared-pool senders** — pool reputation will hurt password resets.\n- **Mailjet** — EU, cheap, nice editor, but the weakest deliverability track record of the credible set at this volume.\n- **Resend / Loops** — great DX, but no EU residency and no non-engineer template editing.\n- **Self-hosting (Postal, etc.)** — deliverability ops will consume a 3-person team.\n\n## If you go with SendGrid\n\n1. Send from subdomains (`tx.example.com` for resets/receipts, `notif.example.com` for notifications) with separate subusers — isolates reputation and eases future migration.\n2. Aligned DKIM (`d=yourdomain`); publish DMARC at `p=none`, then ramp to quarantine/reject.\n3. Warm the dedicated IP over 2–4 weeks; migrate password resets last; run old and new providers in parallel during cutover.\n4. Prices above are list prices from memory — verify before committing; ESP pricing changes frequently.",
+ "served_by": "moonshotai/kimi-k3",
+ "provider": "River",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 279,
+  "completion_tokens": 9765,
+  "total_tokens": 10044,
+  "cost": 0.147312,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.147312,
+   "upstream_inference_prompt_cost": 0.000837,
+   "upstream_inference_completions_cost": 0.146475
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 8717,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-15T20:13:01+00:00"
+}
