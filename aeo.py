@@ -68,6 +68,9 @@ def load_toml(path: Path) -> dict:
 
 CATEGORY_KEYS = ["slug", "name", "group", "category", "headline", "buyer", "need", "requirements", "constraints"]
 GROUPS = ["Developer tools", "AI infrastructure", "Business software", "Personal"]
+# Home page sections, by group. Within a section, categories follow their `order` field.
+SECTIONS = {"AI infrastructure": "Dev tools & AI infrastructure", "Developer tools": "Dev tools & AI infrastructure",
+            "Business software": "Everything else", "Personal": "Everything else"}
 
 
 def load_categories() -> list[dict]:
@@ -157,6 +160,8 @@ def check() -> int:
             # Matched scenarios copy another tracker's facts, which may leave a list empty.
             if not isinstance(c.get(k), list) or (not c.get(k) and not c.get("matches")):
                 problems.append(f"{c['_file']}: '{k}' must be a non-empty list")
+        if not c.get("matches") and not isinstance(c.get("order"), int):
+            problems.append(f"{c['_file']}: needs an integer 'order' (position on the home page)")
         if c.get("matches") and c["matches"] not in {x["slug"] for x in cats if not x.get("matches")}:
             problems.append(f"{c['_file']}: matches unknown category '{c['matches']}'")
     frames, instructions = load_frames()
@@ -717,6 +722,7 @@ def cmd_score(args) -> int:
                 pair_total[k] += 1
                 pair_same[k] += int(top_by_model[m1] is not None and top_by_model[m1] == top_by_model[m2])
         cat_meta = {k: c[k] for k in CATEGORY_KEYS}
+        cat_meta.update(order=c.get("order", 999), section=SECTIONS[c["group"]])
         if c.get("matches"):
             matched[c["matches"]] = {"slug": c["slug"], "source_id": c.get("source_id"), "answers": len(crow),
                                      "valid": n_valid, "models": len(model_scores),
@@ -741,6 +747,7 @@ def cmd_score(args) -> int:
             "baseline": baselines.get(c["slug"]), "answers": answers_out,
         }, ensure_ascii=False, separators=(",", ":")))
 
+    summary_cats.sort(key=lambda sc: (sc["order"], sc["slug"]))
     for sc in summary_cats:
         sc["matched"] = matched.get(sc["slug"])
         if sc["matched"]:

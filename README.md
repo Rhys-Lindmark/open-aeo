@@ -2,7 +2,7 @@
 
 **When you ask an AI what to buy, what does it recommend?**
 
-Live results: **[ai.rhyslindmark.com/aeo](https://ai.rhyslindmark.com/aeo)**
+Live results: **[ai.rhyslindmark.com/aeo](https://ai.rhyslindmark.com/aeo/)**. The site is for reading the findings; this repo is for checking or extending them.
 
 AEO is *answer engine optimization*: how products show up in AI answers. This repo is an
 open, rerunnable study of it. For each category we describe one realistic buyer situation

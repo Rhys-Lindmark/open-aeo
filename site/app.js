@@ -99,6 +99,17 @@
     return out;
   }
 
+  // Categories arrive sorted by their `order` field; split them into home page sections.
+  function sections(items) {
+    const out = [];
+    for (const it of items) {
+      const name = it.c.section || 'Categories';
+      if (!out.length || out[out.length - 1][0] !== name) out.push([name, []]);
+      out[out.length - 1][1].push(it);
+    }
+    return out;
+  }
+
   // ---------------------------------------------------------------- home --
   function home() {
     const d = state.data;
@@ -147,13 +158,15 @@
         <select id="group" aria-label="Group">${groups.map((g) => `<option ${g === state.group ? 'selected' : ''}>${esc(g)}</option>`).join('')}</select>
         ${setPicker()}
       </div>
-      ${shown.length ? `<div class="grid">${shown.map(({ c, products, models: ms, cmp }) => `
+      ${shown.length ? sections(shown).map(([name, items], i) => `
+        ${i ? '<hr class="divider">' : ''}<h2 class="section">${esc(name)}</h2>
+        <div class="grid">${items.map(({ c, products, models: ms, cmp }) => `
         <a class="card" href="#/c/${esc(c.slug)}">
           <div class="group">${esc(c.group)}</div>
           <h3>${esc(c.headline)}</h3>
           ${rankList(products, 3, baseMap(c), cmp)}
           <div class="foot">${c.valid}/${c.answers} answers scored · ${ms.length} models · ${c.distinct_top_picks} different top picks</div>
-        </a>`).join('')}</div>` : '<p class="muted">No matches.</p>'}`;
+        </a>`).join('')}</div>`).join('') : '<p class="muted">No matches.</p>'}`;
 
     const qi = app.querySelector('#q');
     qi.addEventListener('input', () => { state.q = qi.value; const pos = qi.selectionStart; home(); const n = app.querySelector('#q'); n.focus(); n.setSelectionRange(pos, pos); });
