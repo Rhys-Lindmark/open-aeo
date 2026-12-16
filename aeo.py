@@ -70,11 +70,11 @@ def load_toml(path: Path) -> dict:
 CATEGORY_KEYS = ["slug", "name", "group", "category", "headline", "buyer", "need", "requirements", "constraints"]
 GROUPS = ["Developer tools", "AI infrastructure", "Business software", "Personal"]
 # Home page sections, by group. Within a section, categories follow their `order` field.
-SECTIONS = {"AI infrastructure": "Dev tools & AI infrastructure", "Developer tools": "Dev tools & AI infrastructure",
-            "Business software": "Everything else", "Personal": "Everything else"}
+SECTIONS = {"AI infrastructure": "Dev tools", "Developer tools": "Dev tools",
+            "Business software": "Business software", "Personal": "Personal"}
 
 
-def load_categories() -> list[dict]:
+def load_categories(include_archived: bool = False) -> list[dict]:
     # categories/matched/ holds scenarios restated from another tracker's questions
     # ("matches" names our own category). They are scored like any category but shown
     # only as the basis for the comparison, not as separate cards.
@@ -82,6 +82,9 @@ def load_categories() -> list[dict]:
     for p in sorted((ROOT / "categories").glob("*.toml")) + sorted((ROOT / "categories" / "matched").glob("*.toml")):
         c = load_toml(p)
         c["_file"] = p.name
+        # archived = true: kept in the repo with its answers, but not run, scored or shown.
+        if c.get("archived") and not include_archived:
+            continue
         cats.append(c)
     return cats
 

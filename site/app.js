@@ -182,7 +182,6 @@
         ${i ? '<hr class="divider">' : ''}<h2 class="section">${esc(name)}</h2>
         <div class="grid">${items.map(({ c, products, models: ms, cmp }) => `
         <a class="card" href="#/c/${esc(c.slug)}">
-          <div class="group">${esc(c.group)}</div>
           <h3>${esc(c.headline)}</h3>
           ${rankList(products, 3, baseMap(c), cmp)}
         </a>`).join('')}</div>`).join('') : '<p class="muted">No matches.</p>'}`;
