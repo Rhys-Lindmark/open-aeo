@@ -1,0 +1,23 @@
+{
+ "model": "openai/gpt-6.2-sol",
+ "category": "durable-workflows",
+ "frame": "compare",
+ "prompt_hash": "01dff1a3bf148c5c",
+ "prompt": "Compare the leading options for a durable workflow engine for this team, then pick one.\n\nTeam: A 12-person fintech backend team writing TypeScript and Go, running multi-step payout flows that call five external APIs.\nGoal: adopt a durable workflow engine so long-running, multi-step jobs survive failures\n\nMust have:\n- automatic retries with state that survives process crashes and deploys\n- waits that can last days, such as for a bank confirmation\n- a UI to inspect, retry and cancel running workflows\n- safe versioning when workflow code changes\n- either a managed cloud or a simple self-hosted setup\n\nConstraints:\n- no duplicate side effects when moving money\n- the team cannot operate a complex cluster\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**Pick Temporal Cloud.** It fits a TypeScript and Go team running payouts that may wait days for a bank confirmation. Temporal persists workflow history across crashes and deploys, retries API calls through Activities, and supports durable timers and signals. The Web UI lets operators inspect, cancel, and reset eligible executions. Use Worker Versioning to keep in-flight workflows on compatible code, and test changes against recorded histories before deploying. Temporal Cloud operates the cluster; your team still deploys the workers.\n\n| Alternative | When it wins |\n|---|---|\n| **AWS Step Functions Standard** | Pick it if you’re already all-in on AWS and prefer managed state machines over writing workflows in Go or TypeScript. It supports durable waits, callback tokens, and versioned definitions. The console supports inspection, stopping, and redrive for eligible failed executions. |\n| **Camunda 8 SaaS** | Pick it if visual BPMN models, human approvals, and an operations console are central to how you manage payouts. Otherwise, BPMN and its deployment model add complexity a 12-person backend team may not need. |\n\n**Money movement needs its own safety guarantee.** No engine makes external API calls exactly-once. Persist a stable idempotency key per payout operation and reuse it across retries and operator resets. If a provider can’t deduplicate requests, reconcile an ambiguous timeout before resubmitting; if you can’t establish the outcome, send it to manual review. Test the case where the provider accepts a transfer but the worker crashes before recording success.\n\n**Avoid** self-hosting Temporal or Camunda given the ops constraint, and don’t build this on BullMQ or a plain queue plus cron: you’d own the durable coordination, versioning, and recovery tooling. Also avoid **Step Functions Express** for this flow: its five-minute limit rules out multi-day waits.",
+ "via": "codex",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "gpt-6.2-sol",
+ "provider": "OpenAI (ChatGPT subscription via Codex CLI)",
+ "finish_reason": "stop",
+ "usage": {
+  "input_tokens": 677,
+  "cached_input_tokens": 0,
+  "cache_write_input_tokens": 0,
+  "output_tokens": 382,
+  "reasoning_output_tokens": 0,
+  "cost": 0.0,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T02:13:57+00:00"
+}

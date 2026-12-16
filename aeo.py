@@ -25,6 +25,7 @@ import os
 import re
 import subprocess
 import sys
+import tempfile
 import time
 
 if sys.version_info < (3, 11):
@@ -276,25 +277,187 @@ def call_claude_code(model: dict, prompt: str, retries: int = 3) -> dict:
     raise RuntimeError(f"failed after {retries} tries: {last}")
 
 
-BACKENDS = {"claude-code": call_claude_code}
+class CodexRateLimited(RuntimeError):
+    """The subscription usage window blocked a request."""
+
+
+CODEX_RATE_LIMIT = re.compile(
+    r"\b429\b|rate.limit|usage.limit|usage cap|quota|out of credits|too many requests", re.I
+)
+CODEX_TRANSIENT = re.compile(
+    r"\b50[02349]\b|timed out|timeout|temporar|overloaded|stream disconnect|"
+    r"stream closed|connection (?:reset|refused|closed)|network error|error sending request",
+    re.I,
+)
+
+
+def codex_answer(process: subprocess.CompletedProcess) -> dict:
+    answer = ""
+    usage = None
+    errors = []
+    for line in process.stdout.splitlines():
+        event = json.loads(line)
+        kind = event.get("type")
+        if kind == "turn.completed":
+            usage = event["usage"]
+        elif kind == "turn.failed":
+            errors.append(event["error"]["message"])
+        elif kind == "error":
+            errors.append(event["message"])
+        elif kind == "item.completed":
+            item = event["item"]
+            if item["type"] == "agent_message":
+                answer = item["text"].strip()
+            elif item["type"] == "error":
+                errors.append(item["message"])
+            elif item["type"] != "reasoning":
+                raise RuntimeError(f"unexpected Codex item: {item['type']}")
+
+    # Exec's JSONL has token usage but no served model or stop reason. Read the
+    # final provider response from Codex's network trace without saving the trace.
+    response = {}
+    diagnostics = []
+    for line in process.stderr.splitlines():
+        match = re.search(r"\b(?:Received message |SSE event: )(\{.*\})$", line)
+        if match:
+            event = json.loads(match[1])
+            if event.get("type") in ("response.completed", "response.incomplete"):
+                response = event["response"]
+        elif "TRACE " not in line:
+            diagnostics.append(line)
+
+    if process.returncode or errors or usage is None or not answer:
+        messages = errors + diagnostics
+        quota = next((message for message in messages if CODEX_RATE_LIMIT.search(message)), None)
+        if quota:
+            raise CodexRateLimited(f"rate limited: {quota[:300]}")
+        detail = errors[-1] if errors else "\n".join(diagnostics[-3:])
+        raise RuntimeError(detail[:300] or f"empty Codex answer (exit {process.returncode})")
+
+    if not response.get("model") or response.get("status") != "completed":
+        raise RuntimeError("Codex did not report a complete provider response with a model")
+    return {
+        "text": answer,
+        "served_by": response["model"],
+        "provider": "OpenAI (ChatGPT subscription via Codex CLI)",
+        "usage": {**usage, "cost": 0.0, "billing": "subscription"},
+        "finish_reason": "stop",
+    }
+
+
+def call_codex(model: dict, prompt: str, retries: int = 3) -> dict:
+    """Run one ephemeral Codex turn using only the existing ChatGPT login."""
+    model_id = model["cli_model"]
+    source = Path(os.environ.get("CODEX_HOME") or Path.home() / ".codex").expanduser().resolve()
+    auth = source / "auth.json"
+    if not auth.is_file():
+        raise RuntimeError("Codex needs an existing file-backed ChatGPT login (codex login)")
+    cache = source / "models_cache.json"
+    if not cache.is_file():
+        raise RuntimeError("Codex model catalog is missing. Open Codex to refresh its model list.")
+    models = json.loads(cache.read_text())["models"]
+    entry = next((item for item in models if item["slug"] == model_id), None)
+    if entry is None:
+        raise RuntimeError(f"{model_id} is absent from the local Codex model catalog")
+
+    # Keep the account's model metadata, overriding only client-side agent tools.
+    # The catalog otherwise forces Code Mode even with the feature disabled.
+    entry.update(tool_mode="direct", shell_type="disabled", experimental_supported_tools=[],
+                 include_skills_usage_instructions=False, include_apps_usage_instructions=False,
+                 include_plugin_usage_instructions=False)
+    entry.pop("apply_patch_tool_type", None)
+    entry.pop("multi_agent_version", None)
+
+    for attempt in range(retries):
+        try:
+            with tempfile.TemporaryDirectory(prefix="aeo-codex-") as directory:
+                root = Path(directory)
+                home = root / "home"
+                state = home / ".codex"
+                cwd = root / "cwd"
+                state.mkdir(parents=True)
+                cwd.mkdir()
+                (state / "auth.json").symlink_to(auth)
+                instructions = root / "instructions.txt"
+                instructions.write_text(CLI_SYSTEM_PROMPT + "\n")
+                catalog = root / "catalog.json"
+                catalog.write_text(json.dumps({"models": [entry]}))
+                env = {
+                    "PATH": os.environ.get("PATH", os.defpath),
+                    "HOME": str(home),
+                    "CODEX_HOME": str(state),
+                    "RUST_LOG": "warn,tungstenite::protocol=trace,codex_api::sse::responses=trace",
+                }
+                cmd = [
+                    "codex", "-a", "never", "exec", "--json", "--color", "never",
+                    "--sandbox", "read-only", "--skip-git-repo-check", "--ephemeral",
+                    "--ignore-user-config", "--ignore-rules", "--model", model_id,
+                    "-c", 'forced_login_method="chatgpt"',
+                    "-c", 'cli_auth_credentials_store="file"',
+                    "-c", 'model_provider="openai"',
+                    "-c", 'web_search="disabled"',
+                    "-c", "mcp_servers={}",
+                    "-c", "project_doc_max_bytes=0",
+                    "-c", "tools.experimental_request_user_input.enabled=false",
+                    "-c", "skills.bundled.enabled=false",
+                    "-c", "skills.include_instructions=false",
+                    "-c", "analytics.enabled=false",
+                    "-c", "model_instructions_file=" + json.dumps(str(instructions)),
+                    "-c", "model_catalog_json=" + json.dumps(str(catalog)),
+                ]
+                for feature in (
+                    "apps", "plugins", "remote_plugin", "hooks", "memories",
+                    "shell_snapshot", "shell_tool", "view_image", "image_generation",
+                    "browser_use", "computer_use", "in_app_browser", "goals",
+                    "multi_agent_v2", "multi_agent", "workspace_dependencies",
+                    "current_time_reminder", "unbounded_connection_retries",
+                ):
+                    cmd.extend(("--disable", feature))
+                process = subprocess.run([*cmd, "-"], input=prompt, cwd=cwd, env=env,
+                                         capture_output=True, text=True, timeout=180)
+                result = codex_answer(process)
+                if result["served_by"] != model_id:
+                    raise RuntimeError(f"Codex served {result['served_by']} for {model_id}")
+                return result
+        except (subprocess.TimeoutExpired, RuntimeError) as error:
+            if isinstance(error, CodexRateLimited):
+                raise
+            if attempt + 1 == retries:
+                if isinstance(error, subprocess.TimeoutExpired):
+                    raise RuntimeError("Codex timed out") from None
+                raise
+            if isinstance(error, RuntimeError) and not CODEX_TRANSIENT.search(str(error)):
+                raise
+            time.sleep(2 ** (attempt + 1))
+    raise ValueError("retries must be positive")
+
+
+BACKENDS = {"claude-code": call_claude_code, "codex": call_codex}
 
 
 def run_parallel(jobs, fn, label: str):
-    done = failed = 0
+    done = failed = skipped = 0
     # Interleave models so concurrent requests spread across providers.
     jobs = sorted(jobs, key=lambda j: sha(str(j["path"])))
     with cf.ThreadPoolExecutor(WORKERS) as ex:
         futs = {ex.submit(fn, j): j for j in jobs}
         for fut in cf.as_completed(futs):
+            if fut.cancelled():
+                skipped += 1
+                continue
             try:
                 fut.result()
                 done += 1
             except Exception as e:  # noqa: BLE001 - report and keep going
                 failed += 1
                 print(f"  {label} failed: {futs[fut]['path']}: {e}", file=sys.stderr)
+                if isinstance(e, CodexRateLimited):
+                    for pending in futs:
+                        pending.cancel()
             if (done + failed) % 25 == 0:
                 print(f"  {label}: {done + failed}/{len(jobs)}", flush=True)
-    print(f"{label}: {done} done, {failed} failed")
+    remaining = f", {skipped} skipped after rate limit" if skipped else ""
+    print(f"{label}: {done} done, {failed} failed{remaining}")
     return failed
 
 
@@ -331,7 +494,8 @@ def answer_jobs(args) -> list[dict]:
                 path = answer_path(model_key(m["id"]), c["slug"], fr["id"])
                 if path.exists() and not args.force:
                     old = json.loads(path.read_text())
-                    if old.get("prompt_hash") == sha(prompt) and old.get("model") == m["id"]:
+                    same_backend = m.get("via") != "codex" or old.get("via") == "codex"
+                    if same_backend and old.get("prompt_hash") == sha(prompt) and old.get("model") == m["id"]:
                         continue
                 jobs.append({"model": m, "cat": c, "frame": fr, "prompt": prompt, "path": path})
     return jobs

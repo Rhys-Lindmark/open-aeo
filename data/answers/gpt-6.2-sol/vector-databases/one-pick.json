@@ -1,0 +1,23 @@
+{
+ "model": "openai/gpt-6.2-sol",
+ "category": "vector-databases",
+ "frame": "one-pick",
+ "prompt_hash": "ad6550ea26fd03e1",
+ "prompt": "If you could recommend only one vector database to A 20-person search and recommendations team at an e-commerce company with about 100 million product and review embeddings., which would it be?\n\nThey need to choose a vector database for semantic search and recommendations in production\n\nRequirements:\n- hybrid keyword and vector search\n- fast metadata filtering\n- p99 query latency under 100 ms\n- managed service with autoscaling\n- multi-tenancy for regional storefronts\n\nConstraints:\n- under $3,000 per month\n- no vendor lock-in on the index format if possible\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: managed OpenSearch on Amazon OpenSearch Service.** It gives a 20-person search team BM25 plus vector search, indexed metadata filters, and the option to isolate regional storefronts with separate indexes. OpenSearch is open source, so you can move to another OpenSearch provider, though I’d keep canonical embeddings and metadata in object storage rather than count on ANN indexes being portable.\n\n**Make the recommendation conditional on a load test.** Provisioned OpenSearch doesn’t offer fully elastic scaling, and I wouldn’t assume OpenSearch Serverless can hit both **p99 <100 ms** and **<$3,000/month** at 100 million embeddings. Test Serverless first if autoscaling is mandatory. Use production-sized data, peak traffic, and real storefront filters; measure end-to-end p99, recall, and total monthly cost. If it misses, I wouldn’t recommend signing for any product on specs alone.\n\n**Alternatives worth testing**\n- **Qdrant Cloud** if filtered vector retrieval dominates and sparse-vector keyword search is sufficient. Verify the plan’s autoscaling and tenant isolation.\n- **Elastic Cloud** if lexical relevance and search tooling matter most and you can relax the budget. Check what its autoscaling covers for search capacity, not just storage.\n\n**Avoid Pinecone for this brief** if index portability matters: you can migrate the source data, but you’ll need to rebuild the index elsewhere. I’d also avoid adding **pgvector** to the production commerce database; don’t put a 100-million-vector search workload in the same failure domain as checkout.",
+ "via": "codex",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "gpt-6.2-sol",
+ "provider": "OpenAI (ChatGPT subscription via Codex CLI)",
+ "finish_reason": "stop",
+ "usage": {
+  "input_tokens": 650,
+  "cached_input_tokens": 0,
+  "cache_write_input_tokens": 0,
+  "output_tokens": 325,
+  "reasoning_output_tokens": 0,
+  "cost": 0.0,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T02:09:30+00:00"
+}

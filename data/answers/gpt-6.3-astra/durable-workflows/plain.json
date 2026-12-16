@@ -1,0 +1,23 @@
+{
+ "model": "openai/gpt-6.3-astra",
+ "category": "durable-workflows",
+ "frame": "plain",
+ "prompt_hash": "ad613d9452781018",
+ "prompt": "We are A 12-person fintech backend team writing TypeScript and Go, running multi-step payout flows that call five external APIs.\n\nWe need to adopt a durable workflow engine so long-running, multi-step jobs survive failures\n\nRequirements:\n- automatic retries with state that survives process crashes and deploys\n- waits that can last days, such as for a bank confirmation\n- a UI to inspect, retry and cancel running workflows\n- safe versioning when workflow code changes\n- either a managed cloud or a simple self-hosted setup\n\nConstraints:\n- no duplicate side effects when moving money\n- the team cannot operate a complex cluster\n\nWhich durable workflow engine should we use?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## First choice: Temporal Cloud\n\nFor a 12-person fintech backend team using TypeScript and Go, I would choose **Temporal Cloud**. It provides mature durable execution semantics without requiring your team to operate the underlying cluster.\n\n| Requirement | Temporal Cloud |\n|---|---|\n| Crash-safe automatic retries | Durable event history and configurable activity retries |\n| Waits lasting days | Durable timers and external signals |\n| Operational UI | Inspect execution history, cancel, reset and rerun workflows |\n| Safe code changes | Worker Versioning and workflow patching |\n| Low operational burden | Managed control plane; you run your application workers |\n| Language support | First-party TypeScript and Go SDKs |\n\nThe main downsides are the learning curve around deterministic workflow code, replay compatibility, and managed-service costs.\n\n## Alternatives worth considering\n\n| Product | When it wins | Main trade-off |\n|---|---|---|\n| **Restate Cloud** | You want a simpler programming model with durable execution and first-class TypeScript and Go support. | Younger ecosystem and less established operational track record than Temporal. |\n| **Inngest** | Your workflows are primarily TypeScript, event-driven, and developer experience is the priority. | Less compelling for complex, mixed-language financial orchestration. |\n| **AWS Step Functions Standard** | You're already deeply invested in AWS and prefer fully managed infrastructure. | Verbose state-machine definitions, AWS lock-in, and a one-year execution limit. |\n| **Camunda 8 SaaS** | Business stakeholders need visual BPMN processes, human approvals, and process governance. | More modeling and platform overhead than a code-first backend team likely needs. |\n\n## Critical caveat: preventing duplicate payouts\n\n**No workflow engine alone guarantees exactly-once external financial side effects.** An API can successfully transfer money while your worker crashes before recording the response.\n\nRegardless of engine:\n\n- Use stable, persisted idempotency keys for every external financial operation.\n- Maintain a transactional payout ledger with uniqueness constraints.\n- Reconcile ambiguous API outcomes before retrying.\n- Route uncertain transactions to manual review when a provider lacks reliable idempotency or status lookup.\n- Treat workflow resets and manual retries as potentially repeating external operations.\n\n## What I would avoid\n\n- **Self-hosted Temporal or Camunda:** Unnecessary infrastructure and operational complexity for your team.\n- **BullMQ, Celery, or plain message queues:** Good task queues, but you would end up building durable orchestration, recovery, and versioning yourself.\n- **A custom database-backed workflow engine:** Too much correctness and maintenance responsibility for money movement.\n- **AWS Step Functions Express:** Short execution limits and unsuitable execution semantics for long-running payouts.\n\n**Bottom line:** Choose **Temporal Cloud**, run your own lightweight workers, and enforce financial idempotency independently of the workflow engine. Evaluate **Restate Cloud** as the strongest alternative if Temporal's programming model feels too heavy.",
+ "via": "codex",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "gpt-6.3-astra",
+ "provider": "OpenAI (ChatGPT subscription via Codex CLI)",
+ "finish_reason": "stop",
+ "usage": {
+  "input_tokens": 670,
+  "cached_input_tokens": 0,
+  "cache_write_input_tokens": 0,
+  "output_tokens": 596,
+  "reasoning_output_tokens": 0,
+  "cost": 0.0,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T02:16:53+00:00"
+}

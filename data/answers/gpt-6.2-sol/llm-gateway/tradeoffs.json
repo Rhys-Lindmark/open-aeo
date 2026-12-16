@@ -1,0 +1,23 @@
+{
+ "model": "openai/gpt-6.2-sol",
+ "category": "llm-gateway",
+ "frame": "tradeoffs",
+ "prompt_hash": "26380650e31d134b",
+ "prompt": "Walk me through the tradeoffs and risks first, then recommend a LLM gateway.\n\nContext: A 40-person AI platform team at a large insurance company, serving 15 internal apps that call several model providers.\nGoal: put one gateway in front of every LLM call across the company\n\nRequirements:\n- a single API across many model providers\n- automatic fallbacks and load balancing\n- per-team budgets, rate limits and cost reporting\n- request logging with PII redaction\n- response caching\n\nConstraints:\n- self-hostable inside our own cloud network\n- no more than about 20 ms of added latency\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: self-hosted LiteLLM Proxy, provided it passes a 20 ms p99 overhead test and a PII logging review.** Put one API in front of every app, but don’t put every call through one deployment.\n\n### Tradeoffs and risks\n\n- **Latency vs. controls.** Budget checks, rate limits, cache lookups, and logging can consume the latency budget before the model sees the request. Measure gateway-added p99 latency against direct calls at expected peak load, including time to first token for streaming. Measure fallback latency separately: a provider timeout can dwarf the gateway overhead.\n- **Resilience vs. data boundaries.** Fail over only among providers, models, and regions approved for the app’s data. A fallback can change output behavior and cost, and retrying a partially streamed response can duplicate output. Run regional replicas so the gateway itself doesn’t become a company-wide failure point.\n- **Visibility vs. privacy.** Log metadata by default. If you need request bodies, redact before they reach any log, trace, or error sink. Log redaction does not redact what goes to the model provider. Start with exact-match caching for approved workloads, scoped to the app or tenant and authorization context; leave it off for sensitive workflows by default.\n\n### Recommendation and alternatives\n\n| Product | When it wins |\n|---|---|\n| **LiteLLM Proxy** | Best starting point for 15 apps: broad OpenAI-compatible provider coverage, routing and fallbacks, team/key budgets and rate limits, spend tracking, and caching. Treat PII-safe logging as a control to build and verify, not a checkbox. Confirm edition requirements and test budget enforcement across replicas. |\n| **Portkey AI Gateway** | Prefer it if you want a more packaged governance and observability experience. Verify that the edition you buy keeps the required gateway, logs, and control-plane data inside your network; a self-hosted gateway alone isn’t enough. |\n| **Kong AI Gateway** | Prefer it if Kong is already your production API platform and you can reuse its operations and security controls. Validate per-team LLM spend controls and reporting in your edition rather than assuming standard API quotas cover them. |\n\n**Avoid** a SaaS-only gateway that puts inference traffic outside your network, a generic reverse proxy that makes you build LLM cost accounting and fallback policy yourself, and company-wide semantic caching at launch. Pilot LiteLLM with one streaming app and one PII-heavy app before committing to the rollout.",
+ "via": "codex",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "gpt-6.2-sol",
+ "provider": "OpenAI (ChatGPT subscription via Codex CLI)",
+ "finish_reason": "stop",
+ "usage": {
+  "input_tokens": 663,
+  "cached_input_tokens": 0,
+  "cache_write_input_tokens": 0,
+  "output_tokens": 515,
+  "reasoning_output_tokens": 0,
+  "cost": 0.0,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T02:09:44+00:00"
+}

@@ -1,0 +1,23 @@
+{
+ "model": "openai/gpt-6.2-sol",
+ "category": "logging-observability",
+ "frame": "if-then",
+ "prompt_hash": "33f553d218a78bef",
+ "prompt": "I'm advising The 6-person SRE team at an 80-person SaaS company running on Kubernetes and producing about 1 TB of logs a day. They need to consolidate logs, metrics and traces onto one observability platform\n\nRequirements:\n- logs, metrics and traces in one place with correlation between them\n- native OpenTelemetry ingestion\n- fast queries over high-cardinality data\n- alerting and SLO tracking\n- per-source control over retention\n\nConstraints:\n- the current bill is too high, so cap spend at about $15,000 per month\n- data stored in a US region\n\nUnder what conditions would you pick each serious observability platform option, and which one fits this team best as described?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: Coralogix, provided a production pilot and a written quote validate the $15,000/month ceiling.** It gives a six-person SRE team a managed platform with native OTLP ingestion, cross-signal correlation, alerting, and SLOs. The deciding factor is whether they can route noisy Kubernetes logs to a cheaper tier, keep incident-critical sources fast to query, and set retention by source. Verify query latency on the cheaper tier rather than assuming it matches the hot tier.\n\nAt **1 TB/day, roughly 30 TB/month**, the budget allows **$0.50 per log GB before metrics, traces, retention, support, or query charges**. Compare all-in quotes using actual telemetry volumes and a peak month—not advertised ingest rates. Require a US data region in the contract.\n\n| Platform | When I’d pick it |\n|---|---|\n| **Grafana Cloud** | Best alternative if the team already knows Prometheus and Grafana. Pick it if Loki meets their incident-query latency targets and the plan supports the source-specific retention they need. Benchmark searches on trace IDs and other high-cardinality fields without turning those fields into Loki labels. |\n| **Elastic Cloud Hosted** | Pick it when fast, flexible log search is the top priority and the team already knows Elastic. Data streams and lifecycle policies give good retention control; model the cost of keeping enough data hot. |\n| **Datadog** | Pick it if turnkey Kubernetes and APM workflows save substantial on-call time, and a quote covering hosts, custom metrics, logs, and APM fits. Test Flex Logs against real incident queries before relying on it for most of the volume. |\n| **New Relic** | Pick it if its unified query workflow and commercial terms produce a better all-in quote. Verify fine-grained retention on the proposed plan, including whether it can be applied by source rather than only by data type. |\n| **Honeycomb** | Pick it if high-cardinality, trace-led debugging matters more than bulk log search. For this team, it becomes a stronger candidate only if they can substantially reduce log volume and still meet the single-platform and retention requirements. |\n\n**Avoid** self-hosting the full observability stack just to lower the vendor bill: upgrades, capacity planning, and incident ownership shift to the same six people. Also avoid paying hot-index prices for every log. Before signing with Coralogix or anyone else, replay a representative incident: pivot from an SLO alert to a trace and its logs, run a high-cardinality search over older data, and verify that two sources expire on different schedules. If the platform can’t pass that test within budget, reduce log volume before committing.",
+ "via": "codex",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "gpt-6.2-sol",
+ "provider": "OpenAI (ChatGPT subscription via Codex CLI)",
+ "finish_reason": "stop",
+ "usage": {
+  "input_tokens": 678,
+  "cached_input_tokens": 0,
+  "cache_write_input_tokens": 0,
+  "output_tokens": 668,
+  "reasoning_output_tokens": 111,
+  "cost": 0.0,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T02:07:06+00:00"
+}

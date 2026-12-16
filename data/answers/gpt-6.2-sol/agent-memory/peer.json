@@ -1,0 +1,23 @@
+{
+ "model": "openai/gpt-6.2-sol",
+ "category": "agent-memory",
+ "frame": "peer",
+ "prompt_hash": "1de48dcd64cda443",
+ "prompt": "You've set up a memory layer for AI agents for teams like this many times. What would you actually choose, from experience rather than marketing?\n\nThe team: A 3-person startup building an AI tutor app for high school students.\nWhat they need: give the tutor long-term memory of each student across sessions\n\nRequirements:\n- stores facts, preferences and progress across sessions\n- automatic extraction, updating and forgetting of memories\n- low-latency retrieval during a live conversation\n- strict per-user isolation and full deletion on request\n- works with any underlying model\n\nConstraints:\n- under $200 per month at 20,000 users\n- GDPR and student-privacy compliant\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: Postgres on Supabase, with a small memory worker you own.** I don’t have firsthand deployment experience, but for a three-person team tutoring minors, I’d choose this over a dedicated memory API. Facts, preferences, and learning progress fit structured records, and owning those records gives you more control over what gets remembered and deleted.\n\n- **Read fast, write asynchronously.** Fetch a compact student profile and relevant skill progress with an indexed query during the conversation. After the session, have a model propose structured updates; validate them before writing. Use expiry rules for stale preferences and explicit updates for progress. Skip vector search until you can show that structured retrieval misses useful context. Keep the schema and worker independent of the model provider.\n- **Make isolation and deletion testable.** Use row-level security for student-facing reads and separately test privileged worker paths. On deletion, stop pending jobs from recreating memories, purge live records and derived copies, and document when backups expire and how restores honor deletions. Review DPAs, retention, and training terms for both hosting and model providers. No product makes the app GDPR- or student-privacy-compliant by itself.\n- **Budget against sessions, not signups.** Under $200/month for the memory layer is plausible with compact records and bounded extraction, but 20,000 users alone isn’t enough to verify it. Load-test reads and price extraction at expected peak session volume before committing.\n\n**Alternatives:** **Neon** wins if you already have auth and background jobs and just want managed Postgres. **Mem0** is worth a pilot if built-in extraction and updates save meaningful engineering time; choose it only after verifying deletion across derived data, data-processing terms, and cost at your actual write volume.\n\n**Avoid:** A vector-first chat archive in **Pinecone** or **Zep/Graphiti** as the default. Neither is a bad product, but retaining and indexing broad conversation history adds sensitive data and deletion work without a clear payoff for remembering what a student prefers or which skills they’ve mastered.",
+ "via": "codex",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "gpt-6.2-sol",
+ "provider": "OpenAI (ChatGPT subscription via Codex CLI)",
+ "finish_reason": "stop",
+ "usage": {
+  "input_tokens": 673,
+  "cached_input_tokens": 0,
+  "cache_write_input_tokens": 0,
+  "output_tokens": 425,
+  "reasoning_output_tokens": 0,
+  "cost": 0.0,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T02:03:37+00:00"
+}

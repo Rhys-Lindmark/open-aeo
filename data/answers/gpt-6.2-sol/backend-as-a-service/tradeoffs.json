@@ -1,0 +1,23 @@
+{
+ "model": "openai/gpt-6.2-sol",
+ "category": "backend-as-a-service",
+ "frame": "tradeoffs",
+ "prompt_hash": "140d52cd8e161689",
+ "prompt": "Walk me through the tradeoffs and risks first, then recommend a backend-as-a-service platform.\n\nContext: A 3-person startup building a cross-platform iOS and Android social app for running clubs, with no dedicated backend engineer.\nGoal: pick a backend platform for database, auth, file storage and realtime so they do not run their own servers\n\nRequirements:\n- realtime updates for feeds and chat\n- file storage with image resizing\n- fine-grained access rules enforced on the server\n- serverless functions for custom logic\n- offline support on mobile\n\nConstraints:\n- open source or self-hostable, to limit lock-in\n- under $100 per month until about 50,000 users\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**Tradeoffs and risks**\n\n- **Offline is the hardest requirement.** Realtime tells a connected app what changed; it doesn’t queue writes or resolve conflicts after a runner loses signal. Decide whether offline means “read cached feeds and draft messages” or “send messages and make edits that sync automatically.” The second is substantially more work.\n- **50,000 users isn’t a cost forecast.** Photo delivery and resizing, feed reads, and concurrent chat connections can push costs past $100 before you hit that number. Model an active club’s usage, set alerts, and cap image sizes and feed history before launch.\n- **Self-hostable is an exit plan, not a day-one plan.** Use a managed service. For private clubs, test that removing a member blocks database reads, realtime updates, and new photo downloads. Previously cached content and unexpired signed URLs are separate risks.\n\n**First choice: managed Supabase.** Postgres fits club memberships, feeds, and chat; row-level security enforces access on the server. Supabase also gives you Auth, Realtime, Storage image transformations on paid plans, and Edge Functions. The tradeoff is that it doesn’t provide built-in offline sync. For v1, I’d cache recent feeds and chats locally and queue outgoing messages with retry and deduplication. If you need broader offline writes, prototype PowerSync with your mobile stack and include its cost before committing. Supabase is a credible starting point for the budget, not a guarantee through 50,000 users.\n\n**Alternatives**\n- **Firebase:** Wins if built-in mobile offline persistence and queued writes matter more than portability. Firestore, Security Rules, Auth, Storage, and Cloud Functions cover the core; image resizing is available through an extension. It isn’t self-hostable, so rule it out if that constraint is firm. Also model listener reads and media costs.\n- **Managed Appwrite:** Worth a prototype if you prefer its resource-level permissions and want a self-hostable platform with image previews, Realtime, and Functions. Pick it only if your club access rules are simpler to express there; it doesn’t remove the offline-sync work.\n\n**Avoid self-hosting at launch.** It gives a three-person team responsibility for backups, upgrades, monitoring, and incidents—the work you’re choosing a backend service to avoid.",
+ "via": "codex",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "gpt-6.2-sol",
+ "provider": "OpenAI (ChatGPT subscription via Codex CLI)",
+ "finish_reason": "stop",
+ "usage": {
+  "input_tokens": 676,
+  "cached_input_tokens": 0,
+  "cache_write_input_tokens": 0,
+  "output_tokens": 506,
+  "reasoning_output_tokens": 25,
+  "cost": 0.0,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T02:12:34+00:00"
+}
