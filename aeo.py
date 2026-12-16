@@ -71,8 +71,11 @@ GROUPS = ["Developer tools", "AI infrastructure", "Business software", "Personal
 
 
 def load_categories() -> list[dict]:
+    # categories/matched/ holds scenarios restated from another tracker's questions
+    # ("matches" names our own category). They are scored like any category but shown
+    # only as the basis for the comparison, not as separate cards.
     cats = []
-    for p in sorted((ROOT / "categories").glob("*.toml")):
+    for p in sorted((ROOT / "categories").glob("*.toml")) + sorted((ROOT / "categories" / "matched").glob("*.toml")):
         c = load_toml(p)
         c["_file"] = p.name
         cats.append(c)
@@ -107,7 +110,7 @@ def model_key(model_id: str) -> str:
 
 
 def bullets(items: list[str]) -> str:
-    return "\n".join(f"- {x}" for x in items)
+    return "\n".join(f"- {x}" for x in items) if items else "- none stated"
 
 
 def build_prompt(cat: dict, frame: dict, instructions: str) -> str:
@@ -151,8 +154,11 @@ def check() -> int:
         if c.get("group") not in GROUPS:
             problems.append(f"{c['_file']}: group must be one of {GROUPS}")
         for k in ("requirements", "constraints"):
-            if not isinstance(c.get(k), list) or not c.get(k):
+            # Matched scenarios copy another tracker's facts, which may leave a list empty.
+            if not isinstance(c.get(k), list) or (not c.get(k) and not c.get("matches")):
                 problems.append(f"{c['_file']}: '{k}' must be a non-empty list")
+        if c.get("matches") and c["matches"] not in {x["slug"] for x in cats if not x.get("matches")}:
+            problems.append(f"{c['_file']}: matches unknown category '{c['matches']}'")
     frames, instructions = load_frames()
     ids = [f["id"] for f in frames]
     if len(ids) != len(set(ids)):
@@ -313,6 +319,8 @@ def selected(args) -> tuple[list[dict], list[dict], list[dict], str]:
     cats = load_categories()
     if args.category:
         cats = [c for c in cats if c["slug"] in args.category]
+    if getattr(args, "matched_only", False):
+        cats = [c for c in cats if c.get("matches")]
     frames, instructions = load_frames()
     return models, cats, frames, instructions
 
@@ -627,6 +635,7 @@ def cmd_score(args) -> int:
 
     used_models = sorted({r[1] for r in rows}, key=lambda m: list(models).index(m))
     summary_cats = []
+    matched: dict[str, dict] = {}
     pair_same = defaultdict(int)
     pair_total = defaultdict(int)
     model_totals = {m: {"answers": 0, "valid": 0, "cost": 0.0, "no_product": 0, "subscription": False}
@@ -701,14 +710,22 @@ def cmd_score(args) -> int:
             if s:
                 best = max(s.items(), key=lambda kv: (kv[1], kv[0]))
                 top_by_model[mid] = display.get(best[0], best[0]) if best[1] > 0 else None
-        mids = list(top_by_model)
+        mids = list(top_by_model) if not c.get("matches") else []  # agreement: our own set only
         for i, m1 in enumerate(mids):
             for m2 in mids[i + 1:]:
                 k = "|".join(sorted([m1, m2]))
                 pair_total[k] += 1
                 pair_same[k] += int(top_by_model[m1] is not None and top_by_model[m1] == top_by_model[m2])
-        distinct = len({v for v in top_by_model.values() if v})
         cat_meta = {k: c[k] for k in CATEGORY_KEYS}
+        if c.get("matches"):
+            matched[c["matches"]] = {"slug": c["slug"], "source_id": c.get("source_id"), "answers": len(crow),
+                                     "valid": n_valid, "models": len(model_scores),
+                                     "top_by_model": top_by_model, "products": products}
+            (SITE_DATA / "c" / f"{c['slug']}.json").write_text(json.dumps({
+                **cat_meta, "matches": c["matches"], "products": products, "top_by_model": top_by_model,
+                "answers": answers_out}, ensure_ascii=False, separators=(",", ":")))
+            continue
+        distinct = len({v for v in top_by_model.values() if v})
         summary_cats.append({
             **cat_meta,
             "answers": len(crow),
@@ -723,6 +740,15 @@ def cmd_score(args) -> int:
             **cat_meta, "products": products, "top_by_model": top_by_model,
             "baseline": baselines.get(c["slug"]), "answers": answers_out,
         }, ensure_ascii=False, separators=(",", ":")))
+
+    for sc in summary_cats:
+        sc["matched"] = matched.get(sc["slug"])
+        if sc["matched"]:
+            # the category page fetches c/<slug>.json, so it needs the matched scores too
+            cp = SITE_DATA / "c" / f"{sc['slug']}.json"
+            cd = json.loads(cp.read_text())
+            cd["matched"] = sc["matched"]
+            cp.write_text(json.dumps(cd, ensure_ascii=False, separators=(",", ":")))
 
     # Products that win across categories, and how often each model is the odd one out.
     contrarian = defaultdict(int)
@@ -746,6 +772,7 @@ def cmd_score(args) -> int:
             "answers": sum(c["answers"] for c in summary_cats),
             "valid": sum(c["valid"] for c in summary_cats),
             "cost": round(sum(t["cost"] for t in model_totals.values()), 2),
+            "matched_answers": sum(m["answers"] for m in matched.values()),
         },
         "categories": summary_cats,
     }
@@ -768,6 +795,8 @@ def main() -> int:
     ap.add_argument("--env-file", help="read OPENROUTER_API_KEY from this .env file")
     ap.add_argument("--via", choices=sorted(BACKENDS),
                     help="run: answer through a subscription CLI (models with <via>_model in models.toml)")
+    ap.add_argument("--matched-only", action="store_true",
+                    help="only the scenarios in categories/matched/")
     ap.add_argument("--notice", help="score: a line shown at the top of the results page")
     args = ap.parse_args()
     if args.env_file:

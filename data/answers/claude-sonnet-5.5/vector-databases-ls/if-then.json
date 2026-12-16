@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-sonnet-5.5",
+ "category": "vector-databases-ls",
+ "frame": "if-then",
+ "prompt_hash": "2e85a3eba147b19b",
+ "prompt": "I'm advising a team building a knowledge-base application. They need to store and query document embeddings with metadata\n\nRequirements:\n- persistent indexed retrieval\n- filtered nearest-neighbor queries\n- updates to stored documents\n\nConstraints:\n- the embedding model is a separate choice\n- an indexing library counts only with a plan for persistence, updates and filtering\n\nUnder what conditions would you pick each serious vector database option, and which one fits this team best as described?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: PostgreSQL with pgvector (HNSW index)**, on managed Postgres (RDS, Cloud SQL, Supabase, Neon) or self-hosted.\n\nWhy it fits: the requirements are persistence, filtered kNN, and updates, and a knowledge base is metadata-heavy. Postgres gives durable storage, transactional updates/deletes, and SQL metadata filters in one place, with no second system to sync. Embedding dimension and model are just a column, so swapping models later means re-embedding into a new column or table. Caveat: filtered HNSW search can return too few results when filters are very selective. Mitigate with pgvector's iterative index scans (0.8+), partial indexes, or partitioning by tenant. Expect to tune beyond tens of millions of vectors.\n\n**Alternatives and when they win**\n\n- **Qdrant**: pick it if filtered search is the core workload at scale (tens of millions+), with highly selective or complex payload filters. Its filter-aware HNSW is the strongest here, and it supports payload indexes, upserts, and persistence. Cost: a second datastore to operate and keep in sync.\n- **Elasticsearch / OpenSearch**: pick if you already run it, or need hybrid BM25 + vector search with rich filtering. Good for knowledge bases where keyword relevance matters. Heavier to operate.\n- **Pinecone**: pick if the team wants zero operations and accepts a proprietary managed service and its cost. Metadata filtering and upserts are solid.\n- **Weaviate**: pick for built-in hybrid search and a schema/object model, with optional integrated vectorizers (though you've said the model is a separate choice).\n- **Milvus (or Zilliz Cloud)**: pick for very large scale (hundreds of millions to billions of vectors) with a team able to operate a distributed system.\n- **MongoDB Atlas Vector Search**: pick if documents already live in Atlas.\n\n**Avoid**\n\n- **Bare FAISS or hnswlib** as the store: they're indexing libraries, and the team would need to build persistence, updates/deletes, and filtering themselves. FAISS is fine as a component, not as the answer here, since no plan for those three is given.\n- **Chroma** for production: fine for prototyping, but I'd pick a more proven option for a durable, scaled service.\n- **Brute-force or in-memory-only stores**: don't meet the persistent indexed retrieval requirement.\n- **Adopting a separate vector DB by default**: it adds sync and operational cost that pgvector avoids unless scale or filter complexity demands it.\n\n**Decision rule:** start with pgvector; move to Qdrant if filtered recall or latency degrades at scale; choose Elasticsearch/OpenSearch if hybrid keyword search becomes central.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-sonnet-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1069,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 940,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1069,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 940,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1069,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1069
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.013680000000000001,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T02:54:26+00:00"
+}

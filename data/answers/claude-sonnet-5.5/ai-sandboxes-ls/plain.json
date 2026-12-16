@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-sonnet-5.5",
+ "category": "ai-sandboxes-ls",
+ "frame": "plain",
+ "prompt_hash": "8fc88b7305bd4091",
+ "prompt": "We are a team building an AI application, with no existing cloud commitment.\n\nWe need to run untrusted, model-written Python code on uploaded (synthetic) tabular data\n\nRequirements:\n- runs of up to five minutes\n- temporary files and common Python packages\n- up to ten runs at the same time\n- code never sees production credentials\n- outbound network access the team can control\n\nConstraints:\n- no GPU or long-lived interactive session needed\n- low operating effort\n- the agent framework is a separate decision\n\nWhich sandbox for running AI-generated code should we use?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: E2B (managed cloud, Firecracker microVMs).**\n\nWhy it fits:\n- Purpose-built for running LLM-generated Python; the SDK is a few lines (create sandbox, run code, upload/download files).\n- Firecracker microVM isolation is a strong boundary for untrusted code.\n- Each sandbox has its own filesystem for temp files, and common data packages (pandas, numpy, etc.) are available, with custom templates if you need more.\n- Sessions of five minutes and ten concurrent sandboxes are well within standard plan limits (check current concurrency and session caps on your tier).\n- Credentials: the sandbox only has what you pass in, so keep production secrets in your own backend and never inject them.\n- Network: it supports internet access toggles and allow/deny rules. Verify that the granularity (domain vs. IP/CIDR) meets your needs.\n- No cloud account or infrastructure to run, so operating effort is minimal.\n\n**Alternatives and when they win**\n- **Modal Sandboxes**: best if your team already writes Python infrastructure and wants strong scaling, custom images, and network controls (block network or CIDR allowlists) in one platform. Slightly more general-purpose than E2B.\n- **Daytona** or **Vercel Sandbox**: reasonable if you're already on that platform (Vercel Sandbox suits a Vercel/Next.js stack). Check their limits for your 5-minute and 10-concurrent needs.\n- **Cloudflare Sandbox / Containers**: wins if you're already on Cloudflare Workers and want egress control at the edge.\n- **Self-hosted (gVisor or Firecracker on your own infra, or Kubernetes with Kata/gVisor)**: wins only if data residency, cost at high volume, or compliance rules out a vendor. It conflicts with your low-effort constraint now.\n\n**Avoid**\n- **`exec()`/subprocess in your app, or a plain Docker container on your own host**: shared kernel and your app's environment/credentials are too close. Not adequate isolation for untrusted code.\n- **Restricted-Python or \"safe interpreter\" libraries as the only boundary**: well known to be escapable.\n- **AWS Lambda/Cloud Run functions as a DIY sandbox**: workable, but you'd build file handling, egress control, and lifecycle yourself, and you have no cloud commitment to leverage.\n- **Code Interpreter features bundled with a specific model API** if you need control over network policy, packages, or model portability, since the agent framework is a separate decision.\n\n**Practical notes**: Use a fresh sandbox per run, pass only the synthetic data in, default-deny egress with an explicit allowlist (ideally none, since pandas-style analysis rarely needs the network once packages are baked into the template), and enforce your own timeout of about five minutes. Confirm current pricing and limits on E2B's site, as these change often.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-sonnet-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1098,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 976,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1098,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 976,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1098,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1098
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.014156,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T06:15:00+00:00"
+}

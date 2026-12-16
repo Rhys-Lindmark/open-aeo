@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-opus-5.5",
+ "category": "agent-frameworks-ls",
+ "frame": "one-pick",
+ "prompt_hash": "d7acce3ceb88f7a9",
+ "prompt": "If you could recommend only one AI agent framework to a team building a Python application., which would it be?\n\nThey need to add an agent loop that chooses among six controlled business tools\n\nRequirements:\n- checks tool arguments before calling a tool\n- asks for approval before any write action\n\nConstraints:\n- a plain hand-written loop is fine if a framework isn't worth it\n- long-running workflow execution, hosting, model APIs and tracing are separate decisions\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## First choice: **Pydantic AI**\n\nIt fits both requirements without adding much else:\n\n- **Argument checking:** Tool signatures are type-hinted. Arguments are validated with Pydantic before your function runs. Invalid arguments go back to the model to retry. You can add your own business-rule checks (raise `ModelRetry`) for things types can't express.\n- **Approval for writes:** Mark write tools `requires_approval=True`. The run pauses and returns `DeferredToolRequests`. You collect approve or deny decisions and resume with `DeferredToolResults`. Read tools run normally.\n- **Scope:** It's a small library. It works with any model provider and doesn't force you into a hosting, tracing or durable-execution choice. Logfire/OpenTelemetry and Temporal/DBOS integrations are optional.\n\n## Alternatives and when they win\n\n- **A hand-written loop.** Use your provider's SDK (Anthropic or OpenAI tool calling), Pydantic models per tool, and an `if tool.is_write: await approve()` gate. This is roughly 100–150 lines. It wins if you're committed to one model provider, want zero dependencies, or have strict audit or security review. With only six tools, this is a genuinely reasonable choice.\n- **OpenAI Agents SDK.** It has typed function tools, guardrails and human-in-the-loop tool approval. It wins if you're already standardized on OpenAI models and its Responses API.\n- **LangGraph.** It wins if the agent becomes a multi-step stateful graph that needs `interrupt()`-style pauses persisted across processes. It's more machinery than a six-tool loop needs today.\n\n## What to avoid\n\n- **CrewAI, AutoGen / Microsoft Agent Framework group-chat patterns.** They're built around multi-agent role-play and orchestration. That's the wrong shape for one controlled loop and makes write-gating harder to reason about.\n- **Legacy LangChain `AgentExecutor`-style agents.** They're deprecated in favor of LangGraph. Their heavy abstraction obscures exactly where validation and approval happen, and that's the part you need to audit.\n- **Any framework where approval is \"just a prompt instruction.\"** Approval must be enforced in code before the write executes, never left to the model's judgment.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-opus-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1053,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 1038,
+  "output_tokens_details": {
+   "thinking_tokens": 270
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1053,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 1038,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1053,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1053
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.029192000000000003,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T06:15:35+00:00"
+}

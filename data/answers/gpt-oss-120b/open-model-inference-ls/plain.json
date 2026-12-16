@@ -1,0 +1,37 @@
+{
+ "model": "openai/gpt-oss-120b",
+ "category": "open-model-inference-ls",
+ "frame": "plain",
+ "prompt_hash": "a108943cf7788e8d",
+ "prompt": "We are a US team that has chosen an open-weight text model.\n\nWe need to serve that model behind an authenticated endpoint for their own application\n\nRequirements:\n- hosts the team's chosen model, not just an API for models the provider picks\n- autoscaling\n- low operating effort\n- access limited to the team's application\n\nConstraints:\n- $2,000 per month pilot budget\n- no private network link or dedicated hardware required\n- model size, traffic and latency targets are not known yet\n\nWhich managed inference hosting service should we use?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First‑choice: Amazon SageMaker Managed Endpoints (Serverless or Multi‑Model)**  \n\n| Why it fits the pilot | Rough cost ceiling (≈ $2 k/mo) |\n|-----------------------|--------------------------------|\n| **Bring‑your‑own model** – upload any open‑weight text model (HF, ONNX, TorchScript, etc.) and serve it exactly as you built it. | Serverless Inference starts at $0.10 / M tokens + $0.0005 / s of compute; a modest‑size model (≈ 1 B parameters) at a few k requests/day stays well under $2 k. |\n| **Built‑in auth & IAM** – each endpoint is an AWS API Gateway‑backed HTTPS URL; IAM policies, Cognito, or custom JWT can restrict it to your application only. | |\n| **Autoscaling / serverless** – no capacity planning; SageMaker scales out to 0 when idle (pay‑as‑you‑go). | |\n| **Low ops effort** – one‑click deployment from the console or SageMaker SDK, automatic health checks, VPC‑optional, logging to CloudWatch. | |\n| **US‑only region control** – you pick a region (e.g., us‑east‑1) to keep data residency simple. | |\n\n> **Bottom line:** It satisfies *“host the team’s chosen model”, “autoscaling”, “low operational burden”, “auth‑only to the app”* and can be run comfortably within a $2 k monthly pilot.\n\n\n\n---\n\n### Close alternatives (when they win)\n\n| Service | When it’s a better fit |\n|---------|------------------------|\n| **Google Vertex AI Prediction (custom model)** | - Your stack already lives on GCP (BigQuery, Cloud Storage, Pub/Sub). <br>- Need tight integration with Vertex Feature Store or Dataflow. |\n| **Azure Machine Learning Managed Endpoints** | - Your organization is Azure‑centric (Azure AD, Synapse, Power BI). <br>- You want native Azure RBAC & Private Link for extra network isolation (still optional). |\n| **Hugging Face Inference Endpoints (private)** | - Quick “push‑to‑HF‑Hub & go” for community models, built‑in HTTPS auth token. <br>- You’re comfortable with per‑GPU‑hour pricing and don’t need deep VPC/IAM control. |\n| **Replicate** | - Very low‑effort for research‑grade models; pay‑per‑run. <br>- Good for short‑lived pilots where you can tolerate higher per‑request cost. |\n| **RunPod / Lambda Labs Managed GPU Pods** | - You need a specific GPU (e.g., A100) not offered by cloud managed services. <br>- You can handle the tiny amount of networking/auth code yourself. |\n\n---\n\n### What to avoid for this scenario\n\n| Product/approach | Why it’s a poor match |\n|-------------------|-----------------------|\n| **OpenAI / Anthropic / Cohere APIs** | They serve proprietary models only – you can’t host your own open‑weight model. |\n| **Self‑managed EC2 / GCE / Azure VM + Nginx** | You’d have to build scaling, health‑checks, TLS, and auth yourself → high ops load and risk of overrunning the $2 k budget. |\n| **Kubernetes (EKS/AKS/GKE) with custom inference pods** | Adds cluster‑management overhead; you still need to front‑end the service with IAM or API‑Gateway. |\n| **Dedicated private‑link / Direct Connect** | The brief explicitly says “no private network link or dedicated hardware required”. |\n| **Very large‑model‑only services (e.g., DeepSpeed‑in‑AWS Marketplace)** | If the model size is unknown, provisioning a 80 GB GPU just in case can blow the budget quickly. |\n\n---\n\n### Quick “starter checklist” for SageMaker\n\n1. **Package the model** – export to TorchScript/ONNX or keep the HF directory; upload to S3.  \n2. **Create a SageMaker Model** – point to the S3 artifact, choose the appropriate container (e.g., `huggingface-pytorch-inference`).  \n3. **Deploy a Serverless Endpoint** – set `ProvisionedConcurrency` = 0, `MemorySizeInMB` ≈ 4096 (tune after test).  \n4. **Secure it** – attach an IAM role to the client app, or front‑end with API Gateway + Cognito authorizer; enable request‑level throttling.  \n5. **Monitor** – CloudWatch metrics (Invocations, Latency, Memory) → adjust memory or switch to provisioned for sustained traffic.  \n\nWith these steps you can have a fully authenticated, auto‑scaling inference endpoint for **any** open‑weight text model well within the $2 k/month pilot budget.",
+ "via": "openrouter",
+ "system_prompt": null,
+ "served_by": "openai/gpt-oss-120b",
+ "provider": "BaseTen",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 240,
+  "completion_tokens": 1421,
+  "total_tokens": 1661,
+  "cost": 0.0007345,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 64,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0007345,
+   "upstream_inference_prompt_cost": 2.4e-05,
+   "upstream_inference_completions_cost": 0.0007105
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 356,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-16T06:23:12+00:00"
+}

@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-sonnet-5.5",
+ "category": "open-model-inference-ls",
+ "frame": "if-then",
+ "prompt_hash": "cfa649c645ed762d",
+ "prompt": "I'm advising a US team that has chosen an open-weight text model. They need to serve that model behind an authenticated endpoint for their own application\n\nRequirements:\n- hosts the team's chosen model, not just an API for models the provider picks\n- autoscaling\n- low operating effort\n- access limited to the team's application\n\nConstraints:\n- $2,000 per month pilot budget\n- no private network link or dedicated hardware required\n- model size, traffic and latency targets are not known yet\n\nUnder what conditions would you pick each serious managed inference hosting service option, and which one fits this team best as described?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## First choice: Hugging Face Inference Endpoints (dedicated, \"Protected\" type)\n\n- **Fit:** It deploys any model from the Hub or a private repo, with vLLM/TGI/SGLang containers. It autoscales replicas, including scale-to-zero, and bills per minute on AWS, GCP or Azure US regions. Setup is mostly a UI/API call, so operating effort is low.\n- **Access control:** A protected endpoint requires a Hugging Face token. Use a fine-grained token scoped to that endpoint, held only by the app's backend.\n- **Budget:** $2,000/month buys roughly one mid-to-high-end GPU (A10G/L4 up to a single A100) running around the clock, or more hardware if scale-to-zero fits the traffic. Check current rates, since I can't confirm live pricing.\n- **Why it wins here:** Model size, traffic and latency are all unknown, and this option commits you to the least. You can change the instance type or engine in minutes.\n\n## Alternatives and when they win\n\n- **Amazon Bedrock Custom Model Import:** Choose this if the team is already on AWS and the model architecture is supported (Llama, Mistral, Qwen, gpt-oss and similar). Auth is IAM, which is the strongest way to limit access to one application. It is serverless and billed by usage, so it suits spiky, low traffic. Drawbacks are the limited architectures and cold starts.\n- **Amazon SageMaker AI endpoints:** Choose this if the team has AWS skills and wants IAM auth, VPC options and tight control over scaling. It takes more setup and tuning, and idle capacity can eat the budget.\n- **Baseten:** Choose this if latency and throughput matter more than simplicity. It offers optimized serving (TensorRT-LLM/SGLang), fast autoscaling, and good support for custom models. Cost per GPU-hour is often higher.\n- **Modal:** Choose this if the team is comfortable writing a little Python and wants fast cold starts and scale-to-zero billed per second. You have to build the auth layer yourself (proxy auth tokens help), which adds some effort.\n- **Fireworks (on-demand/custom models) or Together AI (dedicated endpoints):** Choose these if the model is a popular architecture and you want a managed, OpenAI-compatible API with strong serving performance. Their custom-model support is narrower.\n- **Vertex AI or Azure ML managed endpoints:** Choose these only if the team is already standardized on that cloud and wants its IAM. Otherwise the setup is heavier for this need.\n\n## Avoid\n\n- **Per-token catalog APIs** (serverless tiers on Together, Fireworks, Groq, OpenRouter): They fail the requirement to host the team's chosen model.\n- **Self-managed EKS/GKE with vLLM:** The operating effort is too high for a pilot.\n- **Reserved or committed GPU capacity:** Without known traffic, it risks burning the $2,000 on idle hardware.\n- **Public endpoint settings:** Never use these, and never put the token in client-side code.\n- **Scale-to-zero on latency-sensitive paths with large models:** Cold starts can take minutes. Keep one warm replica if latency matters, and budget for it.\n\n**Next step:** Once the model size is known, confirm that a single GPU fits it (weights plus KV cache). That decides whether $2,000/month is realistic, and whether to switch to Bedrock Custom Model Import for an AWS-native team.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-sonnet-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 4,
+  "cache_creation_input_tokens": 2257,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 2251,
+  "output_tokens_details": {
+   "thinking_tokens": 1067
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 2257,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 2249,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1153,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1153
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.031546000000000005,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T06:14:24+00:00"
+}

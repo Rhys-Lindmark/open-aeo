@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-opus-5.5",
+ "category": "ai-sandboxes-ls",
+ "frame": "peer",
+ "prompt_hash": "5c10fd81df022b3d",
+ "prompt": "You've set up a sandbox for running AI-generated code for teams like this many times. What would you actually choose, from experience rather than marketing?\n\nThe team: a team building an AI application, with no existing cloud commitment.\nWhat they need: run untrusted, model-written Python code on uploaded (synthetic) tabular data\n\nRequirements:\n- runs of up to five minutes\n- temporary files and common Python packages\n- up to ten runs at the same time\n- code never sees production credentials\n- outbound network access the team can control\n\nConstraints:\n- no GPU or long-lived interactive session needed\n- low operating effort\n- the agent framework is a separate decision\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "I haven't personally operated these systems, so this is a recommendation based on how the products are built and documented. Verify current limits and pricing before you commit.\n\n## First choice: **E2B**\n\nIt fits your requirements with the least operating effort:\n- **Isolation:** each sandbox is a Firecracker microVM, so model-written code doesn't share a kernel with anything of yours.\n- **Packages:** you can build a custom template with pandas, numpy, scipy, matplotlib and similar packages baked in. Runs start fast and don't need `pip install` at runtime.\n- **Runs:** five-minute runs, temporary files, uploading data and downloading outputs are all standard. Ten concurrent sandboxes is within normal plan limits.\n- **Network:** you can turn internet access off per sandbox, and there are egress allow/deny controls. Default to no outbound access and allowlist only what the code needs.\n- **Agent framework:** it doesn't depend on one, since it's a plain SDK call.\n\n**Credentials, whatever you pick:** never pass secrets into the sandbox as environment variables, files or code. If the code needs data or an API, have your backend fetch it and upload the result, or put an authenticated proxy outside the sandbox.\n\n## Alternatives and when they win\n\n- **Modal Sandboxes** (gVisor): best if you'll also run other serverless Python jobs such as ETL, evals or batch work and want one vendor. It has good network controls (`block_network`, CIDR allowlists) and a strong Python developer experience.\n- **Daytona**: comparable managed sandboxes with fast startup. It wins if you want the option to self-host the same stack later.\n- **Your future cloud's native option:**\n  - AWS Bedrock AgentCore Code Interpreter\n  - Azure Container Apps dynamic sessions\n  - Cloud Run jobs (gVisor) with VPC egress controls\n\n  These win once you've committed to that cloud and want IAM, billing and compliance in one place.\n- **Self-hosted Firecracker or gVisor** (e.g., on Kubernetes with Kata or gVisor): only if data residency or compliance forces it. It conflicts with your low-operations constraint.\n\n## What I'd avoid\n\n- **Plain Docker on a host you share with anything else.** A shared kernel is a weak boundary for untrusted code, and egress control becomes your own iptables project.\n- **In-process \"sandboxes\"** like RestrictedPython or `exec` with stripped builtins. These have a long history of escapes.\n- **Pyodide/WASM-only execution** for this workload. Package support and the file system are limited, and it gets awkward once the model reaches for something slightly unusual.\n- **AWS Lambda as a do-it-yourself sandbox.** It can work, but controlling egress needs a VPC, NAT and firewall rules. You'd be building a worse version of E2B.\n- **Model-vendor built-in code interpreters** (e.g., OpenAI's): convenient, but they tie you to one model provider and give you little control over the network or environment. That conflicts with keeping the agent framework a separate decision.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-opus-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1117,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 1623,
+  "output_tokens_details": {
+   "thinking_tokens": 592
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1117,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 1623,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1117,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1117
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.041404,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T06:18:22+00:00"
+}

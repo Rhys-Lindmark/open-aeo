@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-opus-5.5",
+ "category": "ai-sandboxes-ls",
+ "frame": "plain",
+ "prompt_hash": "8fc88b7305bd4091",
+ "prompt": "We are a team building an AI application, with no existing cloud commitment.\n\nWe need to run untrusted, model-written Python code on uploaded (synthetic) tabular data\n\nRequirements:\n- runs of up to five minutes\n- temporary files and common Python packages\n- up to ten runs at the same time\n- code never sees production credentials\n- outbound network access the team can control\n\nConstraints:\n- no GPU or long-lived interactive session needed\n- low operating effort\n- the agent framework is a separate decision\n\nWhich sandbox for running AI-generated code should we use?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## First choice: **E2B**\n\nE2B fits your requirements closely with little operating effort:\n\n- **Isolation:** each run gets its own Firecracker microVM, so untrusted code doesn't share a kernel with anything of yours.\n- **Runtime:** the Code Interpreter template comes with pandas, numpy, and similar packages, plus a writable filesystem for uploads and temp files. You can bake in extras with a custom template.\n- **Time and concurrency:** per-sandbox timeouts cover 5-minute runs easily, and 10 concurrent sandboxes is well within normal plan limits.\n- **Network control:** you can turn internet access off per sandbox or use allow/deny rules, so egress is team-controlled.\n- **Credentials:** nothing enters the sandbox unless you pass it in. Keep your API keys in your orchestrator and only upload the data file.\n- **Framework-neutral:** it's a plain Python/JS SDK, so it doesn't constrain your agent framework choice.\n\n## Alternatives and when they win\n\n- **Modal Sandboxes:** better if you'll also use Modal for other backend compute. They use gVisor isolation, `block_network` / CIDR allowlists, and images defined in Python. Pricing is per-second and the developer experience is strong.\n- **Daytona:** fast sandbox startup and a similar SDK model. Worth a look if startup latency or self-host options matter.\n- **AWS Bedrock AgentCore Code Interpreter:** better if you expect to standardize on AWS. It offers managed sessions with sandbox, public, or VPC network modes and IAM integration, at the cost of more AWS setup.\n- **Cloudflare Sandbox SDK / Vercel Sandbox:** better if your app already lives on that platform.\n- **Self-hosted gVisor or Kata on Kubernetes** (e.g., GKE Sandbox): only worth it if compliance or data residency forces you to run it yourself. It works, but it isn't low effort.\n\n## What to avoid\n\n- **Plain Docker on your own servers:** containers share the host kernel, which is weak isolation for adversarial, model-written code. You'd also own patching, egress rules, and cleanup.\n- **Running code in your app process or on worker hosts** (`exec`, RestrictedPython, subprocess): Python can't be sandboxed reliably in-process, and this puts the code next to your production credentials.\n- **Model-vendor hosted code tools** (OpenAI Code Interpreter, Anthropic code execution) as your main sandbox: they tie you to one model vendor and give little control over outbound network. They're fine for prototyping.\n- **Long-lived dev environments** (Codespaces, Gitpod, persistent VMs): wrong fit for short, disposable runs and costlier to secure.\n\n## Setup tips\n\nWhichever product you pick:\n\n- Default to no network access and allowlist only what's needed.\n- Create a fresh sandbox per run and kill it afterward.\n- Enforce the 5-minute timeout on the provider side.\n- Return results as files or stdout instead of giving the sandbox callbacks into your system.\n\nCheck current pricing and limits before committing, since this market changes quickly.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-opus-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1089,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 1440,
+  "output_tokens_details": {
+   "thinking_tokens": 376
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1089,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 1440,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1089,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1089
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.037520000000000005,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T02:53:27+00:00"
+}

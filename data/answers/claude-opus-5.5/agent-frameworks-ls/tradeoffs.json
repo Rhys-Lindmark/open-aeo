@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-opus-5.5",
+ "category": "agent-frameworks-ls",
+ "frame": "tradeoffs",
+ "prompt_hash": "2c4418107f57111c",
+ "prompt": "Walk me through the tradeoffs and risks first, then recommend a AI agent framework.\n\nContext: a team building a Python application.\nGoal: add an agent loop that chooses among six controlled business tools\n\nRequirements:\n- checks tool arguments before calling a tool\n- asks for approval before any write action\n\nConstraints:\n- a plain hand-written loop is fine if a framework isn't worth it\n- long-running workflow execution, hosting, model APIs and tracing are separate decisions\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "# Agent loop with six controlled tools: tradeoffs and recommendation\n\n## Tradeoffs and risks\n\n**What makes this hard is control, not orchestration.** Six tools in one loop is a small problem. Any framework or a 150-line loop can pick a tool and call it. The real risks are these:\n\n1. **Schema checks are not enough.** Pydantic and JSON Schema catch wrong types and missing fields. They don't catch business errors such as \"customer doesn't belong to this tenant,\" \"refund exceeds order total,\" or \"record doesn't exist.\" You need a second, business-rule check inside each tool, written by you, whatever framework you use.\n2. **Approval must be enforced in code, not in the prompt.** \"Ask before writing\" in a system prompt will eventually be skipped. Mark each tool as read or write in code. The executor should refuse any write without a recorded approval.\n3. **What gets approved must be exactly what runs.** Show the human the final, validated arguments. Bind the approval to those arguments, for example by hashing them. Re-validate at execution time, because the data may have changed while waiting.\n4. **Prompt injection through tool outputs.** Text returned by a read tool can try to steer the model into a write. The approval gate is your main defense, so the approval screen must be clear, not a rubber stamp.\n5. **Write safety basics.** Use idempotency keys so retries don't double-write. Cap the number of loop iterations and the cost. Log every proposed call, approval, rejection, and result.\n6. **Framework risk.** Agent libraries change APIs quickly. Some also pull in things you said are separate decisions: persistence, durable execution, hosting, or a single model vendor. Choose something that stays a library.\n\n## First choice: PydanticAI\n\nReasons it fits:\n- **Typed tool arguments.** Arguments are validated by Pydantic. When validation fails, the error is sent back to the model so it can retry. That covers the first requirement directly, and you add business checks inside the tool.\n- **Built-in approval.** It supports tools that require approval: the run pauses, returns the pending calls, and you resume with approve or deny decisions. This matches the second requirement without leaving the library.\n- **Keeps your other decisions open.** It works with many model providers, so the model API choice stays separate. Tracing is optional OpenTelemetry (Logfire or anything else). It doesn't require a server or a persistence layer.\n\nCheck the current API for approval-required (\"deferred\") tools in the version you pin. This area has changed across releases.\n\n## Alternatives and when they win\n\n- **A plain hand-written loop.** This wins if the team wants zero dependency churn, already uses one model provider's SDK, and wants every control path visible in code review. With six tools it's very manageable:\n  - a Pydantic model per tool\n  - a `WRITE_TOOLS` set\n  - an approval check before dispatch\n  - a max-steps cap\n  \n  It's my close second, and honestly a fine first choice for a conservative team.\n- **OpenAI Agents SDK.** This wins if you're mostly on OpenAI models and want their tool, guardrail, and approval primitives. It validates function-tool arguments and supports approval-gated tools. It's somewhat more opinionated toward OpenAI, though it can use other models.\n- **LangGraph.** This wins only if the loop will grow into branching multi-step workflows, or you want its `interrupt()` plus checkpointing for approvals that may wait hours or days. That checkpointing overlaps with your separate long-running-execution decision, so adopt it deliberately, not by default.\n\n## What I'd avoid here\n\n- **CrewAI, and AutoGen or its successor Microsoft Agent Framework.** Multi-agent, role-based abstractions add indirection and make it harder to see exactly when a write fires. You need one agent with strict gates.\n- **Legacy LangChain `AgentExecutor`.** It's superseded, and the abstraction is heavy for six tools.\n- **Hosted agent builders and vendor-run agent runtimes**, such as no-code agent platforms or hosted assistant-style APIs. They mix in hosting and model-vendor decisions you want kept separate, and they move control logic out of your codebase.\n- **Any setup where approval lives only in the prompt or in the UI** rather than in the tool executor.\n\n**Bottom line:** use PydanticAI, or a plain loop if you value minimal dependencies most. Either way, put business-rule validation and the write-approval check in your own executor code.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-opus-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1072,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 2241,
+  "output_tokens_details": {
+   "thinking_tokens": 749
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1072,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 2241,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1072,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1072
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.053404,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T06:18:44+00:00"
+}

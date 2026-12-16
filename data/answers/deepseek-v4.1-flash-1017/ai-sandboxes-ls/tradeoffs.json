@@ -1,0 +1,37 @@
+{
+ "model": "deepseek/deepseek-v4.1-flash-1017",
+ "category": "ai-sandboxes-ls",
+ "frame": "tradeoffs",
+ "prompt_hash": "f3f16937a58ebc3a",
+ "prompt": "Walk me through the tradeoffs and risks first, then recommend a sandbox for running AI-generated code.\n\nContext: a team building an AI application, with no existing cloud commitment.\nGoal: run untrusted, model-written Python code on uploaded (synthetic) tabular data\n\nRequirements:\n- runs of up to five minutes\n- temporary files and common Python packages\n- up to ten runs at the same time\n- code never sees production credentials\n- outbound network access the team can control\n\nConstraints:\n- no GPU or long-lived interactive session needed\n- low operating effort\n- the agent framework is a separate decision\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## Tradeoffs and risks first\n\n- **Isolation is the core risk.** Model-written Python can exhaust CPU/disk, exploit package install hooks, attempt container/kernel escapes, or exfiltrate data. Plain Docker/subprocess/RestrictedPython is not a security boundary for untrusted code. Prefer microVM or managed gVisor-style sandboxes.\n- **Egress control is the hard requirement.** Outbound network is both an exfiltration path and a package-supply-chain path. Require default-deny, domain/IP allowlisting via an enforced proxy, and block cloud metadata/private ranges. If the provider only gives network on/off, run with **no network** and prebake packages.\n- **Runtime `pip install` is risky.** PyPI packages can execute build/setup code. Prebuild a pinned image/template with pandas, numpy, pyarrow, duckdb, matplotlib, etc.; use a private mirror if runtime installs are unavoidable.\n- **Data and secrets lifecycle.** Use one ephemeral sandbox per run, no persistent volumes, no host mounts, no production credentials, no secrets in env. Upload data into the sandbox, collect outputs, then destroy it.\n- **Resource and concurrency limits.** Enforce a hard 5-minute timeout, CPU/memory/disk quotas, output-size limits, and a queue capped at 10 concurrent runs. Cold starts and package installs will affect latency/cost.\n- **Operational tradeoff.** Managed AI sandboxes are low-ops but create vendor/data-retention dependencies. Self-hosted Firecracker/Kubernetes/gVisor is stronger-control but high-ops; not justified unless you have platform staff.\n- **Keep the agent framework separate.** The sandbox should expose a small execution API: create sandbox from pinned image, upload files, run command, collect stdout/artifacts, kill sandbox.\n\n## Recommendation\n\n**First choice: E2B.** It is purpose-built for AI-generated code execution, uses Firecracker microVM isolation, supports ephemeral sandboxes, files, commands, common Python packages, timeouts, and concurrency with low operating effort and no cloud commitment. Use it with a pinned template containing your common packages, one sandbox per run, 300s hard timeout, max 10 concurrent, no secrets, and default-deny/allowlisted egress. Verify E2B’s current network policy in your account: if it cannot enforce domain-level allowlisting, run with internet disabled and preinstall packages, or put it behind an enforced egress proxy with no direct internet route. If you cannot enforce egress at the sandbox layer, my recommendation is **do not run with network access** rather than rely on code-level controls.\n\n## Alternatives worth considering\n\n- **Modal Sandboxes** — wins if you want serverless Python-native sandboxes with custom images and strong network blocking/allowlisting controls. Good fallback if E2B’s egress controls are insufficient.\n- **Runloop** — wins when you need devbox-style sandboxes, snapshots, explicit network policies, and more enterprise/audit control.\n- **Daytona** — wins if you want fast dev-environment-style sandboxes or an open-source/self-host path later.\n- **Google Cloud Run jobs / Azure Container Apps jobs or dynamic sessions** — win if you already have that cloud and want VPC/firewall-controlled egress and container images. More setup than E2B.\n- **AWS Lambda or Bedrock AgentCore Code Interpreter** — only if already AWS/Bedrock-centric. Lambda can work for small prebuilt jobs with VPC egress controls, but runtime package installs, temp-disk limits, and execution-environment reuse make it less ideal for arbitrary model code.\n\n## Avoid for this situation\n\n- **Plain Docker, subprocess, or RestrictedPython** — not sufficient isolation for untrusted code.\n- **Jupyter/JupyterHub/shared notebooks** — interactive, persistent, credential-leak-prone, and hard to cleanly isolate per run.\n- **OpenAI Code Interpreter/Assistants code interpreter** — convenient, but poor fit for controlled outbound network, pinned package supply chain, and data-retention requirements.\n- **Self-managed Kubernetes + gVisor/Firecracker** — strong but high operating effort; overkill given “low operating effort” and no cloud commitment.\n- **Pyodide/WASM-only** — safe and no-network, but too limited for arbitrary common Python packages and filesystem behavior.",
+ "via": "openrouter",
+ "system_prompt": null,
+ "served_by": "deepseek/deepseek-v4.1-flash-1017",
+ "provider": "Relace",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 210,
+  "completion_tokens": 6297,
+  "total_tokens": 6507,
+  "cost": 0.0006465,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0006465,
+   "upstream_inference_prompt_cost": 1.68e-05,
+   "upstream_inference_completions_cost": 0.0006297
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 5458,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-16T06:23:51+00:00"
+}

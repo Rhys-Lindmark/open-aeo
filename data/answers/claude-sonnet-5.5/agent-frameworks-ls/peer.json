@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-sonnet-5.5",
+ "category": "agent-frameworks-ls",
+ "frame": "peer",
+ "prompt_hash": "02c599f2dc907341",
+ "prompt": "You've set up a AI agent framework for teams like this many times. What would you actually choose, from experience rather than marketing?\n\nThe team: a team building a Python application.\nWhat they need: add an agent loop that chooses among six controlled business tools\n\nRequirements:\n- checks tool arguments before calling a tool\n- asks for approval before any write action\n\nConstraints:\n- a plain hand-written loop is fine if a framework isn't worth it\n- long-running workflow execution, hosting, model APIs and tracing are separate decisions\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: a plain hand-written loop, with Pydantic for argument validation.** For six tools and two requirements (validate args, approve writes), a framework adds more than it saves.\n\n**Why it works**\n- Each tool is a Pydantic model plus a function, with a `writes: bool` flag.\n- The loop is about 60 lines: call the model, and for each tool call run `Model.model_validate(args)`. On failure, return the validation error to the model as the tool result so it can retry. If the tool is a write, pause and call an `approve(tool, args)` hook. Only then execute.\n- Both of your requirements sit in one place that you control and can unit test. Denials go back to the model as a tool result (\"user declined\").\n- Approval is just a function. Start with a CLI prompt or a queue, and swap in Slack or a web UI later without touching the loop.\n\n**Alternatives and when they win**\n- **Pydantic AI**: the best framework option for this team. It has typed tool args validated automatically, retries on validation errors, and built-in deferred tool approval (`requires_approval`). Choose it if you want those pieces without writing them, or expect the tool set to grow. It is also model-agnostic.\n- **OpenAI Agents SDK**: good if you're on OpenAI models. It has guardrails and tool-approval support, and is lightweight. It is less pleasant if you need to switch providers.\n- **Claude Agent SDK**: wins if the agent is more coding/file/shell oriented, with its permission hooks. For six custom business tools it is more machinery than you need, though custom tools via MCP work fine.\n- **LangGraph**: wins only when you need durable, resumable state with interrupts (approval that waits hours or days, across restarts). You said long-running execution is a separate decision, so I'd defer it. If you later adopt it, or Temporal, your tool and approval functions port over cleanly.\n\n**Avoid**\n- **LangChain agents (legacy `AgentExecutor`)** and **AutoGen/CrewAI-style multi-agent frameworks**: heavy abstractions, and shifting APIs. Multi-agent orchestration is solving a problem you don't have, and it makes the approval gate harder to reason about.\n- **Putting approval in the prompt** (\"ask before writing\"). Enforce it in code, outside the model.\n- **Relying on the model's tool-schema adherence alone.** Provider-side strict schemas help, but always validate server-side too.\n\n**Practical note:** keep the approval check keyed on the tool definition (`writes=True`), not on the model's claim about what a call does. Also show the approver the validated arguments, not the raw model output.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-sonnet-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1082,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 872,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1082,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 872,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1082,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1082
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.013052000000000001,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T06:16:31+00:00"
+}

@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-opus-5.5",
+ "category": "agent-frameworks-ls",
+ "frame": "peer",
+ "prompt_hash": "02c599f2dc907341",
+ "prompt": "You've set up a AI agent framework for teams like this many times. What would you actually choose, from experience rather than marketing?\n\nThe team: a team building a Python application.\nWhat they need: add an agent loop that chooses among six controlled business tools\n\nRequirements:\n- checks tool arguments before calling a tool\n- asks for approval before any write action\n\nConstraints:\n- a plain hand-written loop is fine if a framework isn't worth it\n- long-running workflow execution, hosting, model APIs and tracing are separate decisions\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "# Recommendation: agent loop with six business tools, argument checks and write approval\n\n## First choice: PydanticAI, or a hand-written loop with Pydantic models\n\nFor six controlled tools, a framework adds little. These two needs are best enforced in your own code anyway:\n\n- **Argument checks.** Define each tool's inputs as a Pydantic model and add your business rules: authorization, ranges, existence checks.\n- **Approval before writes.** Put the approval gate in the tool executor, not the prompt.\n\n**PydanticAI** is the one framework I'd add here:\n- Tool signatures are Pydantic models, so validation is built in.\n- Validation errors go back to the model automatically so it can retry.\n- Since v1.0 it supports human-in-the-loop approval. You mark tools as needing approval, and the run returns deferred tool requests for you to approve or deny.\n- It doesn't lock you into a model vendor and has no heavy abstractions.\n\n**Hand-written loop** (about 150–250 lines on your provider's tool-calling API). This wins if you use one model provider and want no new dependencies. Make sure it includes:\n- A tool registry, with each tool tagged `read` or `write`.\n- `Model.model_validate(args)`, then business checks. Return errors to the model as tool results.\n- For write tools, stop and present the exact validated arguments for approval. Bind the approval to a hash of those arguments, so the model can't change them afterward.\n- A maximum iteration count, an idempotency key on writes, and an audit log of every proposed and executed call.\n\n## Alternatives and when they win\n\n- **OpenAI Agents SDK.** Wins if you're committed to OpenAI models and want guardrails and tool approval built in. It's less neutral across vendors.\n- **LangGraph.** Wins if an approval may wait hours or days, or must survive restarts. Its interrupts and checkpointing handle that well. You said long-running execution is a separate decision, so only choose it if that decision points here.\n- **Anthropic or OpenAI SDK directly.** Wins if you go with the hand-written loop. Native tool calling is all you need.\n\n## What I'd avoid\n\n- **CrewAI, AutoGen / AG2.** These are multi-agent role-play frameworks. That's the wrong shape for one loop over six tools. They make it harder to see where tool calls happen, which is exactly where your gates must sit.\n- **LangChain's classic `AgentExecutor`.** It's legacy and opaque, with too many layers between you and the tool call.\n- **Approval or validation enforced through the prompt.** The model will eventually skip it. Enforce it in code at the execution boundary.\n- **Wrapping your internal tools in MCP.** Only do this if other clients need the same tools. It adds a transport layer and attack surface without improving control.\n- **Semantic Kernel.** Avoid it unless you're already on Azure or .NET. It's heavyweight for Python-only use.\n\n**Bottom line:** start with PydanticAI. Drop to a plain loop if you'd rather own all of the roughly 200 lines yourself. Either way, keep validation and approval as code in the executor.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-opus-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1078,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 1699,
+  "output_tokens_details": {
+   "thinking_tokens": 657
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1078,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 1699,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1078,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1078
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.042612,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T06:18:14+00:00"
+}

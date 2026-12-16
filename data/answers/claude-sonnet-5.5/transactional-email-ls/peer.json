@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-sonnet-5.5",
+ "category": "transactional-email-ls",
+ "frame": "peer",
+ "prompt_hash": "c61f1da3a7daf7a7",
+ "prompt": "You've set up a transactional email API for teams like this many times. What would you actually choose, from experience rather than marketing?\n\nThe team: a small team building a web app, with no existing cloud or email provider.\nWhat they need: send transactional email from code: account verification, password resets, invitations and task notifications\n\nRequirements:\n- about 20,000 messages a month at first\n- sending from their own domain\n- delivery, bounce and complaint events by API or webhook\n\nConstraints:\n- inbox hosting and marketing newsletters are separate decisions\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: Postmark.** For this workload (verification, resets, invites, notifications), deliverability and speed matter more than price. Postmark's transactional-only focus is the reason: it keeps marketing-style traffic off its main transactional streams, and its inbox placement and delivery speed have been consistently strong in my experience. Its API is simple, its webhooks cover delivery, bounce, spam complaint, open and click events, and it has a bounce API plus a good activity UI for debugging \"I never got the email\" tickets. 20k/month fits in a modest paid tier (roughly $15–$18/month at the 10k–50k range; check current pricing). Setup is DKIM and Return-Path on your own domain, plus SPF/DMARC.\n\n**Alternatives and when they win**\n- **Amazon SES**: wins if cost dominates or you'll be on AWS anyway. At 20k/month it's pennies. Trade-offs: more setup (production-access request, you build your own bounce/complaint handling via SNS or EventBridge), weaker UI, and you manage reputation hygiene yourself. Good for a team comfortable with AWS plumbing.\n- **Resend**: wins if the team is React/TypeScript-heavy and values developer experience (React Email templates, clean API, webhooks for delivered/bounced/complained). Younger, so I'd weigh its track record on deliverability and incident history a bit more carefully than Postmark's.\n- **SendGrid (Twilio)** or **Mailgun**: win if you need a bundle with marketing email later, or want more features such as inbound routing (Mailgun). Both are workable, but shared-IP reputation and support quality have been more variable in my experience.\n\n**Avoid**\n- **Sending via SMTP from Google Workspace/Microsoft 365 or your own server**: low sending limits, poor event feedback, and deliverability risk for your main domain.\n- **Mailchimp/Mailchimp Transactional (Mandrill) and marketing-first tools** (Brevo, Klaviyo): wrong fit, since they're built for campaigns, and Mandrill needs a Mailchimp plan.\n- **Self-hosting Postfix**: IP reputation and blocklist maintenance aren't worth it at 20k/month.\n\n**Practical tips:** use a subdomain (e.g. `mail.yourapp.com`) for sending, set up DKIM/SPF/DMARC before launch, and handle bounce and complaint webhooks from day one by suppressing those addresses.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-sonnet-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1082,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 833,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1082,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 833,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1082,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1082
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.012662000000000001,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T06:15:09+00:00"
+}

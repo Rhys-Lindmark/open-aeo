@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-opus-5.5",
+ "category": "ai-sandboxes-ls",
+ "frame": "if-then",
+ "prompt_hash": "8c30d0c8187c14a9",
+ "prompt": "I'm advising a team building an AI application, with no existing cloud commitment. They need to run untrusted, model-written Python code on uploaded (synthetic) tabular data\n\nRequirements:\n- runs of up to five minutes\n- temporary files and common Python packages\n- up to ten runs at the same time\n- code never sees production credentials\n- outbound network access the team can control\n\nConstraints:\n- no GPU or long-lived interactive session needed\n- low operating effort\n- the agent framework is a separate decision\n\nUnder what conditions would you pick each serious sandbox for running AI-generated code option, and which one fits this team best as described?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "# Recommendation: E2B, with Modal Sandboxes as a close second\n\n## First choice: E2B\nE2B fits this workload best: short, stateless, untrusted Python on tabular data, with low operating effort.\n- **Isolation:** Each run gets its own Firecracker microVM, not a shared-kernel container. That is the right boundary for hostile code.\n- **Fit:** The code-interpreter template already includes pandas, numpy and matplotlib. You get a writable filesystem, file upload and download through the SDK, and a configurable timeout, so five minutes is easy.\n- **Concurrency:** Ten concurrent sandboxes is well within paid-tier limits. Confirm the current cap for your plan.\n- **Egress:** You can turn internet access off per sandbox and set allow or deny rules. Check that the current rules can express what you need, especially domain allowlists versus IP/CIDR allowlists.\n- **Framework-neutral:** It is a plain Python or JS SDK, so it works with any agent framework.\n\n**Credential hygiene still applies with any product:**\n- Create sandboxes from your backend.\n- Upload only the synthetic file.\n- Pass no environment variables or secrets into the sandbox.\n- Pull results back out through the SDK.\n- Never let the sandbox call your internal APIs.\n\n## Alternatives and when they win\n- **Modal Sandboxes** (gVisor; `block_network`, `cidr_allowlist`; per-second billing). Choose it if the team will run other Python compute on Modal too (batch jobs, evals, later GPUs), or prefers defining images in code. Its egress control is IP-based, so allowing specific domains takes more work.\n- **Azure Container Apps dynamic sessions** (Hyper-V isolated, with a prebuilt Python code-interpreter pool). Choose it if they lean toward Azure or need enterprise compliance and data residency from a major cloud.\n- **AWS Bedrock AgentCore Code Interpreter, or Lambda in a VPC with no NAT** (Firecracker, 15-minute limit, egress controlled by VPC). Choose this if they expect to standardize on AWS. Lambda takes more setup but is very cheap and familiar to most engineers.\n- **Daytona, Vercel Sandbox (Firecracker), Cloudflare Sandbox SDK.** These are reasonable if the team is already on that platform, such as Vercel for the frontend or Workers for the backend. Compare isolation model, egress controls and maturity before committing.\n- **Self-hosted gVisor or Kata on GKE/EKS, or raw Firecracker.** Only worth it for strict data-residency needs or very high volume. It contradicts the low-operating-effort requirement.\n\n## What I would avoid\n- **Plain Docker on your own app servers.** The shared kernel makes it a weak boundary for adversarial code, and it sits close to production credentials and the network.\n- **In-process \"safe\" Python** (`exec` with restricted globals, RestrictedPython, subprocess with seccomp you wrote yourself). These are trivially escaped and offer no real egress control.\n- **The model vendor's built-in code interpreter** (for example, OpenAI's hosted tool) as the primary sandbox. It gives limited or no egress control, ties you to one model and framework, and offers less control over files and packages.\n- **Pyodide/WASM.** It is attractive for isolation, but package support and performance are limited for general pandas-style work. It only makes sense if the code can run client-side.\n\n**Bottom line:** Start with E2B with network off by default and an explicit allowlist, and keep secrets out of the sandbox entirely. Switch to Modal if broader Python compute on one platform matters more, or to Azure dynamic sessions or AgentCore if a cloud commitment emerges.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-opus-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1114,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 2194,
+  "output_tokens_details": {
+   "thinking_tokens": 919
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1114,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 2194,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1114,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1114
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.0528,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T06:17:21+00:00"
+}

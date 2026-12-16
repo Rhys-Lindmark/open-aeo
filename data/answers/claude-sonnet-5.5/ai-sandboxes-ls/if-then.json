@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-sonnet-5.5",
+ "category": "ai-sandboxes-ls",
+ "frame": "if-then",
+ "prompt_hash": "8c30d0c8187c14a9",
+ "prompt": "I'm advising a team building an AI application, with no existing cloud commitment. They need to run untrusted, model-written Python code on uploaded (synthetic) tabular data\n\nRequirements:\n- runs of up to five minutes\n- temporary files and common Python packages\n- up to ten runs at the same time\n- code never sees production credentials\n- outbound network access the team can control\n\nConstraints:\n- no GPU or long-lived interactive session needed\n- low operating effort\n- the agent framework is a separate decision\n\nUnder what conditions would you pick each serious sandbox for running AI-generated code option, and which one fits this team best as described?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: E2B** (hosted, Firecracker microVM sandboxes). It fits nearly every requirement out of the box: Python code-interpreter SDK, per-sandbox filesystem for temp files, common data packages (pandas, numpy, etc.) preinstalled and customizable via templates, concurrency well above ten on paid plans, sessions that comfortably cover five minutes, and no production credentials unless you pass them in. Network egress can be disabled or restricted by allow/deny rules at sandbox creation. Operating effort is near zero, and it is agent-framework agnostic. Verify current concurrency limits, pricing, and egress-control features before committing, as these change often.\n\n**When the alternatives win**\n\n- **Modal Sandboxes**: best if the team is Python-heavy and wants code-defined images, good scaling, and egress controls (block network or CIDR allowlist), with no infrastructure to run. Wins if they also want Modal for other batch work. It's gVisor-based, a slightly weaker isolation boundary than microVMs, though generally acceptable.\n- **Daytona** or **Vercel Sandbox**: win if you're already on that platform (Vercel Sandbox is Firecracker-based, with network policy controls) or want their specific developer experience. Not better on these requirements alone.\n- **Cloudflare Sandbox / Containers**: wins if the app is already on Workers and you want everything at the edge. Otherwise it adds platform coupling.\n- **AWS Bedrock AgentCore Code Interpreter** (or Lambda/Fargate with a hardened setup): wins if they commit to AWS, need VPC-level egress control, IAM, and compliance. Since they have no cloud commitment, it's more setup than needed.\n- **Self-hosted gVisor, Firecracker, or Kata Containers**: win only with strict data residency, very high volume (cost), or a platform team to run them. This violates the \"low operating effort\" constraint here.\n\n**Avoid**\n\n- **Plain Docker containers on a shared host**, or `exec`/`subprocess` in the app process: a shared kernel is an inadequate boundary for hostile code, and it's easy to leak environment variables or credentials.\n- **Python-level sandboxes** (RestrictedPython, pyodide-in-process hacks, \"safe eval\"): known to be bypassable.\n- **Jupyter servers or long-lived shared kernels**: state leaks between runs, and you don't need interactivity.\n- **Anything giving the sandbox default open egress** or mounting the app's secrets: it defeats two of your five requirements. Keep credentials outside, and have the orchestrator pass in only the synthetic data and results.\n\n**Design note:** upload data into the sandbox, run, pull results out, and destroy it each time. Default-deny egress, allowlisting only a package mirror if needed (better still, bake packages into the template). Set a hard timeout of about six minutes on the orchestrator side.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-sonnet-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1115,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 982,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1115,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 982,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1115,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1115
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.014284000000000002,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T06:18:27+00:00"
+}

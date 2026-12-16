@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-sonnet-5.5",
+ "category": "authentication-ls",
+ "frame": "tradeoffs",
+ "prompt_hash": "e8f4873aaebb8861",
+ "prompt": "Walk me through the tradeoffs and risks first, then recommend a authentication provider.\n\nContext: a small team building a customer-facing B2B web app in TypeScript, with team workspaces and invitations.\nGoal: add sign-in, account recovery, organization membership and app roles\n\nRequirements:\n- about 1,000 monthly active users at launch\n- enterprise SSO and automated provisioning may be needed later, not at launch\n\nConstraints:\n- no existing identity provider or cloud commitment\n- no need to self-host\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "# Tradeoffs and risks\n\n**What matters for this case:** B2B means organizations, invitations, and roles are core, not add-ons. SSO/SCIM later means you want a provider where that is a pricing tier or toggle, not a migration.\n\n**Key tradeoffs**\n- **Buy vs. build org features:** Providers with native organizations (invites, membership, roles) save weeks. Providers without them force you to model orgs in your own DB, which is workable but you own the edge cases.\n- **Lock-in:** Auth data (especially password hashes, MFA secrets, and sessions) is painful to move. Most vendors export hashes, but passkeys and MFA enrollments often don't migrate, so users re-enroll.\n- **Pricing cliffs:** Cheap at 1,000 MAU, but enterprise SSO/SCIM is typically priced per connection (often $50–$150+/month each) or locked behind higher tiers. Check this before committing.\n- **Roles/authorization:** Provider roles are fine for coarse app roles (owner/admin/member). Fine-grained permissions usually end up in your own code or DB anyway.\n- **Availability risk:** Auth outage means your app is down. Hosted providers add a dependency you don't control.\n- **Vendor stability:** Auth startups get acquired or change pricing. Prefer standard OIDC/SAML and keep your user IDs as your own primary keys, with the provider ID as a mapped column.\n\n**Verify before deciding:** pricing and feature tiers change often; confirm current numbers on each vendor's page.\n\n# Recommendation\n\n**First choice: WorkOS (AuthKit)**\n- AuthKit is free up to a large MAU allowance (historically 1M), and has organizations, invitations, roles, and account recovery.\n- Enterprise SSO and Directory Sync (SCIM) are its core business, priced per connection, so the \"later\" requirement is a toggle, not a rewrite.\n- Good TypeScript SDKs.\n- Risk: it is less of a drop-in UI/component kit than Clerk, and it's more oriented to enterprise readiness than to polished B2C flows.\n\n**Alternatives and when they win**\n- **Clerk:** Wins if you want the fastest polish. Prebuilt React components, including organization switcher, invitations, and roles. Weaker/more expensive on enterprise SSO at scale (per-connection add-ons), and costs rise with MAU. Good if front-end speed outweighs later SSO cost.\n- **Stytch:** Strong B2B product (organizations, RBAC, SSO, SCIM) with an API-first design. Wins if you want flexibility and a B2B-specific data model. Smaller ecosystem than Clerk.\n- **Auth0 (Okta):** Wins if you expect complex enterprise requirements, many customer IdPs, or need maturity and compliance depth. Costlier, more configuration, and pricing is a known cliff.\n- **Supabase Auth or Firebase Auth:** Win if you already use that database/backend and want the lowest cost. Neither has real organization support, and enterprise SSO is limited or awkward, so you'd build the org layer yourself.\n\n**Avoid**\n- **Rolling your own** (or just Passport/NextAuth-style libraries with a hand-built org model): account recovery, MFA, session security, and later SAML/SCIM are expensive and risky for a small team, and you've ruled out the reason to self-host.\n- **Auth.js alone:** it handles sign-in but not organizations, invitations, or enterprise SSO.\n- **Keycloak/Ory self-hosted:** you said no self-hosting, and the operational burden is high for a small team.\n\n**Bottom line:** WorkOS AuthKit if enterprise customers are a real part of your plan; Clerk if you want the quickest, most polished UI and accept possible SSO cost later. Either way, keep your own user and organization IDs as primary keys so switching stays feasible.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-sonnet-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1087,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 1321,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1087,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 1321,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1087,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1087
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.017562,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T06:16:05+00:00"
+}

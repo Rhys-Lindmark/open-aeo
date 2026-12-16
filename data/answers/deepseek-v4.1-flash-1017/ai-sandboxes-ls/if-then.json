@@ -1,0 +1,37 @@
+{
+ "model": "deepseek/deepseek-v4.1-flash-1017",
+ "category": "ai-sandboxes-ls",
+ "frame": "if-then",
+ "prompt_hash": "8c30d0c8187c14a9",
+ "prompt": "I'm advising a team building an AI application, with no existing cloud commitment. They need to run untrusted, model-written Python code on uploaded (synthetic) tabular data\n\nRequirements:\n- runs of up to five minutes\n- temporary files and common Python packages\n- up to ten runs at the same time\n- code never sees production credentials\n- outbound network access the team can control\n\nConstraints:\n- no GPU or long-lived interactive session needed\n- low operating effort\n- the agent framework is a separate decision\n\nUnder what conditions would you pick each serious sandbox for running AI-generated code option, and which one fits this team best as described?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: E2B.** For this exact profile—managed, API-first, untrusted Python, 5-minute runs, temp files, common packages, ~10 concurrent, no GPU, low ops, no cloud commitment—E2B is the best fit. It is purpose-built for AI code execution, uses Firecracker microVM isolation, supports custom Python templates for packages, configurable timeouts/concurrency, and can disable or constrain outbound network. Use a dedicated sandbox project with no production secrets, no ambient cloud credentials, metadata/IMDS blocked, and egress default-deny or allowlisted via an internal PyPI/egress proxy. If you need runtime `pip install`, either bake packages into an E2B template or allow only your controlled package proxy.\n\n### Alternatives and when they win\n\n| Option | Pick it when |\n|---|---|\n| **Modal Sandboxes** | Strong second choice. Pick if the team already uses Modal, wants serverless Python/custom container images, broader compute options, and network block/allowlist controls. Slightly more “platform” and less turnkey AI-sandbox ergonomics than E2B. |\n| **Daytona** | Pick if you need open-source/self-hostable dev-environment-style sandboxes, persistent workspaces, snapshots, or stronger enterprise/self-host control. More operational effort if self-hosted; overkill for 5-minute isolated runs. |\n| **Runloop** | Pick if you want a dedicated managed sandbox/devbox API with VM isolation, snapshots, and enterprise controls. Good when E2B/Modal commercial terms or features don’t fit. |\n| **CodeSandbox SDK** | Pick if you need managed microVM sandboxes and are already comfortable with CodeSandbox; verify Python package/temp-file and egress-control fit. |\n| **Azure Container Apps dynamic sessions / AWS Bedrock AgentCore Code Interpreter / Google Vertex AI Code Interpreter** | Pick only if you are already committed to that cloud and procurement/IAM/region matters more than flexibility. They win on cloud-native integration but often have less arbitrary package/network control and add cloud commitment. |\n| **AWS Lambda (container image) or Google Cloud Run jobs** | Pick only if you already have that cloud and are willing to build orchestration, VPC/egress lockdown, and credential isolation yourself. They are general compute, not a purpose-built untrusted-code sandbox. |\n| **Self-hosted Firecracker / gVisor / Kata / nsjail** | Pick only if self-hosting is mandatory or volume makes SaaS expensive. Strong isolation but high operating effort—contrary to your low-ops requirement. |\n\n### Avoid for this situation\n\n- **Cloudflare Workers / V8 isolates / Pyodide / WASM-only / RestrictedPython / plain `exec`** — insufficient for common Python packages, native dependencies, temp files, and real isolation.\n- **Plain Docker containers without gVisor/Kata/Firecracker** for untrusted model-written code — container escape risk.\n- **Shared Jupyter kernels, long-lived notebooks, or the app’s own process/container** — credential leakage, cross-run contamination, and weak isolation.\n- **Passing production credentials, service-account tokens, or metadata access into the sandbox** — assume model-written code will try to read them.\n- **Using OpenAI/Anthropic hosted “code interpreter” chat features as your application runtime** — not a general-purpose sandbox with the network/package control you need.\n\n**Verdict:** Use **E2B** as the default. Choose **Modal Sandboxes** if already on Modal or needing custom images/broader platform control. Choose cloud-native code-interpreter sandboxes only if cloud procurement dominates. Avoid WASM/isolate-only and plain-Docker approaches.",
+ "via": "openrouter",
+ "system_prompt": null,
+ "served_by": "deepseek/deepseek-v4.1-flash-1017",
+ "provider": "Relace",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 218,
+  "completion_tokens": 4659,
+  "total_tokens": 4877,
+  "cost": 0.00048334,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.00048334,
+   "upstream_inference_prompt_cost": 1.744e-05,
+   "upstream_inference_completions_cost": 0.0004659
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 3894,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-16T06:22:03+00:00"
+}

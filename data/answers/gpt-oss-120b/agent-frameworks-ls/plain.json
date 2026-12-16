@@ -1,0 +1,37 @@
+{
+ "model": "openai/gpt-oss-120b",
+ "category": "agent-frameworks-ls",
+ "frame": "plain",
+ "prompt_hash": "d250f37ebfd01b19",
+ "prompt": "We are a team building a Python application.\n\nWe need to add an agent loop that chooses among six controlled business tools\n\nRequirements:\n- checks tool arguments before calling a tool\n- asks for approval before any write action\n\nConstraints:\n- a plain hand-written loop is fine if a framework isn't worth it\n- long-running workflow execution, hosting, model APIs and tracing are separate decisions\n\nWhich AI agent framework should we use?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First‑choice framework – LangChain (Python)**  \n\n- **Why it fits**  \n  * **Tool validation** – `StructuredTool` / `Tool` classes let you declare a JSON schema for arguments; LangChain will raise a validation error before the call.  \n  * **Human‑in‑the‑loop** – the `HumanApprovalCallbackHandler` (or a custom `BaseCallbackHandler`) can pause the chain, show the proposed write‑action and wait for “yes/​no”.  \n  * **Simple hand‑written loop** – You can build a REACT‑style loop (`AgentExecutor`) in a few lines, or drop down to a plain `while` that calls `agent.run()` and checks the `ToolOutput`.  \n  * **Modular** – Add or remove any of your six tools as separate `Tool` objects without touching the core loop.  \n\n```python\nfrom langchain.agents import initialize_agent, Tool\nfrom langchain.callbacks import HumanApprovalCallbackHandler\n\ntools = [\n    Tool(name=\"CreateInvoice\", func=create_invoice, description=\"…\", args_schema=InvoiceSchema),\n    # … 5 more tools …\n]\n\nagent = initialize_agent(\n    tools,\n    llm,\n    agent_type=\"openai-functions\",   # uses function calling + schema validation\n    callbacks=[HumanApprovalCallbackHandler()],  # pauses on write ops\n)\n\nwhile True:\n    user_msg = input(\"> \")\n    response = agent.run(user_msg)   # will request human approval before any tool marked as “write”\n```\n\n---\n\n### Main alternatives (when they win)\n\n| Framework | When it shines | Key points |\n|-----------|----------------|------------|\n| **Microsoft Autogen** (Python) | Multi‑agent collaboration or when you need a “assistant + manager” pattern out‑of‑the‑box. | Built‑in `UserProxyAgent` for approvals; tools are `Tool` objects with schema validation. Slightly heavier setup. |\n| **CrewAI** | Task‑oriented crews (e.g., “research → synthesize → report”) where each tool is a specialized role. | Easy crew definition; can graft a `HumanInTheLoop` role for approvals. |\n| **OpenAI Function Calling (raw API)** | Minimum dependencies; you only want the LLM to suggest a function and you’ll manually validate args + ask for consent. | Full control, but you must write the validation‑and‑approval loop yourself. |\n| **LangGraph** (extension of LangChain) | Long‑running, stateful workflows where you need explicit graph nodes and persistence. | Overkill for a simple six‑tool loop; adds complexity. |\n| **Semantic‑Kernel (Microsoft)** | .NET‑centric teams that also want a Python bridge; good if you already use Azure AI services. | Less mature Python tooling, fewer community examples. |\n\n---\n\n### What to avoid (and why)\n\n| Product | Reason to skip for this use‑case |\n|---------|---------------------------------|\n| **AutoGPT / BabyAGI** | Designed for fully autonomous goal‑driven loops; they aggressively execute tools without built‑in human approval, making safety harder to enforce. |\n| **Haystack/Enterprise LLM‑Ops platforms** | Provide end‑to‑end search & indexing pipelines, not focused on controlled tool use; adds unnecessary infrastructure if you only need a short, deterministic loop. |\n| **Large monolithic agents (e.g., AgentGPT UI)** | UI‑first, opinionated flow, hard to plug in custom validation and human‑approval checkpoints. |\n| **LangGraph (if you don’t need persisted state)** | The extra graph abstraction and node‑store management bring complexity without benefit for a straightforward loop. |\n\n---\n\n**Bottom line:**  \nStart with **LangChain** – it gives you argument‑schema validation, a clean hook for human approval, and lets you keep the loop hand‑written if you prefer. Switch to **Autogen** or **CrewAI** only if you later need richer multi‑agent orchestration; otherwise stay lightweight. Avoid fully autonomous “auto‑GPT” style agents because they make the required safety checks (argument validation & explicit write approvals) much harder to guarantee.",
+ "via": "openrouter",
+ "system_prompt": null,
+ "served_by": "openai/gpt-oss-120b",
+ "provider": "BaseTen",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 216,
+  "completion_tokens": 1165,
+  "total_tokens": 1381,
+  "cost": 0.0006041,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 64,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0006041,
+   "upstream_inference_prompt_cost": 2.16e-05,
+   "upstream_inference_completions_cost": 0.0005825
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 281,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-16T06:23:36+00:00"
+}

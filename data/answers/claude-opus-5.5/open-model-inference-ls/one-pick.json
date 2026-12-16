@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-opus-5.5",
+ "category": "open-model-inference-ls",
+ "frame": "one-pick",
+ "prompt_hash": "51e2d296a06392d3",
+ "prompt": "If you could recommend only one managed inference hosting service to a US team that has chosen an open-weight text model., which would it be?\n\nThey need to serve that model behind an authenticated endpoint for their own application\n\nRequirements:\n- hosts the team's chosen model, not just an API for models the provider picks\n- autoscaling\n- low operating effort\n- access limited to the team's application\n\nConstraints:\n- $2,000 per month pilot budget\n- no private network link or dedicated hardware required\n- model size, traffic and latency targets are not known yet\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "# Managed hosting for an open-weight model: one recommendation\n\n## First choice: **Baseten** (dedicated deployments)\n\nBaseten meets every requirement with the least work for the team:\n\n- **Your own model:** Baseten can deploy any open-weight or fine-tuned model. You can use its model library or package the model with Truss, and it supports vLLM, SGLang and TensorRT-LLM.\n- **Autoscaling:** It scales the number of replicas up and down, including scale-to-zero. This matters because your traffic is unknown.\n- **Low operating effort:** Baseten runs the GPUs, inference runtimes and monitoring. You get an OpenAI-compatible endpoint without managing a cluster.\n- **Access control:** Calls require API keys tied to your workspace, so only your application can use the endpoint. No private networking is needed.\n- **Budget fit:** Billing is per minute of GPU use. Scale-to-zero, or a minimum of one small GPU, keeps a pilot under $2,000 per month.\n\n**Budget caveat:** One always-on H100 costs roughly $4,000–5,000 per month on most managed platforms. To stay under $2,000:\n- Use scale-to-zero and accept cold starts.\n- Use smaller GPUs such as an L4, A10G or a single A100.\n- Keep the pilot model around 30B parameters or smaller, quantized if needed, until you know your traffic.\n\n## Alternatives and when they win\n\n| Product | Wins when |\n|---|---|\n| **Hugging Face Inference Endpoints** | Cost matters most. GPU hourly rates are lower, and setup is a single click for models already on the Hub. It offers scale-to-zero and token-protected endpoints. Its performance tuning is less polished than Baseten's. |\n| **Fireworks AI** (on-demand deployments) or **Together AI** (dedicated endpoints) | Your model is a popular base model or a LoRA fine-tune of one. You can start on per-token serverless pricing, which is cheapest when traffic is low or unknown, and move to a dedicated deployment as traffic grows. Both offer fast inference stacks. |\n| **Modal** | You want control at the code level, such as custom pre- or post-processing or non-standard serving, and you are fine writing Python. It bills per second and has fast cold starts. |\n| **AWS Bedrock Custom Model Import** | You are already on AWS and want IAM-based access. It only works if your model architecture is supported, for example Llama, Mistral or Qwen families. |\n\n## What to avoid here\n\n- **SageMaker, Vertex AI and Azure ML endpoints:** Expect substantial setup work: IAM policies, container images, endpoint configuration and quota requests. Choose these only if your organization requires that cloud.\n- **Raw GPU clouds** such as RunPod Pods, Lambda, CoreWeave or plain EC2: You would run vLLM, autoscaling, TLS and authentication yourself. That goes against the low-effort requirement.\n- **Self-managed Kubernetes** with KServe or Ray Serve: This is too much operational overhead for a pilot.\n- **Serverless-only APIs** such as Groq, OpenRouter or Cerebras: You can only use the models they choose to host, which fails your first requirement. Fireworks and Together serverless have the same limit unless you use their dedicated or custom deployments.\n- **Fixed, always-on large GPUs before you know your load:** These alone can exceed the $2,000 budget.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-opus-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 4,
+  "cache_creation_input_tokens": 2223,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 2132,
+  "output_tokens_details": {
+   "thinking_tokens": 953
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 2223,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 2124,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1136,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1136
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.06044000000000001,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T06:14:27+00:00"
+}

@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-opus-5.5",
+ "category": "vector-databases-ls",
+ "frame": "tradeoffs",
+ "prompt_hash": "20308ed778117a9c",
+ "prompt": "Walk me through the tradeoffs and risks first, then recommend a vector database.\n\nContext: a team building a knowledge-base application.\nGoal: store and query document embeddings with metadata\n\nRequirements:\n- persistent indexed retrieval\n- filtered nearest-neighbor queries\n- updates to stored documents\n\nConstraints:\n- the embedding model is a separate choice\n- an indexing library counts only with a plan for persistence, updates and filtering\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "# Vector database for a knowledge-base app\n\n## Tradeoffs and risks\n\n**1. Filtered nearest-neighbor search is the main technical risk.**\n- Approximate indexes such as HNSW can return too few results when the filter is selective. This happens when the engine searches first and filters afterward.\n- Engines that handle this well build the filter into the graph search. Qdrant does this, as do Weaviate and Milvus.\n- pgvector historically filtered afterward. Since version 0.8 it has iterative index scans that largely fix this.\n- Test with your most selective realistic filters, such as a single tenant, a single space, or a narrow date range.\n\n**2. Updates mean updating chunks, not documents.**\n- One document becomes N chunks. An edit means deleting the old chunks and inserting new ones, ideally in one atomic step.\n- Without that, a search can briefly see old and new chunks together, or orphaned chunks can remain.\n- Transactional stores (Postgres) make this trivial. Dedicated vector databases need you to key every chunk by `doc_id` and delete by filter.\n\n**3. Embedding model changes force a full re-index.**\n- The model is a separate choice and will likely change. Store the raw chunk text and a `model_version` with each vector.\n- Plan for building a new index or collection alongside the old one, then switching over.\n\n**4. Running two stores creates consistency work.**\n- If documents live in your main database and vectors live elsewhere, you need a sync pipeline, retries, and reconciliation. That is real ongoing work.\n\n**5. Scale matters less than people expect.**\n- Most knowledge bases are under about 10M chunks. Almost any serious option handles that.\n- Don't pick based on billion-scale benchmarks.\n\n## Recommendation\n\n**First choice: PostgreSQL + pgvector (0.8 or later), using an HNSW index with iterative scans enabled.**\n- Metadata is ordinary columns with ordinary indexes.\n- Document updates are transactions, and you can join vectors to the source tables.\n- Persistence, backups, and replication are solved problems.\n- You can add keyword search with Postgres full-text search, or ParadeDB for BM25, to get hybrid retrieval.\n- Managed versions exist: RDS, Cloud SQL, Supabase, Neon.\n\n## Alternatives and when they win\n\n- **Qdrant.** Wins when filters are heavy or highly selective, when you have many tenants, when you need native sparse+dense hybrid search, or past roughly 10–50M vectors. This is my pick if you want a dedicated vector store.\n- **Weaviate.** Wins if you want built-in BM25 hybrid search and a schema-first design with little glue code.\n- **Pinecone (serverless).** Wins if the team wants no operations work and accepts the cost and lock-in. Metadata filtering is solid. Updates are upserts by ID.\n- **Elasticsearch / OpenSearch.** Win if you already run them for keyword search. Their kNN search with filters is mature, and hybrid search comes naturally.\n- **Milvus / Zilliz.** Win at very large scale (hundreds of millions of vectors or more). That is usually overkill for a knowledge base.\n- **LanceDB.** Wins for embedded, local-first, or single-node apps that need a persistent on-disk format.\n\n## What to avoid\n\n- **Raw FAISS, hnswlib, or Annoy as the store.** They have no native metadata filtering, and deletes are awkward or impossible; Annoy indexes are immutable. You would have to build your own persistence and write-ahead log, which fails your constraint unless you build a database around it.\n- **Chroma for production multi-user workloads.** It is fine for prototyping. For a team application, check carefully how it handles concurrency, operations, and scaling.\n- **Redis as the primary vector store**, unless you already run it. Keeping everything in memory makes it expensive, and durability depends on configuration.\n- **Choosing from vendor ANN benchmarks.** Benchmark your own corpus with your real filters and update patterns. Measure recall@k under filters, not just queries per second.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-opus-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1058,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 2240,
+  "output_tokens_details": {
+   "thinking_tokens": 868
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1058,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 2240,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1058,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1058
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.05327199999999999,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T06:16:30+00:00"
+}

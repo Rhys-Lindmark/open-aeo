@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-opus-5.5",
+ "category": "vector-databases-ls",
+ "frame": "compare",
+ "prompt_hash": "a6aa007964e0d6d5",
+ "prompt": "Compare the leading options for a vector database for this team, then pick one.\n\nTeam: a team building a knowledge-base application.\nGoal: store and query document embeddings with metadata\n\nMust have:\n- persistent indexed retrieval\n- filtered nearest-neighbor queries\n- updates to stored documents\n\nConstraints:\n- the embedding model is a separate choice\n- an indexing library counts only with a plan for persistence, updates and filtering\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "# Vector database for a knowledge-base app\n\n## First choice: PostgreSQL + pgvector\n\nUse pgvector 0.8 or later, either self-hosted or managed (RDS, Cloud SQL, Supabase, Neon).\n\nIt covers each requirement:\n\n- **Persistent indexed retrieval:** HNSW or IVFFlat indexes live inside a durable, backed-up Postgres database.\n- **Filtered nearest-neighbor queries:** You filter with ordinary `WHERE` clauses and joins, for example on tenant, ACL, document type or date. From 0.8, iterative index scans fix the old problem where selective filters returned too few results. B-tree or partial indexes on the filter columns help further.\n- **Updates to stored documents:** A normal transactional `UPDATE` or `DELETE` changes the text, metadata and embedding together. There is no separate sync job between a document store and a vector store.\n\nIt also fits a knowledge base well. You already need relational data such as documents, chunks, users and permissions. Keeping everything in one system makes consistency, backups and operations simpler. Hybrid keyword search is possible with Postgres full-text search, or with ParadeDB or `pg_search` for BM25.\n\n**Limits to plan for:**\n\n- HNSW builds are memory-hungry.\n- Performance needs care once you pass roughly 10–50M vectors, or if you have very heavy write load combined with very selective filters.\n\n## Alternatives and when they win\n\n- **Qdrant** (open source or Qdrant Cloud) is the best dedicated option for filtered ANN.\n  - Its filter-aware HNSW and payload indexes handle highly selective or multi-condition filters very well.\n  - It supports point upserts and payload updates, quantization, and multitenancy.\n  - Choose it when vector search is the main workload, the scale is large, or filtered recall and latency under pgvector disappoint.\n- **Elasticsearch / OpenSearch** win if you already run them, or if strong BM25 hybrid search, faceting and aggregations matter as much as the vectors.\n- **Pinecone (serverless)** wins if you want zero operations and accept vendor lock-in and usage-based cost. It supports metadata filtering, upserts and namespaces.\n- **Weaviate or Milvus / Zilliz** are reasonable if you need very large scale, built-in hybrid search, or self-hosted distributed deployment. Both carry more operational weight than Qdrant.\n\n## What to avoid\n\n- **FAISS, hnswlib, Annoy or ScaNN on their own.** These are indexing libraries, not databases.\n  - They provide no persistence, transactions or metadata store.\n  - Deletes and updates are awkward or impossible; Annoy indexes are immutable after build.\n  - Filtering is limited or absent.\n  - You would end up rebuilding a database yourself. Use them only inside a system that already solves persistence, updates and filtering.\n- **Chroma or LanceDB in embedded mode as the production store** for a multi-user app. They are fine for prototypes, but concurrency, operations and scaling are less mature than Postgres or Qdrant.\n- **Running a separate vector database alongside Postgres without a reason.** If Postgres already holds the documents, adding a second store creates dual-write consistency problems for little gain at typical knowledge-base scale.\n\n## Bottom line\n\nStart with Postgres + pgvector. Move to Qdrant if filtered-search performance or scale outgrows it. The embedding model stays independent either way, so store the model name and version alongside each embedding to make re-embedding manageable later.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-opus-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1057,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 1729,
+  "output_tokens_details": {
+   "thinking_tokens": 531
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1057,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 1729,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1057,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1057
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.043044,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T06:16:12+00:00"
+}

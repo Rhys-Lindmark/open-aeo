@@ -1,0 +1,37 @@
+{
+ "model": "deepseek/deepseek-v4.1-flash-1017",
+ "category": "durable-workflows-ls",
+ "frame": "tradeoffs",
+ "prompt_hash": "69543f09d25fdeb0",
+ "prompt": "Walk me through the tradeoffs and risks first, then recommend a durable workflow engine.\n\nContext: a software team.\nGoal: run multistep workflows that survive process failures\n\nRequirements:\n- retries\n- waiting for external callbacks\n- pausing for human approval\n\nConstraints:\n- a simple background job queue is not enough\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## Tradeoffs and risks first\n\n- **Durable execution is not magic exactly-once.** Workflow state can be durable, but activities/side effects are usually at-least-once. You still need idempotency keys, deduplication, and safe retry semantics.\n- **Workflow code becomes constrained.** Temporal-style engines replay code; non-deterministic logic and direct external calls must be isolated in activities. Versioning long-running workflows is a real operational discipline.\n- **Callbacks and approvals are security-sensitive.** External callbacks need authenticated, expiring tokens; duplicate callbacks must be idempotent. Human approval needs authorization, audit trails, escalation, and retention policy.\n- **Self-hosting adds a platform team burden.** You may need cluster operations, databases, workers, upgrades, visibility, and incident response. Managed services reduce this but add cost, data-residency, and lock-in concerns.\n- **These engines are not message brokers or app databases.** They coordinate workflows; they do not replace your event bus, API auth, or system of record.\n- **Long-lived workflow versioning and payload limits matter.** Design small payloads and stable schemas; store large artifacts externally.\n\n## First choice\n\n**Temporal — preferably Temporal Cloud for a typical software team.** Use self-hosted Temporal only if you have platform/ops maturity and a concrete need.\n\nWhy: it directly covers durable multi-step state, retries, timers, external signals/callbacks, and human approval decisions. Use activities for side effects with idempotency keys, signals/updates for callbacks and approvals, and worker versioning for long-running workflows. It is mature and code-first.\n\nMain risk: replay/determinism and versioning discipline, plus operational cost if self-hosted.\n\n## Alternatives worth considering\n\n- **Inngest** — wins for TypeScript/serverless teams wanting managed durable steps, waits, events, and low ops. Tradeoff: runtime constraints and vendor lock-in.\n- **Trigger.dev** — similar managed, code-first durable tasks with waits/tokens; wins for small product teams wanting developer ergonomics over control.\n- **AWS Step Functions** — wins if you are AWS-native and want a managed state machine with callback task tokens and human-approval steps. Tradeoff: JSON/state-machine ergonomics, per-transition cost, and AWS lock-in.\n- **Restate** — wins for a lightweight durable-execution service with less cluster overhead than Temporal; tradeoff: newer ecosystem and fewer proven patterns.\n- **Camunda 8 / Zeebe** — wins when BPMN modeling, business-user approval UIs, and auditability matter more than code-first developer experience. Tradeoff: heavier process-modeling stack.\n\n## What I would avoid here\n\n- **BullMQ, Celery, Sidekiq, SQS, or Redis queues alone** — they are transport, not durable workflow state; you would rebuild timers, replay, callback correlation, and visibility.\n- **Airflow, Prefect, or Dagster as the primary engine** — good for data pipelines, awkward for long-lived event-driven app workflows and human approvals.\n- **Self-hosted Temporal without owning the platform** — use Temporal Cloud or a simpler managed option instead.\n- **Cadence for a greenfield project** — Temporal is the better-supported successor.\n- **Heavy BPMN/Camunda by default** — avoid unless business-process modeling and non-developer approval tooling are actual requirements.\n\nBottom line: **Temporal Cloud is the default recommendation; Inngest or Trigger.dev if you want managed simplicity over control; Step Functions if AWS-native; Camunda if BPMN is a real requirement.**",
+ "via": "openrouter",
+ "system_prompt": null,
+ "served_by": "deepseek/deepseek-v4.1-flash-1017",
+ "provider": "StepFun",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 150,
+  "completion_tokens": 2307,
+  "total_tokens": 2457,
+  "cost": 0.00070335,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.00070335,
+   "upstream_inference_prompt_cost": 1.125e-05,
+   "upstream_inference_completions_cost": 0.0006921
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 1544,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-16T06:21:43+00:00"
+}

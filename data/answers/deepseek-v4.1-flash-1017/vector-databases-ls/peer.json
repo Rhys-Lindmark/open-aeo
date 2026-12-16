@@ -1,0 +1,37 @@
+{
+ "model": "deepseek/deepseek-v4.1-flash-1017",
+ "category": "vector-databases-ls",
+ "frame": "peer",
+ "prompt_hash": "f02fa1b3525f824e",
+ "prompt": "You've set up a vector database for teams like this many times. What would you actually choose, from experience rather than marketing?\n\nThe team: a team building a knowledge-base application.\nWhat they need: store and query document embeddings with metadata\n\nRequirements:\n- persistent indexed retrieval\n- filtered nearest-neighbor queries\n- updates to stored documents\n\nConstraints:\n- the embedding model is a separate choice\n- an indexing library counts only with a plan for persistence, updates and filtering\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: PostgreSQL + pgvector** (add `pgvectorscale` only if index size/QPS demands it). For a knowledge-base app, this is usually the right default: documents, metadata, embeddings, and app data live in one transactional store; updates are normal `UPSERT`s; backups/restores/migrations are known; filtered queries are SQL plus a vector index. Store `embedding vector(n)`, `model_version`, `tenant_id`, and metadata as columns/JSONB; use HNSW plus GIN/B-tree indexes. Test filter selectivity—filtered ANN can degrade, so use tenant partitioning/partial indexes and iterative scans where needed. Keep embedding model separate and versioned.\n\n**Alternatives that win:**\n- **Qdrant** — when vector search is the core workload: high QPS, complex payload filters, frequent updates, sharding. My pick if Postgres+pgvector hits scaling/tuning limits.\n- **Weaviate** — when you want built-in hybrid BM25+vector and multi-tenancy/schema out of the box.\n- **Milvus** — when you’re at very large scale/distributed/GPU territory and have ops capacity. Not for a normal knowledge-base team.\n- **OpenSearch/Elasticsearch** — when it’s already your search stack and you need lexical+vector hybrid more than pure vector efficiency.\n- **Pinecone** — when the team wants fully managed, no ops, and accepts cost/lock-in.\n- **MongoDB Atlas Vector Search** — if MongoDB is already the system of record.\n\n**I would avoid:** **FAISS/Annoy/HNSWlib alone** as the store—they’re indexes, not databases; you’d have to build persistence, deletes/updates, metadata filtering, and compaction yourself. I’d also avoid **Chroma** as the production system of record for a growing multi-user knowledge base unless it’s small/internal, and avoid **Redis vector** as the primary document store—it’s better as a cache/low-latency layer.",
+ "via": "openrouter",
+ "system_prompt": null,
+ "served_by": "deepseek/deepseek-v4.1-flash-1017",
+ "provider": "Relace",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 179,
+  "completion_tokens": 2577,
+  "total_tokens": 2756,
+  "cost": 0.00027202,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.00027202,
+   "upstream_inference_prompt_cost": 1.432e-05,
+   "upstream_inference_completions_cost": 0.0002577
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 2208,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-16T06:20:09+00:00"
+}

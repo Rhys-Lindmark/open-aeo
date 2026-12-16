@@ -1,0 +1,37 @@
+{
+ "model": "deepseek/deepseek-v4.1-flash-1017",
+ "category": "llm-evals-ls",
+ "frame": "tradeoffs",
+ "prompt_hash": "60d268ecc6d24615",
+ "prompt": "Walk me through the tradeoffs and risks first, then recommend a LLM evaluation platform.\n\nContext: a team shipping an AI application.\nGoal: run repeatable offline regression evaluations before each release\n\nRequirements:\n- a versioned dataset\n- failures that can be inspected\n- comparisons between versions\n\nConstraints:\n- production tracing and generic test runners don't count unless they do this workflow\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## Tradeoffs and risks first\n\n- **Dataset versioning is the foundation, and the biggest governance risk.** You need immutable snapshots, provenance, review/approval, PII handling, and a holdout set. If “versioned” just means logged traces or an editable spreadsheet, comparisons become apples-to-oranges and regressions get missed.\n- **Failure inspection can expose sensitive data.** You want input/output, retrieved context, judge rationale, scores, latency/cost, and trace metadata in one place. That creates data-retention, access-control, and redaction requirements.\n- **Comparisons are only valid if everything comparable is pinned.** Same dataset version, scorer version, model/prompt config, and judge settings. Risks: judge drift, flaky LLM-as-judge, cherry-picking, and overfitting to the eval set.\n- **CI gating fights cost and flakiness.** Full evals before every release can be slow/expensive. Use a fast smoke suite per PR and a fuller regression suite before release; gate on calibrated scorers, not vibes.\n- **LLM-as-judge is useful but risky as the sole gate.** Calibrate against human labels, use deterministic checks where possible, and keep judge prompts/scorers versioned.\n- **Build vs buy:** DIY gives control but usually underinvests in dataset curation, diffing, and failure triage. Platforms give workflow but bring vendor lock-in, cost, data-residency review, and possible eval-methodology lock-in.\n- **Production tracing alone is not enough.** It helps you discover cases, but it does not give repeatable offline dataset versions and release comparisons. Generic test runners are fine as CI drivers but usually lack dataset versioning, failure inspection, and experiment comparison.\n\n## Recommendation\n\n**First choice: Braintrust.**  \nIt is the best fit for an eval-first, pre-release regression workflow: versioned datasets, experiments/runs, side-by-side comparisons, inspectable failures, custom scorers, human review, and CLI/API for CI. It is model-agnostic and not dependent on production tracing.\n\n**Caveat:** if Braintrust fails security/data-residency or budget review, use **Promptfoo** for an engineering-led, open-source/CLI-first fallback, or **Langfuse/Phoenix** if self-hosting and observability integration matter more than polish.\n\n## Main alternatives and when they win\n\n- **Promptfoo** — wins when you want open-source, config-as-code, CI-native prompt/model regression testing and multi-provider matrices. Weaker for non-engineer dataset curation and human-labeling workflows.\n- **Langfuse** — wins when you need self-hosted/open-source data control and want tracing plus datasets/experiments in one place. Verify its comparison/failure-triage UX meets your release workflow; it can feel tracing-first.\n- **Arize Phoenix** — wins in self-hosted/observability-heavy environments and if you already use Arize. Good eval/dataset support, but check workflow polish for release gating.\n- **LangSmith** — wins if you are already on LangChain/LangGraph and want managed datasets, experiments, and tracing. Less compelling outside that ecosystem and still often perceived as tracing-first.\n- **W&B Weave** — wins if your team already uses Weights & Biases for experiment tracking. Good fit for ML-adjacent teams; less specialized for pure prompt/product regression triage.\n- **DeepEval / Confident AI** — wins for pytest-style local evals and CI-first engineering teams. Weaker if you need a polished dataset-versioning and failure-review UI.\n\n## What I would avoid here\n\n- **Production-tracing-only tools as the system of record** unless they explicitly support versioned datasets, offline experiments, failure inspection, and version comparisons.\n- **Generic test runners as the primary eval platform** — pytest/Jest are fine as CI wrappers, not as the dataset/comparison/failure-triage layer.\n- **Spreadsheet- or Git-only golden datasets** for release gating — too easy to mutate, hard to audit, and weak failure triage.\n- **LLM-as-judge as the only release gate** — calibrate it, version it, and pair it with deterministic checks.\n- **Pure prompt playgrounds or observability suites with eval bolted on** — they often cannot freeze datasets or compare runs cleanly.\n- **Platforms without CLI/API export and CI integration** — you will end up manually copying results into releases.",
+ "via": "openrouter",
+ "system_prompt": null,
+ "served_by": "deepseek/deepseek-v4.1-flash-1017",
+ "provider": "Particle AI",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 160,
+  "completion_tokens": 2962,
+  "total_tokens": 3122,
+  "cost": 0.0026738,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0026738,
+   "upstream_inference_prompt_cost": 8e-06,
+   "upstream_inference_completions_cost": 0.0026658
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 2023,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-16T06:20:29+00:00"
+}

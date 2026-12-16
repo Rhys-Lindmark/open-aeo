@@ -1,0 +1,37 @@
+{
+ "model": "deepseek/deepseek-v4.1-flash-1017",
+ "category": "vector-databases-ls",
+ "frame": "if-then",
+ "prompt_hash": "2e85a3eba147b19b",
+ "prompt": "I'm advising a team building a knowledge-base application. They need to store and query document embeddings with metadata\n\nRequirements:\n- persistent indexed retrieval\n- filtered nearest-neighbor queries\n- updates to stored documents\n\nConstraints:\n- the embedding model is a separate choice\n- an indexing library counts only with a plan for persistence, updates and filtering\n\nUnder what conditions would you pick each serious vector database option, and which one fits this team best as described?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: PostgreSQL + pgvector.** For this team, I’d recommend Postgres + pgvector unless they already know they have extreme scale/latency needs. It directly covers durable storage, indexed ANN retrieval, SQL metadata filtering, transactional updates/deletes/upserts, backups, and model-agnostic embeddings. Store chunk text, metadata, vector, model name/version, and stable chunk IDs in one table; use HNSW; replace document chunks transactionally on update; use partial indexes for common filters. It fits moderate corpora/QPS and small-to-mid teams. Move only when measured filtered-ANN latency or scale demands it.\n\n| Option | Pick when | Why it wins / caveat |\n|---|---|---|\n| **Postgres + pgvector** | Default for KB app with metadata, updates, moderate scale, existing Postgres ops | Best balance of persistence, transactions, filtering, updates, operability. Caveat: filtered ANN at large scale/high QPS can degrade. |\n| **Qdrant** | Filtered ANN, multi-tenant payloads, high QPS, frequent updates/deletes are core | Strong payload filtering and dedicated vector service. Wins over pgvector when selective filters + ANN at scale hurt Postgres. Caveat: another service. |\n| **Weaviate** | Need hybrid BM25+vector search, rich schema, multi-tenancy, modules | Good hybrid KB search and built-in features. Caveat: heavier than pgvector. |\n| **Milvus / Zilliz Cloud** | 100M+ vectors, high ingest/throughput, distributed/GPU indexing | Wins at very large scale. Caveat: operational complexity unless using managed Zilliz. |\n| **Pinecone** | Fully managed serverless, low ops, cloud acceptable, metadata filtering | Wins when team won’t run a DB. Caveat: cost, lock-in, data residency. |\n| **Elasticsearch / OpenSearch** | Already deployed, or need hybrid lexical+vector, facets, mature search ops | Wins for existing ELK/hybrid search. Caveat: less specialized pure-vector performance. |\n| **Vespa** | Complex ranking, hybrid search, large scale | Powerful ranking. Caveat: requires expertise. |\n| **LanceDB** | Embedded/local/object-storage, versioned datasets, offline/edge | Cheap and developer-friendly. Caveat: not first choice for multi-user service. |\n| **Redis/ValKey vector search** | Already Redis and low-latency smaller dataset/cache-like use | Fast. Caveat: not primary durable KB store. |\n| **Chroma / sqlite-vec** | Prototypes, small local apps | Simple. Caveat: not production default for multi-user KB without proof. |\n\n**Avoid for this situation:**  \n- **FAISS as the primary store** unless the team explicitly plans to build persistence, updates, filtering, concurrency, backups, and reindexing. It is an indexing library, not a database.  \n- **Chroma as production default** for a multi-user KB without proven ops/scale.  \n- **Milvus/Vespa** unless scale or ranking complexity justifies the operational burden.  \n- **Pinecone** if data residency, lock-in, or cost are blockers.  \n- **Choosing a DB for built-in embedding modules** — the embedding model is separate; store model name/version/dimension and plan re-embedding migrations.",
+ "via": "openrouter",
+ "system_prompt": null,
+ "served_by": "deepseek/deepseek-v4.1-flash-1017",
+ "provider": "InferenceNet",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 148,
+  "completion_tokens": 3279,
+  "total_tokens": 3427,
+  "cost": 0.00164986,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.00164986,
+   "upstream_inference_prompt_cost": 1.036e-05,
+   "upstream_inference_completions_cost": 0.0016395
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 2556,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-16T06:22:41+00:00"
+}

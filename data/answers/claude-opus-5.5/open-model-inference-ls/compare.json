@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-opus-5.5",
+ "category": "open-model-inference-ls",
+ "frame": "compare",
+ "prompt_hash": "c62246a5f3ebd786",
+ "prompt": "Compare the leading options for a managed inference hosting service for this team, then pick one.\n\nTeam: a US team that has chosen an open-weight text model.\nGoal: serve that model behind an authenticated endpoint for their own application\n\nMust have:\n- hosts the team's chosen model, not just an API for models the provider picks\n- autoscaling\n- low operating effort\n- access limited to the team's application\n\nConstraints:\n- $2,000 per month pilot budget\n- no private network link or dedicated hardware required\n- model size, traffic and latency targets are not known yet\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "# Managed inference hosting for an open-weight model: recommendation\n\n## First choice: Hugging Face Inference Endpoints\n\nIt is the best fit because the model size, traffic and latency targets are all still unknown.\n\n- **Hosts your chosen model.** You can deploy almost any open-weight model from the Hub, or your own private repository. It runs on vLLM or TGI and exposes an OpenAI-compatible API, so you don't need to package anything for common architectures.\n- **Autoscaling.** You can set minimum and maximum replicas, and scaling to zero is supported. Scaling to zero matters for a pilot budget, though it adds cold starts of a few minutes for large models.\n- **Low operating effort.** Setup is a UI or API form: pick a model, a GPU and a region. There are no clusters, IAM policies or containers to manage.\n- **Access limited to your app.** Choose \"Protected\" mode. Calls then need a fine-grained Hugging Face token scoped to your organization. Keep that token server-side in your application. PrivateLink is available but not required.\n- **Budget.** You pay per GPU-hour, with no per-token markup. Running 24/7 on a single L4 or A10G costs a few hundred dollars a month. A single A100 or H100 running 24/7 approaches or exceeds $2,000. Verify current rates before committing.\n\nTo stay within $2,000, use the smallest GPU that fits the model, cap the maximum replicas, and turn on scale-to-zero outside test hours.\n\n## Alternatives and when they win\n\n- **Baseten.** Choose it if latency or throughput turn out to matter a lot. Its tuned runtimes (TensorRT-LLM, speculative decoding) and its support for production scaling are stronger. It also suits custom pre- or post-processing written in Truss. It costs slightly more effort and often more money than Hugging Face.\n- **Fireworks AI (on-demand deployments) or Together AI (dedicated endpoints).** Choose these if your model is a popular architecture they already optimize, such as Llama, Qwen, Mistral, DeepSeek or gpt-oss. They give very fast inference, pay per GPU-hour, and require minimal setup. They are less flexible for unusual architectures or custom code.\n- **Modal.** Choose it if your team is comfortable writing Python and wants full control, for example over the serving stack or batching logic, with true per-second serverless billing. It takes more engineering effort than the options above.\n- **Amazon Bedrock Custom Model Import.** Choose it only if you are already committed to AWS and your model's architecture is supported. You get IAM-based access and pay per active model copy. Architecture support is narrower.\n\n## What to avoid here\n\n- **SageMaker, Vertex AI and Azure ML endpoints.** They are capable, but the IAM, networking, container and quota work makes operating effort high for a pilot.\n- **Raw GPU rental**, such as RunPod Pods, Lambda or CoreWeave VMs. You would have to run the serving stack, scaling, authentication and patching yourself, which fails the low-effort requirement.\n- **Serverless per-token APIs**, such as Groq, Together serverless or OpenRouter. The provider chooses which models are available, which fails your must-have unless your exact model happens to be listed.\n- **Committing to reserved or dedicated capacity now.** Your model size and traffic are unknown, so stay on hourly, scalable deployments until the pilot gives you real numbers.\n\n## Bottom line\n\nStart on Hugging Face Inference Endpoints in protected mode, with scale-to-zero and capped replicas. Measure latency and cost during the pilot. Move to Baseten or Fireworks if performance becomes the binding constraint.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-opus-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1089,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 2096,
+  "output_tokens_details": {
+   "thinking_tokens": 851
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1089,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 2096,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1089,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1089
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.050640000000000004,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T06:19:03+00:00"
+}

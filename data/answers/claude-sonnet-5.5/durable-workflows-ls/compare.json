@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-sonnet-5.5",
+ "category": "durable-workflows-ls",
+ "frame": "compare",
+ "prompt_hash": "725daf1e0711fade",
+ "prompt": "Compare the leading options for a durable workflow engine for this team, then pick one.\n\nTeam: a software team.\nGoal: run multistep workflows that survive process failures\n\nMust have:\n- retries\n- waiting for external callbacks\n- pausing for human approval\n\nConstraints:\n- a simple background job queue is not enough\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: Temporal** (self-hosted or Temporal Cloud).\n\nIt covers all three must-haves directly. Retries are configurable per activity, with backoff and timeouts. Signals and updates let a workflow wait for external callbacks. A workflow can block on a signal for days or months, which handles human approval, and its state is rebuilt from event history after a crash. SDKs are mature in Go, Java, TypeScript, Python, and .NET. The cost is operational: self-hosting means running the Temporal server plus a database, and the determinism rules for workflow code take some learning. Temporal Cloud removes the ops burden for a fee.\n\n**Alternatives and when they win**\n\n- **Restate**: Choose it if you want lighter infrastructure (a single binary) and a simpler programming model, with durable promises/awakeables for callbacks and approvals. It's newer, with a smaller ecosystem and fewer production references than Temporal.\n- **Inngest**: Wins for TypeScript-heavy teams who want event-driven step functions with little infrastructure. `step.waitForEvent` handles callbacks and approvals. It's less suited to very long-running or complex orchestration, and its model is more tied to its platform.\n- **AWS Step Functions**: Wins if you're all-in on AWS and want zero servers. Task tokens handle callbacks and approvals, and retries are built in. Downsides are lock-in, JSON state-machine (ASL) authoring, and per-transition costs at scale.\n- **Azure Durable Functions**: Same logic for Azure shops, with external events and human interaction patterns.\n- **DBOS**: Wins if you're on Postgres and want durability as a library with no separate server. Good for smaller scale; less mature for complex long-running orchestration.\n\n**Avoid**\n\n- **Celery, Sidekiq, BullMQ, or plain SQS**: These are job queues. Retries work, but multistep state, callback waits, and approval pauses become hand-built, which is exactly your stated constraint.\n- **Airflow or Prefect** (for this purpose): Built for scheduled data pipelines, not event-driven, per-request workflows with long human waits.\n- **Camunda/BPMN engines**: Only worth it if non-developers need to model the processes visually. Otherwise the overhead is heavy.\n- **A homegrown state machine on a database**: It tends to re-implement Temporal poorly.\n\n**Bottom line:** Pick Temporal. If you're a small TypeScript team that wants minimal ops, trial Inngest or Restate first; if you're AWS-only, Step Functions is the pragmatic alternative.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-sonnet-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1016,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 873,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1016,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 873,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1016,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1016
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.012798,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T02:53:08+00:00"
+}

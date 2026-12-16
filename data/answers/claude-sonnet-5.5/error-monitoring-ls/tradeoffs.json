@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-sonnet-5.5",
+ "category": "error-monitoring-ls",
+ "frame": "tradeoffs",
+ "prompt_hash": "c8d8d1ed092b5ddd",
+ "prompt": "Walk me through the tradeoffs and risks first, then recommend a error monitoring tool.\n\nContext: a small team running a TypeScript app in the browser and on the server.\nGoal: capture and triage errors\n\nRequirements:\n- exception capture with stack traces\n- linking errors to releases\n- error triage\n\nConstraints:\n- general metrics, tracing and session replay are separate unless they do this job\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## Tradeoffs and risks\n\n**Core decision axes**\n- **Hosted vs self-hosted:** Hosted saves a small team ops time. Self-hosting (Sentry, GlitchTip) cuts per-event cost and keeps data in-house, but you own upgrades, storage, and uptime. Your error tool being down during your outage is a real risk.\n- **Pricing model:** Most charge by event volume. A bad deploy or a retry loop can burn a month's quota in minutes and then drop errors, right when you need them. Look for spike protection, rate limits, and sampling controls.\n- **Source maps:** For browser TypeScript, readable stack traces depend on uploading source maps per release. If this is flaky in CI, everything else (release linking, triage) degrades. Check that the tool's build plugins fit your bundler.\n- **Breadth creep:** Many tools bundle tracing, replay, and metrics. That's fine if optional, but it can inflate cost and complexity. Your constraint says treat those as out of scope.\n- **Data privacy:** Stack traces, breadcrumbs, and request data can contain PII or secrets. You need scrubbing rules and a clear data-region story.\n- **Lock-in:** Sentry's SDK protocol is the de facto standard, and several alternatives accept it, which lowers switching cost.\n\n## Recommendation\n\n**First choice: Sentry (hosted).** It does exactly the three things you listed, and does them best for TypeScript on both browser and Node:\n- Mature JS/Node SDKs with source map upload and symbolication.\n- First-class releases: tie errors to a release, see \"first seen in release,\" suspect commits, regression detection, and release health.\n- Strong triage: issue grouping/fingerprinting, assignment, ownership rules, alerting, and integrations with GitHub, Slack, and Linear/Jira.\n- Spike protection and quotas help with the runaway-event risk. Set inbound filters and sampling early.\n\nStart on the hosted free or low tier. Turn off tracing and replay unless you decide you want them.\n\n## Alternatives and when they win\n\n- **Bugsnag:** Wins if you want simpler, more stability-focused triage (stability score tied to releases) and find Sentry's UI busy. Comparable core features; pricing is by events and seats.\n- **Rollbar:** Wins if you prefer a lean, error-only product with solid deploy tracking and straightforward grouping rules. Smaller ecosystem than Sentry.\n- **GlitchTip (self-hosted or hosted):** Wins on budget or data-control needs. It's Sentry-SDK-compatible and light to run, but with a thinner feature set (weaker release and triage depth). Good fallback if cost becomes the issue.\n- **Self-hosted Sentry:** Wins only if compliance requires on-prem and you have someone to maintain it. It's a heavy stack to run for a small team.\n- **Datadog, New Relic, Honeycomb:** Win only if you already use them for observability and want one vendor. Their error tracking is usually less focused on triage workflow, and cost escalates.\n\n## What I'd avoid\n\n- **Self-hosting full Sentry by default:** The ops burden outweighs savings at your size.\n- **Logging-only approaches (console/log aggregation, e.g., plain CloudWatch or ELK):** No grouping, release linking, or triage workflow. You'd rebuild a worse version of these tools.\n- **Buying a full observability suite just for errors:** You'd pay for features you've scoped out.\n- **Rolling your own:** Source map handling and grouping are deceptively hard.\n\n**Bottom line:** Use Sentry hosted, with source maps uploaded in CI per release, PII scrubbing configured, and quotas/spike protection set from day one. Reconsider GlitchTip if cost bites, or Bugsnag if the UI or workflow doesn't fit your team.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-sonnet-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1046,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 1305,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1046,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 1305,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1046,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1046
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.017238,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T06:17:46+00:00"
+}

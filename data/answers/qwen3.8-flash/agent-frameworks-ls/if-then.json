@@ -1,0 +1,37 @@
+{
+ "model": "qwen/qwen3.8-flash",
+ "category": "agent-frameworks-ls",
+ "frame": "if-then",
+ "prompt_hash": "71422472f5017768",
+ "prompt": "I'm advising a team building a Python application. They need to add an agent loop that chooses among six controlled business tools\n\nRequirements:\n- checks tool arguments before calling a tool\n- asks for approval before any write action\n\nConstraints:\n- a plain hand-written loop is fine if a framework isn't worth it\n- long-running workflow execution, hosting, model APIs and tracing are separate decisions\n\nUnder what conditions would you pick each serious AI agent framework option, and which one fits this team best as described?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## First choice: no agent framework needed\n\nFor the described scope, I would **not recommend adopting a serious agent framework**. Use a **plain hand-written Python loop** plus **Pydantic schemas**.\n\nWhy: you only need one agent loop choosing among six controlled business tools, with two safety rules:\n\n1. **Validate tool arguments before execution**\n2. **Require approval before any write action**\n\nThat is easier, safer, and more auditable as explicit code:\n\n- Tool registry with Pydantic models for each tool’s arguments\n- Mark each tool as `read` or `write`\n- Validate proposed tool call against schema\n- Apply policy checks: role, tenant, arguments, rate, approval requirement\n- Ask for human approval only when `write=True`\n- Execute and return tool result to the model\n\nThis avoids coupling to a framework’s state model, tracing, hosting assumptions, or multi-agent abstractions that you explicitly said are separate decisions.\n\n---\n\n## If you do want a framework: best fit is LangGraph, but only if complexity increases\n\n### Serious framework options\n\n| Framework | Pick it when | Fit for this team |\n|---|---|---|\n| **LangGraph** | You need graph-based control flow: cycles, branching, retries, resumable state, checkpoints, and human-in-the-loop interrupts. | Best serious framework fit if you anticipate multi-step durable workflows. But it is probably overkill for six controlled tools plus simple approval. |\n| **CrewAI** | You want quick role-based multi-agent teams: researcher, writer, reviewer, planner, etc. | Not ideal. Your problem is controlled tool execution and safety gates, not multi-agent brainstorming or delegation. |\n| **AutoGen / AG2** | You are building research-heavy, conversational multi-agent systems where agents talk to each other dynamically. | Not ideal. It adds abstraction and can make hard policy enforcement less transparent. |\n| **Microsoft Agent Framework / Semantic Kernel** | You are on .NET/Azure/M365, or need enterprise plugin governance in Microsoft stacks. | Less natural for a Python-only app with simple controlled tools. Semantic Kernel is strong for enterprise plugins, but usually not the lightest fit here. |\n| **OpenAI Agents SDK** | You are committed to OpenAI and want built-in handoffs, guardrails, sessions, tracing, and managed agent primitives. | Avoid unless you want vendor coupling. Since model APIs, hosting, and tracing are separate decisions, this framework’s main selling points are less relevant. |\n| **LlamaIndex Agents** | Your agent is primarily RAG-focused: retrieval, query planning, knowledge sources, indexes. | Not the right center of gravity. Your core problem is tool policy and approval, not retrieval. |\n| **Pydantic AI** | You want a lightweight typed Python agent framework, closer to a structured loop than a full orchestration engine. | Good middle ground if they insist on a framework. It can replace much of the raw loop with typed tools and validation, but you still implement approval yourself. |\n\n---\n\n## Best recommendation for this team\n\n### Best overall:\n**Plain Python loop + Pydantic.**\n\n### Best serious framework, if needed later:\n**LangGraph**, especially when you need:\n- durable workflow state\n- interrupts for approvals\n- retries\n- resumable long-running executions\n- complex branching/cycles\n\n### Best lightweight framework alternative:\n**Pydantic AI**, if they want typed agents and tool schemas but not full graph orchestration.\n\n---\n\n## What to avoid\n\nAvoid **CrewAI** or **AutoGen/AG2** for this situation. They are useful for multi-agent coordination, but this team needs one policy-controlled loop. The extra abstractions make it harder to enforce:\n\n- argument validation before execution\n- explicit human approval for writes\n- deterministic tool policy\n- clear audit trails\n\nAvoid **OpenAI Agents SDK** unless they are explicitly standardizing on OpenAI. Since model APIs, hosting, and tracing are separate decisions, a vendor SDK is likely to create unnecessary coupling.\n\nAvoid **LangGraph** if the workflow is truly a simple loop. It becomes valuable when you need graph state, checkpoints, interrupts, retries, or durable resumability.\n\nAvoid letting the model “approve” writes or decide whether validation passed. The approval and validation logic should live in your application code, outside the LLM.",
+ "via": "openrouter",
+ "system_prompt": null,
+ "served_by": "qwen/qwen3.8-flash",
+ "provider": "Alibaba",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 223,
+  "completion_tokens": 6304,
+  "total_tokens": 6527,
+  "cost": 0.00299633,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.00299633,
+   "upstream_inference_prompt_cost": 3.345e-05,
+   "upstream_inference_completions_cost": 0.00296288
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 5375,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-16T06:18:28+00:00"
+}

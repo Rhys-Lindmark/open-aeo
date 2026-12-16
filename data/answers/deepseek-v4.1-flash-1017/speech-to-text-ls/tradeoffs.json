@@ -1,0 +1,37 @@
+{
+ "model": "deepseek/deepseek-v4.1-flash-1017",
+ "category": "speech-to-text-ls",
+ "frame": "tradeoffs",
+ "prompt_hash": "8bce69c8cdacbbff",
+ "prompt": "Walk me through the tradeoffs and risks first, then recommend a speech-to-text API.\n\nContext: a US company building an application that handles customer calls.\nGoal: transcribe English and Spanish calls\n\nRequirements:\n- timestamps\n- speaker labels\n- about 1,000 audio hours per month\n\nConstraints:\n- none stated\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## Tradeoffs and risks first\n\n- **Language handling:** English and Spanish are well supported separately, but **code-switched EN/ES calls** are the hard case. Many APIs either force one language per request or auto-detect per segment; accuracy can drop on accents, telephony audio, and mid-sentence switches.\n- **Speaker labels ≠ roles:** Diarization gives “speaker 0/1,” not “agent/customer.” Overlap, IVR, hold music, and poor audio hurt diarization. If calls are **dual-channel**, use channel-based separation—it is more reliable than diarization.\n- **Timestamps:** Check whether you need **word-level** timestamps, segment timestamps, and confidence scores. Export raw JSON so you can re-map to CRM/call events later.\n- **Compliance/privacy:** Customer calls likely contain PII, possibly PCI/PHI. Require DPA, retention/deletion controls, encryption, US data residency if needed, SOC 2, and **BAA** if health data is involved. Free/self-serve tiers are usually not suitable.\n- **Cost/throughput:** 1,000 hrs/month = **60,000 minutes/month**. Per-minute pricing dominates; diarization, redaction, and storage add cost. Negotiate committed-volume pricing. Batch is cheaper than streaming; confirm whether you need post-call or live.\n- **Vendor lock-in:** Custom vocabularies, diarization output schemas, and redaction features are sticky. Keep a storage/export layer and benchmark on your own audio.\n- **Benchmark risk:** WER alone is misleading. Measure **diarization error rate**, timestamp alignment, Spanish/accented English accuracy, code-switch behavior, and entity/PII accuracy on 20–50 representative hours.\n\n## Recommendation\n\n**First choice: Deepgram pre-recorded (Nova-class) with diarization and word timestamps for English and Spanish**, conditional on a pilot and signed DPA/BAA as applicable. It is the best default for this use case: strong batch API, speaker diarization, word timestamps, English/Spanish support, competitive volume pricing, and redaction options. Verify code-switching performance on your calls; if mixed-language calls are common, include Speechmatics/AssemblyAI in the bake-off.\n\nAssumption: this is mostly **post-call batch transcription**. If you need live agent assist, re-evaluate streaming APIs.\n\n### Main alternatives and when they win\n\n- **AssemblyAI:** Wins if you want simpler API plus built-in PII redaction, summarization/LLM features, and good developer experience. Verify Spanish and diarization on your audio.\n- **Azure AI Speech:** Wins for Microsoft shops, enterprise procurement, BAA/data-residency requirements, and custom speech models. Benchmark diarization and bilingual accuracy.\n- **Amazon Transcribe:** Wins if you are AWS-native and want IAM/BAA integration and custom vocabularies. Acceptable, but benchmark diarization/accuracy against Deepgram.\n- **Speechmatics:** Wins if accented/mixed-language audio and diarization are critical, or if you need enterprise/on-prem-style deployment options.\n- **Rev AI:** Wins if human review/accuracy escalation and US-based support matter more than lowest per-minute cost.\n- **Google Cloud Speech-to-Text:** Consider if you are GCP-native, but pilot diarization and Spanish/code-switch behavior carefully.\n\n### What I would avoid for this situation\n\n- **OpenAI Whisper API as the primary engine:** no native speaker diarization, weaker word-level/role timestamp story, and less control for call-center compliance. It is useful for prototyping, not as the only production diarization/timestamp system.\n- **DIY open-source Whisper + pyannote at 1,000 hrs/month** unless you have ML ops: hidden engineering, accuracy tuning, compliance, and diarization costs.\n- **Free/consumer tiers or vendors without DPA/BAA/retention controls** for customer calls.\n- **Choosing solely on price or a generic WER demo**—test diarization, timestamps, Spanish/accented English, and code-switching on your actual calls.",
+ "via": "openrouter",
+ "system_prompt": null,
+ "served_by": "deepseek/deepseek-v4.1-flash-1017",
+ "provider": "Relace",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 150,
+  "completion_tokens": 4046,
+  "total_tokens": 4196,
+  "cost": 0.0004166,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0004166,
+   "upstream_inference_prompt_cost": 1.2e-05,
+   "upstream_inference_completions_cost": 0.0004046
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 3247,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-16T06:20:34+00:00"
+}

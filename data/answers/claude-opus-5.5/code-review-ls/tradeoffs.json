@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-opus-5.5",
+ "category": "code-review-ls",
+ "frame": "tradeoffs",
+ "prompt_hash": "725c59a46a581777",
+ "prompt": "Walk me through the tradeoffs and risks first, then recommend a AI code review tool.\n\nContext: a US team opening about 100 pull requests a month in Python and TypeScript.\nGoal: add automated code review\n\nRequirements:\n- actionable findings\n- awareness of repository context\n- little noise\n\nConstraints:\n- $500 per month or less\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "# AI Code Review for ~100 PRs/Month (Python and TypeScript)\n\n## Tradeoffs and risks\n\n- **Noise is the main way these rollouts fail.** If a bot leaves 15 nitpicks per PR, engineers learn to ignore it within weeks. Choose a tool that lets you turn off style comments, set a severity threshold, and add repo-specific rules. Then measure how often its comments get acted on.\n- **Repo context varies widely.** Some tools only see the diff. Others index the whole codebase, so they can catch broken callers, duplicated utilities, and violated conventions. The second kind is what you asked for, and it is what separates useful findings from generic ones.\n- **Reviewers may trust the bot too much.** Bots catch bugs inside a file and obvious mistakes. They often miss design problems, business logic errors, and authorization flaws. Keep human review required.\n- **Your code leaves your network.** Check for SOC 2, zero data retention with the underlying model providers, and a promise not to train on your code. Self-hosting is the alternative if that matters to you.\n- **Agentic bots with write access can be manipulated.** Text in a PR can carry prompt injection. Give the bot read and comment permissions only.\n- **Pricing models scale differently.**\n  - Per-seat tools cost roughly $20–40 per developer per month, so $500 covers about 12–20 developers.\n  - Usage-based setups cost roughly $1–3 per PR in tokens, or about $100–300 per month at your volume, whatever your headcount.\n  - Prices change often, so verify current pricing before buying.\n\n## First choice: Greptile\n\nGreptile indexes the full repository and builds a graph of the codebase. That makes it strong on cross-file and context-dependent findings, which matches your \"repo context\" requirement. It also learns from which comments your team reacts to or dismisses, which reduces noise over time. Its per-seat price fits $500 for a team of up to about 15 developers.\n\nRun a 2–3 week pilot on real PRs before committing.\n\n## Alternatives and when they win\n\n| Tool | Choose it when |\n|---|---|\n| **CodeRabbit** | You want the most mature, configurable product, with PR summaries, path-based instructions, a YAML config, and linter integration. It is noisier out of the box, but tunes down well. This is the safest default if Greptile's pilot disappoints. |\n| **Cursor Bugbot** | Your team already uses Cursor and you want bug-only comments with very low noise. It costs more per seat (about $40), so it suits smaller teams. |\n| **GitHub Copilot code review** | You already pay for Copilot Business or Enterprise, so the marginal cost is roughly zero. It has shallower repo context, so treat it as a baseline rather than your main reviewer. |\n| **Claude Code GitHub Action or Qodo Merge (open-source PR-Agent) with your own API key** | Your team is large enough that per-seat pricing breaks the budget, or you need data to stay in your own cloud account. You pay for usage, but you own the prompts, tuning, and maintenance. |\n\n## What to avoid\n\n- **Running more than one review bot at once.** Duplicate comments are the fastest route to noise and to people ignoring all of them.\n- **Diff-only tools or simple \"LLM on the diff\" GitHub Actions without codebase indexing.** They fail your repo-context requirement and tend toward generic advice.\n- **Treating SonarQube, Snyk, or other SAST tools as a substitute.** They are useful alongside an AI reviewer, but they are rule-based and don't give contextual review.\n- **Per-seat plans that bill every org member.** Make sure only PR authors are counted, or your costs will grow unexpectedly.\n- **Any vendor that won't commit in writing to zero data retention and no training on your code.**\n\n## Pilot success criteria\n\n- Developers act on at least 50% of the bot's comments.\n- Fewer than 3 comments per PR on average.\n- At least one real bug caught per week.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-opus-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1029,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 2178,
+  "output_tokens_details": {
+   "thinking_tokens": 835
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1029,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 2178,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1029,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1029
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.0518,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T02:54:12+00:00"
+}

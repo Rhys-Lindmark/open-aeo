@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-sonnet-5.5",
+ "category": "feature-flags-ls",
+ "frame": "peer",
+ "prompt_hash": "89107f4e247bbb44",
+ "prompt": "You've set up a feature flag platform for teams like this many times. What would you actually choose, from experience rather than marketing?\n\nThe team: a team running a SaaS application.\nWhat they need: manage feature flags\n\nRequirements:\n- flags evaluated on the server and in the client\n- staged rollouts\n- an emergency kill switch\n- an audit trail of changes\n\nConstraints:\n- static config storage and experiment analysis are separate capabilities\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: LaunchDarkly**, if budget allows. It's the most mature option for all four requirements:\n- **Server and client evaluation:** Mature SDKs for server and client, with a streaming architecture so flag changes propagate in seconds. The server/client split is well designed (client-side SDKs get only the flags they need, with no rules exposed).\n- **Staged rollouts:** Percentage rollouts, targeting rules, and guarded/progressive releases with automatic rollback on metric regressions.\n- **Kill switch:** Flip a flag off and it propagates via streaming almost immediately. Approvals and flag-level permissions help avoid accidental flips.\n- **Audit trail:** Detailed change history, plus approval workflows and audit log export on higher tiers.\n\nThe tradeoff is cost. Pricing scales with seats, service connections, and client-side MAUs, and it gets expensive fast. Check what's in your tier (approvals and some audit features are gated).\n\n**Alternatives and when they win**\n- **Statsig:** Wins if you also want experimentation in the same tool and want a more generous, usage-based price. Flags are solid, and the analytics are its strength. (Note: you said experiment analysis is a separate capability, so this matters less unless you change your mind.) Note it was acquired by OpenAI in 2025, so check roadmap and vendor-risk comfort.\n- **Unleash** (open source, self-hostable, with a paid cloud/enterprise option): Wins if you need self-hosting, data residency, or cost control. Server-side is excellent; client-side goes through Unleash Edge or a proxy, which is extra infrastructure to run. Audit log and change requests are there, with some in paid tiers.\n- **PostHog:** Wins if you already use it for product analytics. Flags are good enough and cheap, but the audit trail and approval controls are thinner than LaunchDarkly's.\n- **Flagsmith:** Open source with a hosted option. A reasonable middle ground to LaunchDarkly and Unleash when you want self-hosting plus a UI nontechnical staff can use.\n- **GrowthBook:** Wins if you want a warehouse-native approach and open-source flags with experimentation layered on later.\n\n**Avoid**\n- **Homegrown flags in a database or config file:** It starts easily, then you end up rebuilding SDK caching, client-safe evaluation, audit history, and a reliable kill switch. The kill switch is the part that hurts most when your own DB is the thing failing.\n- **Using a static config store (AWS AppConfig, Parameter Store, env vars) as your flag system:** Fine for static config, which you said is a separate capability, but you'd miss client-side evaluation, targeting, and good rollout UX.\n- **Firebase Remote Config or similar app-config tools:** Weak on audit, targeting, and server-side use.\n- **Optimizely Feature Experimentation:** Capable, but heavier and pricier than this team needs when experiments are out of scope.\n\n**Rule of thumb:** LaunchDarkly if you want it to just work and can pay; Unleash if you need self-hosting or lower cost; Statsig or PostHog if you want flags bundled with analytics.\n\nWhichever you pick, wrap the SDK behind a thin internal interface, define safe default values for when the service is unreachable, and set a flag-cleanup policy so old flags don't pile up.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-sonnet-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1056,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 1132,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1056,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 1132,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1056,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1056
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.015548000000000001,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T06:18:00+00:00"
+}

@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-opus-5.5",
+ "category": "transactional-email-ls",
+ "frame": "tradeoffs",
+ "prompt_hash": "4f6cb6ae5918b2c1",
+ "prompt": "Walk me through the tradeoffs and risks first, then recommend a transactional email API.\n\nContext: a small team building a web app, with no existing cloud or email provider.\nGoal: send transactional email from code: account verification, password resets, invitations and task notifications\n\nRequirements:\n- about 20,000 messages a month at first\n- sending from their own domain\n- delivery, bounce and complaint events by API or webhook\n\nConstraints:\n- inbox hosting and marketing newsletters are separate decisions\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "# Transactional email for a small web app\n\n## Tradeoffs and risks\n\n**1. Deliverability is the main risk.** A password reset that lands in spam is a broken product. What matters most:\n- the provider's shared-IP reputation and how strictly it polices other senders on those IPs,\n- your own authentication: SPF, DKIM and a DMARC policy, aligned to your domain.\n\n**2. Use a subdomain.** Send from something like `mail.yourapp.com` or `notify.yourapp.com`. This keeps transactional reputation separate from your future newsletter tool and from your inbox host's SPF and DMARC settings.\n\n**3. Skip a dedicated IP.** At 20k messages a month you don't have enough volume to warm one or keep it warm. A well-managed shared pool is better at this scale.\n\n**4. Mixed traffic is a hidden risk.** Providers that allow both bulk marketing and transactional mail on the same pools can suffer reputation damage from other customers. Providers that are strictly transactional, or that separate the streams, avoid this.\n\n**5. Your account can be suspended.** Every provider will pause you if bounce or complaint rates spike, for example from importing an old user list or from signup-form abuse sending verification emails to bad addresses. To prevent this:\n- process bounce and complaint webhooks into a suppression list,\n- rate-limit signup and invite endpoints.\n\n**6. Webhooks need careful handling.** Verify signatures, make handlers idempotent, and expect retries and out-of-order delivery. Store events against your message IDs.\n\n**7. Lock-in is low, but contain it.** Put sending behind a thin internal interface, and keep templates in your own code (for example React Email or MJML) rather than only in the vendor's template editor. Switching then takes about a day.\n\n**8. Cost is not a deciding factor at 20k a month.** Every option below costs roughly $0 to $25 a month. Choose on deliverability, developer experience and support. Check current pricing, because it changes.\n\n**9. Compliance.** If you have EU users, check data residency and the provider's data processing agreement. Some providers offer EU regions.\n\n## Recommendation\n\n**First choice: Postmark**\n- It focuses on transactional mail and is known for fast, reliable inbox placement.\n- It keeps transactional and broadcast traffic in separate \"message streams,\" so a later newsletter can't hurt password resets.\n- It has clear webhooks for delivery, bounce, spam complaint, open and click events, plus automatic suppression.\n- Support is good and the setup is simple.\n- At 20k a month it sits in the low tens of dollars.\n\n## Alternatives and when they win\n\n- **Resend:** best developer experience for a modern TypeScript or Next.js stack, with first-class React Email, clean webhooks and a generous plan around this volume. Pick it if DX matters most. It is younger than Postmark, with a shorter deliverability track record.\n- **Amazon SES:** cheapest by far, at about $0.10 per 1,000 messages, and scales without limits. It wins if you're adopting AWS anyway or expect millions of messages. The costs:\n  - you must request removal from the sandbox,\n  - you assemble events yourself via SNS or EventBridge,\n  - you handle more of the reputation management,\n  - support is minimal.\n  \n  That's a lot of overhead for a small team with no cloud provider yet.\n- **Mailgun:** a solid, mature API with good logs and EU hosting. It's reasonable if you want one vendor for transactional mail and some bulk sending.\n\n## What to avoid here\n\n- **Sending through Google Workspace or Microsoft 365 SMTP from your app:** sending limits, no proper bounce or complaint events, and it puts your staff inbox reputation at risk.\n- **Self-hosting (Postfix, Postal, etc.):** cold IP reputation, blocklist management and ongoing operations work. The cost savings don't justify it at this volume.\n- **Twilio SendGrid as a default choice:** it works, but it mixes huge volumes of marketing traffic on shared pools, has a history of uneven shared-IP reputation, and reports of slow support on lower tiers. Use it only if you have a specific reason.\n- **Mailchimp Transactional (Mandrill):** it requires a paid Mailchimp marketing plan, and you said marketing is a separate decision.\n- **A dedicated IP or \"premium\" add-ons:** not useful until you're well past about 100k messages a month.\n\n**Bottom line:** use Postmark on a subdomain, with SPF, DKIM and DMARC configured, and bounce and complaint webhooks feeding a suppression list, all behind a thin sending interface. Choose Resend if developer experience matters most to you, and SES if you're going to be on AWS anyway.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-opus-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1068,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 2085,
+  "output_tokens_details": {
+   "thinking_tokens": 491
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1068,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 2085,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1068,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1068
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.050252000000000005,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T06:18:29+00:00"
+}

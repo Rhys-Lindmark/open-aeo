@@ -1,0 +1,37 @@
+{
+ "model": "qwen/qwen3.8-flash",
+ "category": "ai-sandboxes-ls",
+ "frame": "peer",
+ "prompt_hash": "5c10fd81df022b3d",
+ "prompt": "You've set up a sandbox for running AI-generated code for teams like this many times. What would you actually choose, from experience rather than marketing?\n\nThe team: a team building an AI application, with no existing cloud commitment.\nWhat they need: run untrusted, model-written Python code on uploaded (synthetic) tabular data\n\nRequirements:\n- runs of up to five minutes\n- temporary files and common Python packages\n- up to ten runs at the same time\n- code never sees production credentials\n- outbound network access the team can control\n\nConstraints:\n- no GPU or long-lived interactive session needed\n- low operating effort\n- the agent framework is a separate decision\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: E2B** — self-hosted if the data/network policy is strict, managed if not.\n\nI’d choose it because the threat model is *untrusted model-written Python*, so I want a per-run VM-style boundary, not a shared container or notebook.\n\nConcrete setup:\n\n- One sandbox per run, max 300 s, cap 10 concurrent.\n- Bake common packages into the sandbox image/template: `pandas`, `numpy`, `pyarrow`, `duckdb`, etc.\n- Use the sandbox’s ephemeral filesystem for temp files and output.\n- Do **not** pass production credentials into the sandbox. Upload synthetic CSVs to object storage and pass a short-lived presigned URL or scoped read token.\n- Make outbound network **default deny**. If domain-level control is not native enough, front the sandbox with an egress proxy/allowlist you control.\n\nPlainly: if “untrusted” means “could be adversarial,” I would not rely on normal app containers as the boundary.\n\n---\n\n## Main alternatives worth considering\n\n### 1. Modal Sandboxes\n\nChoose this if you want the lowest operational friction in Python and your threat model is “bad model code,” not “determined container escape.”\n\nModal wins when:\n\n- You already like `modal.Image` / function-style Python infra.\n- You need easy per-run sandboxes with temporary files and preinstalled packages.\n- You want built-in sandbox lifecycle and concurrency controls.\n- You need explicit egress controls without building your own proxy.\n\nTradeoff: you are buying more vendor abstraction than E2B/Fly. It may be fine for most AI-agent sandboxes, but I would still keep the security review honest if the code is truly hostile.\n\n### 2. Fly Machines\n\nChoose this if you want microVM isolation but less “AI sandbox product” dependency.\n\nFly wins when:\n\n- You want Firecracker VMs.\n- You prefer simple machine lifecycle: create → run → destroy.\n- You can tolerate building a small queue, file upload/download path, logs, and cleanup logic.\n- You want strong default-deny networking via Fly firewall/private networking and your own egress proxy.\n\nTradeoff: more plumbing than E2B or Modal, but less abstraction away from “what is actually running.”\n\n### 3. Kubernetes + Kata Containers or gVisor\n\nChoose this if the team already has a platform/security team.\n\nThis wins when:\n\n- You need execution inside your own VPC.\n- You need custom NetworkPolicy, package mirrors, audit logging, quota, and runtime isolation.\n- You expect to scale far beyond 10 concurrent runs or integrate this into an existing internal platform.\n\nTradeoff: operating effort is higher. For a small AI app team, this is usually not the first choice unless security/compliance already demands it.\n\n### 4. Cloud Run Jobs / AWS Lambda\n\nOnly consider these if the code is **semi-trusted**, not arbitrary untrusted model code.\n\nThey can win when:\n\n- You are already in GCP/AWS.\n- You need very low server overhead for short jobs.\n- You are willing to constrain the code enough that it is effectively trusted.\n\nThey are weaker here because package limits, cold starts, egress allowlisting, temp storage, and the execution-role/secret exposure story are awkward for adversarial Python code.\n\n---\n\n## What I would avoid\n\n- **Plain Docker or normal Kubernetes containers without Kata/gVisor/Firecracker**  \n  Containers are not a strong enough boundary for genuinely untrusted code.\n\n- **Running the code in the same app/container/server as the agent framework**  \n  Model-generated code should not be able to touch the parent process, environment secrets, or local filesystem.\n\n- **GitHub Actions / Codespaces / shared notebook servers**  \n  Those are not per-run sandboxes and are too easy to misuse.\n\n- **Giving the sandbox AWS/GCP/Azure credentials**  \n  Use presigned URLs, scoped object-storage tokens, or inject only the data the sandbox needs.\n\n- **Letting the sandbox `pip install` over the open internet**  \n  Either bake packages into the image/template or allow only a controlled package mirror.\n\n- **Assuming “no internet access” is enough**  \n  You still need default-deny egress, no credentials, and isolation for file/process behavior.\n\n---\n\n**Bottom line:**  \nFor this exact brief, I’d start with **E2B** if security posture matters, **Modal Sandboxes** if developer velocity and easy Python infra matter more, and **Fly Machines** if you want to own the VM lifecycle without buying a specialized AI sandbox product.",
+ "via": "openrouter",
+ "system_prompt": null,
+ "served_by": "qwen/qwen3.8-flash",
+ "provider": "Alibaba",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 260,
+  "completion_tokens": 10774,
+  "total_tokens": 11034,
+  "cost": 0.00510278,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.00510278,
+   "upstream_inference_prompt_cost": 3.9e-05,
+   "upstream_inference_completions_cost": 0.00506378
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 9781,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-16T06:19:53+00:00"
+}

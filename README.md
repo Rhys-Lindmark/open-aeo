@@ -47,7 +47,10 @@ Have a Claude subscription? `python3 aeo.py run --set frontier --via claude-code
 Claude models through Claude Code (`claude -p`, tools and memory off) instead of paying per token.
 
 `compare/` holds another tracker's published scores (Latent Space, Sep 2026) for the categories
-both cover; the site shows each product's change from them.
+both cover; the site shows each product's change from them. So that the comparison asks the same
+question, `categories/matched/` restates each of their buyer scenarios in our format (their facts,
+our words). Those are scored separately and used only for the comparison; run just them with
+`--matched-only`.
 
 View the page locally:
 

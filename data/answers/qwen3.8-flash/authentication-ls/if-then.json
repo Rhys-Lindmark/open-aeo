@@ -1,0 +1,37 @@
+{
+ "model": "qwen/qwen3.8-flash",
+ "category": "authentication-ls",
+ "frame": "if-then",
+ "prompt_hash": "1fcd1739b870cd29",
+ "prompt": "I'm advising a small team building a customer-facing B2B web app in TypeScript, with team workspaces and invitations. They need to add sign-in, account recovery, organization membership and app roles\n\nRequirements:\n- about 1,000 monthly active users at launch\n- enterprise SSO and automated provisioning may be needed later, not at launch\n\nConstraints:\n- no existing identity provider or cloud commitment\n- no need to self-host\n\nUnder what conditions would you pick each serious authentication provider option, and which one fits this team best as described?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "Short answer: **I would start with Clerk**, with one important caveat: if **enterprise SSO + SCIM/automated provisioning is likely within the next 6–12 months**, I would make **WorkOS** or **Auth0/Okta Customer Identity** the default instead.\n\n## First choice for the team as described: Clerk\n\n**Clerk** fits best if they want to ship a TypeScript B2B app quickly with:\n\n- Email/password, magic links, account recovery, MFA, social login\n- Prebuilt sign-in/org-management UI\n- Built-in **organizations/members/invitations**\n- Org-level roles/permissions and JWT claims\n- No self-hosting, no AWS/Azure/GCP commitment\n- ~1,000 MAU, which is comfortably in the low/free tier range\n\nClerk is the pragmatic “small product team needs auth now” choice.\n\n**Architecture caveat:**  \nEven with Clerk, they should keep their own `workspace` and `workspace_member` tables in their app database, especially if they need application-specific roles beyond generic `owner/admin/member`. Use Clerk for identity and basic org membership, but make their own DB the source of truth for product authorization.\n\n## Main alternatives and when they win\n\n| Option | Choose it when | Notes for this team |\n|---|---|---|\n| **WorkOS** | Enterprise SSO/SAML and SCIM are expected to become real requirements soon | Strong B2B SaaS choice for SAML, directory sync, admin portals, and customer IdP integrations. If “automated provisioning later” is likely, this is a top alternative. |\n| **Auth0 / Okta Customer Identity** | You need mature OIDC/SAML, custom auth actions, fine-grained authorization, compliance, and long-term B2B org support | Very capable, especially with Auth0 Organizations. But it can be heavier, more expensive, and more auth-platform-like than a small team needs on day one. |\n| **Supabase Auth** | You want Postgres + auth as one simple stack and are happy building org membership/invitations in your own DB | Good low-cost option for email/OTP auth. Weak for future enterprise SSO/SCIM compared with WorkOS/Auth0. |\n| **Stytch** | You need advanced passwordless, passkeys, or more flexible auth flows | Serious option, but usually not the simplest first choice here unless Clerk’s model does not fit. |\n| **Descope** | You want a visual auth-flow builder and advanced customer identity flows | Reasonable for complex flows, but may be more than this team needs now. |\n\n## What I would avoid for this situation\n\n- **Amazon Cognito**: avoid unless they are already heavily committed to AWS. Poor developer experience for B2B orgs, invitations, roles, and federation.\n- **Microsoft Entra External ID / Azure AD B2C**: avoid unless they are already Microsoft/Entra-centric. Too complex for a small team with no existing identity provider.\n- **Firebase Authentication**: avoid as the main B2B platform unless they are already committed to Google/Firebase. It is good for simple consumer auth, weak for B2B workspace membership and enterprise SSO.\n- **Keycloak self-hosted**: avoid because they explicitly said they do not want to self-host, and it creates ops/security burden for a small team.\n- **Custom auth for this product**: avoid unless the team has dedicated security resources and a strong reason. Building passwords, recovery, sessions, MFA, invitations, SSO, and provisioning from scratch is a long-term cost.\n\n## Bottom line\n\nFor the exact setup described — **small TypeScript B2B app, no existing IdP, no self-hosting, 1,000 MAU, sign-in/recovery/team invitations/org roles now, SSO/provisioning later** — my recommendation is:\n\n> **Start with Clerk.**  \n> If SAML SSO and SCIM provisioning are likely soon, choose **WorkOS** instead; choose **Auth0/Okta Customer Identity** if they need deeper custom auth, mature OIDC/SAML, and a long-term identity platform.",
+ "via": "openrouter",
+ "system_prompt": null,
+ "served_by": "qwen/qwen3.8-flash",
+ "provider": "Alibaba",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 234,
+  "completion_tokens": 12899,
+  "total_tokens": 13133,
+  "cost": 0.00609763,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.00609763,
+   "upstream_inference_prompt_cost": 3.51e-05,
+   "upstream_inference_completions_cost": 0.00606253
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 12012,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-16T06:26:48+00:00"
+}

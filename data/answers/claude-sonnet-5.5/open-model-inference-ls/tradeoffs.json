@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-sonnet-5.5",
+ "category": "open-model-inference-ls",
+ "frame": "tradeoffs",
+ "prompt_hash": "d0a3489a66a89317",
+ "prompt": "Walk me through the tradeoffs and risks first, then recommend a managed inference hosting service.\n\nContext: a US team that has chosen an open-weight text model.\nGoal: serve that model behind an authenticated endpoint for their own application\n\nRequirements:\n- hosts the team's chosen model, not just an API for models the provider picks\n- autoscaling\n- low operating effort\n- access limited to the team's application\n\nConstraints:\n- $2,000 per month pilot budget\n- no private network link or dedicated hardware required\n- model size, traffic and latency targets are not known yet\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## Tradeoffs and risks\n\n- **Budget vs. always-on GPUs:** $2,000/month buys roughly one H100-class GPU running 24/7, or less, depending on the provider. A larger model that needs several GPUs can't run continuously on this budget. The pilot will probably depend on scale-to-zero or scheduled scaling.\n- **Scale-to-zero vs. latency:** Scaling to zero keeps costs down, but cold starts (loading weights) take from tens of seconds to minutes. If the application can't tolerate that, you'll need a minimum of one warm replica, which is the main fixed cost.\n- **Autoscaling can overspend:** Set a maximum replica count and a billing alert. A traffic spike or a retry loop can burn through the pilot budget.\n- **Access control:** Managed endpoints usually authenticate with API keys or tokens, not IP allowlists. Without a private link, \"limited to your application\" means a key kept server-side, rotated, and never shipped to browsers or mobile clients. Put your own backend or gateway in front if you need per-user limits.\n- **Unknowns:** Model size, traffic, and latency targets drive GPU choice, cost, and whether the pilot fits the budget. Treat the first two weeks as measurement.\n- **Model compatibility:** Some platforms support only certain architectures or formats. Check that your model's architecture, license, and any fine-tuned weights are supported.\n- **Lock-in:** Lock-in is low if you stay on vLLM or an OpenAI-compatible API, and higher with proprietary packaging.\n- **Data handling:** Check the provider's SOC 2 status, data retention, and any HIPAA or contractual requirements.\n- **Prices:** GPU prices change often, so verify current rates before committing.\n\n## Recommendation\n\n**First choice: Baseten (dedicated deployments).**\n- It hosts arbitrary open-weight models, using vLLM/TensorRT-LLM-based templates or its Truss packaging.\n- It offers autoscaling with scale-to-zero and configurable min and max replicas, and per-minute billing.\n- Endpoints require API keys.\n- Ops effort is low, and it has the best balance of performance tuning and simplicity for this profile.\n\n## Alternatives and when they win\n\n- **Modal:** Wins when traffic is spiky or the pilot is cost-sensitive. It has per-second billing, fast scale-to-zero, and full control through code, but you write the vLLM serving code and the auth setup yourself.\n- **Hugging Face Inference Endpoints:** Wins when the model is on the Hub, is small or medium-sized, and you want the simplest setup. It supports scale-to-zero and token auth, but has less tuning and sometimes higher hourly GPU prices.\n- **Together AI or Fireworks AI (dedicated or custom deployments):** Win when your model, or a LoRA fine-tune of it, is on their supported list. Per-token or LoRA serving can be much cheaper at low volume.\n- **AWS SageMaker or Bedrock Custom Model Import:** Wins if your team is already in AWS and wants IAM auth and existing compliance coverage. SageMaker has more setup overhead, and always-on real-time endpoints will strain the budget. Custom Model Import supports a limited set of architectures and has cold starts.\n\n## Avoid\n\n- **Model-catalog APIs (OpenRouter, Bedrock's standard models, serverless-only plans):** They don't host your chosen model.\n- **Self-managed Kubernetes with vLLM (EKS/GKE):** It breaks the low-operating-effort requirement and brings GPU quota and on-call burden.\n- **Community or marketplace GPU clouds (Vast.ai, RunPod community tier):** Reliability and isolation are uneven, which is a poor fit for an authenticated production-adjacent endpoint.\n- **Always-on multi-GPU dedicated instances:** They will exhaust the budget before you know your real traffic.\n\n## Suggested pilot steps\n\n1. Deploy on Baseten with min replicas at 0 (or 1 if cold starts are unacceptable) and a hard max.\n2. Measure latency, throughput, and cost for two weeks.\n3. Compare against Modal or Together/Fireworks using the measured numbers.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-sonnet-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1102,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 2515,
+  "output_tokens_details": {
+   "thinking_tokens": 1073
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1102,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 2515,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1102,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1102
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.029561999999999998,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T06:18:19+00:00"
+}

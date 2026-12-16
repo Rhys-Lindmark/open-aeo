@@ -1,0 +1,37 @@
+{
+ "model": "deepseek/deepseek-v4.1-flash-1017",
+ "category": "vector-databases-ls",
+ "frame": "plain",
+ "prompt_hash": "0c6e0386fc4538ce",
+ "prompt": "We are a team building a knowledge-base application.\n\nWe need to store and query document embeddings with metadata\n\nRequirements:\n- persistent indexed retrieval\n- filtered nearest-neighbor queries\n- updates to stored documents\n\nConstraints:\n- the embedding model is a separate choice\n- an indexing library counts only with a plan for persistence, updates and filtering\n\nWhich vector database should we use?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: Qdrant** (self-hosted or Qdrant Cloud). It fits the stated requirements directly: persistent HNSW indexes, payload/metadata filtering, point upserts/deletes and payload updates, snapshots/backups, and it keeps the embedding model outside the database. Use one point per document chunk, store metadata in the payload, and index fields you filter on (tenant, document ID, tags, dates).\n\n**Main alternatives**\n- **PostgreSQL + pgvector/pgvectorscale**: best if you already run Postgres and want transactions, joins, one system of record, and moderate scale. Filtering is SQL; test selective filtered ANN carefully.\n- **Weaviate**: wins when you want built-in hybrid BM25 + vector search and multi-tenancy, with more opinionated schema/module features.\n- **Milvus/Zilliz**: wins at very large scale, distributed ingest, and GPU-heavy workloads; more operational complexity.\n- **Pinecone**: wins when you want fully managed, low-ops vector search and accept vendor lock-in/cost tradeoffs.\n- **Elasticsearch/OpenSearch**: wins if you already have a search stack and need rich lexical + vector hybrid search and filters.\n- **Vespa**: wins for complex ranking and large-scale hybrid retrieval, but has a steep operational/learning curve.\n- **LanceDB/Chroma**: reasonable for local, embedded, or prototype use; validate production persistence, filtering, and multi-tenant behavior before relying on them.\n\n**Avoid**\n- **FAISS, Annoy, hnswlib as your primary store** unless you explicitly build persistence, ID mapping, metadata filtering, deletes/updates, compaction, and backups. They are indexing libraries, not databases.\n- **Treating Chroma or a simple vector plugin as the durable system of record** for a production multi-tenant knowledge base without testing backups, scale, filtering, and update semantics.\n- **Coupling embedding generation to the database** via DB-side model modules; keep the embedding model separate and store model name/version in metadata for re-embedding migrations.",
+ "via": "openrouter",
+ "system_prompt": null,
+ "served_by": "deepseek/deepseek-v4.1-flash-1017",
+ "provider": "Relace",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 158,
+  "completion_tokens": 2910,
+  "total_tokens": 3068,
+  "cost": 0.00145816,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.00145816,
+   "upstream_inference_prompt_cost": 3.16e-06,
+   "upstream_inference_completions_cost": 0.001455
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 2587,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-16T06:24:18+00:00"
+}

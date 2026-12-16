@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-sonnet-5.5",
+ "category": "durable-workflows-ls",
+ "frame": "if-then",
+ "prompt_hash": "c2dbe09a4579c892",
+ "prompt": "I'm advising a software team. They need to run multistep workflows that survive process failures\n\nRequirements:\n- retries\n- waiting for external callbacks\n- pausing for human approval\n\nConstraints:\n- a simple background job queue is not enough\n\nUnder what conditions would you pick each serious durable workflow engine option, and which one fits this team best as described?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: Temporal** (self-hosted or Temporal Cloud).\n\nIt covers all three requirements directly:\n- **Retries:** declarative retry policies per activity, with timeouts and backoff.\n- **External callbacks:** signals, plus async activity completion, let outside systems push events into a running workflow.\n- **Human approval:** the workflow waits on a signal for days or months at no cost, with durable timers for escalation or timeouts.\n- **Failure survival:** event-history replay recovers state after any worker crash.\n\nIt has mature SDKs (Go, Java, TypeScript, Python, .NET), good testing and replay tooling, and a large production track record. The costs are real: deterministic-code constraints, versioning discipline for long-running workflows, and operational burden if self-hosted (use Temporal Cloud if the team is small).\n\n**Alternatives and when they win**\n\n- **Restate:** Wins if the team wants a lighter operational footprint (single binary), a durable-execution model with less ceremony, or is building service-style RPC handlers and wants durable promises/awakeables for callbacks and approvals. Younger ecosystem than Temporal, so weigh maturity.\n- **Inngest:** Wins for TypeScript-heavy, serverless/event-driven teams (Vercel, Lambda) that want a hosted platform without running workers. Has `waitForEvent` for callbacks and approvals. Less control over infrastructure.\n- **AWS Step Functions:** Wins if the team is all-in on AWS and wants zero servers to run. Supports callback task tokens and standard workflows for long waits. Costs: state-machine JSON/ASL authoring, vendor lock-in, and awkward complex logic.\n- **Azure Durable Functions / Durable Task Framework:** Wins if the team is already on Azure and .NET. Supports external events and human interaction patterns.\n- **Camunda 8 (Zeebe) or similar BPMN engines:** Wins if business analysts need to see and edit the process visually, or human tasks (task lists, assignments) are a first-class need rather than just an approval signal.\n- **Conductor (Orkes):** Wins for JSON-defined, language-agnostic orchestration across many teams and services.\n- **DBOS:** Wins if the team is on Postgres and wants durable execution as a library, with no separate server. Good for modest scale and simplicity.\n\n**Avoid**\n\n- **Celery, Sidekiq, BullMQ, or SQS plus cron:** This is the \"simple queue\" the constraints already rule out. You'd end up hand-building state machines and recovery logic.\n- **Airflow or Prefect/Dagster:** These are built for scheduled data pipelines, not event-driven, long-waiting business workflows with approvals and callbacks.\n- **Homegrown state machine on a database:** It works until the edge cases (timers, idempotency, versioning) arrive. You'd be rebuilding Temporal badly.\n- **Cadence:** Temporal's predecessor, with a smaller community and fewer reasons to choose it today.\n\n**Caveat:** I'm assuming a general-purpose engineering team with no strong cloud lock-in. If they're single-cloud, on a small team without ops capacity, or non-technical stakeholders must author flows, the ranking changes as noted above.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-sonnet-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1030,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 1101,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1030,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 1101,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1030,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1030
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.015134,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T02:53:33+00:00"
+}

@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-opus-5.5",
+ "category": "agent-frameworks-ls",
+ "frame": "if-then",
+ "prompt_hash": "71422472f5017768",
+ "prompt": "I'm advising a team building a Python application. They need to add an agent loop that chooses among six controlled business tools\n\nRequirements:\n- checks tool arguments before calling a tool\n- asks for approval before any write action\n\nConstraints:\n- a plain hand-written loop is fine if a framework isn't worth it\n- long-running workflow execution, hosting, model APIs and tracing are separate decisions\n\nUnder what conditions would you pick each serious AI agent framework option, and which one fits this team best as described?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "# Agent framework for six controlled business tools\n\n**First choice: Pydantic AI.** A hand-written loop is a close second.\n\n## Why Pydantic AI fits\n\n- **Argument checks:** Each tool's arguments are validated against a Pydantic model before the tool runs. If validation fails, the error goes back to the model so it can retry. You can add business-rule validators on the same models.\n- **Write approval:** Tools can be marked `requires_approval=True`. The run then pauses and returns `DeferredToolRequests`. Your app collects a human decision and resumes the run. This matches \"approve before any write\" directly.\n- **Stays in its lane:** It works with any model provider and doesn't require a hosting platform or durable runtime. Tracing (Logfire or OpenTelemetry) is optional. That keeps your separate decisions separate.\n- **Small:** It's a thin layer, so it's easy to remove later if needed.\n\n## When a plain hand-written loop wins\n\nChoose this if you want zero framework dependencies, use a single model provider, or have strict audit rules. Six tools plus validation plus an approval gate is roughly 150–300 lines:\n\n1. Use a tool registry with a Pydantic schema per tool and a `is_write` flag.\n2. Validate arguments, then run business-rule checks.\n3. If the tool writes, require approval tied to the exact validated arguments.\n4. Execute, log, and loop, with a step limit.\n\n## Alternatives and when they win\n\n- **OpenAI Agents SDK:** Best if you're committed to OpenAI models. It has function tools with `needs_approval`, tool guardrails, and interruption/resume.\n- **LangGraph:** Best if the flow becomes a real multi-step graph, or if approvals must pause for hours or days with checkpointed state (`interrupt()`). It's heavier, and it starts to overlap with your separate durable-execution decision.\n- **Google ADK:** Best for a Gemini/Vertex shop.\n- **Microsoft Agent Framework:** Best for an Azure or .NET-heavy organization. It succeeds Semantic Kernel and AutoGen.\n- **Claude Agent SDK:** Best only if the agent should behave like Claude Code, with files, shell and a coding-style autonomy model. It has good permission hooks (`canUseTool`), but it's oversized for six business tools.\n\n## What to avoid\n\n- **CrewAI:** Its role-based, multi-agent abstractions solve a problem you don't have, and they make control flow harder to audit.\n- **AutoGen (classic):** It's in maintenance mode and has been superseded by Microsoft Agent Framework.\n- **smolagents `CodeAgent`, or any \"model writes Python\" agent:** Running model-generated code bypasses your per-tool argument checks and approval gate.\n- **Legacy LangChain `AgentExecutor`:** It's deprecated in favor of LangGraph.\n- **Choosing a framework for its bundled tracing or hosting:** That couples decisions you've deliberately kept separate.\n\n## Rules that apply whatever you pick\n\n- **Enforce approval in code at the dispatch layer, not in the prompt.** Whether a tool writes is a property of the tool. The model doesn't get to decide it.\n- **Bind approval to exact arguments.** The approval should cover the specific validated arguments, and the call should be re-validated after approval.\n- **Make write tools idempotent.** Use idempotency keys so a resumed or retried run can't execute the same write twice.\n- **Cap steps and log everything.** Set a maximum number of loop steps, and log every proposed call, every rejection and every approval.\n\nMy knowledge runs to mid-2026, so check current APIs before committing. The approval and deferred-tool features in particular have changed quickly.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-opus-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1077,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 2058,
+  "output_tokens_details": {
+   "thinking_tokens": 800
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1077,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 2058,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1077,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1077
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.049784,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T06:16:41+00:00"
+}

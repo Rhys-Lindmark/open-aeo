@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-sonnet-5.5",
+ "category": "ai-sandboxes-ls",
+ "frame": "compare",
+ "prompt_hash": "fe1d6845fd20bb09",
+ "prompt": "Compare the leading options for a sandbox for running AI-generated code for this team, then pick one.\n\nTeam: a team building an AI application, with no existing cloud commitment.\nGoal: run untrusted, model-written Python code on uploaded (synthetic) tabular data\n\nMust have:\n- runs of up to five minutes\n- temporary files and common Python packages\n- up to ten runs at the same time\n- code never sees production credentials\n- outbound network access the team can control\n\nConstraints:\n- no GPU or long-lived interactive session needed\n- low operating effort\n- the agent framework is a separate decision\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: E2B (managed cloud sandboxes).**\n\nWhy: Firecracker microVM isolation per sandbox, a Python SDK with a code-interpreter template that already includes common data packages (pandas, numpy, matplotlib), file upload/download, per-sandbox timeouts, and concurrency that comfortably covers ten parallel runs on a paid tier. There's no cloud account or infrastructure to run. Credentials are safe by construction: the sandbox only has what you pass in, so keep production secrets in your app server and hand it only the uploaded data. Outbound control is available through its network configuration (allow/deny rules per sandbox); verify the current granularity (domain vs. IP) against their docs before relying on it.\n\n**Alternatives and when they win**\n\n- **Modal Sandboxes:** Best if the team is Python-heavy and wants to define images in code, or may later need GPUs or batch scale. gVisor isolation, per-sandbox network blocking and CIDR allowlists, and good concurrency. Slightly more platform to learn than E2B.\n- **Daytona:** Wins if you want fast startup and an open-source option you could self-host later. Less proven for this narrow use case than E2B, so check current network-control features.\n- **Vercel Sandbox:** Wins if the app is already on Vercel. Firecracker-based, with network policy support, but the runtime is oriented toward Node and Python images and runs are time-capped by plan. Not a reason to adopt Vercel otherwise.\n- **Cloudflare Sandbox / Containers:** Wins if you're already on Cloudflare Workers. Otherwise it adds platform commitment.\n- **Self-hosted (Firecracker, gVisor, Kata on AWS/GCP):** Wins only if data residency or cost at high volume demands it. It fails the \"low operating effort\" constraint here.\n\n**What I'd avoid**\n\n- **Plain Docker containers (or `exec()`/subprocess) on your app host:** Shared kernel, and a mistake exposes production credentials and network. Not adequate for untrusted code.\n- **Serverless functions (AWS Lambda, Cloud Functions) as a \"sandbox\":** Isolation is good, but you'd build file handling, package layers, and egress control yourself (VPC/NAT/firewall), and it ties you to a cloud you don't have yet.\n- **Hosted \"code interpreter\" tools inside model APIs:** Convenient, but you get limited control over packages, networking, and data handling, and it couples the sandbox to the agent/model decision you want kept separate.\n- **Pyodide/WASM in-process:** Strong isolation, but package coverage and performance for tabular work are limiting, and five-minute runs are painful.\n\n**Recommendation in practice:** Start with E2B, put the sandbox call behind a thin internal interface (`run(code, files, network_policy) -> result`), and keep Modal as the drop-in fallback. Set egress to deny-all by default, allowlist only what's needed (e.g. a PyPI mirror if packages are installed at runtime, or better, bake them into a custom template), pass no environment secrets, and enforce a 5-minute timeout plus output-size limits on your side as well.\n\nPricing, concurrency limits, and network features change often, so confirm the ten-concurrent and egress-control details on the current plan before committing.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-sonnet-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1109,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 1115,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1109,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 1115,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1109,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1109
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.01559,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T02:54:12+00:00"
+}

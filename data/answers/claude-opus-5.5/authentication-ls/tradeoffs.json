@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-opus-5.5",
+ "category": "authentication-ls",
+ "frame": "tradeoffs",
+ "prompt_hash": "e8f4873aaebb8861",
+ "prompt": "Walk me through the tradeoffs and risks first, then recommend a authentication provider.\n\nContext: a small team building a customer-facing B2B web app in TypeScript, with team workspaces and invitations.\nGoal: add sign-in, account recovery, organization membership and app roles\n\nRequirements:\n- about 1,000 monthly active users at launch\n- enterprise SSO and automated provisioning may be needed later, not at launch\n\nConstraints:\n- no existing identity provider or cloud commitment\n- no need to self-host\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "# Authentication for a small-team B2B TypeScript app\n\n## Tradeoffs and risks\n\n1. **Data model ownership.** B2B auth means organizations, memberships, invitations and roles, not just users.\n   - **Provider-native orgs** (WorkOS, Clerk, Stytch B2B) save weeks of work. The cost is that your tenancy model lives partly in someone else's system, and you sync it to your database through webhooks.\n   - **Generic user-auth products** (Firebase, Supabase Auth, Cognito) make you build orgs yourself.\n2. **The enterprise pricing cliff.** Base MAU pricing barely matters at 1,000 users. What matters is the cost of SSO and SCIM later, priced per connection or per tier. Model the case of 5–20 enterprise customers, not launch.\n3. **Lock-in.** Before committing, confirm three things:\n   - You can export users, including password hashes.\n   - You store your own stable user and org IDs.\n   - You can migrate without forcing password resets.\n\n   Keep a thin internal auth adapter so the provider SDK doesn't spread through your codebase.\n4. **Authorization scope.** Provider \"roles\" are coarse, like admin or member. Put fine-grained permissions in your own app code or database. Don't stretch the auth provider into a permissions engine.\n5. **Account recovery is your largest attack surface.** Email-based reset combined with weak MFA leads to account takeover. Prefer passkeys or magic links plus optional MFA. Once SSO is in place, enforce it per verified domain, so users can't bypass it with a password.\n6. **SSO and invitation edge cases.** Retrofitting SSO onto existing password accounts is the hard part. Handle domain verification, account linking and just-in-time provisioning versus invites. Choose a provider whose org model already anticipates this.\n7. **UI control.** Hosted pages are faster and safer. Embedded components give more brand control but tighten coupling to the provider's frontend SDK.\n\n## Recommendation\n\n### First choice: WorkOS AuthKit\n- **Coverage:** it handles sign-in, recovery, MFA, passkeys, organizations, invitations and roles.\n- **Launch cost:** a very generous free MAU tier, so launch is effectively free.\n- **Enterprise path:** SSO (SAML/OIDC) and Directory Sync (SCIM) are WorkOS's core product, and are the most mature of the options here. They include a self-serve Admin Portal for customers' IT admins. Turning on enterprise later is a configuration change, not a migration.\n- **Downside:** per-connection SSO and SCIM pricing (historically about $125 per connection per month) adds up with many small enterprise customers. Verify current pricing.\n\n### Alternatives and when they win\n- **Clerk:** wins if you're on Next.js or React and want the fastest drop-in UI: prebuilt org switcher, invite and member-management components. It's excellent for developer experience. Its enterprise SSO and SCIM are less battle-tested than WorkOS, so check SCIM maturity and enterprise-tier pricing before relying on it.\n- **Stytch B2B:** a strong org-first data model, with good passwordless and fraud tooling. Choose it if you want an API-first approach with a solid B2B model and are comfortable building your own UI.\n- **Auth0 (Okta):** wins if a large enterprise customer demands it, or you need heavy customization (Actions) and compliance paperwork. B2B features (Organizations, enterprise connections) sit behind expensive tiers.\n- **Better Auth** (open-source TypeScript library with an organization plugin): wins if you want users in your own database and no vendor lock-in. You'd run it inside your app, not as a separate service. You own the security of recovery and sessions, and its SSO and SCIM are less mature.\n\n### What I'd avoid\n- **Building auth yourself:** recovery, MFA, session security and SAML are a long tail of risk for a small team.\n- **Amazon Cognito:** poor developer experience, painful customization, no real organization model, and it pulls you into AWS when you have no cloud commitment.\n- **Firebase Auth / Google Identity Platform and Supabase Auth** as the B2B foundation: no native orgs, invitations or tenant roles, and enterprise SSO is limited or bolted on. They're fine for B2C, but here you'd rebuild what WorkOS, Clerk or Stytch give you.\n- **Auth.js (NextAuth) alone:** it handles sign-in only, with no orgs, invitations or SCIM, so you'd assemble the B2B layer yourself.\n\n**Bottom line:** start with WorkOS AuthKit and keep permissions in your own database. Pick Clerk instead if fastest UI integration matters more than enterprise depth. Re-check current pricing for both, since it changes often.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-opus-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1084,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 2379,
+  "output_tokens_details": {
+   "thinking_tokens": 747
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1084,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 2379,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1084,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1084
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.05626,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T02:54:04+00:00"
+}

@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-sonnet-5.5",
+ "category": "vector-databases-ls",
+ "frame": "one-pick",
+ "prompt_hash": "f560854b1e89c316",
+ "prompt": "If you could recommend only one vector database to a team building a knowledge-base application., which would it be?\n\nThey need to store and query document embeddings with metadata\n\nRequirements:\n- persistent indexed retrieval\n- filtered nearest-neighbor queries\n- updates to stored documents\n\nConstraints:\n- the embedding model is a separate choice\n- an indexing library counts only with a plan for persistence, updates and filtering\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: Qdrant.**\n\nIt covers all three requirements natively: persistent on-disk storage with HNSW indexing, filtered nearest-neighbor search (payload filtering is applied during graph traversal, so recall and speed hold up under restrictive filters), and point-level upserts, deletes, and payload updates by ID. It's open source, self-hostable with a single container, and also offered as a managed cloud. The API and client libraries are simple, which suits a team that doesn't want to run heavy infrastructure.\n\n**Main alternatives and when they win**\n\n- **pgvector (PostgreSQL):** Wins if the team already runs Postgres and the corpus is modest (up to a few million vectors). You get transactional updates, SQL metadata filtering, and one system to operate. Filtered ANN with HNSW can lose recall under selective filters unless tuned (e.g., iterative scans), which is the main reason it's second.\n- **Weaviate:** Wins if you want built-in hybrid (BM25 + vector) search and a richer schema or module ecosystem out of the box.\n- **Pinecone:** Wins if you want fully managed, zero-ops, and accept a proprietary hosted service and its cost model.\n- **Elasticsearch/OpenSearch:** Wins if you already operate it and need strong keyword search alongside vectors.\n- **Milvus:** Wins at very large scale (hundreds of millions to billions of vectors) with a team able to handle its operational complexity.\n\n**What I'd avoid**\n\n- **Bare indexing libraries (FAISS, hnswlib, Annoy) as the primary store:** They count only with a plan for persistence, updates, and filtering, and you'd have to build all three yourself: a separate metadata store, ID mapping, deletion handling (many have weak or no delete support), rebuild/snapshot logic, and pre/post-filtering that hurts recall. That's rebuilding a database.\n- **Chroma for production:** Great for prototypes, but it's less proven for scale, operations, and filtered-query performance than the options above.\n\n**Bottom line:** Choose Qdrant, unless you already run Postgres at modest scale, in which case pgvector is the pragmatic pick.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-sonnet-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1053,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 732,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1053,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 732,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1053,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1053
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.011536,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T06:18:08+00:00"
+}

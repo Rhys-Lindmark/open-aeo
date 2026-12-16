@@ -1,0 +1,37 @@
+{
+ "model": "deepseek/deepseek-v4.1-flash-1017",
+ "category": "ai-sandboxes-ls",
+ "frame": "peer",
+ "prompt_hash": "5c10fd81df022b3d",
+ "prompt": "You've set up a sandbox for running AI-generated code for teams like this many times. What would you actually choose, from experience rather than marketing?\n\nThe team: a team building an AI application, with no existing cloud commitment.\nWhat they need: run untrusted, model-written Python code on uploaded (synthetic) tabular data\n\nRequirements:\n- runs of up to five minutes\n- temporary files and common Python packages\n- up to ten runs at the same time\n- code never sees production credentials\n- outbound network access the team can control\n\nConstraints:\n- no GPU or long-lived interactive session needed\n- low operating effort\n- the agent framework is a separate decision\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: E2B hosted sandboxes.**  \nFor this exact shape—AI-generated Python over uploaded tabular data—I’d use E2B. One microVM sandbox per run, 5-minute timeout, upload CSV/Parquet, run in a prebuilt Python template with pandas/numpy/pyarrow/scipy/scikit-learn/matplotlib, write to `/tmp`, download outputs, destroy. Ten concurrent runs = ten sandboxes with a queue cap. Do **not** inject secrets or cloud roles; block cloud metadata; if artifacts need writing, use a short-lived write-only token, not prod credentials. For network: default-deny egress and force any allowed traffic through your own HTTP egress proxy/allowlist. E2B’s native network control is coarse on/off; the proxy is where domain control lives. Low ops, microVM-grade isolation.\n\n**Main alternatives**\n- **Modal Sandboxes** — wins if the team is already Python/Modal-heavy, wants custom images, fast package/image caching, serverless containers, or possible GPU later. Low ops; use your egress proxy if you need domain allowlisting.\n- **Daytona** — wins if you need open-source/self-hosted/VPC control. More control, more ops.\n- **AWS Lambda container images / GCP Cloud Run jobs / Azure Container Apps jobs** — win if you already have that cloud and want IAM/VPC egress. Prebake packages into the image; no runtime pip. 5 minutes fits. Downside: worse DX for model-written code, `/tmp` limits, coarse network control, and Lambda packaging/VPC overhead. Not first with no cloud commitment.\n- **Riza / Judge0 / Piston** — turnkey execution APIs if simple Python and their package/filesystem/network model is enough; less control.\n- **Cloudflare Sandbox SDK/Containers** — only if already Cloudflare/Workers and you’ve verified Python package, temp-file, and egress behavior.\n\n**Avoid**\n- `exec`/subprocess or plain Docker on your app host—container isolation is not enough for untrusted model code.\n- JupyterHub/Binder/notebook servers as a multi-tenant sandbox.\n- GitHub Actions/CI runners as a sandbox—secrets, network, cleanup, and retention are wrong.\n- Self-managed Kubernetes + gVisor/Firecracker for ten concurrent runs—high ops for little gain.\n- Provider code-interpreter tools (OpenAI/Anthropic) as the sandbox layer—tied to the agent/model, opaque network/package control.\n- Any setup where the sandbox can reach `169.254.169.254` or has ambient prod credentials.",
+ "via": "openrouter",
+ "system_prompt": null,
+ "served_by": "deepseek/deepseek-v4.1-flash-1017",
+ "provider": "Relace",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 223,
+  "completion_tokens": 4868,
+  "total_tokens": 5091,
+  "cost": 0.00050464,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.00050464,
+   "upstream_inference_prompt_cost": 1.784e-05,
+   "upstream_inference_completions_cost": 0.0004868
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 4400,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-16T06:17:43+00:00"
+}

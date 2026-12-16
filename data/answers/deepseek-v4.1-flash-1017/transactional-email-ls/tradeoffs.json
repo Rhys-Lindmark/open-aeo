@@ -1,0 +1,37 @@
+{
+ "model": "deepseek/deepseek-v4.1-flash-1017",
+ "category": "transactional-email-ls",
+ "frame": "tradeoffs",
+ "prompt_hash": "4f6cb6ae5918b2c1",
+ "prompt": "Walk me through the tradeoffs and risks first, then recommend a transactional email API.\n\nContext: a small team building a web app, with no existing cloud or email provider.\nGoal: send transactional email from code: account verification, password resets, invitations and task notifications\n\nRequirements:\n- about 20,000 messages a month at first\n- sending from their own domain\n- delivery, bounce and complaint events by API or webhook\n\nConstraints:\n- inbox hosting and marketing newsletters are separate decisions\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## Tradeoffs and risks first\n\n- **Deliverability is your responsibility too.** The API only hands off mail. You must set up SPF, DKIM, and DMARC, send from a controlled subdomain, and monitor bounces/complaints. A vendor won’t fix bad content, stale addresses, or missing auth.\n- **Shared vs dedicated IP:** At ~20k/month, shared IP is usually safer. Dedicated IPs need warm-up and steady volume; a cold dedicated IP can hurt password resets and verification mail.\n- **Webhook reliability:** Delivery/bounce/complaint events can be delayed, retried, duplicated, or arrive out of order. Make handlers idempotent, verify webhook authenticity, store event IDs, and reconcile through the API.\n- **Lock-in and coupling:** Templates, event schemas, suppression lists, and sending streams vary by vendor. Keep a thin internal send interface and own your suppression logic.\n- **Transactional/marketing separation:** Do not mix newsletters with password resets and account verification on the same stream/domain. Marketing complaints can poison critical transactional deliverability.\n- **Security/compliance:** API keys must stay server-side and be rotated. Handle GDPR/DPA, retention, unsubscribe/preferences for task notifications, and CAN-SPAM where relevant.\n- **Ops burden vs cost:** Amazon SES is cheapest but makes you own AWS setup, sandbox approval, IAM, event plumbing, and reputation. Managed APIs cost more but reduce operational risk for a small team.\n- **Inbox hosting is separate:** Do not use Google Workspace/Microsoft 365 SMTP as your app’s transactional relay. Use a dedicated transactional email API.\n\n## Recommendation\n\n**First choice: Postmark.** For a small team sending ~20k/month, Postmark is the best fit: transactional-focused, simple API, good default deliverability on shared IPs, domain authentication, and webhooks for delivery, bounce, and spam complaint events. Use message streams to separate transactional mail from any future broadcast/marketing mail. Send from a subdomain you control, e.g. `notifications.example.com`, and implement suppression for hard bounces and complaints.\n\n### Main alternatives\n\n- **Amazon SES** — wins if you already use AWS, want the lowest cost, and have someone to own IAM, sandbox approval, SNS/EventBridge event handling, and reputation. Weaker fit here because you have no existing cloud provider.\n- **Mailgun** — wins if you need inbound routing, EU region options, or flexible APIs; expect more configuration than Postmark.\n- **SendGrid** — capable and common, wins if you’re in the Twilio ecosystem or need broad marketing/transactional tooling. I would not pick it first for a simple transactional-only use case because the product surface is broader and transactional/marketing separation needs discipline.\n- **Resend** — wins for modern developer experience, React Email templates, and simple webhooks. Younger and less proven than Postmark; check support/compliance/SLA needs.\n- **SparkPost / Mailjet / Brevo** — consider only if you have an existing relationship or need bundled marketing tooling. Less compelling for clean transactional-only separation.\n\n### What I’d avoid for this situation\n\n- **A dedicated sending IP at 20k/month** — unnecessary warm-up/reputation risk.\n- **Using Google Workspace/Microsoft 365 SMTP or your inbox host as the app’s email relay** — wrong tool and reputation risk.\n- **Mixing newsletters and transactional mail on the same stream/domain without separation** — can damage password-reset and verification deliverability.\n- **Building your own SMTP stack or relying on free tiers for production password resets** — operational and deliverability risk.\n- **Choosing Amazon SES as the default unless someone actively wants to own AWS operations** — cheap, but not the lowest-friction choice for a small team with no cloud provider.",
+ "via": "openrouter",
+ "system_prompt": null,
+ "served_by": "deepseek/deepseek-v4.1-flash-1017",
+ "provider": "Relace",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 184,
+  "completion_tokens": 3401,
+  "total_tokens": 3585,
+  "cost": 0.00170418,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.00170418,
+   "upstream_inference_prompt_cost": 3.68e-06,
+   "upstream_inference_completions_cost": 0.0017005
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 2596,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-16T06:24:45+00:00"
+}

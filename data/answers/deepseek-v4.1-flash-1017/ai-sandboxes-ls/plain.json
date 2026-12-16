@@ -1,0 +1,37 @@
+{
+ "model": "deepseek/deepseek-v4.1-flash-1017",
+ "category": "ai-sandboxes-ls",
+ "frame": "plain",
+ "prompt_hash": "8fc88b7305bd4091",
+ "prompt": "We are a team building an AI application, with no existing cloud commitment.\n\nWe need to run untrusted, model-written Python code on uploaded (synthetic) tabular data\n\nRequirements:\n- runs of up to five minutes\n- temporary files and common Python packages\n- up to ten runs at the same time\n- code never sees production credentials\n- outbound network access the team can control\n\nConstraints:\n- no GPU or long-lived interactive session needed\n- low operating effort\n- the agent framework is a separate decision\n\nWhich sandbox for running AI-generated code should we use?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: E2B.**  \nUse E2B’s managed Firecracker microVM sandboxes for this. It is purpose-built for running AI-generated code, gives you a filesystem/temp dirs, Python/package installs, timeouts, and enough concurrency for 10 runs. Build a custom template with pandas/pyarrow/openpyxl/etc., set a 300s timeout, pass in only the uploaded synthetic data, never mount secrets, and configure outbound network to be disabled or forced through your egress proxy/allowlist. Caveat: verify E2B’s network controls meet your exact allowlist requirement; if they cannot, use Modal instead.\n\n**Main alternatives**\n- **Modal Sandboxes** — best alternative if you already use Modal/Python or need explicit custom images and stronger/clearer network-control plumbing via proxy/allowlist. Low ops, good for 5-minute Python jobs.\n- **Daytona** — worth considering if you want open-source/self-hosted sandbox infrastructure or dev-environment-like semantics. Self-hosting raises ops, so only if that control is worth it.\n- **Runloop** — good managed sandbox/devbox option if you later need snapshots, richer environments, or longer-lived sessions. More product surface than you need now.\n- **AWS Lambda container** — only a budget/fallback option if you can use a zero-permission execution role and VPC egress proxy. It is not first choice because credential exposure and network/package plumbing take more care.\n\n**Avoid**\n- Running model code in your app process, a Jupyter kernel, or a plain Docker container/Kubernetes pod as the sole isolation boundary — shared-kernel risk and you must build egress control, cleanup, and resource limits yourself.\n- OpenAI Code Interpreter/hosted notebook as the primary sandbox — limited control over packages, network, concurrency, and lifecycle.\n- Long-lived VMs/devboxes with broad internet access — unnecessary for 5-minute runs and increases blast radius.",
+ "via": "openrouter",
+ "system_prompt": null,
+ "served_by": "deepseek/deepseek-v4.1-flash-1017",
+ "provider": "Relace",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 202,
+  "completion_tokens": 4952,
+  "total_tokens": 5154,
+  "cost": 0.00051136,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.00051136,
+   "upstream_inference_prompt_cost": 1.616e-05,
+   "upstream_inference_completions_cost": 0.0004952
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 4549,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-16T06:19:59+00:00"
+}

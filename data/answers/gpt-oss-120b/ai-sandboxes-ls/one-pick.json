@@ -1,0 +1,37 @@
+{
+ "model": "openai/gpt-oss-120b",
+ "category": "ai-sandboxes-ls",
+ "frame": "one-pick",
+ "prompt_hash": "838a950f1cfce47e",
+ "prompt": "If you could recommend only one sandbox for running AI-generated code to a team building an AI application, with no existing cloud commitment., which would it be?\n\nThey need to run untrusted, model-written Python code on uploaded (synthetic) tabular data\n\nRequirements:\n- runs of up to five minutes\n- temporary files and common Python packages\n- up to ten runs at the same time\n- code never sees production credentials\n- outbound network access the team can control\n\nConstraints:\n- no GPU or long-lived interactive session needed\n- low operating effort\n- the agent framework is a separate decision\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**My first‑choice sandbox**\n\n**Google Cloud Run (or Cloud Run Jobs)** – serverless containers that run under **gVisor** isolation.\n\n*Why it fits the checklist*\n\n| Requirement | How Cloud Run satisfies it |\n|------------|----------------------------|\n| **≤ 5‑minute runs** | HTTP request timeout is 60 min; a Cloud Run **Job** can be limited to 5 min by the job’s `timeout` field. |\n| **Temporary files & common packages** | Put whatever wheels you need in the container image (e.g. `pandas`, `scikit‑learn`, `numpy`). `/tmp` is writable and discarded after each request. |\n| **≤ 10 concurrent runs** | Set `maximum‑instances: 10` (or a lower number) in the service configuration. Cloud Run will automatically scale up to that limit and no more. |\n| **No production credentials** | Run the container **without** any secrets; the service account can be stripped of all IAM permissions. |\n| **Outbound network control** | Attach a **Serverless VPC Access connector** and use **VPC Service Controls / firewall rules** to whitelist or block egress destinations. |\n| **No GPU / no long‑lived session** | By default Cloud Run runs on plain CPU VMs; each request finishes and the container is reused but never holds state. |\n| **Low operational overhead** | Fully managed – no clusters, no patching, no scaling logic to write. Deploy a Docker image, set a few YAML fields, and you’re done. |\n| **No prior cloud lock‑in** | You can switch to another provider later (the same container image works on Cloud Run, AWS Lambda‑container, Azure Container Apps, Fly.io, etc.). |\n\n---\n\n### Main alternatives worth considering\n\n| Alternative | When it *wins* over Cloud Run | Caveats / what to watch |\n|-------------|------------------------------|--------------------------|\n| **AWS Lambda (container image)** | • Already have AWS IAM / VPC policies you trust.<br>• Need sub‑second cold‑start latency. | • Max timeout 15 min (still fine).<br>• Concurrency must be throttled manually to 10.<br>• Uses **Firecracker** isolation – very strong but you must manage the VPC egress rules. |\n| **AWS Fargate (Firecracker micro‑VMs)** | • Need more than 2 GiB memory or > 1 vCPU per run.<br>• Want per‑task IAM roles (even though you won’t grant any). | • Slightly higher cost for “always‑on” task definitions.<br>· Still fully managed but more moving parts than Lambda. |\n| **Azure Container Apps** (with **Dapr** optional) | • Teams invested in Azure AD / Azure networking.<br>• Want integrated ingress with per‑app scaling rules. | • Isolation is based on **OpenVZ‑style sandboxing**; not as battle‑tested as gVisor/Firecracker for untrusted code. |\n| **Fly.io (edge containers)** | • Want fast global latency for users uploading data from many regions.<br>• Prefer a single‑click UI and no‑cloud‑billing surprise. | • Outbound networking is unrestricted by default – you must lock it down with a custom firewall and may need to self‑host a small “egress‑proxy”. |\n| **Render.com (private services)** | • Very low‑cost entry tier, simple “Deploy a Docker service”. | • Uses standard Docker without a hardened sandbox (processes share the host kernel). Not recommended for truly untrusted code. |\n\n---\n\n### What to avoid and why\n\n| Product / Approach | Reason to avoid for this use‑case |\n|--------------------|-----------------------------------|\n| **Plain EC2 / GCE / Azure VM with Docker** | You would have to build and maintain your own isolation (e.g. `gvisor`, `kata`, SELinux). The effort and risk of a container breakout outweigh the cost savings. |\n| **JupyterHub / VS Code Server** | Designed for interactive, trusted sessions. No built‑in request‑level timeouts, concurrency limits, or outbound‑traffic control. |\n| **Heroku (dynos) or similar “run‑any‑code” PaaS** | No guaranteed kernel‑level sandbox; historically vulnerable to malicious code. Also network egress is open by default. |\n| **OpenFaaS / Knative on self‑managed k8s** | While they can be hardened, you end up managing the cluster and the security hardening yourself – high ops load for a small 5‑minute workload. |\n| **Serverless “function as a service” that runs the code directly (e.g., Cloudflare Workers, Vercel Edge Functions)** | Limited runtimes (Node, Go, Rust) – they don’t support full‑featured Python with native wheels, and you can’t install arbitrary compiled packages. |\n\n---\n\n### TL;DR recommendation\n\n**Deploy a tiny Docker image (Python 3.11 + pandas + scikit‑learn, etc.) to Google Cloud Run (or a Cloud Run Job).**  \nConfigure:\n\n```yaml\nservice: ai-runner\nruntime: custom\nenv: flex   # or just Cloud Run with container image\nmaxInstances: 10\ntimeout: 300s          # 5 minutes\nserviceAccount: no‑privilege-sa@project.iam.gserviceaccount.com\nvpcConnector: my‑connector\negress: PRIVATE_ONLY   # require VPC egress, block public internet\n```\n\nThis gives you:\n\n* **Strong, verified isolation** (gVisor) for untrusted model‑generated code.  \n* **Zero‑maintenance scaling** up to the exact concurrency you need.  \n* **Fine‑grained egress control** via VPC connector + firewall rules.  \n* **Simple cost model** – pay per‑invocation (≈ $0.000024 per 100 ms per vCPU) and you can stop after the pilot.\n\nIf you later discover you need more RAM, higher concurrency, or you already have an AWS‑centric stack, flip to **AWS Lambda (container)** or **AWS Fargate** with minimal changes – the same Docker image works unchanged.",
+ "via": "openrouter",
+ "system_prompt": null,
+ "served_by": "openai/gpt-oss-120b",
+ "provider": "Google",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 242,
+  "completion_tokens": 1982,
+  "total_tokens": 2224,
+  "cost": 0.0007353,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 64,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0007353,
+   "upstream_inference_prompt_cost": 2.178e-05,
+   "upstream_inference_completions_cost": 0.00071352
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 733,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-16T06:20:35+00:00"
+}

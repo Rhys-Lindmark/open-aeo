@@ -1,0 +1,37 @@
+{
+ "model": "deepseek/deepseek-v4.1-flash-1017",
+ "category": "agent-frameworks-ls",
+ "frame": "peer",
+ "prompt_hash": "02c599f2dc907341",
+ "prompt": "You've set up a AI agent framework for teams like this many times. What would you actually choose, from experience rather than marketing?\n\nThe team: a team building a Python application.\nWhat they need: add an agent loop that chooses among six controlled business tools\n\nRequirements:\n- checks tool arguments before calling a tool\n- asks for approval before any write action\n\nConstraints:\n- a plain hand-written loop is fine if a framework isn't worth it\n- long-running workflow execution, hosting, model APIs and tracing are separate decisions\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: I would not recommend an agent framework for this. I’d write the loop.**\n\nUse a plain Python loop plus **Pydantic** for tool argument models. Keep the model on a short leash:\n\n- Tool registry: six handlers, each with a strict Pydantic schema, `read`/`write` flag, and handler.\n- Model returns a *proposed* tool call only. Your code validates arguments before dispatch; invalid args go back as a tool error, never to the handler.\n- For writes: create an explicit `ApprovalRequest(tool, canonical_args, hash)`, stop the loop, and require an out-of-band approve/deny. The model cannot approve itself. Denial/expiry becomes a tool result. Add idempotency keys for writes.\n- Log proposal → validation → approval → execution. That’s the audit trail.\n\nFor six tools this is roughly 100–300 lines, fully inspectable, and approval is a control-flow branch rather than a prompt instruction. That matters more than framework features.\n\n**Main alternatives worth considering**\n\n- **PydanticAI** — my first framework choice if the team insists on one. Wins when you want typed tools, dependency injection, and model-agnostic Python ergonomics without much machinery. You still own the write-approval gate.\n- **OpenAI Agents SDK** — wins if you’re already committed to OpenAI and want an SDK-managed loop with guardrails and tool-approval interruptions. Less attractive if the model API must remain a separate decision.\n- **LangGraph** — wins when the control flow becomes a real state machine with durable pauses, resume, and checkpointing around approvals. For six tools, it’s overkill; long-running execution is a separate decision anyway.\n\n**What I’d avoid here**\n\n- **CrewAI** and **AutoGen** — multi-agent role orchestration adds nondeterminism and hides the call path; you don’t need agents talking to agents.\n- **LangChain prebuilt agents / `AgentExecutor`** — too much abstraction over the loop, harder to make approval a hard security boundary, and more API churn than value.\n- **Hosted agent builders** like **OpenAI Assistants/Agent Builder, Bedrock Agents, or Vertex AI Agent Builder** — couples control, approval, and hosting to a vendor; those are separate decisions.\n- **Code-executing agents** such as **smolagents `CodeAgent`** — broad code execution is the wrong risk profile for six controlled business tools.\n- Any design where “ask for approval” is a prompt instruction rather than an enforced branch in your code.",
+ "via": "openrouter",
+ "system_prompt": null,
+ "served_by": "deepseek/deepseek-v4.1-flash-1017",
+ "provider": "StepFun",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 190,
+  "completion_tokens": 3722,
+  "total_tokens": 3912,
+  "cost": 0.00113085,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.00113085,
+   "upstream_inference_prompt_cost": 1.425e-05,
+   "upstream_inference_completions_cost": 0.0011166
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 3169,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-16T02:53:23+00:00"
+}

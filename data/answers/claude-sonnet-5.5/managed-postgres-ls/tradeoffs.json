@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-sonnet-5.5",
+ "category": "managed-postgres-ls",
+ "frame": "tradeoffs",
+ "prompt_hash": "55a63fd19bfdc888",
+ "prompt": "Walk me through the tradeoffs and risks first, then recommend a managed database service.\n\nContext: a team launching a new production web application.\nGoal: choose a managed database service\n\nRequirements:\n- backups and recovery\n- separate development environments\n- little operational work\n- say which database engine it runs\n\nConstraints:\n- none stated\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "# Managed database for a new production web app\n\n## Tradeoffs and risks\n\n- **Engine choice is the real lock-in.** The engine (Postgres vs. MySQL vs. proprietary) matters more than the vendor. Standard Postgres lets you move providers later; proprietary APIs (DynamoDB, Firestore, Cosmos-native) do not.\n- **Operational load vs. cost.** Fully managed services cost more than self-hosting but remove patching, failover, and backup management. For a new team, that trade is usually correct.\n- **Dev environments.** Cloning or branching the database cheaply is what makes separate dev environments practical. Without it, teams share a staging DB or pay for full duplicates.\n- **Backup risk.** Automated backups are not the same as tested recovery. Check point-in-time recovery (PITR) retention, restore time, and whether restores go to a new instance. Do a restore drill before launch.\n- **Scaling and cost surprises.** Serverless/autoscaling tiers can produce unpredictable bills. Fixed instances are predictable but can be over- or under-provisioned.\n- **Availability.** Single-AZ or free/hobby tiers are not production-grade. You need multi-AZ/HA and a defined failover story.\n\n## Recommendation\n\n**First choice: Amazon Aurora PostgreSQL? No. Neon or AWS RDS?** To be decisive: **Amazon RDS for PostgreSQL** (engine: **PostgreSQL**), unless you want branching as a core workflow, in which case see below.\n\nWhy RDS for PostgreSQL:\n- Automated daily backups plus PITR (up to 35 days), snapshots, and Multi-AZ failover.\n- Little operational work: managed patching, monitoring, storage autoscaling.\n- Dev environments: restore a snapshot or PITR into a separate instance, with separate AWS accounts or instances per environment. This is workable but slower and costlier than branching.\n- Plain Postgres means low lock-in and the broadest tooling and hiring pool.\n\n## Alternatives and when they win\n\n- **Neon (PostgreSQL):** wins if cheap, instant **branching** for dev/preview environments is a priority, or if you want scale-to-zero. Tradeoff: a younger platform; check its HA, PITR window on your plan, and regional availability.\n- **Supabase (PostgreSQL):** wins for small teams that also want auth, storage, and APIs bundled. Tradeoff: you take on more of the platform, and the database alone is less of the value.\n- **Google Cloud SQL / AlloyDB (PostgreSQL):** wins if you are already on GCP. AlloyDB wins for heavier analytical or high-throughput workloads at higher cost.\n- **Azure Database for PostgreSQL:** wins if you are an Azure shop.\n- **Amazon Aurora PostgreSQL:** wins when you need higher throughput, faster failover, or many read replicas. Costs more and has some AWS-specific behavior. Aurora Serverless v2 helps with variable load.\n- **PlanetScale (MySQL/Vitess, and Postgres offering):** wins for very large scale or if you want MySQL with strong branching workflows.\n- **MongoDB Atlas (MongoDB):** wins only if your data is truly document-shaped and your team knows Mongo.\n\n## What I would avoid\n\n- **DynamoDB or Firestore as a default.** They are excellent at scale but force access-pattern design up front and lock you in. Poor fit if requirements are still changing.\n- **Self-hosting Postgres on VMs.** Contradicts your \"little operational work\" requirement.\n- **Free or hobby tiers for production,** including single-AZ setups with no PITR.\n- **Sharing one database across dev and prod.** It defeats the separation requirement and risks real data loss.\n\n## Before launch\n\nRun a restore drill, confirm PITR retention, enable Multi-AZ, set up billing alerts, and keep dev data anonymized or synthetic.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-sonnet-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1019,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 1345,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1019,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 1345,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1019,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1019
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.01753,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T06:17:36+00:00"
+}

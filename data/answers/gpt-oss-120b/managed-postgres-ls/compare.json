@@ -1,0 +1,37 @@
+{
+ "model": "openai/gpt-oss-120b",
+ "category": "managed-postgres-ls",
+ "frame": "compare",
+ "prompt_hash": "cd739d93bd3653c0",
+ "prompt": "Compare the leading options for a managed database service for this team, then pick one.\n\nTeam: a team launching a new production web application.\nGoal: choose a managed database service\n\nMust have:\n- backups and recovery\n- separate development environments\n- little operational work\n- say which database engine it runs\n\nConstraints:\n- none stated\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**TL;DR – My top pick:** **Amazon Aurora Serverless v2 (PostgreSQL‑compatible)** – fully managed, auto‑scales, automated backups & point‑in‑time recovery, cheap dev‑instance clones, virtually zero ops.\n\n---\n\n## 1. First Choice – Amazon Aurora Serverless v2 (PostgreSQL)\n\n| Feature | Why it fits the team |\n|---------|----------------------|\n| **Database engine** | PostgreSQL‑compatible (SQL, extensions, GIS, JSONB). |\n| **Backups & recovery** | Continuous automated backups to S3, point‑in‑time recovery (PITR) up to 35 days, snapshot export. |\n| **Separate dev environments** | “Clone” feature lets you create a dev copy of a production DB in seconds (no data copy, just metadata). You can also spin up a cheap “dev” capacity‑tier (e.g., 0.5 ACU) on demand. |\n| **Operational overhead** | Serverless‑v2 handles provisioning, patching, fail‑over, scaling. No need to manage instances, storage sizing, or read‑replica lag. |\n| **Cost** | Pay‑as‑you‑go per Aurora Capacity Unit (ACU) – you only pay for the compute you use. Dev clones are essentially free (no extra storage). |\n| **Ecosystem** | Works natively with AWS IAM, VPC, Secrets Manager, CloudWatch, and App Runner/ECS/Fargate. |\n\n*When it wins:* You need a relational database that can grow from a few‑dozen connections in dev to hundreds in production without capacity planning, and you already run (or plan to run) on AWS.\n\n---\n\n## 2. Main Alternatives Worth Considering\n\n| Service | Engine(s) | Strengths | When it beats Aurora Serverless |\n|---------|-----------|-----------|--------------------------------|\n| **Google Cloud SQL (PostgreSQL)** | PostgreSQL 14‑15 | Tight integration with GCP services, automatic backups, read replicas, simple UI. | Your stack lives on GCP (e.g., App Engine, Cloud Run) and you want a single‑vendor solution. |\n| **Azure Database for PostgreSQL – Flexible Server** | PostgreSQL 14‑15 | Zone‑redundant high‑availability, developer‑friendly pricing, built‑in VNet integration. | Team is Azure‑centric; you need native Azure AD authentication & Azure Policy compliance. |\n| **Supabase** | PostgreSQL (hosted, open‑source) | Instant API (REST + realtime), built‑in auth, dashboard for dev/prod projects, generous free tier. | Small‑to‑medium SaaS that values quick front‑end integration, wants “backend‑as‑a‑service” beyond just DB. |\n| **MongoDB Atlas** | MongoDB (NoSQL) | Global clusters, automated sharding, rich query API, flexible schema. | Your app is document‑oriented or needs high‑write throughput with flexible data models. |\n| **CockroachDB Serverless** | PostgreSQL‑wire‑compatible (SQL) | Multi‑region, strong consistency, zero‑downtime schema changes, built‑in survivability. | You need geographic replication & strong consistency across regions out‑of‑the‑box. |\n| **PlanetScale** | MySQL‑compatible (Vitess) | Branching model (like Git), massive horizontal scaling, automatic fail‑over. | Your app is MySQL‑centric and you want “branch‑per‑feature” DB clones for developers. |\n| **AWS RDS (standard, non‑serverless)** | MySQL, PostgreSQL, MariaDB, Oracle, SQL Server | Mature, wide‑engine support, easy migration from on‑prem. | You need a specific engine not offered by Aurora (e.g., Oracle) or you require static instance sizing for compliance. |\n\n---\n\n## 3. What to Avoid and Why\n\n| Product | Reason to Avoid |\n|---------|-----------------|\n| **Amazon DynamoDB (NoSQL) for a relational workload** | Lacks joins, transactions are limited; migrating an app that expects SQL will require major redesign. |\n| **Self‑managed MySQL/PostgreSQL on EC2/VMs** | You re‑introduce ops work (patching, backups, scaling, HA) that defeats the “little operational work” goal. |\n| **Legacy “single‑AZ” RDS instances** | No automatic fail‑over; higher risk of downtime for a production app. |\n| **Free-tier only services (e.g., free Heroku Postgres hobby)** | Hard limits on storage, rows, backup retention – not suitable for production data durability. |\n| **Early‑stage “Beta” managed services** | Uncertain SLA, limited support; risky for a launch‑critical app. |\n\n---\n\n## 4. Decision Summary\n\n| Decision | Reason |\n|----------|--------|\n| **Choose Aurora Serverless v2 (PostgreSQL)** | Automatic scaling, low‑ops, high‑availability, built‑in dev‑clone, fine‑grained pricing – fits a new production web app that wants to focus on code, not DB plumbing. |\n| **Consider Cloud‑provider native SQL if you’re already locked‑in** (GCP → Cloud SQL, Azure → Azure DB) – same capabilities but tighter integration. |\n| **Pick Supabase** if you want an all‑in‑one backend (auth, realtime API) and you’re ok with a managed Postgres that is essentially “backend‑as‑a‑service”. |\n| **Pick MongoDB Atlas or CockroachDB** only if your data model or geographic requirements dictate NoSQL or multi‑region strong consistency. |\n| **Avoid DynamoDB, self‑hosted DBs, single‑AZ RDS, free hobby tiers** – they either add ops burden or don’t meet durability/recovery needs. |\n\n**Implementation tip:** Create the Aurora cluster in a dedicated VPC subnet, enable **Backtrack** (up to 48 h) for instant logical rollback, and use the **Clone** API to spin up dev environments on demand. Pair it with **AWS Secrets Manager** for credential rotation and **IAM authentication** for zero‑password access. This gives you the best mix of safety, agility, and minimal operational overhead.",
+ "via": "openrouter",
+ "system_prompt": null,
+ "served_by": "openai/gpt-oss-120b",
+ "provider": "BaseTen",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 199,
+  "completion_tokens": 1652,
+  "total_tokens": 1851,
+  "cost": 0.0008459,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 64,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0008459,
+   "upstream_inference_prompt_cost": 1.99e-05,
+   "upstream_inference_completions_cost": 0.000826
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 313,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-16T06:23:17+00:00"
+}

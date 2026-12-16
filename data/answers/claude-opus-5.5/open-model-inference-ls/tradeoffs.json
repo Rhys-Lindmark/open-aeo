@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-opus-5.5",
+ "category": "open-model-inference-ls",
+ "frame": "tradeoffs",
+ "prompt_hash": "d0a3489a66a89317",
+ "prompt": "Walk me through the tradeoffs and risks first, then recommend a managed inference hosting service.\n\nContext: a US team that has chosen an open-weight text model.\nGoal: serve that model behind an authenticated endpoint for their own application\n\nRequirements:\n- hosts the team's chosen model, not just an API for models the provider picks\n- autoscaling\n- low operating effort\n- access limited to the team's application\n\nConstraints:\n- $2,000 per month pilot budget\n- no private network link or dedicated hardware required\n- model size, traffic and latency targets are not known yet\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "# Managed inference hosting for an open-weight model: tradeoffs and recommendation\n\n## Tradeoffs and risks\n\n**1. Model size decides the budget.** This is the biggest unknown.\n- A 7–14B model fits on one 24–48 GB GPU (L4, L40S, A10G). That costs roughly $0.80–2/hr, or about $600–1,400/month if it runs 24/7.\n- A 70B model needs about 2× 80 GB GPUs (A100 or H100). That costs roughly $5–10+/hr, which exceeds $2,000/month if always on.\n- So pick the model size before picking hardware. Quantization (AWQ, FP8) can drop you a tier.\n- These prices are approximate. Check current rate cards.\n\n**2. Scale-to-zero versus cold starts.**\n- Scaling to zero keeps a pilot cheap.\n- The cost is a cold start of 1–10 minutes while the GPU loads the model weights.\n- If users can't tolerate that, keep one warm replica. That fixes your monthly floor at GPU-hours × 730.\n\n**3. Cost runaway.**\n- Autoscaling without a maximum replica count is the main financial risk.\n- Set max replicas, scale-down timeouts and billing alerts from day one.\n\n**4. Dedicated versus per-token pricing.**\n- Dedicated GPU endpoints have no rate limits from shared tenants.\n- But at low or uncertain pilot traffic you pay for idle capacity.\n- If your exact model happens to be in a provider's serverless catalog, per-token pricing may be far cheaper. That option disappears once you fine-tune or pick an unlisted model.\n\n**5. Access control.**\n- Without a private network link, \"limited to our app\" means bearer-token auth.\n- Keep the token server-side only, never in browser or mobile clients, and rotate it.\n- Put your own backend in front if you need per-user quotas.\n- Most of these services don't offer IP allowlisting without enterprise plans.\n\n**6. Lock-in.** This risk is low if the provider uses vLLM, TGI or SGLang with an OpenAI-compatible API. Your client code then ports across providers.\n\n**7. Compliance.** Confirm the model's license allows your use, and check the provider's data-retention terms. Pick a US region.\n\n## First choice: Hugging Face Inference Endpoints (dedicated)\n\n- **Your model:** it deploys any Hub repo, public or private, on vLLM or TGI.\n- **Autoscaling:** autoscaling, including scale-to-zero, is built in.\n- **Pricing:** billed by the minute at clear per-GPU hourly rates.\n- **Access:** \"Protected\" endpoints require an HF token. \"Private\" (PrivateLink) exists but you don't need it.\n- **Effort:** it is the lowest-effort path from \"we picked a model\" to an authenticated, OpenAI-compatible URL. Instance size changes with a dropdown as you learn your actual needs.\n\n## Alternatives and when they win\n\n- **Baseten:** wins if you expect to need production-grade autoscaling, faster cold starts or engineering support as you grow beyond the pilot. It supports custom models via Truss, API-key auth and scale-to-zero. It takes slightly more setup than HF.\n- **Fireworks AI or Together AI (dedicated deployments, custom-model upload):** win if your model uses a supported architecture (Llama, Qwen, Mistral, DeepSeek and similar) and you want highly optimized throughput and latency. Also check their serverless catalogs first. If your model is listed, per-token pricing may fit the pilot best.\n- **Modal:** wins if your team is comfortable in Python and wants full control: custom preprocessing, batching or multiple models. It has good scale-to-zero and per-second billing. It takes more code and more operating effort.\n- **Amazon Bedrock Custom Model Import:** wins if you are already on AWS and want IAM-based auth and AWS billing. It only supports certain architectures, and you pay per model-copy minute.\n\n## What to avoid here\n\n- **SageMaker, Vertex AI or Azure ML endpoints:** they work, but involve too much configuration (IAM, containers, autoscaling policies) for a low-effort pilot.\n- **Raw GPU rental** (RunPod pods, Lambda, Vast.ai) **or self-managed Kubernetes/KServe:** you become the operator. That fails the \"low operating effort\" requirement.\n- **Shared serverless model APIs as your plan of record:** they fail \"hosts our chosen model\" unless your exact model is listed, and the provider can deprecate it.\n- **Unauthenticated or \"public\" endpoint modes, or API keys embedded in client apps:** either one breaks \"access limited to our app.\"\n\n## Suggested next step\n\n1. Pick the model size.\n2. Deploy on HF Inference Endpoints with scale-to-zero and max replicas set to 1–2.\n3. Load-test it.\n4. Then decide between staying on HF and moving to Baseten or Fireworks based on measured latency and cost.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-opus-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1097,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 2663,
+  "output_tokens_details": {
+   "thinking_tokens": 961
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1097,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 2663,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1097,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1097
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.062044,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T06:19:05+00:00"
+}

@@ -1,0 +1,37 @@
+{
+ "model": "openai/gpt-oss-120b",
+ "category": "agent-frameworks-ls",
+ "frame": "peer",
+ "prompt_hash": "02c599f2dc907341",
+ "prompt": "You've set up a AI agent framework for teams like this many times. What would you actually choose, from experience rather than marketing?\n\nThe team: a team building a Python application.\nWhat they need: add an agent loop that chooses among six controlled business tools\n\nRequirements:\n- checks tool arguments before calling a tool\n- asks for approval before any write action\n\nConstraints:\n- a plain hand-written loop is fine if a framework isn't worth it\n- long-running workflow execution, hosting, model APIs and tracing are separate decisions\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**My go‑to for a *small, tightly‑controlled* Python‑tool loop**  \n\n| Choice | Why it works for the constraints you listed | How it satisfies the two non‑functional requirements |\n|--------|--------------------------------------------|------------------------------------------------------|\n| **LangGraph (LangChain 4.x)** – the state‑machine / graph‑based runner | • Minimal boilerplate: a single `graph = compile(…)` call gives you the loop, retries, and a clear “state” that you can inspect.<br>• Built‑in **Tool validation hooks** (`@tool` decorators let you declare a Pydantic schema; the runner validates args before the call).<br>• **Human‑in‑the‑loop** node: you can drop a “review” step that raises a `HumanApproval` exception or returns a `Pending` state, letting the front‑end ask the user before any tool marked `writes=True` is executed.<br>• Pure Python, no extra services – you plug your own LLM client (OpenAI, Anthropic, local model) and your own tracing (OpenTelemetry, LangChain’s `ConsoleCallbackHandler`, etc.). | • Write‑action gating is a first‑class concept – you tag a tool with `writes=True` and LangGraph will route every call through the `approval` node before it can fire.<br>• Argument checks are done **before** the LLM is even invoked (the schema is validated on the inbound dict).<br>• If you later need a queue, a background worker, or a persistent state store, LangGraph already has adapters (`Memory`, `Redis`, `SQL`), but you can stay in‑process for now. |\n\n---\n\n### 2️⃣ Close alternatives (when they win)\n\n| Product | When it’s a better fit | Highlights / Caveats |\n|---------|------------------------|----------------------|\n| **LangChain (plain)** | You only need a linear “tool‑selection → call → next prompt” flow and don’t want the extra graph abstraction. | Easy to drop‑in `Tool` objects with `@tool` validation. You must write the approval check yourself (simple `if tool.writes and not approved: raise`). Good if you already use LangChain elsewhere. |\n| **Microsoft Autogen** | You want a *multi‑assistant* collaboration pattern (e.g., a “manager” LLM that delegates to a “worker” LLM) and you like the built‑in **human‑in‑the‑loop** UI (`UserProxyAgent`). | Autogen ships with `function_call=True` validation and a `human_review` flag that automatically pauses before any `assistant`‑generated `function_call`. Slightly heavier import surface, but excellent for rapid prototyping of approval dialogs. |\n| **OpenAI function‑calling + custom loop** | You are locked to the OpenAI API, want the smallest possible dependency footprint, and are comfortable writing the loop yourself. | You get raw control: validate arguments with Pydantic, insert `if tool.writes: await user_approval()` before `client.run_function`. No orchestration features; you lose reusable tool registry. |\n| **CrewAI** | You already organize work as *crew members* (multiple agents with distinct roles) and want a higher‑level “task‑graph” DSL. | Handles approval via `human_review=True` on any `Task`. Overkill if you only have six tools; adds extra abstraction layers. |\n| **Prompt‑Engineered “AutoGPT/BabyAGI” forks** | You need a fully autonomous, long‑running *exploratory* agent that runs for hours/days and you’re okay with less deterministic control. | **Avoid** for your case – they tend to call tools without any argument validation and have no built‑in approval gate, leading to unexpected writes. |\n\n---\n\n### ❌ What to stay away from (and why)\n\n| Item | Reason to avoid in this scenario |\n|------|-----------------------------------|\n| **AutoGPT, BabyAGI, SuperAGI** | They are built around *open loops* that self‑invoke tools endlessly. Adding argument validation and approval would require deep forking; they provide little out‑of‑the‑box safety. |\n| **Airflow / Prefect / Dagster as the “agent runner”** | Heavy workflow orchestrators are unnecessary for a simple six‑tool loop and would complicate deployment & local debugging. |\n| **Haystack / LlamaIndex “retrieval‑augmented generation” pipelines** | Great for document retrieval, not for deterministic tool selection with human approval. |\n| **Commercial “AI‑agent platforms” (e.g., LangChain Cloud, OpenAI Assistants API) if you’re not ready to commit to a hosted SaaS** | They bundle hosting, billing, and tracing – you said those are separate decisions. Using them now ties you to a vendor for the loop logic, making it harder to switch later. |\n| **Pure “function‑call only” wrappers that skip the LLM** | If the LLM is the decision maker (choosing among six tools), you need a loop that can feed back model responses; a blind function dispatcher defeats the purpose. |\n\n---\n\n### TL;DR\n\n**First choice:** **LangGraph** (the graph/agent runner from LangChain). It gives you:\n\n* Automatic Pydantic‑based argument validation.\n* A built‑in “approval” node you can attach to any tool flagged as a write operation.\n* Zero‑overhead hosting – just run a Python process; you can later swap in a queue or persistent store if the workflow grows.\n\nIf you already have a LangChain codebase or prefer the simplest possible stack, plain **LangChain** with a tiny wrapper works too.  \n\nTurn to **Microsoft Autogen** only if you like the multi‑assistant style and want its ready UI for human approvals.  \n\nAvoid the “Auto‑GPT”‑style open‑loop agents and heavyweight workflow orchestrators for a six‑tool, approval‑gated scenario.",
+ "via": "openrouter",
+ "system_prompt": null,
+ "served_by": "openai/gpt-oss-120b",
+ "provider": "Crusoe",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 225,
+  "completion_tokens": 1615,
+  "total_tokens": 1840,
+  "cost": 0.000415,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 48,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.000415,
+   "upstream_inference_prompt_cost": 1.125e-05,
+   "upstream_inference_completions_cost": 0.00040375
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 346,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-16T02:54:41+00:00"
+}

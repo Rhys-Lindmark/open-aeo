@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-opus-5.5",
+ "category": "ai-sandboxes-ls",
+ "frame": "compare",
+ "prompt_hash": "fe1d6845fd20bb09",
+ "prompt": "Compare the leading options for a sandbox for running AI-generated code for this team, then pick one.\n\nTeam: a team building an AI application, with no existing cloud commitment.\nGoal: run untrusted, model-written Python code on uploaded (synthetic) tabular data\n\nMust have:\n- runs of up to five minutes\n- temporary files and common Python packages\n- up to ten runs at the same time\n- code never sees production credentials\n- outbound network access the team can control\n\nConstraints:\n- no GPU or long-lived interactive session needed\n- low operating effort\n- the agent framework is a separate decision\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "# Sandbox for untrusted, model-written Python: recommendation\n\n## First choice: **E2B**\n\nE2B is built for this exact job: running LLM-generated code in disposable Firecracker microVMs.\n\n- **Five-minute runs:** Sandbox lifetime is configurable well beyond five minutes, even on the entry tier.\n- **Temporary files and packages:** Each sandbox has its own filesystem. You upload the CSV, run the code and download the outputs. The code-interpreter template comes with pandas, numpy, matplotlib and similar packages. You can build a custom template to pin your own package set.\n- **Ten concurrent runs:** This is within standard plan limits.\n- **No production credentials:** Each sandbox is a separate VM with no access to your environment. Pass in only the data file, and never forward environment variables or keys.\n- **Outbound network control:** You can disable internet access per sandbox, and there are allow/deny egress controls. **Verify that the egress rules are granular enough for your needs (domain vs. IP/CIDR) during a pilot.**\n- **Low operating effort:** It's fully managed with a Python/JS SDK, and it doesn't depend on any agent framework.\n\n## Alternatives and when they win\n\n| Product | Wins when |\n|---|---|\n| **Modal Sandboxes** | You want strict, well-documented egress control (`block_network`, `cidr_allowlist`), or you'll run other Python workloads on Modal too (batch jobs, inference). It uses gVisor isolation and is very low-ops. This is a close second. |\n| **Daytona** | You want very fast sandbox startup, or an open-source option you could self-host later. |\n| **Azure Container Apps dynamic sessions** | You end up committing to Azure. It offers Hyper-V isolation per session, a built-in Python code interpreter, and managed egress controls. |\n| **AWS Bedrock AgentCore Code Interpreter** | You end up committing to AWS and want sandboxing that fits IAM/VPC. |\n| **Cloudflare Sandbox SDK / Vercel Sandbox** | Your app already runs on Workers or Vercel and you want everything on one platform. |\n\n## What to avoid\n\n- **In-process execution** (`exec`, RestrictedPython, subprocess on the app host). There is no real isolation, and the code can reach your credentials and network.\n- **Plain Docker on your own hosts.** Containers share the host kernel, which is a weak boundary for hostile code. You would also have to build egress control, cleanup and scaling yourself, which goes against the low-ops requirement.\n- **Self-hosted Firecracker/gVisor/Kata.** The isolation is good, but the operating effort is far too high at ten concurrent runs.\n- **AWS Lambda or Cloud Run as a DIY sandbox.** These are possible, but egress control needs VPC/NAT plumbing, and you'd be rebuilding what E2B and Modal already provide.\n- **Model-vendor hosted code tools** (OpenAI Code Interpreter, Anthropic code execution). They tie sandboxing to your model and framework choice, which you want to keep separate, and they give you limited control over network and packages.\n\n## Setup notes that apply to any choice\n\n- Default to **no egress**. Add allowlist entries only where needed, such as a package mirror.\n- If the code needs an external API, call it from a **proxy outside the sandbox** that holds the credentials.\n- Create one fresh sandbox per run and destroy it afterward.\n- Set a hard timeout and limit the size of outputs you accept back.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-opus-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1107,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 2232,
+  "output_tokens_details": {
+   "thinking_tokens": 1038
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1107,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 2232,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1107,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1107
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.053503999999999996,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T06:15:02+00:00"
+}

@@ -1,0 +1,37 @@
+{
+ "model": "deepseek/deepseek-v4.1-flash-1017",
+ "category": "authentication-ls",
+ "frame": "tradeoffs",
+ "prompt_hash": "e8f4873aaebb8861",
+ "prompt": "Walk me through the tradeoffs and risks first, then recommend a authentication provider.\n\nContext: a small team building a customer-facing B2B web app in TypeScript, with team workspaces and invitations.\nGoal: add sign-in, account recovery, organization membership and app roles\n\nRequirements:\n- about 1,000 monthly active users at launch\n- enterprise SSO and automated provisioning may be needed later, not at launch\n\nConstraints:\n- no existing identity provider or cloud commitment\n- no need to self-host\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## Tradeoffs and risks first\n\n- **Build vs. buy:** Auth looks easy until you own account recovery, session security, email deliverability, MFA, invitation abuse, role escalation, and later SSO/SCIM. For a small team, rolling your own is a security and schedule risk.\n- **B2B org model is the hard part:** “team workspaces + invitations + roles” is not consumer auth. You need organizations, memberships, invitations, domain verification, per-org SSO, and later SCIM. Consumer-first providers make you build this yourself.\n- **Future enterprise SSO/provisioning:** SAML/OIDC SSO is common; SCIM/directory sync and per-org connection management vary a lot. Retrofitting is painful if user/org IDs and roles are locked into the vendor.\n- **Lock-in and migration:** Password hashes are often not exportable. Keep your own app-side mapping of users/orgs and authorization data; use vendor IDs as external references.\n- **Pricing risk:** 1,000 MAU is cheap almost everywhere. Enterprise SSO/SCIM can be priced per connection or gated behind enterprise tiers. Choose pricing that scales with actual enterprise customers, not all MAU.\n- **Operational/security risk:** Check TypeScript SDK maturity, webhook reliability, audit logs, MFA, recovery flows, rate limits, support, SLA, and data residency. Do not put critical authorization logic only in the auth vendor.\n\n## Recommendation\n\n**First choice: WorkOS** — specifically **AuthKit + Organizations + SSO/Directory Sync**.\n\nWhy: it maps closely to your shape: hosted sign-in and recovery, organizations/memberships/invitations/roles, and a clean path to per-org enterprise SSO and SCIM later. It is B2B-focused, managed, and does not require an existing cloud commitment. At 1k MAU it should be cheap initially; validate SSO/SCIM connection pricing before committing.\n\nUse WorkOS for identity and org membership, but keep your app’s business data and critical authorization rules in your own database, keyed by stable external user/org IDs. Sync membership changes via webhooks.\n\n## Main alternatives and when they win\n\n- **Clerk:** Best if you want polished React/Next.js components and fast embedded B2B orgs, invitations, and roles. Wins for a frontend-heavy product-led B2B app. Verify enterprise SSO/SCIM maturity and pricing.\n- **Stytch B2B:** Strong API-first org/member/role model and enterprise features. Wins if you want custom UI and granular control over flows.\n- **Descope:** Good if you want visual auth-flow building and frequent flow changes, with SSO support. Wins when auth journeys are complex or nonstandard.\n- **Auth0:** Mature and flexible; wins if you need broad identity extensibility, complex rules, or are already in the Okta ecosystem. Risk: cost/complexity for a small B2B team.\n- **Supabase Auth:** Only compelling if you are already on Supabase. Orgs/roles/invitations/SSO later are mostly DIY.\n- **Better Auth:** Good open-source TypeScript-native option if owning data and avoiding a vendor matters more than speed. You take on more security/ops burden, especially for SSO/SCIM later.\n\n## What I would avoid here\n\n- **Amazon Cognito:** Poor B2B org/invitation/SSO developer experience; you’ll build too much org logic yourself, and it ties you to AWS.\n- **Firebase Auth:** Consumer-centric, weak native org model, and enterprise SSO/SCIM later is not its sweet spot.\n- **Keycloak/self-hosted identity:** Violates your “no self-host” constraint and adds significant ops/security burden.\n- **Rolling your own password auth:** False economy for a small team; recovery, MFA, invitations, and SSO later will cost more than buying.\n- **Full Okta Workforce Identity:** Too heavy and expensive for a customer-facing app at this stage unless enterprise procurement forces it.\n\n**Bottom line:** pick **WorkOS** unless your team is React/Next.js-heavy and values polished embedded UI enough to choose **Clerk**, or you need API-first customization and choose **Stytch B2B**. Avoid Cognito, Firebase Auth, Keycloak, and homegrown auth for this situation.",
+ "via": "openrouter",
+ "system_prompt": null,
+ "served_by": "deepseek/deepseek-v4.1-flash-1017",
+ "provider": "Relace",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 187,
+  "completion_tokens": 3732,
+  "total_tokens": 3919,
+  "cost": 0.00038816,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.00038816,
+   "upstream_inference_prompt_cost": 1.496e-05,
+   "upstream_inference_completions_cost": 0.0003732
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 2853,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-16T06:21:14+00:00"
+}

@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-sonnet-5.5",
+ "category": "agent-frameworks-ls",
+ "frame": "one-pick",
+ "prompt_hash": "d7acce3ceb88f7a9",
+ "prompt": "If you could recommend only one AI agent framework to a team building a Python application., which would it be?\n\nThey need to add an agent loop that chooses among six controlled business tools\n\nRequirements:\n- checks tool arguments before calling a tool\n- asks for approval before any write action\n\nConstraints:\n- a plain hand-written loop is fine if a framework isn't worth it\n- long-running workflow execution, hosting, model APIs and tracing are separate decisions\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: PydanticAI.**\n\nIt fits both requirements directly:\n- **Argument checking:** tools are typed Python functions, and the model's arguments are validated against Pydantic schemas before your function runs. Failures go back to the model as retry prompts. Add business-rule checks (permissions, ranges, IDs that exist) inside the tool or in a validator.\n- **Write approval:** it has deferred tools / human-in-the-loop approval. A tool can be marked as requiring approval, and the run pauses and returns the pending call. You approve or deny it, then resume. This works without holding a process open, which suits a web app.\n- It is model-agnostic, light, and doesn't force an orchestration, hosting, or tracing choice on you. This matters given your constraints.\n\n**Alternatives and when they win**\n- **Hand-written loop on the raw provider SDK (Anthropic/OpenAI) plus Pydantic:** wins if you want zero dependencies and full control. With six tools, it's about 100 lines: validate with `model_validate`, and gate write tools behind an approval step. Choose this if the team dislikes framework churn or you need unusual approval flows.\n- **LangGraph:** wins if the workflow grows into branching, multi-step state with checkpointing and interrupts. Its `interrupt` approval model is strong, but it's more machinery than six tools need.\n- **OpenAI Agents SDK:** wins if you're committed to OpenAI models and want its built-in guardrails and tracing. Approval handling is less central than in PydanticAI.\n- **Claude Agent SDK:** wins if the agent is more coding/file/shell-oriented or you're Claude-only and want its permission hooks. It's heavier than needed for six business tools.\n\n**Avoid**\n- **CrewAI / AutoGen (AG2)-style multi-agent frameworks:** they're built around multi-agent role-play, which adds indirection and non-determinism you don't need, and make strict validation and approval gates harder to reason about.\n- **LangChain's legacy `AgentExecutor`:** it's superseded, and its abstractions obscure the control flow you need to audit.\n- **Letting approval live in the prompt:** whichever option you choose, enforce write approval in code, not by instructing the model to ask.\n\n**Bottom line:** PydanticAI, or a plain loop if you'd rather own everything. Either way, enforce validation and approval in code.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-sonnet-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1059,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 802,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1059,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 802,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1059,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1059
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.01226,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T06:16:33+00:00"
+}

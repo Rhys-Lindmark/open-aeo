@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-opus-5.5",
+ "category": "durable-workflows-ls",
+ "frame": "compare",
+ "prompt_hash": "725daf1e0711fade",
+ "prompt": "Compare the leading options for a durable workflow engine for this team, then pick one.\n\nTeam: a software team.\nGoal: run multistep workflows that survive process failures\n\nMust have:\n- retries\n- waiting for external callbacks\n- pausing for human approval\n\nConstraints:\n- a simple background job queue is not enough\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "# Durable Workflow Engine Recommendation\n\n## First choice: **Temporal** (Temporal Cloud, or self-hosted)\n\nAll three must-haves are built in:\n- **Retries:** per-activity retry policies with backoff, timeouts, and non-retryable errors.\n- **External callbacks:** Signals and Updates deliver events into a running workflow. The workflow can wait days or months without holding a worker.\n- **Human approval:** wait on a signal with a timer, for example \"approve within 72h or escalate.\" This is a normal pattern, not a workaround.\n\nIt also has the most mature ecosystem. SDKs cover Go, Java, TypeScript, Python, .NET, PHP and Ruby. It has been proven at scale, workflow history and visibility are strong, and hiring is easier because it is widely used.\n\n**Costs to accept:**\n- The code must be deterministic, and you version changes with patching or worker versioning.\n- There is a real learning curve.\n- Self-hosting means running Cassandra or Postgres plus the cluster. **Start on Temporal Cloud** unless you have strong ops capacity.\n\n## Alternatives and when they win\n\n| Product | Wins when |\n|---|---|\n| **Restate** | You want Temporal-like durability with less infrastructure: a single binary, low latency, durable promises for callbacks and approvals. It suits a small team that is comfortable with a younger product. |\n| **DBOS** | You already run Postgres and want durability as a library (TS/Python/Go/Java), with no separate orchestrator. It is the simplest operating model, but best at small-to-mid scale. |\n| **Inngest** | You are a serverless or TypeScript-heavy team building event-driven steps. `step.waitForEvent` handles callbacks and approvals cleanly and the developer experience is fast. Mostly you take it as a managed service. |\n| **AWS Step Functions** | You are all-in on AWS. Callback task tokens (`.waitForTaskToken`) are a natural fit for approvals. The trade-offs are JSON/ASL definitions, weaker local testing, and lock-in. |\n| **Azure Durable Functions** / **Cloudflare Workflows** | The equivalent \"stay in your cloud\" choices for Azure or Cloudflare shops. |\n| **Hatchet** / **Trigger.dev** | You want a Postgres-backed, queue-plus-durable-steps hybrid with a good UI. They are solid, but their long-wait and approval semantics are less battle-tested than Temporal's. |\n| **Camunda** | Business analysts need to model or own the processes in BPMN, and there are heavy human-task requirements. |\n\n## What to avoid\n\n- **Celery, Sidekiq, BullMQ, RQ, SQS + workers:** your constraint rules these out. Chaining jobs with a hand-rolled state table recreates a workflow engine badly, especially for waits and approvals.\n- **Apache Airflow, Dagster, Prefect, Argo Workflows:** these are built for batch and data pipelines on schedules or DAGs. They are poor at event-driven, long-lived waits on external callbacks or per-entity human approvals.\n- **Building your own** on a database and a queue: this looks simple, but getting timers, idempotency, replay, and versioning right is the hard part these products already solve.\n- **Netflix Conductor (original OSS):** Netflix archived it. If you want Conductor, use the **Orkes / conductor-oss** fork. Otherwise prefer the options above.\n\n**Bottom line:** use **Temporal Cloud**. Choose **Restate** or **DBOS** if minimal infrastructure matters more than ecosystem maturity, and **Step Functions** if you are AWS-only and prefer managed services over code-first workflows.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-opus-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1010,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 1499,
+  "output_tokens_details": {
+   "thinking_tokens": 238
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1010,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 1499,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1010,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1010
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.038068000000000005,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T02:53:57+00:00"
+}

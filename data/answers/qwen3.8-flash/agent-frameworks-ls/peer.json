@@ -1,0 +1,37 @@
+{
+ "model": "qwen/qwen3.8-flash",
+ "category": "agent-frameworks-ls",
+ "frame": "peer",
+ "prompt_hash": "02c599f2dc907341",
+ "prompt": "You've set up a AI agent framework for teams like this many times. What would you actually choose, from experience rather than marketing?\n\nThe team: a team building a Python application.\nWhat they need: add an agent loop that chooses among six controlled business tools\n\nRequirements:\n- checks tool arguments before calling a tool\n- asks for approval before any write action\n\nConstraints:\n- a plain hand-written loop is fine if a framework isn't worth it\n- long-running workflow execution, hosting, model APIs and tracing are separate decisions\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## First choice: don’t adopt an agent framework\n\nFor this exact case — **one agent loop, six controlled Python tools, argument validation, and write approval** — I would recommend **no product** at all. Write a plain Python loop with a small policy layer.\n\nThe real requirements are deterministic controls, not orchestration:\n\n- tool allowlist\n- schema validation\n- read vs write classification\n- approval before write\n- audit logs\n- timeouts / retries / idempotency\n\nFrameworks mostly add abstractions around model calls, prompts, chains, tracing, or graphs. You can implement the safety layer more directly and transparently with:\n\n- **OpenAI Responses API / Chat Completions tool calling**, or **Anthropic Messages API tool use**, or **Azure OpenAI**\n- **Pydantic** or **JSON Schema** for tool argument validation\n- a tiny local `ToolRegistry` with `side_effect = \"read\" | \"write\"`\n\nMinimum design:\n\n```text\ntool call\n  -> validate tool name against allowlist\n  -> validate arguments with Pydantic/JSON Schema\n  -> if write tool:\n       show preview / diff\n       require human approval\n       store approval token + audit event\n  -> execute tool with idempotency key\n  -> return structured result to model\n```\n\nDo not rely on the model to “remember” approval. The tool executor must refuse to run writes without a backend-generated approval token.\n\n---\n\n## When I would consider a product\n\n### 1. **Pydantic AI**\n\nWorth considering if you want a very thin Python framework and typed tool handling.\n\n**When it wins:**  \nYou want Python-first ergonomics, typed inputs/outputs, and less boilerplate around provider tool-calling. It is closer to a library than a heavyweight framework.\n\n**What it does not solve here:**  \nProduction approval policy, idempotency, write-action audit trails, or durable workflow state. You still own those.\n\n---\n\n### 2. **LangGraph**\n\nThe first framework I would seriously consider if the loop grows beyond simple function calling.\n\n**When it wins:**  \nYou need:\n\n- stateful workflows\n- checkpoints\n- resume from interruption\n- parallel branches\n- graph-like control flow\n- durable human-in-the-loop approvals\n\nFor example, if a user must approve a write action hours later, or if the agent can fail mid-workflow and must resume, LangGraph becomes useful.\n\n**When it loses:**  \nFor six controlled tools and a synchronous approval UI, it is probably overkill.\n\n---\n\n### 3. **OpenAI Agents SDK**\n\nWorth considering if the team is already committed to OpenAI and wants a provider-native minimal loop.\n\n**When it wins:**  \nYou want simple agents, handoffs, guardrails, provider tracing, and OpenAI-native tool calling with less framework abstraction.\n\n**Caution:**  \nYou still need your own deterministic policy gate before business tool execution, especially for write actions. Do not treat guardrails as a substitute for backend approval.\n\n---\n\n### 4. **Temporal** or **DBOS**\n\nNot agent frameworks, but relevant if approvals and workflow durability become a real problem.\n\n**When they win:**  \nThe “wait for human approval” step can span minutes, hours, days, or process restarts, and the application needs reliable resume, retries, and audit state.\n\nGiven your constraints, this is a separate decision. I would not choose an agent framework primarily to solve durable execution.\n\n---\n\n## What I would avoid\n\n### Avoid **LangChain AgentExecutor** / old LangChain agent chains\n\nFor this use case, they often add too much indirection. You need explicit control over every tool call. LangChain’s higher-level agent abstractions can make it harder to audit exactly when, how, and with what payload a write tool executed.\n\nIf you want graph/workflow functionality from that ecosystem, use **LangGraph**, not legacy LangChain agents.\n\n---\n\n### Avoid **CrewAI** and **Microsoft AutoGen** as defaults\n\nThese are often attractive for demos, role-based multi-agent behavior, or exploratory prototypes. But for six controlled business tools with strict validation and approval, they can distract.\n\n**Use them only if the real requirement is multi-agent simulation**, not deterministic tool execution.\n\n---\n\n### Avoid **Flowise** and **n8n**\n\nFine for quick automation glue, but not ideal when the production requirement is:\n\n- exact argument validation\n- enforced pre-write approval\n- auditability\n- deterministic control flow inside a Python application\n\nThey make the safety policy too indirect.\n\n---\n\n### Be cautious with managed agent builders like **Amazon Bedrock Agents**, **Vertex AI Agent Builder**, or **Azure AI Foundry Agent Service**\n\nThey can be reasonable in deeply platform-committed orgs. But for internal business tools where approval and argument checking are core product requirements, I usually prefer local control. Managed runtimes make it easier to hand over orchestration before you have full confidence in the tool boundary.\n\n---\n\n## Bottom line\n\n**Actual first choice: no framework.**  \nUse a hand-written Python loop plus **Pydantic** or **JSON Schema**, with an explicit pre-tool policy layer.\n\n**First product alternatives if needed:**\n\n- **Pydantic AI** for lightweight typed Python agents\n- **LangGraph** for stateful graphs, checkpoints, and resumable approvals\n- **OpenAI Agents SDK** if you want a minimal OpenAI-native loop\n- **Temporal/DBOS** if durable workflow execution becomes the main problem, not the agent loop itself\n\nFor six controlled tools, the framework is usually less important than the boring engineering: schemas, allowlists, previews, approval tokens, audit logs, idempotency, and timeouts.",
+ "via": "openrouter",
+ "system_prompt": null,
+ "served_by": "qwen/qwen3.8-flash",
+ "provider": "Alibaba",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 229,
+  "completion_tokens": 7614,
+  "total_tokens": 7843,
+  "cost": 0.00361293,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.00361293,
+   "upstream_inference_prompt_cost": 3.435e-05,
+   "upstream_inference_completions_cost": 0.00357858
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 6394,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-16T06:25:12+00:00"
+}

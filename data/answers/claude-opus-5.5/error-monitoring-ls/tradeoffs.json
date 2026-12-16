@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-opus-5.5",
+ "category": "error-monitoring-ls",
+ "frame": "tradeoffs",
+ "prompt_hash": "c8d8d1ed092b5ddd",
+ "prompt": "Walk me through the tradeoffs and risks first, then recommend a error monitoring tool.\n\nContext: a small team running a TypeScript app in the browser and on the server.\nGoal: capture and triage errors\n\nRequirements:\n- exception capture with stack traces\n- linking errors to releases\n- error triage\n\nConstraints:\n- general metrics, tracing and session replay are separate unless they do this job\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "# Error Monitoring for a Small TypeScript Team (Browser + Server)\n\n## Tradeoffs and risks\n\n- **Source maps decide whether stack traces are useful.** Minified browser traces are useless without them. Pick a tool that uploads source maps in CI, tied to a release ID. You also need to decide whether source maps get served publicly or uploaded privately; private upload is usually better.\n- **Release linking depends on your build pipeline.** You need a consistent release identifier, such as a git SHA, set at build time. It must be the same in the browser bundle, the server, and the source map upload. Mismatched IDs are the most common setup failure.\n- **Event-volume pricing can surprise you.** A single bad deploy or a browser-extension error loop can burn a monthly quota in hours. Look for spike protection, per-project rate limits, and inbound filters, for example to drop extension and bot noise.\n- **Browser noise drowns out real errors.** Expect third-party scripts, ad blockers, `ResizeObserver` warnings and \"Script error.\" Good grouping and ignore rules matter more than raw capture.\n- **PII leaks into error payloads.** URLs, request bodies, breadcrumbs and user context all end up in events. Make sure the tool scrubs data on the server side and can host data in the EU if that matters to you.\n- **Self-hosting costs more than the license saves.** Self-hosted Sentry now needs Kafka, ClickHouse, Redis and Postgres. For a small team, the operating time outweighs the savings.\n- **Bundled platforms can creep in scope.** Tools that include performance monitoring, tracing and replay are convenient. Your constraint says those are separate, so make sure you only pay for errors.\n- **Lock-in is moderate.** SDKs are vendor-specific. OpenTelemetry covers tracing well, but it is not yet a full replacement for error-tracking SDKs, especially in the browser.\n\n## Recommendation\n\n**First choice: Sentry (hosted SaaS).**\n\n- It has first-class SDKs for browser, Node, and frameworks like Next.js, Remix and SvelteKit.\n- Source map upload is handled by `@sentry/cli` or the bundler plugins for Vite, webpack and esbuild, with Debug IDs that remove most release-mismatch pain.\n- Releases come with suspect commits, regression detection, and \"resolved in next release.\"\n- Triage covers issue grouping, assignment, ownership rules, alerts, and Slack, GitHub and Jira integrations.\n- The free and Team tiers fit a small team. You can turn off tracing and replay to stay within scope.\n\n## Alternatives and when they win\n\n- **Rollbar.** Choose it if you want simpler, cheaper error-only tracking with solid grouping and deploy tracking, and no platform sprawl.\n- **Honeybadger.** Choose it if you value simple, predictable pricing and very responsive support. It is good for small teams and has decent JS/Node support.\n- **Bugsnag (SmartBear).** Choose it if you also ship mobile apps or want stability scores per release.\n- **PostHog Error Tracking.** Choose it if you already use PostHog for product analytics and want errors in the same place. It is newer and less mature for triage.\n- **GlitchTip.** Choose it if you must self-host. It is compatible with the Sentry SDK and much lighter to run than self-hosted Sentry.\n- **Datadog Error Tracking.** Choose it only if you already pay for Datadog APM and logs. Then the correlation is worth it.\n\n## What I'd avoid\n\n- **Self-hosted Sentry.** The operational burden is too heavy for a small team. Use SaaS or GlitchTip instead.\n- **Datadog or New Relic just for errors.** They are expensive and complex, and you would pay for scope you have said you don't need.\n- **Rolling your own** with logs plus `window.onerror` sent to an endpoint. You would lose grouping, source-map symbolication, release regression detection and triage workflows, which is the whole point.\n- **LaunchDarkly Observability (formerly Highlight.io)** as a primary error tool. It is replay-centric and its roadmap is in flux after the acquisition, so it is outside your scope.\n\n## Setup checklist for Sentry\n\n1. Set `release` to the git SHA in both SDKs.\n2. Upload source maps in CI with the bundler plugin, and don't serve the maps publicly.\n3. Enable spike protection and inbound filters.\n4. Configure ownership rules and Slack alerts for new and regressed issues.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-opus-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1041,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 1743,
+  "output_tokens_details": {
+   "thinking_tokens": 213
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1041,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 1743,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1041,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1041
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.043196000000000005,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T06:16:54+00:00"
+}

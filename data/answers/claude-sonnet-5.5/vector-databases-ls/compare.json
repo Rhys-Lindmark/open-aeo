@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-sonnet-5.5",
+ "category": "vector-databases-ls",
+ "frame": "compare",
+ "prompt_hash": "a6aa007964e0d6d5",
+ "prompt": "Compare the leading options for a vector database for this team, then pick one.\n\nTeam: a team building a knowledge-base application.\nGoal: store and query document embeddings with metadata\n\nMust have:\n- persistent indexed retrieval\n- filtered nearest-neighbor queries\n- updates to stored documents\n\nConstraints:\n- the embedding model is a separate choice\n- an indexing library counts only with a plan for persistence, updates and filtering\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: Qdrant.** It's purpose-built, persistent by default, and has the strongest filtered-ANN story of the dedicated options: payload filters are applied during HNSW traversal (not as a pre- or post-filter bolt-on), with payload indexes for common fields. Point upserts, partial payload updates, and deletes are first-class. It's open source, runs as a single Docker container for development, scales to a distributed cluster, and is also available as a managed cloud service. Its client libraries and API are straightforward.\n\n**Alternatives and when they win**\n\n- **pgvector (PostgreSQL):** Wins if the team already runs Postgres and the corpus is modest (up to a few million chunks). You get transactions, SQL joins against document metadata, and trivial updates. Filtered ANN is the weak spot: with HNSW, restrictive filters can return too few results unless you tune `ef_search` or use iterative scans. Choose it for operational simplicity over peak filtered-search quality.\n- **Weaviate:** Wins if you want built-in hybrid (BM25 + vector) search and a richer schema/object model. Persistent, filtered, and updatable. Heavier to operate than Qdrant.\n- **Milvus (or Zilliz Cloud):** Wins at very large scale (hundreds of millions to billions of vectors) with a dedicated ops team. Overkill for a typical knowledge base.\n- **Pinecone:** Wins if you want fully managed with zero operations and accept vendor lock-in and cost. Metadata filtering and upserts work well.\n- **Elasticsearch/OpenSearch:** Wins if you already run it and need strong keyword search alongside vectors.\n\n**Avoid**\n\n- **Bare indexing libraries (FAISS, hnswlib, Annoy) as the primary store.** They meet the constraint only with a plan you'd have to build yourself: you'd need to implement persistence, an ID/metadata store, filtering (usually post-filtering, which degrades recall), and update/delete handling (often requiring rebuilds). That's reinventing a database.\n- **Chroma as the production store** for a growing team app: fine for prototypes, but less proven for scaled filtered workloads than the options above.\n\n**Bottom line:** Start with Qdrant. Use pgvector instead if you're already on Postgres and your scale is small, since one fewer system may outweigh the filtering advantages.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-sonnet-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1050,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 799,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1050,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 799,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1050,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1050
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.012194,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T02:53:27+00:00"
+}

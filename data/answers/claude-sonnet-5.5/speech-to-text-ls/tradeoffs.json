@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-sonnet-5.5",
+ "category": "speech-to-text-ls",
+ "frame": "tradeoffs",
+ "prompt_hash": "8bce69c8cdacbbff",
+ "prompt": "Walk me through the tradeoffs and risks first, then recommend a speech-to-text API.\n\nContext: a US company building an application that handles customer calls.\nGoal: transcribe English and Spanish calls\n\nRequirements:\n- timestamps\n- speaker labels\n- about 1,000 audio hours per month\n\nConstraints:\n- none stated\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## Tradeoffs and risks\n\n- **Audio type matters most.** Phone audio is 8 kHz and often noisy. If you can record agent and customer on separate channels, use multichannel transcription. It gives near-perfect speaker labels and beats any diarization model on mono audio. If you only have mono, diarization errors on overlapping speech and short interjections are the biggest quality risk.\n- **Spanish quality varies a lot by vendor.** It also varies by dialect (Mexican, Caribbean, etc.) and with Spanglish code-switching. Benchmarks are mostly on clean audio, so vendor claims won't predict your results.\n- **Compliance.** Check recording-consent rules (two-party consent states), PII and PCI exposure, and HIPAA if relevant. Require a DPA, a BAA if needed, a contractual opt-out from training on your data, and configurable retention. Redaction features help but aren't a substitute.\n- **Cost and ops.** At about 60,000 min/month, managed APIs run roughly from a couple hundred to ~$1,500/month depending on vendor and add-ons. Check whether diarization and redaction cost extra. Self-hosting Whisper (e.g. WhisperX) can be cheaper at scale, but you take on GPU ops, diarization plumbing, and hallucination handling.\n- **Batch vs real time.** Batch is cheaper and often more accurate. Only pay for streaming if you need live agent assist.\n- **Pricing and model details change often.** Verify current numbers before committing.\n\n## Recommendation\n\n**First choice: Deepgram (Nova-3).** It has strong telephony tuning, English/Spanish support including code-switching, word-level timestamps, diarization, multichannel, redaction, low cost, and both batch and streaming. It also offers BAA and self-hosted/VPC deployment if compliance gets stricter.\n\n**Alternatives and when they win:**\n- **AssemblyAI:** Wins if you want the most polished developer experience and built-in audio intelligence (summaries, PII redaction, sentiment). It is often competitive on diarization, but check its Spanish accuracy on your calls.\n- **Speechmatics:** Wins if Spanish accuracy and accents are the top priority, or you need bilingual English/Spanish handling and on-prem deployment.\n- **AWS Transcribe (Call Analytics) or Google Cloud STT (Chirp):** Win if you're already deep in that cloud and want unified IAM, BAAs, and procurement. Expect higher cost and mixed accuracy.\n- **Self-hosted Whisper (large-v3) with WhisperX/pyannote:** Wins if volume grows well beyond 1,000 hours or data can never leave your environment, and you have ML ops capacity.\n\n**Avoid:**\n- **The plain OpenAI Whisper API as the main engine.** Historically it has had no native diarization, less reliable timestamps, and hallucinations on silence and hold music. Newer OpenAI diarization-capable models may change this, but I'd only use them if they win your test.\n- **Consumer or meeting-bot tools** (Otter, etc.). They're not built for call-pipeline APIs or compliance controls.\n- **Choosing on published benchmarks alone.**\n\n**Next step:** Run a bake-off with Deepgram, AssemblyAI, and Speechmatics on 50–100 hours of your real calls, with human-corrected references for a sample. Measure WER by language, speaker-attribution accuracy, and cost. Choose from that data.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-sonnet-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1029,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 1851,
+  "output_tokens_details": {
+   "thinking_tokens": 667
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1029,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 1851,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1029,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1029
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.022629999999999997,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T06:16:45+00:00"
+}

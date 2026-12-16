@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-opus-5.5",
+ "category": "vector-databases-ls",
+ "frame": "peer",
+ "prompt_hash": "f02fa1b3525f824e",
+ "prompt": "You've set up a vector database for teams like this many times. What would you actually choose, from experience rather than marketing?\n\nThe team: a team building a knowledge-base application.\nWhat they need: store and query document embeddings with metadata\n\nRequirements:\n- persistent indexed retrieval\n- filtered nearest-neighbor queries\n- updates to stored documents\n\nConstraints:\n- the embedding model is a separate choice\n- an indexing library counts only with a plan for persistence, updates and filtering\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## First choice: PostgreSQL + pgvector\n\nFor a knowledge-base app, I'd start with Postgres and the pgvector extension, using HNSW indexes.\n\n- **Persistence and updates:** You get full ACID behavior. You update a document's text, metadata and embedding in one transaction, with no separate sync job.\n- **Filtering:** Metadata lives in ordinary columns or JSONB with normal indexes, and filters are plain SQL `WHERE` clauses. Use pgvector 0.8 or later, which has iterative index scans (`hnsw.iterative_scan`). Older versions could return too few rows when a filter is selective.\n- **Operations:** Most teams already run Postgres. Managed options include RDS, Cloud SQL, Supabase and Neon. Backups, access control and joins to your users and permissions tables come for free.\n- **Where it holds up:** Comfortably into the low tens of millions of vectors on decent hardware. Watch HNSW build time and memory as you approach that.\n\n## Alternatives and when they win\n\n- **Qdrant:** Pick it when filtered search is central and filters are highly selective, such as per-tenant or per-ACL filtering. Also pick it when you outgrow a single Postgres box. Its payload indexes and filter-aware HNSW work well, and it offers quantization, self-hosting or a managed cloud.\n- **Elasticsearch or OpenSearch:** Pick these if you already run them, or if hybrid search (BM25 plus vectors) is a core requirement. Knowledge bases often benefit from keyword matching, and these products do it well. The cost is heavier operations.\n- **Pinecone (serverless):** Pick it if you want zero infrastructure and accept vendor lock-in and per-query cost. Filtering and upserts are solid.\n- **Weaviate or Milvus:** Reasonable at large scale. Milvus suits hundreds of millions of vectors or more. For a typical knowledge base, both are more machinery than you need.\n- **LanceDB:** Good as an embedded, file-based option for desktop or local-first apps, or for data stored on S3.\n\n## What I'd avoid\n\n- **FAISS, hnswlib or Annoy on their own:** These are libraries, not databases. You would have to build persistence, filtering and deletes yourself. Annoy indexes cannot be changed after they're built, and FAISS handles deletes and filtering poorly. Use them only behind a real store.\n- **Chroma in production:** It's great for prototypes, but it is less proven for durability, concurrency and operations at scale.\n- **Redis as the primary vector store:** It works, but memory-bound cost and persistence trade-offs make it a poor system of record for documents.\n- **Choosing by benchmark leaderboards:** Raw ANN speed rarely matters here. What does matter is filtered recall, update consistency and how much operational work you take on.\n\n## Practical note\n\nStore the model name and version with each embedding. Changing the embedding model means re-embedding everything, and dimensions often change too. Plan for a side-by-side index or column during that migration.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-opus-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1067,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 1332,
+  "output_tokens_details": {
+   "thinking_tokens": 307
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1067,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 1332,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1067,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1067
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.035184,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T06:15:01+00:00"
+}

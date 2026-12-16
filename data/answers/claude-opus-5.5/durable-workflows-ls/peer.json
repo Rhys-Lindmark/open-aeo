@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-opus-5.5",
+ "category": "durable-workflows-ls",
+ "frame": "peer",
+ "prompt_hash": "4d7b7263e2c98aa3",
+ "prompt": "You've set up a durable workflow engine for teams like this many times. What would you actually choose, from experience rather than marketing?\n\nThe team: a software team.\nWhat they need: run multistep workflows that survive process failures\n\nRequirements:\n- retries\n- waiting for external callbacks\n- pausing for human approval\n\nConstraints:\n- a simple background job queue is not enough\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "A caveat first: I don't carry memories from past deployments. This recommendation reflects what tends to hold up in practice, not personal war stories.\n\n## First choice: Temporal (use Temporal Cloud unless you have a reason to self-host)\n\nIt covers all three requirements directly:\n- **Retries:** per-activity retry policies with backoff and timeouts.\n- **External callbacks:** Signals and Updates. Workflows can also sleep for days or months at no cost.\n- **Human approval:** wait on a signal with a timeout, then escalate if it expires.\n\nIt survives worker crashes by replaying event history, and it has mature SDKs (Go, Java, TypeScript, Python, .NET).\n\nWhat it costs you:\n- **Learning curve.** Workflow code must be deterministic, and versioning workflows that are already running needs discipline.\n- **Self-hosting is heavy.** You need Cassandra or Postgres, multiple services, and real ops attention. That's why I'd default to Cloud.\n\n## Alternatives and when they win\n\n- **Restate:** you want Temporal-like semantics in a single binary with less ceremony. Its durable promises and awakeables handle callbacks and approvals well. It's younger, with a smaller ecosystem.\n- **DBOS:** you're already on Postgres and want durability as a library, with no new infrastructure. This is great for small teams and moderate scale.\n- **Inngest:** you're TypeScript or serverless (Vercel and similar). `step.waitForEvent` makes approvals trivial. It's fully managed and event-driven, but you have less control.\n- **AWS Step Functions:** you're all-in on AWS. Callback task tokens fit approvals well. The downsides are the JSON/ASL authoring experience, painful local testing, and cost at high volume.\n- **Hatchet or Trigger.dev:** you want something between a queue and Temporal, with a nice UI and simpler mental model. Fine if your workflows are moderately complex.\n- **Azure Durable Functions or Cloudflare Workflows:** the natural pick if you're already on that platform.\n\n## What I'd avoid\n\n- **Airflow, Dagster, Prefect.** They're built for scheduled data pipelines, not long-lived per-entity workflows waiting on callbacks or humans. Waiting means sensors and polling, which scale poorly.\n- **Celery, Sidekiq, or BullMQ chains plus a state table.** This is the \"simple queue\" you've already ruled out. Teams end up hand-building a buggy workflow engine.\n- **A homegrown state machine on your database.** It's fine until you need timeouts, retries, versioning, and visibility. Then you're maintaining Temporal-lite.\n- **Camunda or other BPMN engines,** unless business analysts genuinely need to model processes. Otherwise it's ceremony a software team doesn't need.\n- **Argo Workflows.** It's designed for Kubernetes batch jobs and is a poor fit for callback- and approval-heavy application logic.\n\n## Short version\n\n- **Default:** Temporal Cloud.\n- **Less ops, Postgres shop:** DBOS.\n- **TypeScript or serverless:** Inngest.\n- **Locked into AWS:** Step Functions.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-opus-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1032,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 1440,
+  "output_tokens_details": {
+   "thinking_tokens": 361
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1032,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 1440,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1032,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1032
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.037064,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T02:53:45+00:00"
+}

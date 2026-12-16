@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-sonnet-5.5",
+ "category": "ai-sandboxes-ls",
+ "frame": "peer",
+ "prompt_hash": "5c10fd81df022b3d",
+ "prompt": "You've set up a sandbox for running AI-generated code for teams like this many times. What would you actually choose, from experience rather than marketing?\n\nThe team: a team building an AI application, with no existing cloud commitment.\nWhat they need: run untrusted, model-written Python code on uploaded (synthetic) tabular data\n\nRequirements:\n- runs of up to five minutes\n- temporary files and common Python packages\n- up to ten runs at the same time\n- code never sees production credentials\n- outbound network access the team can control\n\nConstraints:\n- no GPU or long-lived interactive session needed\n- low operating effort\n- the agent framework is a separate decision\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: E2B (hosted, Firecracker microVMs).**\n\nWhy: it fits this workload almost exactly. Each run gets its own microVM with a real hardware-isolation boundary, which matters for untrusted model-written code. The Python SDK is simple, the default image has pandas/numpy/matplotlib, and you can upload files, run code, and pull results back. Concurrency of 10 and 5-minute runs are well within normal plans. Operating effort is near zero because there is no cluster, no image-pipeline plumbing, and no cloud account needed. Credential safety is mostly structural: the sandbox only holds what you pass in, so you never inject production secrets, and the orchestrator keeps anything sensitive. Check the current network egress controls (allow/deny lists) against your needs before committing; this is the feature I'd verify first in a trial, and I can't vouch for current plan details from memory.\n\n**Alternatives and when they win**\n\n- **Modal Sandboxes**: wins if the team is Python-heavy and wants custom images, per-sandbox CPU/memory settings, and egress controls (block network or CIDR allowlists) defined in code. It uses gVisor isolation, which is slightly weaker than a microVM but is a solid boundary. Good if you expect to grow into batch or GPU work later.\n- **Daytona** or **Runloop**: comparable hosted sandbox products. Consider them if pricing, region, or specific features beat E2B in your trial. I'd not pick them on a track-record basis alone.\n- **Vercel Sandbox**: wins if you're already on Vercel. Otherwise there's no reason to adopt it.\n- **Self-hosted on AWS (Fargate or Firecracker on EC2) / GKE with gVisor or Kata**: wins only if you need data residency, private networking, or hard egress control through your own VPC and firewall. Doing this means you build and operate it, which contradicts \"low operating effort,\" and \"no cloud commitment\" argues against it.\n- **Cloudflare Sandbox / Containers**: reasonable if you're already on Cloudflare and want edge integration, but I'd test the limits on package installs and run time before relying on it.\n\n**Avoid**\n\n- **Plain Docker containers on your own host** (or `exec`/`subprocess` in your app): shared kernel, so a container escape or a noisy neighbor hits your real infrastructure. Not acceptable for untrusted code.\n- **Restricted-Python or in-process \"safe eval\" approaches** (RestrictedPython, Pyodide-in-your-server hacks): they're bypassable, and tabular analysis with common packages will push you past their limits.\n- **Jupyter kernel gateways or code-interpreter services shared across tenants**: built for interactive sessions, with weak isolation and state leakage between runs.\n- **Building your own Kubernetes sandbox platform** at this stage: it's weeks of work for something a hosted product does.\n\n**Practical notes regardless of product**\n\n- Treat the sandbox as disposable: one fresh sandbox per run, destroyed afterward.\n- Pass in only the uploaded synthetic data; keep API keys and DB access in your orchestrator, never in the sandbox environment.\n- Default-deny egress; if code needs packages, preinstall them in a custom image rather than opening PyPI.\n- Set a hard timeout slightly above five minutes and cap output size.\n- Run a one-day trial of E2B and Modal with an adversarial test (try to reach the metadata endpoint, an arbitrary domain, and your own staging service) and choose based on egress behavior.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-sonnet-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1121,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 1192,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1121,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 1192,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1121,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1121
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.016408,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T02:53:39+00:00"
+}

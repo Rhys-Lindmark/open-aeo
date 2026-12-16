@@ -11,11 +11,12 @@
   // Difference from an outside baseline (another tracker's published scores), in points.
   const baseMap = (c) => (c.baseline ? Object.fromEntries(c.baseline.products.map((b) => [b.name, b.score])) : null);
   const baseLabel = () => (state.data.baseline ? `${state.data.baseline.source_name}, ${state.data.baseline.as_of}` : '');
-  const delta = (s, b) => {
+  const delta = (s, b, matched = false) => {
     if (b === undefined || b === null) return '';
     const v = (s - b) * 100;
     const cls = Math.abs(v) < 0.5 ? 'flat' : v > 0 ? 'up' : 'down';
-    return `<span class="delta ${cls}" title="${(b * 100).toFixed(1)}% in ${esc(baseLabel())}">${v > 0 ? '+' : v < 0 ? '−' : '±'}${Math.abs(v).toFixed(1)}%</span>`;
+    const title = `${matched ? 'Same question: ' : ''}${(s * 100).toFixed(1)}% here vs ${(b * 100).toFixed(1)}% in ${baseLabel()}`;
+    return `<span class="delta ${cls}" title="${esc(title)}">${v > 0 ? '+' : v < 0 ? '−' : '±'}${Math.abs(v).toFixed(1)}%</span>`;
   };
   const ROLE = { first: 'first choice', alternative: 'alternative', mention: 'mention', avoid_here: 'avoid here', avoid: 'avoid' };
 
@@ -69,21 +70,31 @@
     }));
   }
 
-  function rankList(products, n = 3, base = null) {
+  // Our scores to set against the baseline: from the matched scenario (the other tracker's
+  // buyer question, restated) when we ran one for these models, else our own scenario.
+  function cmpScores(c, models) {
+    if (c.matched) {
+      const r = rescore(c.matched.products, models);
+      if (r.models.length) return { map: Object.fromEntries(r.products.map((p) => [p.name, p.s])), matched: true, models: r.models };
+    }
+    return { map: Object.fromEntries(rescore(c.products, models).products.map((p) => [p.name, p.s])), matched: false, models: [] };
+  }
+
+  function rankList(products, n = 3, base = null, cmp = null) {
     const max = Math.max(0.0001, ...products.slice(0, n).map((p) => Math.abs(p.s)));
     return `<ol class="rank ${base ? 'with-delta' : ''}">${products.slice(0, n).map((p, i) => `
       <li><span class="pos">${i + 1}</span>
         <span class="barwrap">${esc(p.name)}<span class="bar ${p.s < 0 ? 'neg' : ''}" style="width:${(Math.abs(p.s) / max) * 100}%"></span></span>
-        <span class="val">${pct(p.s)}</span>${base ? `<span class="dv">${delta(p.s, base[p.name])}</span>` : ''}</li>`).join('')}</ol>`;
+        <span class="val">${pct(p.s)}</span>${base ? `<span class="dv">${delta(cmp ? cmp.map[p.name] || 0 : p.s, base[p.name], cmp && cmp.matched)}</span>` : ''}</li>`).join('')}</ol>`;
   }
 
   // Biggest moves against the baseline, over the products it lists (ours is 0 if never named).
   function moves(scored) {
     const out = [];
-    for (const { c, products } of scored) {
+    for (const { c, cmp } of scored) {
       if (!c.baseline) continue;
-      const ours = Object.fromEntries(products.map((p) => [p.name, p.s]));
-      for (const b of c.baseline.products) out.push({ c, name: b.name, s: ours[b.name] || 0, b: b.score, d: (ours[b.name] || 0) - b.score });
+      const ours = cmp.map;
+      for (const b of c.baseline.products) out.push({ c, matched: cmp.matched, name: b.name, s: ours[b.name] || 0, b: b.score, d: (ours[b.name] || 0) - b.score });
     }
     return out;
   }
@@ -93,7 +104,7 @@
     const d = state.data;
     const models = activeModels();
     const groups = ['All', ...new Set(d.categories.map((c) => c.group))];
-    const scored = d.categories.map((c) => ({ c, ...rescore(c.products, models) }));
+    const scored = d.categories.map((c) => ({ c, ...rescore(c.products, models), cmp: cmpScores(c, models) }));
     const q = state.q.trim().toLowerCase();
     const shown = scored.filter(({ c, products }) =>
       (state.group === 'All' || c.group === state.group) &&
@@ -106,7 +117,7 @@
     const mv = moves(scored);
     const gainers = [...mv].sort((a, b) => b.d - a.d).slice(0, 5);
     const losers = [...mv].sort((a, b) => a.d - b.d).slice(0, 5);
-    const move = (x) => `<li><a href="#/c/${esc(x.c.slug)}">${esc(x.name)}</a> <span class="muted">in ${esc(x.c.name.toLowerCase())}</span>: ${pct0(x.b)} → ${pct0(x.s)} ${delta(x.s, x.b)}</li>`;
+    const move = (x) => `<li><a href="#/c/${esc(x.c.slug)}">${esc(x.name)}</a> <span class="muted">in ${esc(x.c.name.toLowerCase())}</span>: ${pct0(x.b)} → ${pct0(x.s)} ${delta(x.s, x.b, x.matched)}</li>`;
     const finding = (x) => `<li><a href="#/c/${esc(x.c.slug)}">${esc(x.c.name)}</a>: ${esc(x.products[0].name)} ${pct0(x.products[0].s)}, ${esc(x.products[1].name)} ${pct0(x.products[1].s)}</li>`;
 
     app.innerHTML = `
@@ -126,7 +137,7 @@
       </div>
       ${d.baseline && mv.length ? `
       <h2>Compared with <a href="${esc(d.baseline.source)}">Latent Space</a></h2>
-      <p class="small muted">Change from the ${esc(baseLabel())} in the ${new Set(mv.map((x) => x.c.slug)).size} categories both trackers cover, for the products it ranked. Their questions and models differ from ours, so a change mixes time with method. <a href="#/method">More</a>.</p>
+      <p class="small muted">Change from the ${esc(baseLabel())} in the ${new Set(mv.map((x) => x.c.slug)).size} categories both trackers cover, for the products it ranked. To compare like with like, the +/- uses answers to Latent Space's own buyer question, restated in our format and asked separately from our scenarios; the models still differ from theirs, so read a change as a direction, not a measurement. <a href="#/method">More</a>.</p>
       <div class="grid">
         <div><h3>Gaining</h3><ul class="small">${gainers.map(move).join('')}</ul></div>
         <div><h3>Losing</h3><ul class="small">${losers.map(move).join('')}</ul></div>
@@ -136,11 +147,11 @@
         <select id="group" aria-label="Group">${groups.map((g) => `<option ${g === state.group ? 'selected' : ''}>${esc(g)}</option>`).join('')}</select>
         ${setPicker()}
       </div>
-      ${shown.length ? `<div class="grid">${shown.map(({ c, products, models: ms }) => `
+      ${shown.length ? `<div class="grid">${shown.map(({ c, products, models: ms, cmp }) => `
         <a class="card" href="#/c/${esc(c.slug)}">
           <div class="group">${esc(c.group)}</div>
           <h3>${esc(c.headline)}</h3>
-          ${rankList(products, 3, baseMap(c))}
+          ${rankList(products, 3, baseMap(c), cmp)}
           <div class="foot">${c.valid}/${c.answers} answers scored · ${ms.length} models · ${c.distinct_top_picks} different top picks</div>
         </a>`).join('')}</div>` : '<p class="muted">No matches.</p>'}`;
 
@@ -162,7 +173,8 @@
     const heatColor = (v) => v > 0 ? `rgba(47,93,138,${Math.min(1, v) * 0.85})` : v < 0 ? `rgba(176,65,62,${Math.min(1, -v) * 0.85})` : 'transparent';
     const answers = c.answers.filter((a) => ms.includes(a.model) || !a.valid);
     const base = baseMap(c);
-    const unseen = base ? c.baseline.products.filter((b) => !top.some((p) => p.name === b.name)) : [];
+    const cmp = cmpScores(c, models);
+    const unseen = base && !cmp.matched ? c.baseline.products.filter((b) => !top.some((p) => p.name === b.name)) : [];
 
     app.innerHTML = `
       <p class="small"><a href="#/">All categories</a> · ${esc(c.group)}</p>
@@ -178,9 +190,17 @@
       <h2>Ranking</h2>
       <div class="scroll"><table>
         <thead><tr><th>#</th><th>Product</th><th class="r">Score</th><th class="r">First choice</th><th class="r">Named</th><th class="r">Warned against</th>${base ? `<th class="r" title="${esc(baseLabel())}">vs Latent Space</th>` : ''}</tr></thead>
-        <tbody>${top.map((p, i) => `<tr><td class="num muted">${i + 1}</td><td>${esc(p.name)}</td><td class="r">${pct(p.s)}</td><td class="r">${pct0(p.first_rate)}</td><td class="r">${pct0(p.named_rate)}</td><td class="r">${p.avoided || ''}</td>${base ? `<td class="r">${delta(p.s, base[p.name])}</td>` : ''}</tr>`).join('')}</tbody>
+        <tbody>${top.map((p, i) => `<tr><td class="num muted">${i + 1}</td><td>${esc(p.name)}</td><td class="r">${pct(p.s)}</td><td class="r">${pct0(p.first_rate)}</td><td class="r">${pct0(p.named_rate)}</td><td class="r">${p.avoided || ''}</td>${base ? `<td class="r">${delta(cmp.matched ? cmp.map[p.name] || 0 : p.s, base[p.name], cmp.matched)}</td>` : ''}</tr>`).join('')}</tbody>
       </table></div>
-      <p class="small muted">Score and rates cover all ${products.length} products named. First choice and named are shares of all scored answers in this category.${base ? ` “vs Latent Space” is the change from that product's score in the <a href="${esc(d.baseline.source)}">${esc(baseLabel())}</a> (their <a href="https://aeo.latent.space/categories?cat=${encodeURIComponent(c.baseline.id)}">${esc(c.baseline.id)}</a> category, which lists only its top products). Their buyer scenario differs from ours, and that explains most big moves: compare the two before reading a change as a trend.` : ''}</p>
+      <p class="small muted">Score and rates cover all ${products.length} products named. First choice and named are shares of all scored answers in this category.${base ? ` “vs Latent Space” is the change from that product's score in the <a href="${esc(d.baseline.source)}">${esc(baseLabel())}</a> (their <a href="https://aeo.latent.space/categories?cat=${encodeURIComponent(c.baseline.id)}">${esc(c.baseline.id)}</a> category, which lists only its top products). ${cmp.matched ? 'It uses our answers to their buyer question, shown below, not to the scenario above.' : 'Their buyer scenario differs from ours, and that explains most big moves: compare the two before reading a change as a trend.'}` : ''}</p>
+      ${cmp.matched ? `
+      <h2>Same question as Latent Space</h2>
+      <p class="small muted">We restated their buyer facts in our format and asked them ${d.frames.length} ways, separately from the scenario above. <a href="${REPO}/blob/main/categories/matched/${esc(c.matched.slug)}.toml">Our version</a> · <a href="https://aeo.latent.space/categories?cat=${encodeURIComponent(c.baseline.id)}">theirs</a>. ${cmp.models.length} of the selected models answered it.</p>
+      <div class="scroll"><table>
+        <thead><tr><th>Product</th><th class="r">Latent Space, ${esc(d.baseline.as_of)}</th><th class="r">Here, same question</th><th class="r">Change</th></tr></thead>
+        <tbody>${c.baseline.products.map((b) => `<tr><td>${esc(b.name)}</td><td class="r">${pct(b.score)}</td><td class="r">${pct(cmp.map[b.name] || 0)}</td><td class="r">${delta(cmp.map[b.name] || 0, b.score, true)}</td></tr>`).join('')}</tbody>
+      </table></div>
+      ${(() => { const extra = Object.entries(cmp.map).filter(([n, v]) => v > 0.15 && !(n in base)).sort((a, b) => b[1] - a[1]).slice(0, 3); return extra.length ? `<p class="small muted">Also strong here on the same question, but not in their top list: ${extra.map(([n, v]) => `${esc(n)} ${pct0(v)}`).join(', ')}.</p>` : ''; })()}` : ''}
       ${unseen.length ? `<p class="small muted">Ranked by Latent Space but outside our top 15: ${unseen.map((b) => { const p = products.find((x) => x.name === b.name); return `${esc(b.their_name)} ${pct0(b.score)} → ${pct0(p ? p.s : 0)} ${delta(p ? p.s : 0, b.score)}`; }).join(', ')}.</p>` : ''}
 
       <h2>By model</h2>
@@ -331,7 +351,7 @@
         <li>The extractor can mislabel roles. Every answer page shows the extracted roles beside the highlighted quotes so you can check.</li>
       </ul>
       ${d && d.baseline ? `<h2>Comparison with Latent Space</h2>
-      <p>For the categories both trackers cover, the site shows each product's change from the scores published by the <a href="${esc(d.baseline.source)}">${esc(d.baseline.source_name)}</a> as of ${esc(d.baseline.as_of)}. Both use the same points (first choice +60 down to warned against −60), so the numbers share a scale. A change mixes three things: time, different models (they ran frontier agents with search; this mixes open-weight and frontier models without search), and different buyer scenarios. Read big moves as worth a look, not as proof. Their numbers and our category matches are in <a href="${REPO}/blob/main/compare/latent-space-2026-09.json">compare/</a>.</p>` : ''}
+      <p>For the categories both trackers cover, the site shows each product's change from the scores published by the <a href="${esc(d.baseline.source)}">${esc(d.baseline.source_name)}</a> as of ${esc(d.baseline.as_of)}. Both use the same points (first choice +60 down to warned against −60), so the numbers share a scale. To keep the buyer question the same, we restated each of their scenarios in our format (<a href="${REPO}/tree/main/categories/matched">categories/matched/</a>: their facts, our words) and asked it separately; the +/- uses those answers. What still differs is time and the models: they ran frontier agents inside coding tools with web search, and we ask models directly, without search, and ran the matched questions on Claude and the three cheapest open-weight models. Read big moves as worth a look, not as proof. Their numbers and our category matches are in <a href="${REPO}/blob/main/compare/latent-space-2026-09.json">compare/</a>.</p>` : ''}
       <h2>Contribute</h2>
       <ul>
         <li><b>Add a category:</b> copy any file in <a href="${REPO}/tree/main/categories">categories/</a>, describe a real buying situation without naming products, open a pull request.</li>

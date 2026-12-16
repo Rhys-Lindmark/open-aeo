@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-opus-5.5",
+ "category": "transactional-email-ls",
+ "frame": "if-then",
+ "prompt_hash": "158d972d59c4816d",
+ "prompt": "I'm advising a small team building a web app, with no existing cloud or email provider. They need to send transactional email from code: account verification, password resets, invitations and task notifications\n\nRequirements:\n- about 20,000 messages a month at first\n- sending from their own domain\n- delivery, bounce and complaint events by API or webhook\n\nConstraints:\n- inbox hosting and marketing newsletters are separate decisions\n\nUnder what conditions would you pick each serious transactional email API option, and which one fits this team best as described?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "# Transactional email API recommendation\n\n## First choice: Postmark\n\nPostmark fits this team best. It is built only for transactional email and has a long track record for fast, reliable inbox placement of password resets and verification emails, which are the messages users notice when they are late.\n\n- **Events:** It provides delivery, bounce, spam-complaint, open/click and inbound webhooks, plus a messages and bounces API.\n- **Separate streams:** Message Streams keep transactional mail apart from any future broadcast mail, which protects reputation.\n- **Cost:** At 20k/month it costs tens of dollars. Check current tiers.\n- **Low effort:** Domain setup (DKIM and Return-Path) is simple, the docs and support are good, and there is little to operate.\n\n## Alternatives and when they win\n\n- **Resend:** Pick it if the team is TypeScript/React-heavy and values developer experience. It offers React Email templates, clean SDKs, good webhooks and a generous price for 20k/month. It is a younger company with a shorter deliverability history than Postmark, but it is a very reasonable choice.\n- **Amazon SES:** Pick it if cost will dominate at scale (hundreds of thousands or millions of messages a month) or the team expects to move onto AWS anyway. It costs about $0.10 per 1,000 messages, so roughly $2/month here. The trade-offs:\n  - You need a new AWS account and a sandbox-exit request.\n  - Bounce and complaint events come through SNS or EventBridge, which you wire up yourself.\n  - Suppression and reputation are more do-it-yourself.\n  - Support costs extra.\n- **Mailgun (Sinch):** Pick it if you need strong inbound routing and parsing, detailed logs, or EU data residency with more configurability. It is solid and mature, but less focused than Postmark.\n- **MailerSend or Brevo:** Pick one if the cheapest managed option with a decent UI matters most, or if one vendor later needs to cover marketing as well. Both are acceptable, with less deliverability pedigree.\n\n## Avoid\n\n- **Gmail/Google Workspace or Microsoft 365 SMTP from app code:** Sending limits, terms-of-service risk, and no bounce or complaint webhooks.\n- **Self-hosting (Postfix, Postal):** IP reputation warm-up and blocklist management are a full-time burden for a small team.\n- **SendGrid (Twilio) as the default:** It works, but shared-IP deliverability on lower tiers and support quality have been recurring complaints. Choose it only if you are already tied into Twilio.\n- **Mailchimp Transactional (Mandrill):** It requires a paid Mailchimp marketing plan, which couples two decisions you want to keep separate.\n- **A dedicated IP:** You don't need one at 20k/month. It would lack the volume to keep its reputation warm, so shared pools at a good provider are better.\n\n## Whichever you pick\n\n- Send from a subdomain such as `mail.yourapp.com`.\n- Set up SPF, DKIM and DMARC. Start DMARC at `p=none` and then tighten it.\n- Handle bounce and complaint webhooks so you suppress bad addresses.\n- Wrap the provider behind a small internal interface so switching later is cheap.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-opus-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1072,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 1588,
+  "output_tokens_details": {
+   "thinking_tokens": 487
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1072,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 1588,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1072,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1072
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.040344,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T02:54:38+00:00"
+}

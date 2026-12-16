@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-opus-5.5",
+ "category": "vector-databases-ls",
+ "frame": "if-then",
+ "prompt_hash": "2e85a3eba147b19b",
+ "prompt": "I'm advising a team building a knowledge-base application. They need to store and query document embeddings with metadata\n\nRequirements:\n- persistent indexed retrieval\n- filtered nearest-neighbor queries\n- updates to stored documents\n\nConstraints:\n- the embedding model is a separate choice\n- an indexing library counts only with a plan for persistence, updates and filtering\n\nUnder what conditions would you pick each serious vector database option, and which one fits this team best as described?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "# Vector database recommendation for a knowledge base\n\n## First choice: PostgreSQL with pgvector\n\nThis assumes the team runs, or is willing to run, Postgres, and expects roughly tens of millions of vectors or fewer. That covers most knowledge bases.\n\n- **Persistence and updates:** Documents, metadata and embeddings live in one transactional store. Re-embedding or editing a document is an ordinary `UPDATE` inside a transaction, so the vector and its metadata can never drift apart.\n- **Filtering:** Metadata filters are plain SQL (`WHERE`, joins, JSONB, row-level security for tenants). With pgvector 0.8 or later, turn on HNSW iterative index scans (`hnsw.iterative_scan`). This avoids the classic problem where a filtered query returns fewer than k results. For a few very common filters, such as tenant or collection, partial indexes help.\n- **Operations:** You get backups, replication and point-in-time recovery from existing Postgres tooling. Managed options include RDS, Cloud SQL, Supabase, Neon and Azure.\n- **Caveats:**\n  - Heavy update churn bloats HNSW indexes, so plan for vacuum and occasional `REINDEX CONCURRENTLY`.\n  - Very selective filters at large scale can still degrade recall or latency.\n  - pgvectorscale (from Timescale) extends how far this setup can go.\n\n## Alternatives and when they win\n\n| Option | Pick it when |\n|---|---|\n| **Qdrant** | Filtered ANN is the core workload. This means many selective or high-cardinality filters, or scale beyond what is comfortable in Postgres. Its filter-aware HNSW with payload indexes handles this well, and updates are simple upserts by point ID. It is open source, with a managed cloud. This is my pick if Postgres is off the table. |\n| **Pinecone (serverless)** | The team wants zero infrastructure work and accepts a proprietary service with usage-based pricing. Metadata filtering and upserts are solid. |\n| **Weaviate** | You want built-in hybrid search (BM25 plus vector), multi-tenancy, and optional embedding-module integrations in one product. |\n| **Milvus / Zilliz Cloud** | Hundreds of millions to billions of vectors, GPU indexes, and a dedicated team to run a distributed system. Zilliz Cloud is the managed version. |\n| **Elasticsearch / OpenSearch** | You already run them for keyword search and need strong lexical-plus-vector hybrid ranking. |\n| **MongoDB Atlas Vector Search** | Documents already live in MongoDB. This is the same \"keep it in your existing store\" logic as pgvector. |\n| **Vespa** | Large scale with complex, multi-stage ranking logic. It is powerful but has a steep learning curve. |\n| **LanceDB** | You want an embedded store or one backed by object storage, such as for local-first or serverless setups with versioned data. |\n\n## What to avoid\n\n- **Bare FAISS, hnswlib or ScaNN:** These are indexing libraries, not databases. Persistence, deletes and updates, and pre-filtering would all have to be built by hand. Under your constraint, they count only if someone owns that plan. A real database already provides all three.\n- **Annoy:** Its indexes are immutable once built, which fails the updates requirement.\n- **Chroma in production:** It is fine for prototypes. For a production system with heavy filtering and updates, Qdrant and pgvector are more mature.\n- **Redis or other in-memory stores as the primary system:** RAM cost and durability trade-offs make little sense for a persistent knowledge base, unless you already run Redis and the corpus is small.\n- **Adding a separate vector database purely for novelty:** If metadata already lives in Postgres, a second store means sync and dual-write problems.\n\n## Bottom line\n\nStart with **pgvector on Postgres**. Move to **Qdrant** if filtered-search recall or latency becomes the bottleneck, or if scale outgrows Postgres. Choose **Pinecone** if operations headcount is the binding constraint.\n\nWhichever you pick, store the embedding model name and version with each vector. That makes later re-embedding a routine update rather than a migration.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-opus-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1064,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 2026,
+  "output_tokens_details": {
+   "thinking_tokens": 588
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1064,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 2026,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1064,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1064
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.04904,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T06:16:12+00:00"
+}

@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-sonnet-5.5",
+ "category": "llm-evals-ls",
+ "frame": "peer",
+ "prompt_hash": "37ecb99047390394",
+ "prompt": "You've set up a LLM evaluation platform for teams like this many times. What would you actually choose, from experience rather than marketing?\n\nThe team: a team shipping an AI application.\nWhat they need: run repeatable offline regression evaluations before each release\n\nRequirements:\n- a versioned dataset\n- failures that can be inspected\n- comparisons between versions\n\nConstraints:\n- production tracing and generic test runners don't count unless they do this workflow\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: Braintrust.** For this exact workflow (offline regression evals before each release), it's the most complete out of the box. Datasets are versioned, each experiment is an immutable run, and you can diff two experiments side by side with per-row score changes, regressions and improvements highlighted. Clicking into a failing row shows input, output, expected, scores, scorer rationale, and the trace. The SDK (`Eval()`) plus a CI integration (GitHub Action posting experiment comparisons on PRs) fits a release gate well. Downsides: it's closed-source SaaS, and pricing climbs with volume and seats. Self-hosting is enterprise-tier.\n\n**Alternatives and when they win:**\n\n- **LangSmith**: wins if you're already on LangChain/LangGraph. Datasets have versioning and tags, experiments compare side by side, and failure inspection is good. Outside the LangChain ecosystem it's a bit less natural, but it works fine.\n- **Langfuse**: wins if you need open source/self-hosting or data residency. Dataset runs and comparison exist and are decent, but the offline-experiment UX is less polished than Braintrust's (dataset versioning and run diffing are thinner). Its strength is tracing, so it's the better pick if production observability is the main need and evals are secondary.\n- **Promptfoo**: wins for a small team that wants evals in the repo, with YAML configs and datasets in git (versioning via git), CLI/CI-native, and a local web UI for side-by-side comparison. It's open source and cheap. Weaker on shared team history and dataset management at scale; you'll build that discipline yourself.\n- **Arize Phoenix**: wins if you want open-source with strong experiment and dataset support and are already in the OpenTelemetry/Arize world. Solid, but I'd pick it over Braintrust only for OSS or self-hosting reasons.\n\n**Avoid:**\n\n- **Generic test runners (pytest + homemade scripts)** as the whole solution. You'll end up rebuilding dataset versioning and diff UIs, and failure inspection gets neglected.\n- **Observability-first tools used only for tracing** (Helicone, plain Datadog LLM Observability) for this job. They don't give you versioned datasets and experiment comparison as a core workflow.\n- **Ragas/DeepEval alone**: good metric libraries, but not a platform. Use them as scorers inside one of the above, not instead of one.\n\n**Practical rule:** Braintrust if budget allows and SaaS is acceptable; Promptfoo if you want it git-native and free; Langfuse or Phoenix if self-hosting is mandatory. Whatever you choose, freeze the dataset version per release and keep a small set of known-bad cases that must never regress.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-sonnet-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1057,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 921,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1057,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 921,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1057,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1057
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.013442000000000003,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T06:17:36+00:00"
+}

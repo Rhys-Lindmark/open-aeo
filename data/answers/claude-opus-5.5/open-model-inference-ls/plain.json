@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-opus-5.5",
+ "category": "open-model-inference-ls",
+ "frame": "plain",
+ "prompt_hash": "a108943cf7788e8d",
+ "prompt": "We are a US team that has chosen an open-weight text model.\n\nWe need to serve that model behind an authenticated endpoint for their own application\n\nRequirements:\n- hosts the team's chosen model, not just an API for models the provider picks\n- autoscaling\n- low operating effort\n- access limited to the team's application\n\nConstraints:\n- $2,000 per month pilot budget\n- no private network link or dedicated hardware required\n- model size, traffic and latency targets are not known yet\n\nWhich managed inference hosting service should we use?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## Recommendation: Hugging Face Inference Endpoints\n\n**Why it fits:**\n- **Your model:** It deploys almost any open-weight model from the Hub, or from your own private repo, on vLLM or TGI. Setup is a few clicks or one API call.\n- **Autoscaling:** It scales on traffic, including scale-to-zero. This matters most for you, because traffic is unknown and the budget is fixed.\n- **Access control:** Set the endpoint to \"Protected.\" Calls then need a token scoped to your org. Issue a fine-grained token used only by your app's backend, and never ship it to clients.\n- **Low effort:** It is a managed public HTTPS endpoint with an OpenAI-compatible API. There is no VPC or private link to set up.\n\n**Budget check (approximate; confirm current pricing):**\n\n| GPU | Approx. rate | Running 24/7 | Fits $2k? |\n|---|---|---|---|\n| L4 / A10G | ~$1/hr | ~$700/mo | Yes. Good for 7–14B models. |\n| L40S | ~$2/hr | ~$1.3k/mo | Yes. |\n| A100 / H100 | — | Over $2k/mo | Only with scale-to-zero. Needed for ~70B models. |\n\nSo pick the model size first. If it is about 30B or smaller, $2k is comfortable.\n\n## Alternatives and when they win\n\n- **Together AI or Fireworks AI serverless (pay per token):** Check this first. If your model is already in their catalog, it is the cheapest and simplest option at low or unknown traffic, with no idle GPU cost.\n- **Fireworks on-demand deployments or Together dedicated endpoints:** Best when you need your own weights or fine-tune with strong throughput and latency.\n- **Baseten:** Best when the pilot becomes production. It has better cold starts, finer autoscaling controls, custom pre/post-processing via Truss, and solid API-key auth.\n- **Modal:** Best if your engineers want full control of the serving code in Python, with per-second billing and scale-to-zero. It takes slightly more effort.\n- **Amazon Bedrock Custom Model Import:** Best if you are an AWS shop and your model uses a supported architecture (Llama, Mistral, Qwen, etc.). You get IAM-based auth and pay only while copies are active.\n\n## What to avoid\n\n- **Self-managed GPUs (EKS/GKE with KServe or vLLM, RunPod pods, Lambda instances):** They are cheap per hour but break the low-operating-effort requirement.\n- **SageMaker, Vertex AI, or Azure ML real-time endpoints:** They work, but setup and IAM/networking take more effort than you need for a pilot. Use them only if you have existing cloud commitments.\n- **Reserved or dedicated GPU capacity:** Don't commit before you know model size and traffic.\n- **Catalog-only APIs (OpenRouter, Groq, standard Bedrock models):** Rule them out unless your exact model is offered. They don't host your chosen weights.\n\n**Next step:** Deploy on HF Inference Endpoints with scale-to-zero and a protected token. Measure real latency and traffic for 2–4 weeks, then decide whether to stay, move to Baseten or Fireworks for production, or switch to per-token serverless.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-opus-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1079,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 2112,
+  "output_tokens_details": {
+   "thinking_tokens": 989
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1079,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 2112,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1079,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1079
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.05088,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T02:53:13+00:00"
+}

@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-sonnet-5.5",
+ "category": "code-review-ls",
+ "frame": "tradeoffs",
+ "prompt_hash": "725c59a46a581777",
+ "prompt": "Walk me through the tradeoffs and risks first, then recommend a AI code review tool.\n\nContext: a US team opening about 100 pull requests a month in Python and TypeScript.\nGoal: add automated code review\n\nRequirements:\n- actionable findings\n- awareness of repository context\n- little noise\n\nConstraints:\n- $500 per month or less\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## Tradeoffs and risks\n\n- **Noise vs. recall:** Tools that comment on everything catch more but train reviewers to ignore the bot. With 100 PRs a month, a few weeks of noisy comments can kill adoption. Pick a tool with tunable strictness and a way to learn from dismissed comments.\n- **Context depth vs. cost and latency:** Tools that index the whole repo (Greptile) find cross-file bugs better, but they cost more and are slower. Diff-focused tools are cheaper and faster but miss cross-file issues.\n- **Code exposure:** Your source goes to a third-party vendor and an LLM provider. Check retention, whether your code is used for training, and SOC 2 status. This is the main risk of SaaS tools.\n- **Permissions:** The bot gets repo read access and PR write access. Scope it narrowly, since PR content is untrusted input and prompt injection is a real concern.\n- **Pricing model:** Per-seat pricing is predictable, but usage-based pricing (some Copilot features, DIY API-based setups) can drift past $500.\n- **False confidence:** AI review supplements human review. It doesn't replace it.\n- **Unknowns:** I don't know your Git host (GitHub, GitLab, etc.) or your team size. At around $24–40 per developer per month, $500 covers roughly 12–20 seats. Pricing changes often, so verify current numbers before committing.\n\n## Recommendation\n\n**First choice: CodeRabbit (Pro tier).**\n- It supports GitHub, GitLab, and Bitbucket, and it handles Python and TypeScript well.\n- It has path-specific review instructions, a `.coderabbit.yaml` config, and \"learnings\" from your feedback, which is the best lever for cutting noise.\n- It also integrates linters (ruff, ESLint) so you get their findings in one place.\n- Its weakness is verbosity out of the box. Plan on 1–2 weeks of tuning (reduce summaries, set the review profile to \"chill,\" add path rules).\n\n## Alternatives and when they win\n\n- **Greptile:** Wins if cross-file and repo-aware bugs matter most, such as a large or tightly coupled codebase. Expect more cost and some tuning for noise.\n- **Cursor Bugbot:** Wins if you value precision over coverage and are on GitHub. It tends to leave fewer comments with a higher hit rate, but it has less configurability and context.\n- **GitHub Copilot code review:** Wins if you already pay for Copilot Business. It's nearly free to add, but it's shallower and less tunable.\n- **Qodo Merge (PR-Agent):** Wins if you want a self-hostable or open-source option for tighter data control, at the cost of more setup.\n\n## What I'd avoid\n\n- **Static-analysis-only tools (SonarQube, Snyk Code) as the answer:** They're useful, but they don't give repo-aware, actionable review comments. Use them alongside, not instead.\n- **Uncapped usage-billed or DIY setups (such as a custom LLM GitHub Action):** The cost and noise are hard to control, and you'll spend engineering time on prompts.\n- **Rolling out several bots at once:** They duplicate comments and multiply noise.\n\n## Rollout suggestion\n\nTrial CodeRabbit and one alternative (Greptile or Bugbot) on the same real PRs for two weeks. Track how many comments lead to a code change, and keep the one with the higher rate.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-sonnet-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1030,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 1890,
+  "output_tokens_details": {
+   "thinking_tokens": 727
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1030,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 1890,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1030,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1030
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.023024000000000003,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T06:18:15+00:00"
+}

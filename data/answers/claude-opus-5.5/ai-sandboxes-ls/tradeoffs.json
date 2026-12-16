@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-opus-5.5",
+ "category": "ai-sandboxes-ls",
+ "frame": "tradeoffs",
+ "prompt_hash": "f3f16937a58ebc3a",
+ "prompt": "Walk me through the tradeoffs and risks first, then recommend a sandbox for running AI-generated code.\n\nContext: a team building an AI application, with no existing cloud commitment.\nGoal: run untrusted, model-written Python code on uploaded (synthetic) tabular data\n\nRequirements:\n- runs of up to five minutes\n- temporary files and common Python packages\n- up to ten runs at the same time\n- code never sees production credentials\n- outbound network access the team can control\n\nConstraints:\n- no GPU or long-lived interactive session needed\n- low operating effort\n- the agent framework is a separate decision\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "# Sandboxing Untrusted, Model-Written Python\n\n## Risks to design against\n\n1. **Escape and lateral movement.** Model-written code is effectively attacker-controlled, either through prompt injection hidden in uploaded data or through plain model error. Containers share the host kernel, so you want a microVM (Firecracker) or a user-space kernel (gVisor) boundary.\n2. **Credential exposure.** Code must never run in the same process, VM, or IAM role as your app. Keep the sandbox credential-free: no cloud metadata endpoint, no inherited env vars, no mounted secrets. Pass data in and pull results out through the SDK.\n3. **Exfiltration over the network.** This is the most underrated risk. Even with synthetic data, open egress lets code reach out to the internet, mine crypto, or attack third parties from your account. Default to deny, and allowlist only what's needed, such as an internal package mirror.\n4. **Resource abuse.** Set hard limits on wall-clock time (5 min), CPU and memory, and disk. Also cap concurrency per tenant.\n5. **State leakage between runs.** Use a fresh sandbox per run, or at least per user. Never reuse warm environments across tenants.\n6. **Supply chain.** Runtime `pip install` of model-chosen packages is a risk. Bake common packages (pandas, numpy, scipy, matplotlib, scikit-learn, pyarrow) into the image.\n\n## Key tradeoffs\n\n- **Managed vs. self-hosted.** Self-hosting Firecracker or gVisor on Kubernetes gives full control but costs real ops effort. Your \"low operating effort\" requirement points to managed.\n- **Isolation strength vs. startup speed.** Firecracker and gVisor both start in well under a second on good providers, so you can get strong isolation without much latency penalty.\n- **Egress granularity.** Options range from all-or-nothing, to IP/CIDR allowlists, to domain allowlists. Domain-level control is easiest to operate. Check what each vendor actually supports today.\n- **Lock-in.** Purpose-built sandbox APIs are small. Wrap the provider behind your own `run_code(files, code, timeout)` interface so switching stays cheap.\n\n## Recommendation: **E2B**\n\nE2B is purpose-built for this workload:\n- Firecracker microVM per sandbox, with a Python SDK\n- Custom templates with preinstalled packages\n- File upload and download, and per-sandbox timeouts\n- Pay-per-second pricing, with no cloud commitment needed\n- Ten concurrent runs fits within its standard plans\n\nBefore committing, verify in the current docs that its outbound network controls (internet on/off plus allow/deny rules) meet your allowlist needs.\n\n## Alternatives and when they win\n\n- **Modal Sandboxes.** gVisor isolation, with `block_network` and `cidr_allowlist` for egress, custom images, and timeouts. Choose it if you also want general serverless Python infra (batch jobs, endpoints) on one platform, or if E2B's egress rules fall short.\n- **Daytona** or **Vercel Sandbox.** Fast-starting managed sandboxes with network policies. Choose these if you're already on Vercel or want Daytona's dev-environment features.\n- **AWS Bedrock AgentCore Code Interpreter** or **Azure Container Apps dynamic sessions.** Choose these once you commit to AWS or Azure and want IAM, VPC, and billing consolidated.\n- **Self-hosted gVisor or Firecracker** (e.g., GKE Sandbox, Kata Containers). Choose this only at large scale, or when data residency or compliance forbids third-party execution.\n\n## What to avoid\n\n- **Plain Docker on your app hosts, `exec()` in-process, or RestrictedPython.** Kernel-sharing or language-level \"sandboxes\" are not a security boundary for adversarial code.\n- **AWS Lambda / Cloud Run as a DIY sandbox.** They're workable, but execution environment reuse, IAM role attachment, and VPC/NAT egress control add exactly the ops burden and credential-adjacency risk you're trying to avoid.\n- **Model vendors' built-in code execution tools** (OpenAI Code Interpreter, Anthropic code execution). They're convenient, but they tie the sandbox to your model and framework choice, and they offer little or no egress allowlisting or image control.\n- **Browser and WASM options (Pyodide) for server-side runs.** Package coverage is limited and the setup doesn't fit a five-minute, ten-way-concurrent backend workload.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-opus-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 4,
+  "cache_creation_input_tokens": 2267,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 2426,
+  "output_tokens_details": {
+   "thinking_tokens": 857
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 2267,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 2418,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1158,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1158
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.06667200000000001,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T06:14:30+00:00"
+}

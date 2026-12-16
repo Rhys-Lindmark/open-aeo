@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-opus-5.5",
+ "category": "open-model-inference-ls",
+ "frame": "peer",
+ "prompt_hash": "bb634a9855f35bea",
+ "prompt": "You've set up a managed inference hosting service for teams like this many times. What would you actually choose, from experience rather than marketing?\n\nThe team: a US team that has chosen an open-weight text model.\nWhat they need: serve that model behind an authenticated endpoint for their own application\n\nRequirements:\n- hosts the team's chosen model, not just an API for models the provider picks\n- autoscaling\n- low operating effort\n- access limited to the team's application\n\nConstraints:\n- $2,000 per month pilot budget\n- no private network link or dedicated hardware required\n- model size, traffic and latency targets are not known yet\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "I haven't personally run these deployments. This recommendation is based on how these products are documented and commonly used, and the prices are approximate, so check current rates.\n\n## First choice: Hugging Face Inference Endpoints\n\nIt fits your unknowns best.\n- **Your model:** You deploy any open-weight model from the Hub or a private repo. It runs on vLLM or TGI with almost no configuration.\n- **Autoscaling:** It scales replicas up and down, including to zero, so idle time costs nothing during the pilot.\n- **Low effort:** Setup is a few clicks or one API call. You don't manage containers or clusters.\n- **Access:** A \"Protected\" endpoint requires an HF token. Use a fine-grained token scoped to the endpoint and keep it on your app's backend.\n- **Budget:** Billing is per minute. One L4 or A10G runs about $0.80–1.30/hr, roughly $600–950/month if always on. A 70B-class model on A100/H100s won't fit $2k always-on, so plan for scale-to-zero or a smaller or quantized model.\n\n## Alternatives and when they win\n\n- **Baseten:** Better when the pilot is likely to become production. Autoscaling and cold starts are stronger, observability is better, and API-key auth is solid. It takes slightly more setup (Truss), and per-GPU pricing is similar or a bit higher.\n- **Fireworks AI (on-demand deployments) or Together AI (dedicated endpoints):** Better when your model is a popular architecture they optimize, such as Llama, Qwen, Mistral or DeepSeek. You get very good throughput per dollar and an OpenAI-compatible API. They're weaker for unusual or custom architectures.\n- **Modal:** Better when you need custom serving logic or pre- and post-processing, or you want the cheapest scale-to-zero. It is more code-oriented: you write the vLLM server in Python.\n\n## What I'd avoid\n\n- **AWS SageMaker, Vertex AI, Azure ML:** Too much operating effort for this team. You'd deal with IAM, endpoint configs and GPU quota requests, and autoscaling is slow and fiddly. They're only worth it if the company already requires that cloud.\n- **Shared serverless token APIs** (Together or Fireworks serverless, Groq, OpenRouter): You can't choose the model or version, which breaks your first requirement unless your exact model happens to be in their catalog.\n- **RunPod or Vast.ai serverless:** Cheaper, but auth, reliability and debugging are more DIY, so the operating effort is higher.\n- **Self-managed Kubernetes** (KServe or vLLM on EKS/GKE): The highest operating effort, and it's overkill until traffic is known.\n\n## Practical notes\n\n- Limit access by keeping the token server-side in your app. Never ship it to a browser or mobile client. IP allowlisting is limited or absent on most of these products without private networking.\n- Set a maximum replica count and a spending alert on day one so autoscaling can't exceed $2k.\n- Once you know the model size and latency target, re-benchmark on Fireworks or Baseten. That's usually when switching away from HF pays off.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-opus-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1105,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 1728,
+  "output_tokens_details": {
+   "thinking_tokens": 664
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1105,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 1728,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1105,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1105
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.043408,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T06:17:09+00:00"
+}

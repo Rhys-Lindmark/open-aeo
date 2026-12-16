@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-opus-5.5",
+ "category": "open-model-inference-ls",
+ "frame": "if-then",
+ "prompt_hash": "cfa649c645ed762d",
+ "prompt": "I'm advising a US team that has chosen an open-weight text model. They need to serve that model behind an authenticated endpoint for their own application\n\nRequirements:\n- hosts the team's chosen model, not just an API for models the provider picks\n- autoscaling\n- low operating effort\n- access limited to the team's application\n\nConstraints:\n- $2,000 per month pilot budget\n- no private network link or dedicated hardware required\n- model size, traffic and latency targets are not known yet\n\nUnder what conditions would you pick each serious managed inference hosting service option, and which one fits this team best as described?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "# Managed hosting for a team-chosen open-weight model (US, $2k/month pilot)\n\n## First choice: Hugging Face Inference Endpoints\n\nThis is the best fit while model size, traffic and latency are still unknown.\n\n- **Runs the team's model.** It deploys any Hub or private repo model on vLLM/TGI with one click or one API call. You can switch GPU type in minutes once you know the model size.\n- **Autoscaling.** It scales between minimum and maximum replicas, including scale-to-zero, and bills by the minute. That protects the $2k budget while traffic is unknown.\n- **Low effort.** There is no container, cluster or IAM work. Use US regions on AWS or GCP.\n- **Access control.** Use a **Protected** endpoint, which requires an HF token. Give the application a fine-grained token scoped to the endpoint, and keep it server-side. Don't use \"Private,\" which needs AWS PrivateLink.\n\n### Budget guardrails\n- An always-on A100 80GB costs about $1,800–3,000 per month depending on the provider. That alone consumes the budget.\n- Start on L4 or L40S with a quantized model if it fits.\n- Cap maximum replicas.\n- Use scale-to-zero, accepting cold starts of minutes for large models. Or keep one small replica warm only during business hours.\n\n## Alternatives and when they win\n\n| Product | Pick it when |\n|---|---|\n| **Baseten** | Latency or production-grade autoscaling matters more than pilot simplicity. It offers strong cold-start optimization, Truss packaging, API keys and scale-to-zero. It is the most likely graduation path after the pilot. |\n| **Fireworks AI on-demand deployments** / **Together AI dedicated endpoints** | The model is a popular architecture they already optimize, such as Llama, Qwen, DeepSeek or Mistral, and you want the best tokens-per-dollar. Custom weights and fine-tunes are supported. Check each vendor's minimum-replica and scale-to-zero behavior before committing, because an always-on GPU strains the budget. |\n| **Amazon Bedrock Custom Model Import** | The team is already on AWS and the architecture is supported. It is the lowest-ops option there: serverless, billed in 5-minute model-copy units, scales to zero, uses IAM auth. Architecture support is limited. |\n| **Modal** | The team is comfortable writing Python and wants fine-grained control, custom pre/post-processing and per-second scale-to-zero. It needs more engineering than the options above. |\n| **Replicate deployments** | You want very simple deployment of a custom model and modest traffic. Cog packaging is required, and per-hour GPU pricing is higher. |\n\n## Avoid for this situation\n\n- **Shared serverless model APIs** (Together/Fireworks serverless, Groq, OpenRouter): the provider chooses the models. This fails the core requirement unless the exact model and version happens to be listed.\n- **SageMaker real-time endpoints, Vertex AI endpoints, Azure ML online endpoints:** they work, but take more operating effort (IAM, containers, scaling policies). They also often keep a minimum instance running, which is costly at $2k. Choose them only if the organization mandates that cloud.\n- **Raw GPU clouds** (RunPod pods, Lambda, CoreWeave, self-managed vLLM on EC2/GKE): you would own scaling, patching and auth, which violates the low-operating-effort requirement. RunPod Serverless sits in the middle: it is cheap, but you take on more operational responsibility.\n\n## Bottom line\n\nPilot on **Hugging Face Inference Endpoints** using a protected endpoint, scale-to-zero, and the smallest GPU that fits. Re-evaluate against **Baseten** or **Fireworks/Together dedicated** once you have real traffic and latency data.\n\nPrices and features change quickly, so verify current GPU rates and scale-to-zero behavior before committing.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-opus-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 4,
+  "cache_creation_input_tokens": 2255,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 2255,
+  "output_tokens_details": {
+   "thinking_tokens": 911
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 2255,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 2251,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1152,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1152
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.063156,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T06:14:28+00:00"
+}

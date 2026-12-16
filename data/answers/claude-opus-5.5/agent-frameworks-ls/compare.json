@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-opus-5.5",
+ "category": "agent-frameworks-ls",
+ "frame": "compare",
+ "prompt_hash": "9e93f0898c7780a4",
+ "prompt": "Compare the leading options for a AI agent framework for this team, then pick one.\n\nTeam: a team building a Python application.\nGoal: add an agent loop that chooses among six controlled business tools\n\nMust have:\n- checks tool arguments before calling a tool\n- asks for approval before any write action\n\nConstraints:\n- a plain hand-written loop is fine if a framework isn't worth it\n- long-running workflow execution, hosting, model APIs and tracing are separate decisions\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "# Recommendation: Pydantic AI\n\n**First choice: Pydantic AI** (v1.x).\n\nIt meets both must-haves directly, and it stays small enough that you are not adopting a platform.\n\n- **Argument checks:** Tool parameters are validated by Pydantic before your function runs. If validation fails, the error goes back to the model to retry. Your own business-rule checks (limits, ownership, allowed values) go in validators or at the top of the tool, and can raise `ModelRetry`.\n- **Approval before writes:** Mark write tools `requires_approval=True`. The run then stops and returns a `DeferredToolRequests` object. Your app collects approve/deny decisions and resumes the run with `DeferredToolResults`. This gives you a clear, auditable approval gate without inventing your own pause/resume protocol.\n- **Stays in its lane:** It is model-agnostic and doesn't force hosting or durable execution on you. Tracing via Logfire/OpenTelemetry is optional. That fits your \"separate decisions\" constraint.\n\n## Alternatives and when they win\n\n- **Hand-written loop.** Use the provider SDK's tool calling, Pydantic models for arguments, and an `if tool.is_write: await approve()` gate.\n  - Wins if you're committed to one model provider and want zero dependencies or full control.\n  - With six fixed tools, this is roughly 150–300 lines and very reasonable. The cost is that you own retry-on-bad-args, message history, and pause/resume across an approval wait.\n- **OpenAI Agents SDK.**\n  - Wins if you're mainly on OpenAI models and want its built-in guardrails, tool-approval flow, and handoffs.\n  - It is slightly more opinionated toward OpenAI's ecosystem.\n- **LangGraph.**\n  - Wins if the agent grows into a branching, stateful workflow: multi-step plans, checkpoints, resuming hours later. `interrupt()` handles approvals well.\n  - It is overkill for one loop over six tools.\n\n## What to avoid\n\n- **CrewAI, and AutoGen / Microsoft Agent Framework.** They are built around multi-agent orchestration, which you don't need. The extra abstraction makes it harder to guarantee that every write passes through a single approval gate.\n- **LangChain's legacy `AgentExecutor`-style agents.** They are superseded by LangGraph, and validation and approval are bolted on rather than first-class.\n- **Claude Agent SDK.** It is aimed at autonomous coding and file-system-style agents with broad built-in tools. Its permission model fits that use, not a narrow set of controlled business tools.\n- **Relying only on the framework's approval flag.** Also enforce approval server-side in the write tools themselves, for example by requiring an approval token. Then a misconfigured agent can't skip the gate.\n\n**Bottom line:** Start with Pydantic AI. If you find you're using little beyond tool calling, dropping to a hand-written loop is cheap, because your tool and argument models carry over unchanged.\n\nThese APIs evolve quickly, so confirm the current approval API names in the docs before committing.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-opus-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1066,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 1425,
+  "output_tokens_details": {
+   "thinking_tokens": 376
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1066,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 1425,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1066,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1066
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.037036,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T06:15:43+00:00"
+}

@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-sonnet-5.5",
+ "category": "vector-databases-ls",
+ "frame": "tradeoffs",
+ "prompt_hash": "20308ed778117a9c",
+ "prompt": "Walk me through the tradeoffs and risks first, then recommend a vector database.\n\nContext: a team building a knowledge-base application.\nGoal: store and query document embeddings with metadata\n\nRequirements:\n- persistent indexed retrieval\n- filtered nearest-neighbor queries\n- updates to stored documents\n\nConstraints:\n- the embedding model is a separate choice\n- an indexing library counts only with a plan for persistence, updates and filtering\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "# Recommendation: Postgres + pgvector (first choice)\n\n## Key tradeoffs and risks\n\n**Operational complexity vs. capability.** Dedicated vector DBs (Qdrant, Pinecone, Weaviate, Milvus) give better scaling, tuned ANN indexes, and richer hybrid search. They also add another system to run, sync, back up, and secure. A knowledge-base app already needs a relational store for documents, permissions, and metadata. Keeping vectors beside it avoids dual-write drift.\n\n**Filtered ANN is the hard part.** Heavy filtering with an ANN index can return too few results or lose recall (the index finds neighbors first, then the filter prunes them). Engines differ a lot here:\n- Qdrant, Weaviate: filter-aware HNSW traversal, strong.\n- pgvector: improved with iterative index scans (0.8+), but highly selective filters (e.g. per-tenant) can still need partitioning, partial indexes, or a fallback to exact search. You must test this on your data.\n- Pinecone: good metadata filtering, managed.\n\n**Updates.** HNSW indexes handle inserts well, but frequent updates and deletes cause bloat and degraded recall. In Postgres, vacuum and reindexing are your responsibility. Qdrant and Pinecone handle this internally. Also: if you change embedding models later, you need a full re-embed and re-index, so store a model version with each row.\n\n**Scale.** pgvector is comfortable up to a few million vectors, and often tens of millions with enough RAM. Beyond that, HNSW index memory and build times hurt. Past ~50–100M vectors, a dedicated engine wins.\n\n**Persistence.** Postgres gives you transactions, WAL, PITR, and replication. That is a real advantage over many purpose-built systems.\n\n## Alternatives and when they win\n\n- **Qdrant**: my pick if filtered search quality is central, you have heavy or highly selective filters, or you expect to outgrow Postgres. Strong payload indexing, simple ops, open source, good managed cloud.\n- **Pinecone**: wins if you want zero ops and accept vendor lock-in and cost.\n- **Weaviate**: wins if you want built-in hybrid (BM25 + vector) and modules, with somewhat more operational weight.\n- **Milvus**: wins at very large scale (hundreds of millions+), but is operationally heavy for a small team.\n- **Elasticsearch/OpenSearch**: wins if you already run it and need strong keyword plus vector hybrid search.\n\n## What I'd avoid\n\n- **Bare FAISS or hnswlib** as the main store: no built-in persistence, metadata filtering, or in-place updates. You'd have to build all three yourself (a sidecar metadata DB, snapshotting, rebuild or tombstone logic), which is effectively writing a vector database.\n- **Chroma** for production: great for prototyping, but less proven for durability, scale, and operations.\n- **Multiple stores without a sync plan**: avoid vectors in one system and metadata in another unless you have a reconciliation strategy.\n\n## Decision rule\n\nStart with pgvector if you're under ~10M chunks and filters are moderate. Run a recall test with your real filters early. If filtered recall or latency is poor, or scale grows, move to Qdrant. Keep the embedding and chunking pipeline decoupled from the store (with model version stored per row) so migration is a re-index, not a rewrite.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-sonnet-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1059,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 1163,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1059,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 1163,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1059,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1059
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.015870000000000002,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T06:18:05+00:00"
+}

@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-sonnet-5.5",
+ "category": "open-model-inference-ls",
+ "frame": "plain",
+ "prompt_hash": "a108943cf7788e8d",
+ "prompt": "We are a US team that has chosen an open-weight text model.\n\nWe need to serve that model behind an authenticated endpoint for their own application\n\nRequirements:\n- hosts the team's chosen model, not just an API for models the provider picks\n- autoscaling\n- low operating effort\n- access limited to the team's application\n\nConstraints:\n- $2,000 per month pilot budget\n- no private network link or dedicated hardware required\n- model size, traffic and latency targets are not known yet\n\nWhich managed inference hosting service should we use?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: Modal** is my pick for a pilot at this stage, with Baseten as the close runner-up. Caveat: I can't verify current pricing or features, so check both before committing.\n\n**Why Modal:** You deploy any open-weight model from Hugging Face by writing a small Python class (vLLM or SGLang). It autoscales on GPUs, scales to zero, and bills per second, which suits a $2,000/month cap with unknown traffic. Endpoints can require proxy auth tokens, so only your application holds the credential. No private networking or dedicated hardware is needed. The tradeoff is that you own a bit of code and cold-start tuning (container/weight caching, snapshotting).\n\n**Alternatives and when they win:**\n- **Baseten**: wins if you want less code. Truss packaging and a dedicated deployment give you autoscaling, API keys, and good performance tooling. Wins if latency targets turn out strict. Cost is higher for always-on replicas, so watch the budget.\n- **Hugging Face Inference Endpoints**: wins if the model is already on the Hub and you want the simplest click-through setup. Supports autoscaling (including scale-to-zero) and token-protected endpoints. Less tuning flexibility.\n- **Together AI or Fireworks AI (dedicated deployments / custom model upload)**: win if the model is a mainstream architecture they support and you want a fully managed OpenAI-compatible endpoint. Check that custom-model upload and per-GPU pricing fit the budget.\n- **AWS SageMaker / Google Vertex AI / Azure ML**: win if you must stay inside an existing cloud account and its IAM. They have the most operating overhead and idle-cost risk.\n\n**Avoid:**\n- **Serverless \"model catalog\" APIs** (e.g., standard Together/Fireworks/Bedrock pay-per-token endpoints): they only serve models the provider picks, which fails your core requirement.\n- **Raw GPU rental** (RunPod pods, Lambda, CoreWeave VMs) or self-managed Kubernetes: you'd build the autoscaling and auth yourself, which breaks the low-effort requirement.\n- **Always-on dedicated GPUs without scale-to-zero**: a single H100 running 24/7 is roughly $2,000–$3,000+/month, so it can consume the whole budget before you know your traffic.\n\n**Practical tip:** Start with a small replica cap and a spend alert, measure real traffic and latency for a few weeks, then reassess. If the model is large (70B+) or latency is tight, Baseten becomes more attractive.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-sonnet-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1080,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 871,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1080,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 871,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1080,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1080
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.013034,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T06:16:23+00:00"
+}

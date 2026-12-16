@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-opus-5.5",
+ "category": "speech-to-text-ls",
+ "frame": "tradeoffs",
+ "prompt_hash": "8bce69c8cdacbbff",
+ "prompt": "Walk me through the tradeoffs and risks first, then recommend a speech-to-text API.\n\nContext: a US company building an application that handles customer calls.\nGoal: transcribe English and Spanish calls\n\nRequirements:\n- timestamps\n- speaker labels\n- about 1,000 audio hours per month\n\nConstraints:\n- none stated\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "# Speech-to-Text for English/Spanish Customer Calls\n\n## Tradeoffs and risks to settle first\n\n1. **Recording setup matters more than vendor choice.** If you can record calls as stereo, with the agent and the customer on separate channels, use multichannel transcription instead of diarization. Per-channel transcription gives near-perfect speaker labels. Diarization on mixed mono 8 kHz phone audio is the most common failure point: speakers get swapped, and short turns like \"yeah\" or \"sí\" get dropped.\n2. **Phone audio is not the audio in benchmarks.** Published accuracy numbers come from clean audio. 8 kHz compressed calls with hold music and accents can be several points worse. Test vendors on 30–50 of your own calls, and score word error rate (WER) separately for English and Spanish.\n3. **Code-switching.** US Spanish-speaking callers often mix languages mid-sentence. Some APIs need you to set one language per file and will mangle the other language. Test this specifically.\n4. **Compliance.** Calls often contain card numbers, SSNs, and health details. Confirm three things with any vendor:\n   - **Redaction:** built-in PII/PCI redaction of both text and audio.\n   - **Agreements:** a SOC 2 report, and a BAA if any calls touch healthcare.\n   - **Data handling:** a contractual opt-out from training on your data, and configurable retention.\n\n   Separately, two-party consent states such as California require you to disclose recording. That is your obligation, not the vendor's.\n5. **Cost is small at this volume.** 1,000 hours is 60,000 minutes. That works out to roughly $250–$600/month at specialist vendors and roughly $1,000–$1,500/month at hyperscaler list prices. Verify current pricing, because it changes often. Accuracy and compliance should drive the choice, not price.\n6. **Batch vs. real-time.** If you might later want live agent assist, choose a vendor that supports streaming with the same features, so you don't have to migrate.\n\n## First choice: Deepgram (Nova-3)\n\n- **Call audio:** strong on phone-quality audio.\n- **Required features:** word-level timestamps, diarization, and multichannel support.\n- **Languages:** English and Spanish, plus a multilingual/code-switching mode.\n- **Redaction:** built-in PII redaction.\n- **Batch and streaming:** both available with the same features.\n- **Cost:** among the cheapest options.\n\n## Alternatives and when they win\n\n- **AssemblyAI (Universal models):** wins if your own tests show better diarization or Spanish accuracy, or if you want built-in extras like summaries, sentiment, and PII audio redaction. It is a close second, so benchmark it against Deepgram.\n- **AWS Transcribe Call Analytics:** wins if you're already on AWS or need HIPAA-eligible, enterprise-procurement-friendly infrastructure. It also includes call-specific features like agent/customer separation, sentiment, and redaction. It is pricier and usually somewhat less accurate.\n- **Google Cloud Speech (Chirp) or Azure AI Speech:** win if your company is standardized on that cloud. Azure is strong on Spanish and has good real-time diarization.\n\n## What to avoid\n\n- **Self-hosted Whisper/WhisperX:**\n  - Whisper hallucinates text during silence and hold music.\n  - It has no native diarization, so you'd need to bolt on pyannote.\n  - The GPU and operations work isn't worth it at 1,000 hours/month.\n  - It only makes sense if data can never leave your infrastructure.\n- **OpenAI's basic transcription endpoints (whisper-1, gpt-4o-transcribe):**\n  - Diarization and timestamps are limited or missing on these models.\n  - There are file-size limits.\n  - They are better suited to general dictation than call analytics.\n- **Any vendor that won't sign a no-training/data-retention agreement**, given what customer calls contain.\n\n**Next step:** Run a 1–2 day bake-off between Deepgram and AssemblyAI on your real calls, in both languages, scoring WER and speaker-label accuracy. Pick the winner. Either is a sound choice.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-opus-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1024,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 2114,
+  "output_tokens_details": {
+   "thinking_tokens": 693
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1024,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 2114,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1024,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1024
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.05048,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T06:15:49+00:00"
+}

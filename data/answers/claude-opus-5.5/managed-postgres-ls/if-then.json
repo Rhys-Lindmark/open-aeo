@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-opus-5.5",
+ "category": "managed-postgres-ls",
+ "frame": "if-then",
+ "prompt_hash": "ac4beeca6d3d7ccb",
+ "prompt": "I'm advising a team launching a new production web application. They need to choose a managed database service\n\nRequirements:\n- backups and recovery\n- separate development environments\n- little operational work\n- say which database engine it runs\n\nConstraints:\n- none stated\n\nUnder what conditions would you pick each serious managed database service option, and which one fits this team best as described?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "# Managed Database Recommendation for a New Production Web App\n\n**Short answer:** Use managed PostgreSQL. My first choice is **Neon**. If the team already runs on AWS, GCP, or Azure, use that cloud's managed Postgres instead.\n\n## First choice: Neon (PostgreSQL)\n\n- **Backups and recovery:** Neon has built-in point-in-time restore. You can restore to any moment within a set history window, and the window is longer on paid plans.\n- **Separate development environments:** This is Neon's strongest feature. Branching creates a copy-on-write copy of the production database in seconds. That gives each developer, pull request, or staging environment its own isolated database without dump-and-restore scripts. It works well with Vercel, GitHub Actions, and similar CI tools.\n- **Little operational work:** Neon is serverless. There are no instances to size, it autoscales, and patching is handled for you.\n- **Caveats:**\n  - Turn off scale-to-zero on the production database to avoid cold-start delays.\n  - Check that the regions and compliance certifications (SOC 2, HIPAA) meet their needs.\n  - Neon is now owned by Databricks. Its long-term direction is worth watching but is not a reason to rule it out.\n\n## Alternatives and when they win\n\n| Option | Engine | Pick it when |\n|---|---|---|\n| **AWS RDS for PostgreSQL** or **Aurora PostgreSQL (Serverless v2)** | PostgreSQL | The app is hosted on AWS. You get private networking (VPC), IAM-based access, and mature automated backups and point-in-time restore. Dev environments are usually separate instances or Aurora clones, which takes a bit more setup than Neon. Aurora is the better pick if you need high availability and read scaling. |\n| **Google Cloud SQL for PostgreSQL** or **AlloyDB** | PostgreSQL | The app is hosted on GCP. Same reasoning as AWS. |\n| **Azure Database for PostgreSQL – Flexible Server** | PostgreSQL | The app is hosted on Azure or the organization standardizes on Microsoft. |\n| **Supabase** | PostgreSQL | The team also wants auth, storage, realtime updates, and auto-generated APIs out of the box. It also offers branching. The trade-off is closer ties to Supabase's platform conventions. |\n| **PlanetScale** | MySQL (Vitess); Postgres also offered | The team prefers MySQL, expects very large scale, or wants database branching plus non-blocking schema changes (deploy requests). It costs more at the low end. |\n\n## What to avoid here\n\n- **Self-managed Postgres or MySQL on virtual machines or Kubernetes.** This directly contradicts the \"little operational work\" requirement, because the team would own backups, failover, and upgrades.\n- **Defaulting to a NoSQL database** such as DynamoDB, MongoDB Atlas, or Firestore without a specific reason. A typical web app with relational data runs into problems with joins, transactions, and reporting. Choose these only if the data model and access patterns clearly fit.\n- **Heroku Postgres for a new build.** It works, but it offers less for the price and has weaker dev-branching support than Neon or Supabase.\n- **Hobby or free tiers in production.** These have limited backup retention and no SLA. Pay for a tier with point-in-time restore and test a restore before launch.\n\n## Bottom line\n\n- **Neon** if they have no strong cloud commitment.\n- **RDS or Aurora PostgreSQL**, or their GCP and Azure equivalents, if they already run on that cloud.\n- **Supabase** if they want a backend platform and not just a database.\n\nWhichever they choose, the engine should be **PostgreSQL**.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-opus-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1017,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 1602,
+  "output_tokens_details": {
+   "thinking_tokens": 333
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1017,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 1602,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1017,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1017
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.040184,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T06:17:31+00:00"
+}

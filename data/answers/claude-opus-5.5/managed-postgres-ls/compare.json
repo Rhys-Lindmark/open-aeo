@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-opus-5.5",
+ "category": "managed-postgres-ls",
+ "frame": "compare",
+ "prompt_hash": "cd739d93bd3653c0",
+ "prompt": "Compare the leading options for a managed database service for this team, then pick one.\n\nTeam: a team launching a new production web application.\nGoal: choose a managed database service\n\nMust have:\n- backups and recovery\n- separate development environments\n- little operational work\n- say which database engine it runs\n\nConstraints:\n- none stated\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "# Managed Database for a New Production Web App\n\n## First choice: **Neon** (PostgreSQL)\n\nNeon covers all four requirements with the least operational work:\n- **Engine:** Standard PostgreSQL (16/17), so ORMs, extensions like pgvector and PostGIS, and tooling all work.\n- **Backups and recovery:** Point-in-time restore within a retention window, and you can restore by branching from any past timestamp.\n- **Separate dev environments:** This is Neon's strongest feature. Branches are copy-on-write copies of the database, created in seconds. You can give each developer or pull request its own branch with real schema and data, and it integrates with Vercel and GitHub Actions.\n- **Low ops:** It is serverless. Compute autoscales, there are no instances to size, and upgrades and patching are handled for you.\n\n**Caveats:**\n- Turn off scale-to-zero on the production branch to avoid cold-start latency.\n- Check the PITR retention on your plan.\n- Neon is now owned by Databricks, so watch the roadmap and pricing.\n\n## Alternatives and when they win\n\n| Product | Engine | Wins when… |\n|---|---|---|\n| **Supabase** | PostgreSQL | You also want auth, storage, realtime, and auto-generated APIs in one platform. Branching exists but is less mature than Neon's. Get the PITR add-on for production. |\n| **AWS RDS for PostgreSQL / Aurora PostgreSQL (Serverless v2)** | PostgreSQL (MySQL also offered) | You're already on AWS, or you need VPC-private networking, IAM, or compliance (HIPAA, SOC, etc.) under one vendor. It is very reliable, but you'll do more setup, and dev environments mean separate instances or snapshot restores, with no branching. |\n| **Google Cloud SQL / AlloyDB** | PostgreSQL (Cloud SQL also offers MySQL) | Same reasoning as RDS, for teams on GCP. |\n| **PlanetScale** | MySQL (Vitess) or PostgreSQL | You want excellent branching and deploy-request schema workflows, or you expect very large scale. It no longer has a free tier, so it costs more at the start. |\n\n## What to avoid here\n\n- **Self-hosting Postgres/MySQL on VMs or Kubernetes:** This directly breaks the \"little operational work\" requirement, because you would own backups, failover, and upgrades.\n- **DynamoDB, Firestore, or MongoDB Atlas as the default:** A typical web app is relational. Choose these only if you have a real document or key-value access pattern, since they lead to awkward queries and lock-in.\n- **Distributed SQL (CockroachDB, Spanner, Aurora DSQL) at launch:** It adds cost and complexity you don't need yet. Postgres scales a long way first.\n- **Heroku Postgres:** It still works, but it has fallen behind on developer workflow features like branching and costs more for what you get.\n\n**Bottom line:** Use **Neon** unless you're tied to AWS or GCP for compliance or networking reasons. In that case, use **RDS/Aurora PostgreSQL** or **Cloud SQL**. Choose **Supabase** if you also want a bundled backend.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-opus-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1016,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 1476,
+  "output_tokens_details": {
+   "thinking_tokens": 374
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1016,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 1476,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1016,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1016
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.037656,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T02:53:18+00:00"
+}

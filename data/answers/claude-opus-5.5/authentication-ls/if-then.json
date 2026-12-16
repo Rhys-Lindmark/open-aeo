@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-opus-5.5",
+ "category": "authentication-ls",
+ "frame": "if-then",
+ "prompt_hash": "1fcd1739b870cd29",
+ "prompt": "I'm advising a small team building a customer-facing B2B web app in TypeScript, with team workspaces and invitations. They need to add sign-in, account recovery, organization membership and app roles\n\nRequirements:\n- about 1,000 monthly active users at launch\n- enterprise SSO and automated provisioning may be needed later, not at launch\n\nConstraints:\n- no existing identity provider or cloud commitment\n- no need to self-host\n\nUnder what conditions would you pick each serious authentication provider option, and which one fits this team best as described?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "# Recommendation: WorkOS AuthKit, with Clerk as a close second\n\n## First choice: WorkOS (AuthKit + Organizations)\n\nWorkOS is built for exactly this path: launch with ordinary sign-in, then add enterprise SSO later without migrating.\n\n- **Launch needs are covered.** It handles email/password, magic links, social login, MFA and password reset. It also provides organizations, memberships, invitations and roles/permissions.\n- **Low cost at your scale.** At my last check, the AuthKit user-management tier was free up to a very large MAU count (around 1M). At 1,000 MAU, cost should be negligible.\n- **Enterprise features bolt on.** SAML/OIDC SSO, SCIM/Directory Sync and an admin portal (where customers configure their own IdP) attach to the same organization model. You pay per enterprise connection only when a customer needs one. That is the cleanest answer to \"may be needed later.\"\n- **Good TypeScript support.** SDKs and Next.js/Node integration are solid, and you can use hosted UI or build your own.\n- **Weaker spots.** The prebuilt UI components are less polished than Clerk's. Fine-grained authorization beyond roles uses a separate product (WorkOS FGA).\n\n## Alternatives and when they win\n\n| Product | Pick it when |\n|---|---|\n| **Clerk** | The app is React/Next.js and you want the fastest path to polished UI. Drop-in components cover sign-in, user profile, org switcher and invitations. Organizations and roles are first-class. Enterprise SSO is available on paid tiers, but check the per-connection and MAU pricing against your growth plan. |\n| **Stytch B2B** (now Twilio-owned) | You want a headless, API-first, org-centric model with fine control over auth flows, including org-level auth policies and JIT provisioning. Re-check roadmap and pricing since the acquisition. |\n| **PropelAuth** | You want the simplest B2B-specific product: orgs, roles, invites and SSO with minimal configuration. It's a smaller vendor, so weigh vendor risk. |\n| **Auth0 (Okta)** | Enterprise buyers or procurement expect it, or you need very broad protocol and extensibility support (Actions, many IdPs). It's feature-complete, but B2B features such as Organizations and enterprise connections sit in higher tiers, and costs climb steeply. |\n| **Descope / Kinde** | Descope fits if you want visual, no-code flow building. Kinde fits if you want an inexpensive all-in-one that also covers feature flags and billing. Both are credible but less proven for SCIM-heavy enterprise deals. |\n| **Better Auth** (library, your DB) | You want to own user data and avoid per-MAU or per-connection fees, and you accept responsibility for security, recovery flows and maintenance. It has org and SSO plugins. This isn't self-hosting a server, but it is more ownership than this team asked for. |\n\n## Avoid for this situation\n\n- **AWS Cognito.** It has no native organization/invitation model, clunky customization of recovery and email flows, and poor developer experience. It also pushes you toward an AWS commitment you don't have.\n- **Firebase Auth / Google Identity Platform.** It's consumer-oriented. You'd build orgs, memberships and invites yourself, and SAML requires the Identity Platform upgrade.\n- **Supabase Auth.** It's fine if you're already all-in on Supabase. Otherwise orgs and roles are DIY, and SSO is limited to paid plans.\n- **Keycloak, Zitadel or FusionAuth self-hosted.** Self-hosting is explicitly unnecessary here, and running an IdP is a real operational and security burden for a small team.\n- **Rolling your own** on Passport or raw JWTs. Account recovery, MFA, session security and later SAML/SCIM are where teams get hurt.\n- **Microsoft Entra External ID.** Only consider it if you become a Microsoft-centric shop.\n\n## Bottom line\n\nStart with **WorkOS AuthKit**. Choose **Clerk** instead if a Next.js stack and prebuilt UI speed matter more than the cleanest enterprise SSO/SCIM upgrade path.\n\nWhichever you pick, store your own `org_id` and `user_id` mappings and app roles in your database, keyed to the provider's IDs, so you can migrate later if needed.\n\nPricing in this space changes often, so verify current tiers before committing.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-opus-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1081,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 2255,
+  "output_tokens_details": {
+   "thinking_tokens": 737
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1081,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 2255,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1081,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1081
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.053756,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T06:15:15+00:00"
+}

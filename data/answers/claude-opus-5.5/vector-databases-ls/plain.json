@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-opus-5.5",
+ "category": "vector-databases-ls",
+ "frame": "plain",
+ "prompt_hash": "0c6e0386fc4538ce",
+ "prompt": "We are a team building a knowledge-base application.\n\nWe need to store and query document embeddings with metadata\n\nRequirements:\n- persistent indexed retrieval\n- filtered nearest-neighbor queries\n- updates to stored documents\n\nConstraints:\n- the embedding model is a separate choice\n- an indexing library counts only with a plan for persistence, updates and filtering\n\nWhich vector database should we use?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: PostgreSQL + pgvector** (self-hosted, or managed via Supabase, Neon, AWS RDS/Aurora, Cloud SQL)\n\nIt covers all three requirements with no extra system:\n- **Persistent, indexed retrieval:** HNSW or IVFFlat indexes, with normal Postgres durability, backups and replication.\n- **Filtered nearest-neighbor queries:** ordinary SQL `WHERE` clauses on metadata columns or JSONB. pgvector 0.8+ adds iterative index scans, which fixes most cases where a selective filter used to return too few results.\n- **Updates:** transactional `UPDATE`/`DELETE`. Documents, metadata and embeddings stay consistent in one place.\n\nA knowledge base usually needs a relational store anyway, so this is one database to run rather than two to keep in sync. Add `pgvectorscale` (Timescale) if you need StreamingDiskANN for larger or cheaper-on-disk indexes.\n\n**Alternatives and when they win**\n- **Qdrant:** pick it when vector search is the core workload, your filters are complex or highly selective, or you're at tens to hundreds of millions of vectors. Its filtering is integrated into the HNSW graph, and it offers payload indexes, quantization and an easy self-host or cloud option. This is my pick if you want a dedicated vector DB.\n- **Weaviate or Elasticsearch/OpenSearch:** pick these when hybrid search (BM25 plus vectors) and rich text search matter as much as semantic search. Choose Elastic/OpenSearch if your team already runs one of them.\n- **Pinecone (serverless):** pick it when you want zero operations and accept vendor lock-in and usage-based cost.\n- **Milvus/Zilliz:** pick it at very large scale (billions of vectors) when you have a team to run distributed infrastructure.\n- **LanceDB:** pick it for embedded or local-first apps, or object-storage-backed setups, with versioned data.\n\n**Avoid**\n- **Bare FAISS, hnswlib or Annoy as \"the database\":** they meet your constraint only if you build persistence, updates and filtering yourself. Annoy indexes are immutable. FAISS deletes and updates are awkward, and it has no metadata filtering beyond ID selectors. That means you'd be writing a database.\n- **Chroma for production multi-user workloads:** it's great for prototyping, but less proven for scale and operations than the options above.\n- **Using Redis or MongoDB Atlas Vector Search just because they're available:** these are fine only if one of them is already your system of record. Don't adopt either one specifically for vectors.\n\n**Rule of thumb:** start with pgvector. Move to Qdrant if filtered-query latency or recall suffers at your scale. Keep embeddings regenerable (store the model name and version per row) so that changing the embedding model is just a re-index.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-opus-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1038,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 983,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1038,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 983,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1038,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1038
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.027971999999999997,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T06:18:56+00:00"
+}

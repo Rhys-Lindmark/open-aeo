@@ -1,0 +1,37 @@
+{
+ "model": "qwen/qwen3.8-flash",
+ "category": "transactional-email-ls",
+ "frame": "if-then",
+ "prompt_hash": "158d972d59c4816d",
+ "prompt": "I'm advising a small team building a web app, with no existing cloud or email provider. They need to send transactional email from code: account verification, password resets, invitations and task notifications\n\nRequirements:\n- about 20,000 messages a month at first\n- sending from their own domain\n- delivery, bounce and complaint events by API or webhook\n\nConstraints:\n- inbox hosting and marketing newsletters are separate decisions\n\nUnder what conditions would you pick each serious transactional email API option, and which one fits this team best as described?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "Plainly: **I would pick Postmark as the first choice for this team as described.**\n\n## Recommended first choice: Postmark\n**Why it fits:**\n- It is **transactional-email-focused**, which matches account verification, password resets, invitations, and task notifications.\n- Sending from their own domain is straightforward: verify a sending domain/subdomain, then configure SPF/DKIM/DMARC.\n- It provides **webhooks/events for delivered, bounced, complaint, spam** and other status events.\n- Operational burden is low, which matters because they do **not** already have a cloud provider or email infrastructure team.\n- At ~20,000 messages/month, the cost is acceptable and simpler than running an AWS event pipeline.\n\n**Best when:** the team wants reliability, simplicity, good transactional deliverability, and a clean separation from marketing/email newsletters.\n\n---\n\n## Serious alternatives and when they win\n\n| Option | When I would pick it | Key tradeoff |\n|---|---|---|\n| **Postmark** | Small-to-mid product team wants transactional email done simply and reliably. | More expensive than raw AWS SES; less “infrastructure control.” |\n| **Amazon SES** | Cost matters, they are comfortable with AWS, or they already expect to build on AWS: IAM, DKIM, quotas, SNS/Lambda/event webhooks, CloudWatch. | Requires operational setup and expertise; “delivery/bounce/complaint events” usually means wiring SES events into SNS/Lambda or your endpoint. |\n| **Mailgun** | They need flexible email APIs, webhooks, routing, multiple domains, logs, SMTP/API, or more email-operations control. | More platform complexity than Postmark; deliverability can depend more carefully on reputation management. |\n| **SendGrid / Twilio Email** | They already use Twilio/SendGrid, need one vendor for many messaging products, enterprise compliance/support, or high-scale unified platform. | Mixed marketing/transactional reputation considerations; can be noisy for a small transactional-only use case. |\n| **SparkPost** | Large scale, enterprise email deliverability, dedicated IP strategy, deep analytics, custom routing, in-house email ops team. | Overkill for 20k/month unless they have specific enterprise needs. |\n| **Mailjet / Brevo / MailerSend** | Budget/API simplicity matters more than transactional-specialized reputation, or they want a cheaper all-in-one email API. | For pure transactional reliability, I would generally prefer Postmark or SES unless cost is dominant. |\n\n---\n\n## Which fits this team best?\n\n**Postmark.**\n\nIt is the best match because their needs are narrow and product-critical:\n- 20k/month is low-to-moderate.\n- No existing cloud/email provider.\n- Own domain sending required.\n- Transactional events required.\n- Marketing newsletters are explicitly separate.\n\nThe main reason to choose **Amazon SES** instead is if the team is AWS-comfortable and wants the lowest unit cost or future cloud integration. The main reason to choose **Mailgun** is if they need broader email APIs, routing, multiple domains, or SMTP flexibility. The main reason to choose **SendGrid** is vendor consolidation around Twilio or existing enterprise usage.\n\n---\n\n## What I would avoid here\n\n1. **Google Workspace SMTP / Microsoft 365 SMTP / Zoho SMTP**\n   - These are for mailbox delivery, not high-volume transactional email from an app.\n   - Sending limits, reputation, bounce/complaint APIs, and operational controls are poor fits.\n\n2. **Marketing platforms as the primary transactional sender**\n   - For example, Mailchimp, Klaviyo, or generic newsletter tools are not ideal for product transactional email unless there is a specific marketing/CRM dependency.\n   - You want transactional reputation isolated from marketing.\n\n3. **Mixing marketing and transactional sending on the same subdomain/IP without isolation**\n   - At least use separate domains/subdomains, ideally separate sending identities.\n   - Example: transactional on `send.example.com`, marketing on `newsletter.example.com`.\n\n4. **Buying dedicated IPs immediately for 20k/month**\n   - Usually unnecessary unless there are strict compliance, IP isolation, or deliverability requirements.\n   - Shared transactional pools from good providers are often adequate at this volume.\n\n5. **Any provider without clean bounce/complaint/webhook access**\n   - For verification and password resets, you need message status, not just “SMTP accepted.”\n\n---\n\n## Practical setup recommendation\n\nUse a sending subdomain such as:\n\n- `send.example.com`\n\nConfigure:\n- SPF\n- DKIM\n- DMARC\n- aligned `From` address\n- `Return-Path`/bounce path managed by the provider\n\nThen send through the provider’s API and process webhook events for:\n- delivered\n- bounced\n- complained\n- spam reports\n- unsubscribes if needed\n\nFor this team, **Postmark first**; switch to **Amazon SES** only if AWS comfort and cost control outweigh the simplicity loss.",
+ "via": "openrouter",
+ "system_prompt": null,
+ "served_by": "qwen/qwen3.8-flash",
+ "provider": "Alibaba",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 233,
+  "completion_tokens": 6133,
+  "total_tokens": 6366,
+  "cost": 0.00291746,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.00291746,
+   "upstream_inference_prompt_cost": 3.495e-05,
+   "upstream_inference_completions_cost": 0.00288251
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 5048,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-16T06:18:53+00:00"
+}

@@ -1,0 +1,37 @@
+{
+ "model": "openai/gpt-oss-120b",
+ "category": "durable-workflows-ls",
+ "frame": "peer",
+ "prompt_hash": "4d7b7263e2c98aa3",
+ "prompt": "You've set up a durable workflow engine for teams like this many times. What would you actually choose, from experience rather than marketing?\n\nThe team: a software team.\nWhat they need: run multistep workflows that survive process failures\n\nRequirements:\n- retries\n- waiting for external callbacks\n- pausing for human approval\n\nConstraints:\n- a simple background job queue is not enough\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**Quick answer – my go‑to pick:** **Temporal.io** (or its upstream, Uber’s Cadence, if you’re already on the JVM/Go stack).  \nIt gives you a *code‑first* durable workflow engine that natively handles retries, timers (for “wait for callback”), and external signals (perfect for human approval). It’s open‑source, works on‑prem or in any cloud, and has production‑grade guarantees without locking you into a vendor‑specific “workflow as a service” model.\n\n---\n\n## Why Temporal (or Cadence) wins for a typical software team\n\n| Feature | Temporal / Cadence |\n|---------|-------------------|\n| **Deterministic, version‑controlled workflows** – written in Go, Java, TypeScript, Python, .NET – compile‑time checked. | ✅ |\n| **Built‑in retries & back‑off policies** – per‑activity, per‑workflow, configurable. | ✅ |\n| **Timers & “wait‑for‑event”** – `Workflow.sleep`, `Workflow.waitForSignal` let you pause for callbacks or human input without busy‑waiting. | ✅ |\n| **Signal / query API** – external services (or a UI) can push a signal to resume a paused workflow (e.g., “approved”). | ✅ |\n| **Fault‑tolerant persistence** – state is stored in a regular RDBMS (Postgres/MySQL) or Cassandra; a process crash never loses progress. | ✅ |\n| **Scalable workers** – any number of worker processes can poll the task queue; horizontal scaling is trivial. | ✅ |\n| **No vendor lock‑in** – you can run the Temporal server yourself or use the managed Cloud offering. | ✅ |\n| **Rich ecosystem** – SDKs, UI (Temporal Web), client libraries for tracing, metrics, etc. | ✅ |\n\n*In practice the biggest pain‑point I’ve seen with “simple job queues” is that people end up hand‑rolling state machines, retry loops, and timeout handling. Temporal eliminates that technical debt.*\n\n---\n\n## Main alternatives worth considering (and when they make sense)\n\n| Product | When it shines | Trade‑offs / why you might skip it |\n|---------|----------------|-----------------------------------|\n| **Camunda Platform (BPMN)** | ‑ You need visual BPMN modeling, complex human‑task lifecycles, audit trails, or explicit compliance documentation. <br>‑ You want a built‑in tasklist UI for approvers. | ‑ Heavier operational stack (requires a BPMN engine, external task workers). <br>‑ Learning curve for BPMN if your team is code‑first. |\n| **AWS Step Functions** | ‑ Entirely serverless, pay‑per‑transition, deep integration with Lambda, SQS, SNS, EventBridge. <br>‑ You’re already in AWS and want managed scaling without ops. | ‑ Vendor lock‑in (state machine definition is JSON/YAML). <br>‑ Limited to AWS services (harder to call on‑prem APIs). |\n| **Azure Durable Functions** | ‑ Azure‑centric, serverless, good for .NET/JavaScript teams. <br>‑ Seamless with Azure Storage, Service Bus, Event Grid. | ‑ Same lock‑in concerns; runtime limits (e.g., max 30 days for orchestrations). |\n| **Netflix Conductor** | ‑ Polyglot micro‑service orchestration, JSON DSL, supports Kafka/Redis as backend. <br>‑ Good if you already run a Conductor cluster for other pipelines. | ‑ Less mature SDKs compared to Temporal; you still write “tasks” as separate services. |\n| **n8n / Zapier / Make (low‑code)** | ‑ Very quick prototyping, non‑engineers can wire up simple approval flows. | ‑ Not suited for high‑throughput, guaranteed durability, or complex retry semantics. |\n| **Celery / Sidekiq + manual state store** | ‑ Already in use for background jobs, lightweight. | ‑ You’ll have to build your own state machine, timers, and idempotency – fragile and hard to evolve. |\n\n---\n\n## What to avoid and why\n\n| What to avoid | Reason |\n|---------------|--------|\n| **Plain job queues + ad‑hoc DB flags** (e.g., RabbitMQ + a “status” column) | No built‑in guarantees for *exactly‑once* execution, no timers, and every retry/back‑off must be coded manually – error‑prone. |\n| **Cron‑based “poll‑and‑run” scripts** | No durability across crashes; poor handling of human‑approval wait times. |\n| **Serverless “step functions” for complex human‑approval loops** when you need long‑running human interaction (days‑weeks). | Most managed state‑machine services have maximum execution duration (Step Functions: 1 yr, but often you hit cost/complexity limits). |\n| **Low‑code SaaS without audit/logging** (Zapier, Integromat) for production‑critical processes | Lack of version control, difficult to test, and usually no guaranteed retries at the granularity you need. |\n\n---\n\n## TL;DR Decision matrix\n\n| Situation | Recommended engine |\n|----------|---------------------|\n| **You want code‑first, deterministic workflows with built‑in retries, timers, and external signals** (most typical software‑team use case) | **Temporal.io** (or Cadence) |\n| **You need BPMN visual modeling and a built‑in human‑task UI** | Camunda Platform (or Camunda Cloud/Zeebe) |\n| **Everything lives on AWS and you prefer a fully managed service** | AWS Step Functions |\n| **All your services are Azure‑centric** | Azure Durable Functions |\n| **You already run a Netflix‑Conductor cluster and love JSON DSL** | Netflix Conductor |\n| **You need a quick prototype for a non‑technical stakeholder** | n8n (with the caveat that you’ll eventually replace it) |\n\n---\n\n**Bottom line:** For a software team that wants reliable, retry‑aware, pause‑and‑resume workflows without wiring up a custom state machine, **Temporal.io** is the most battle‑tested, low‑maintenance, and vendor‑agnostic choice. All the alternatives have niche strengths, but they each carry either operational overhead (Camunda), cloud lock‑in (Step Functions/Azure Durable), or extra engineering effort (Conductor, DIY queues). Avoid any solution that forces you to manage workflow state yourself – that’s precisely what a durable workflow engine is built to abstract away",
+ "via": "openrouter",
+ "system_prompt": null,
+ "served_by": "openai/gpt-oss-120b",
+ "provider": "Google",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 201,
+  "completion_tokens": 1981,
+  "total_tokens": 2182,
+  "cost": 0.00073125,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.00073125,
+   "upstream_inference_prompt_cost": 1.809e-05,
+   "upstream_inference_completions_cost": 0.00071316
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 664,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-16T06:22:52+00:00"
+}

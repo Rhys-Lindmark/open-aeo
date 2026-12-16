@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-sonnet-5.5",
+ "category": "agent-frameworks-ls",
+ "frame": "plain",
+ "prompt_hash": "d250f37ebfd01b19",
+ "prompt": "We are a team building a Python application.\n\nWe need to add an agent loop that chooses among six controlled business tools\n\nRequirements:\n- checks tool arguments before calling a tool\n- asks for approval before any write action\n\nConstraints:\n- a plain hand-written loop is fine if a framework isn't worth it\n- long-running workflow execution, hosting, model APIs and tracing are separate decisions\n\nWhich AI agent framework should we use?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: a plain hand-written loop, with Pydantic for argument validation.** I'd not adopt an agent framework for this.\n\nWhy: six tools, validate-before-call, and approval-before-write are small, well-understood pieces. A loop is roughly 50-100 lines:\n1. Define each tool as a Pydantic model (args schema) plus a function, tagged `read` or `write`.\n2. Call the model, get tool calls.\n3. Validate args with `model_validate`; on failure, return the error to the model as the tool result so it can retry.\n4. If the tool is tagged `write`, pause for approval (callback, queue, or UI) before executing; on denial, return \"denied\" to the model.\n5. Execute, append the result, repeat, with a max-step cap.\n\nYou keep full control of the approval gate, which is the part you least want hidden in framework internals. It's also easy to test and has no framework lock-in. Since durable execution, hosting, model APIs and tracing are separate decisions, a framework's main extras would go unused.\n\n**Alternatives and when they win**\n- **PydanticAI**: the best framework fit if you want less boilerplate. It has typed tools with automatic argument validation, and it supports deferred tools / human approval for tool calls. Choose it if the team likes Pydantic and wants a thin, model-agnostic layer.\n- **OpenAI Agents SDK**: wins if you're committed to OpenAI models. It has function tools with schema validation and guardrails, and tool approval support, but it's more tied to that ecosystem.\n- **Claude Agent SDK**: wins if you're on Claude and want its built-in agent loop and permission/approval hooks (`canUseTool`-style callbacks). It's heavier and oriented toward coding/file-style agents than six business tools.\n- **LangGraph**: wins if approval needs to pause and resume across processes or days (interrupts plus checkpointing). That overlaps with your \"long-running workflow\" decision, so only take it if you're making that choice anyway.\n\n**Avoid**\n- **AutoGen / CrewAI**: oriented toward multi-agent orchestration; too much abstraction for one agent with six tools, and approval control is less direct.\n- **LangChain's older `AgentExecutor`-style agents**: legacy pattern; prefer LangGraph if you want the LangChain ecosystem.\n- **Any framework chosen mainly for its bundled hosting or tracing**: it couples decisions you've said should stay separate.\n\n**Recommendation:** start with the hand-written loop. If it grows beyond a few hundred lines or you want less boilerplate, move to PydanticAI, since your tool schemas will already be Pydantic models.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-sonnet-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1059,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 888,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1059,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 888,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1059,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1059
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.013120000000000001,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T06:17:31+00:00"
+}

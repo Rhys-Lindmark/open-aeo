@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-opus-5.5",
+ "category": "llm-evals-ls",
+ "frame": "tradeoffs",
+ "prompt_hash": "60d268ecc6d24615",
+ "prompt": "Walk me through the tradeoffs and risks first, then recommend a LLM evaluation platform.\n\nContext: a team shipping an AI application.\nGoal: run repeatable offline regression evaluations before each release\n\nRequirements:\n- a versioned dataset\n- failures that can be inspected\n- comparisons between versions\n\nConstraints:\n- production tracing and generic test runners don't count unless they do this workflow\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "# LLM Evaluation Platform for Offline Regression Evals\n\n## Tradeoffs and risks\n\n- **Hosted vs. self-hosted.** Hosted SaaS is the fastest to adopt. It also means sending prompts, outputs and possibly customer data to a vendor. If you have data residency or PII constraints, that may push you to self-host.\n- **Lock-in.** Datasets, scorers and experiment history are hard to move between platforms. Prefer tools that:\n  - export datasets cleanly (JSONL/CSV),\n  - let you define scorers in your own code rather than only in the vendor's UI.\n- **Dataset versioning varies a lot.** Some platforms version datasets natively and pin each experiment to a dataset version. Others just let you edit a mutable table. Without pinning, you can't trust comparisons between releases.\n- **LLM-as-judge drift.** If the judge model or judge prompt changes, scores move even when your app didn't. Version your scorers and judge models alongside your datasets.\n- **Nondeterminism.** A single run per release produces noisy diffs. Plan for repeated trials or fixed seeds where possible, and set thresholds based on variance rather than exact matches.\n- **Cost and pricing model.** Per-seat, per-trace or per-span pricing can get expensive as your eval sets grow. Large judge-based evals also cost real model spend.\n- **Tracing-first products.** Many tools are mainly observability platforms with eval features added on. Check that the offline loop actually works end to end:\n  1. Run a pinned dataset version from CI.\n  2. Score the results.\n  3. Diff them against the last release.\n  4. Click into individual failures.\n\n## Recommendation\n\n**First choice: Braintrust.** It is built around exactly this loop:\n- versioned datasets,\n- \"experiments\" pinned to a dataset version,\n- side-by-side diffs between experiments that show regressions and improvements per test case,\n- drill-down into each failing row,\n- an SDK and CI integration (`braintrust eval`) for running before every release.\n\nScorers live in your own code (or its autoevals library), which limits lock-in. The main downsides are that it's commercial SaaS-first and that self-hosting is an enterprise option.\n\n## Alternatives and when they win\n\n- **LangSmith.** Best if you're already on LangChain or LangGraph. It has solid dataset versioning and tagging, plus experiment comparison views. It is less attractive if you're framework-agnostic.\n- **Langfuse.** Best if you need open source or self-hosting, for example for data residency or cost reasons. It has datasets, experiment runs and comparisons. Its comparison UX is less polished than Braintrust's, and you'll do more glue work.\n- **Arize Phoenix.** An open-source, self-hostable option with datasets and experiments. A good fit if you're already using Arize or OpenTelemetry-based tooling.\n- **Promptfoo.** Best if you want everything config-driven and stored in git, run from a CLI in CI. It also has strong red-teaming features. Dataset versioning comes from git rather than a managed dataset store. Its web viewer handles comparisons and failure inspection, but it's less of a shared team workspace.\n- **W&B Weave.** Best if your team already lives in Weights & Biases. It offers versioned datasets and evaluations with comparison views.\n\n## What I would avoid\n\n- **Humanloop.** It was sunset in 2025 after its team joined Anthropic, so don't build on it.\n- **Tracing-only tools** (for example Helicone, or plain OpenTelemetry dashboards). They're good for production monitoring but don't provide pinned-dataset regression runs and diffs between versions.\n- **Bare pytest or DeepEval without a results store.** Fine for unit-style assertions, but you'd be building the dataset versioning and comparison UI yourself. Confident AI, DeepEval's hosted layer, does address this and is a reasonable option if you like DeepEval's metrics.\n- **Vendor-locked evals such as OpenAI Evals.** Avoid them if you might switch model providers, since your regression history becomes tied to one vendor.\n\n**Caveat:** this space moves quickly, and my knowledge runs to mid-2026. Before committing, verify current pricing, self-hosting terms and any recent acquisitions.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-opus-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1042,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 1976,
+  "output_tokens_details": {
+   "thinking_tokens": 529
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1042,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 1976,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1042,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1042
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.047864000000000004,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T02:54:00+00:00"
+}

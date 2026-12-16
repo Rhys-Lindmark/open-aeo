@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-opus-5.5",
+ "category": "feature-flags-ls",
+ "frame": "tradeoffs",
+ "prompt_hash": "4d595be631a4fded",
+ "prompt": "Walk me through the tradeoffs and risks first, then recommend a feature flag platform.\n\nContext: a team running a SaaS application.\nGoal: manage feature flags\n\nRequirements:\n- flags evaluated on the server and in the client\n- staged rollouts\n- an emergency kill switch\n- an audit trail of changes\n\nConstraints:\n- static config storage and experiment analysis are separate capabilities\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## Tradeoffs and risks\n\n**1. Client-side evaluation exposes things.** Browser and mobile SDKs can leak flag names, variations, and sometimes targeting rules. Pick a platform where the client SDK gets only *evaluated results*, not the rules. Never gate security or entitlements on a client flag alone; enforce on the server too.\n\n**2. Kill-switch latency is the real test.** A kill switch only helps if it propagates quickly.\n- Streaming SDKs (SSE/websocket) update in about a second.\n- Polling SDKs can take 30–60 seconds or more.\n- Mobile apps may sit on stale values until they come back to the foreground.\n\nTest this before you rely on it.\n\n**3. Vendor outages.** Your app must not depend on the flag service being up.\n- You need local caching, sane coded defaults, and ideally a relay or proxy you run yourself.\n- Decide per flag whether it should fail open or fail closed.\n\n**4. Audit trail depth varies by tier.** Most vendors log changes. Retention, approval workflows, SSO/SCIM, and SIEM export are often limited to enterprise tiers. Check this against your compliance needs (e.g., SOC 2 change management).\n\n**5. Data and PII.** Targeting context such as user ID, email, or plan often goes to the vendor. Use hashed or minimal attributes, or self-host if that's a problem.\n\n**6. Pricing models diverge.** Vendors charge per seat, per monthly active user (MAU), per service connection, or per evaluation. Client-side MAU pricing can grow quickly for a B2C-heavy SaaS.\n\n**7. Lock-in and flag debt.** Wrap SDK calls behind **OpenFeature**, the CNCF standard API, so you can switch vendors later. Budget for stale-flag cleanup; platforms that flag stale code references help.\n\n**8. Your constraint helps.** Since config storage and experiment analysis are handled separately, don't pay for a bundled experimentation or stats suite. Optimize for flag delivery, governance, and reliability.\n\n## Recommendation\n\n**First choice: LaunchDarkly.**\n- Most mature server and client SDKs, with streaming updates for near-instant kill switches.\n- Percentage and ring-based rollouts, plus scheduled and guarded rollouts.\n- Detailed audit log, approval workflows, and a Relay Proxy for resilience.\n- Downside: it's the most expensive option, and the best governance features sit in higher tiers.\n\n## Alternatives and when they win\n\n- **Unleash:** open source, can be self-hosted, or bought as Enterprise. Wins when data residency, PII, or cost matter. Its Edge/Proxy design handles client-side evaluation safely. You trade away some polish, and you operate it yourself.\n- **Flagsmith:** open source, offered as SaaS or self-hosted. Has good audit logs and change requests. A middle ground between Unleash and LaunchDarkly.\n- **ConfigCat:** simple and cheap. Pricing is not per-MAU, and rules are evaluated locally. Wins for smaller teams. Its governance and approval features are lighter, and updates poll rather than stream by default, so the kill switch is slower.\n- **PostHog feature flags:** wins only if you already use PostHog. Otherwise it pulls you toward a bundled analytics suite you said you don't need.\n\n## What I'd avoid here\n\n- **Static config, environment variables, or deploy-time flags:** no runtime kill switch, no staged rollout, and the \"audit trail\" is just git history.\n- **A homegrown system:** caching, client delivery, propagation, and auditing are harder than they look, and it becomes permanent infrastructure you maintain.\n- **Firebase Remote Config or AWS AppConfig as the primary flag system:**\n  - Firebase Remote Config is client and mobile oriented, with weak server parity and governance.\n  - AppConfig is server-side only, with no first-class client SDK.\n- **Experimentation-first platforms bought just for flags** (Statsig, Optimizely, Amplitude Experiment, Harness FME / Split, GrowthBook): you'd pay for analysis you're getting elsewhere. Statsig's 2025 acquisition by OpenAI also adds roadmap uncertainty.\n\n**Bottom line:** use LaunchDarkly behind OpenFeature. Choose Unleash instead if self-hosting, cost, or PII is the deciding factor. Verify current pricing and tier features yourself, since they change often.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-opus-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1043,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 2005,
+  "output_tokens_details": {
+   "thinking_tokens": 486
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1043,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 2005,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1043,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1043
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.048451999999999995,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T02:54:28+00:00"
+}

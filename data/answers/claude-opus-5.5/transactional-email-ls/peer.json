@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-opus-5.5",
+ "category": "transactional-email-ls",
+ "frame": "peer",
+ "prompt_hash": "c61f1da3a7daf7a7",
+ "prompt": "You've set up a transactional email API for teams like this many times. What would you actually choose, from experience rather than marketing?\n\nThe team: a small team building a web app, with no existing cloud or email provider.\nWhat they need: send transactional email from code: account verification, password resets, invitations and task notifications\n\nRequirements:\n- about 20,000 messages a month at first\n- sending from their own domain\n- delivery, bounce and complaint events by API or webhook\n\nConstraints:\n- inbox hosting and marketing newsletters are separate decisions\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## First choice: **Postmark**\n\nFor password resets and verification emails, the main job is fast inbox placement. Postmark is the provider I've seen do this most reliably:\n\n- It's transactional-first. It separates transactional and broadcast traffic into different \"message streams,\" which keeps its shared IP reputation clean. That's the main reason it lands well.\n- Webhooks for delivery, bounce, spam complaint, open/click and subscription changes are simple and well documented. Bounces are classified for you, and the suppression list is handled automatically.\n- Domain setup (DKIM plus custom Return-Path for DMARC alignment) is guided and quick.\n- Support is responsive and staffed by people who understand email.\n- At 20k/month you'll pay roughly $25–40/month depending on plan. Check current pricing. It's more than the cheapest options, but small next to the cost of reset emails landing in spam.\n\n## Alternatives worth considering\n\n- **Resend**: wins if developer experience matters most, especially for a TypeScript/React team using React Email. The API, SDKs and webhooks are clean, and pricing is about $20/month for 50k. Deliverability has been fine in my experience, but its track record is shorter than Postmark's.\n- **Amazon SES**: wins on cost (about $2/month at 20k) and at high volume, or if you're likely to standardize on AWS anyway. The trade-offs:\n  - You must request production access to leave the sandbox.\n  - Bounce and complaint events need wiring through SNS or EventBridge.\n  - You handle suppression and reputation yourself.\n  - Support is minimal.\n  \n  For a team with no cloud yet, that's real overhead.\n- **Mailgun**: a reasonable middle ground if you want inbound email parsing or more routing control. Its pricing has been less predictable, though, and shared-pool quality varies.\n\n## What I'd avoid\n\n- **SendGrid (Twilio) on lower tiers**: shared IP pools have had reputation problems, support has gotten worse, and account suspensions with little explanation are common complaints. It's fine at scale with a dedicated IP, but not my pick here.\n- **Dedicated IPs at this volume**: 20k/month is too little to warm and sustain an IP's reputation. A well-managed shared pool will do better.\n- **Gmail/Workspace SMTP or your inbox host's SMTP relay**: you'll hit rate limits, get no proper bounce webhooks, and mix in risk to your inbox domain.\n- **Mixing marketing with transactional email**: even if you add newsletters later on the same provider, use a separate stream and ideally a subdomain (e.g. `mail.yourapp.com` vs `news.yourapp.com`). That way a bad campaign can't delay password resets.\n\n## Setup notes for any provider\n\n- Send from a subdomain.\n- Set up SPF, DKIM and DMARC. Start DMARC at `p=none` and tighten it later.\n- Turn on the bounce and complaint webhooks on day one, and stop sending to suppressed addresses in your app.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-opus-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1079,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 1275,
+  "output_tokens_details": {
+   "thinking_tokens": 259
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1079,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 1275,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1079,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1079
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.034140000000000004,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T06:16:00+00:00"
+}

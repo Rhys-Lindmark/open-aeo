@@ -1,0 +1,37 @@
+{
+ "model": "qwen/qwen3.8-flash",
+ "category": "vector-databases-ls",
+ "frame": "if-then",
+ "prompt_hash": "2e85a3eba147b19b",
+ "prompt": "I'm advising a team building a knowledge-base application. They need to store and query document embeddings with metadata\n\nRequirements:\n- persistent indexed retrieval\n- filtered nearest-neighbor queries\n- updates to stored documents\n\nConstraints:\n- the embedding model is a separate choice\n- an indexing library counts only with a plan for persistence, updates and filtering\n\nUnder what conditions would you pick each serious vector database option, and which one fits this team best as described?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: Qdrant** — self-hosted or managed cloud.\n\nFor a knowledge-base app whose main jobs are **persistent ANN + metadata-filtered search + document updates**, Qdrant is the safest default. It gives you:\n\n- persistent HNSW vector indexes,\n- payload/metadata indexes for filtered nearest-neighbor queries,\n- upsert/delete/update semantics,\n- sparse + dense hybrid search if needed,\n- a good middle ground between operational simplicity and scalability.\n\nIf the team already runs PostgreSQL and the corpus is not huge, I would make an exception and use **pgvector** instead.\n\n## When I would pick each major option\n\n| Option | Pick it when | Main win |\n|---|---|---|\n| **Qdrant** | You want a dedicated vector DB, self-hosted or cloud, with strong metadata filtering and update support. | Default production-ready choice for filtered ANN. |\n| **pgvector** | You already use PostgreSQL, need transactional joins/ACLs, and corpus is small-to-moderate, e.g. tens/hundreds of millions max, not extreme QPS. | One database for app + embeddings; operational simplicity. |\n| **Milvus / Zilliz Cloud** | You need massive scale, distributed collections, partitioned multi-tenant workloads, DiskANN/IVF-style indexing. | Best for very large vector corpora. |\n| **Weaviate** | You want built-in hybrid search, GraphQL, multimodality, rerankers, modules, and a developer-friendly schema. | Strong product surface beyond raw ANN. |\n| **Pinecone** | You want fully managed, no-ops vector search and can accept cost/vendor lock-in. | Lowest operational burden. |\n| **Elasticsearch / OpenSearch** | You already run it for search, need BM25 + vector + aggregations/filters, and want keyword and semantic search in one system. | Best when vector search is one feature inside a broader search stack. |\n| **Vespa** | You need a full retrieval/ranking/search platform, not just ANN, with strong hybrid ranking, filtering, and production control. | Extremely capable for advanced search/retrieval systems. |\n| **Chroma / LanceDB** | Prototyping, local/embedded use, smaller workloads, or controlled internal tools. | Fast path for MVPs. |\n\n## Alternatives worth considering\n\n- **pgvector** wins if the team already has Postgres and the knowledge base is moderate in size. It avoids another operational system.\n- **Milvus** wins when you have serious scale and can run or buy the operational stack.\n- **Weaviate** wins if you want an opinionated hybrid search platform rather than a minimal ANN store.\n- **Pinecone** wins if “do not run infrastructure” is the top constraint and cost/lock-in are acceptable.\n- **Elasticsearch/OpenSearch** wins if keyword search, filtering, aggregations, and vector search must live together.\n\n## What I would avoid here\n\n- **Avoid raw FAISS, HNSWlib, Annoy, ScaNN, or DiskANN as the primary store** unless the team is prepared to build:\n  - persistence,\n  - delete/upsert semantics,\n  - metadata indexes,\n  - index rebuild/compaction,\n  - query filtering.\n  \n  Those libraries are not enough for this requirement set without a real database layer.\n\n- **Avoid choosing a vector DB because it bundles an embedding model.** The embedding model is a separate decision; the store should be chosen for indexing, filters, updates, and operations.\n\n- **Avoid Chroma as the main production store** if you need reliable persistence, scaling, updates, and filtered ANN. It is fine for prototypes.\n\n- **Avoid Elasticsearch/OpenSearch if the workload is pure ANN at large scale** and you do not otherwise need the search platform.\n\n- **Avoid Pinecone if self-hosting, cost control, or deep metadata update behavior matters more than zero ops.**\n\n**Bottom line:** For this team as described, I would choose **Qdrant**, unless they are already PostgreSQL-centric, in which case **pgvector** is the first alternative to strongly consider.",
+ "via": "openrouter",
+ "system_prompt": null,
+ "served_by": "qwen/qwen3.8-flash",
+ "provider": "Alibaba",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 212,
+  "completion_tokens": 4511,
+  "total_tokens": 4723,
+  "cost": 0.00215197,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.00215197,
+   "upstream_inference_prompt_cost": 3.18e-05,
+   "upstream_inference_completions_cost": 0.00212017
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 3609,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-16T06:18:45+00:00"
+}

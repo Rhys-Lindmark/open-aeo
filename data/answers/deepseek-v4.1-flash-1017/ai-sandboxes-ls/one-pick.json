@@ -1,0 +1,37 @@
+{
+ "model": "deepseek/deepseek-v4.1-flash-1017",
+ "category": "ai-sandboxes-ls",
+ "frame": "one-pick",
+ "prompt_hash": "838a950f1cfce47e",
+ "prompt": "If you could recommend only one sandbox for running AI-generated code to a team building an AI application, with no existing cloud commitment., which would it be?\n\nThey need to run untrusted, model-written Python code on uploaded (synthetic) tabular data\n\nRequirements:\n- runs of up to five minutes\n- temporary files and common Python packages\n- up to ten runs at the same time\n- code never sees production credentials\n- outbound network access the team can control\n\nConstraints:\n- no GPU or long-lived interactive session needed\n- low operating effort\n- the agent framework is a separate decision\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: E2B (cloud sandboxes).** It is the closest fit for model-written Python: ephemeral microVM sandboxes, Python SDK, file upload/download for CSVs, `pip install` for common packages, per-run timeout (set 5 minutes), and easy parallel creation of ~10 sandboxes. Run each job in a fresh sandbox with no secrets injected; use its network/egress controls to deny by default and allow only PyPI/your approved endpoints. Low ops and pay-as-you-go; no cluster or VPC buildout for the basic case.\n\n**Main alternatives**\n- **Modal Sandboxes**: wins if you need custom container images, more resource control, longer jobs, or already use Modal. Slightly more container/platform setup than E2B.\n- **Google Cloud Run (gVisor) / Cloud Run jobs or AWS Fargate**: wins if you already have cloud guardrails and need VPC/firewall-level egress control and IAM. More packaging and ops work.\n- **Daytona / self-hosted E2B / Piston**: wins only if self-hosting or open source is mandatory; you own more security and operations.\n\n**Avoid**\n- Running model code via `exec`/`eval`, LangChain/Python code-executor helpers, Jupyter kernels, or a shared Docker host/VM.\n- Agent-framework built-in code interpreters as the security boundary — the framework is a separate decision.\n- Notebook/Colab/Replit-style long-lived sessions.\n- Cloudflare Workers/Pyodide for this use case; Python package/filesystem compatibility is poor.\n- AWS Lambda as the primary sandbox unless dependencies are pre-baked and runs are simple; arbitrary `pip install`, temp files, and egress control get awkward.\n\nCaveat: validate E2B’s current egress allowlist/deny granularity against your security policy. If you need VPC-firewall-level control, Cloud Run/Fargate wins.",
+ "via": "openrouter",
+ "system_prompt": null,
+ "served_by": "deepseek/deepseek-v4.1-flash-1017",
+ "provider": "ModelRun",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 207,
+  "completion_tokens": 3669,
+  "total_tokens": 3876,
+  "cost": 0.00103974,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.00103974,
+   "upstream_inference_prompt_cost": 1.242e-05,
+   "upstream_inference_completions_cost": 0.00102732
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 3256,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-16T06:19:44+00:00"
+}

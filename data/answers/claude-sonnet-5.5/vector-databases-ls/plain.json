@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-sonnet-5.5",
+ "category": "vector-databases-ls",
+ "frame": "plain",
+ "prompt_hash": "0c6e0386fc4538ce",
+ "prompt": "We are a team building a knowledge-base application.\n\nWe need to store and query document embeddings with metadata\n\nRequirements:\n- persistent indexed retrieval\n- filtered nearest-neighbor queries\n- updates to stored documents\n\nConstraints:\n- the embedding model is a separate choice\n- an indexing library counts only with a plan for persistence, updates and filtering\n\nWhich vector database should we use?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: PostgreSQL with pgvector (pgvector HNSW index).**\n\nWhy it fits your requirements:\n- **Persistent indexed retrieval:** Data lives in normal Postgres tables with WAL, backups, and replication. HNSW and IVFFlat indexes are persisted.\n- **Filtered nearest-neighbor:** Metadata sits in ordinary columns, so you use SQL `WHERE` clauses, joins, and JSONB. Recent pgvector versions have iterative index scans, which fix the old problem of restrictive filters returning too few results. Partial indexes and partitioning help for high-selectivity filters.\n- **Updates:** Standard `UPDATE`/`DELETE` with transactions. Metadata and embedding change atomically, with no sync layer between a separate store and your source of truth.\n- Embedding model stays independent: just a `vector(n)` column. Changing models means a new column or table and a re-index.\n\n**Alternatives and when they win**\n- **Qdrant:** Best if you outgrow Postgres (tens to hundreds of millions of vectors) or need heavy filtered search with strong performance. Its payload indexing and filter-aware HNSW are among the best. Self-host or managed cloud.\n- **Weaviate:** Wins if you want hybrid (BM25 + vector) search and built-in modules in one product.\n- **Elasticsearch/OpenSearch:** Wins if you already run it and need strong keyword search combined with vector search and filters.\n- **Pinecone:** Wins if you want fully managed, zero-ops, and accept vendor lock-in and cost.\n- **Milvus:** Wins at very large scale (billions of vectors) with a team willing to operate it.\n- **pgvectorscale / VectorChord (Postgres extensions):** Wins if you stay on Postgres but need better performance at larger scale.\n\n**Avoid**\n- **Bare indexing libraries (FAISS, hnswlib, Annoy) as the main store**, unless you build persistence, update/delete handling, and metadata filtering yourself. Annoy is immutable after build, and FAISS/hnswlib have weak delete and filter support. That's a lot of custom engineering to reproduce what a database gives you.\n- **Chroma** for production-critical use: fine for prototypes, but less proven operationally at scale than the options above.\n- **In-memory-only setups** (e.g., default in-memory modes of lightweight stores) since they fail your persistence requirement.\n\n**Decision rule:** Start with pgvector. Move to Qdrant if you pass roughly 10–50M vectors, filtered-query latency becomes a problem, or you need dedicated vector-search scaling independent of your relational database.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-sonnet-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1043,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 907,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1043,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 907,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1043,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1043
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.013246,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T06:18:56+00:00"
+}

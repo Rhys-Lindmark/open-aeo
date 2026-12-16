@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-opus-5.5",
+ "category": "durable-workflows-ls",
+ "frame": "one-pick",
+ "prompt_hash": "435e560b6320195f",
+ "prompt": "If you could recommend only one durable workflow engine to a software team., which would it be?\n\nThey need to run multistep workflows that survive process failures\n\nRequirements:\n- retries\n- waiting for external callbacks\n- pausing for human approval\n\nConstraints:\n- a simple background job queue is not enough\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: Temporal** (self-hosted or Temporal Cloud).\n\nIt covers all three requirements directly. Retry policies are built into every activity call. External callbacks are handled with Signals, Updates, or async activity completion. Human approval is a workflow that waits on a signal, with a durable timer as a timeout, and that wait can last days or months. Workflow state is event-sourced, so a crashed worker resumes exactly where it stopped. It has mature SDKs (Go, Java, TypeScript, Python, .NET), strong visibility tooling, and the largest production track record in this category. The main costs are a learning curve (deterministic workflow code and versioning discipline) and real ops weight if you self-host. Temporal Cloud removes most of the ops weight.\n\n**Alternatives and when they win**\n- **AWS Step Functions**: Best if you're all-in on AWS and want zero infrastructure. Callbacks use `.waitForTaskToken`, and approvals are a native pattern. The downsides are that workflows are written in JSON/YAML (ASL), local testing is clunky, and costs rise with high step counts.\n- **Restate**: Lighter to operate than Temporal, with a single binary and low latency. It has durable promises and awakeables for callbacks and approvals. It's a good fit for smaller teams who want Temporal-like semantics without running a cluster. Its ecosystem is younger.\n- **DBOS** (or Postgres-backed libraries such as Hatchet): Best if you want durability as a library on top of the Postgres you already run, with no new service. It works well at moderate scale.\n- **Inngest**: Best for serverless or TypeScript-heavy teams. `step.waitForEvent` handles callbacks and approvals with very little setup. It ties you more closely to its platform.\n- **Azure Durable Functions** or **Google Cloud Workflows**: The equivalents of Step Functions if you're committed to those clouds.\n\n**Avoid**\n- **Celery, Sidekiq, BullMQ, or plain SQS**: These are job queues. You'd end up hand-building state machines, callback correlation, and resumable waits, which means rebuilding a workflow engine badly.\n- **Airflow, Dagster, or Prefect**: These are built for batch and data pipelines. They're poor at event-driven, long-lived, per-entity workflows that wait on humans or webhooks.\n- **Camunda or other BPMN suites**: Only choose these if business analysts truly need to author BPMN diagrams. Otherwise they're heavyweight and developer-unfriendly.\n- **Netflix Conductor (OSS) or Cadence**: Both work, but momentum and community have shifted. Conductor is now mainly carried by Orkes, and Cadence is Temporal's predecessor. Pick Temporal instead.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-opus-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1003,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 938,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1003,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 938,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1003,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1003
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.026792,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T06:16:27+00:00"
+}

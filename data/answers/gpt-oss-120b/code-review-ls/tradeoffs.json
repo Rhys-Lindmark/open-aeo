@@ -1,0 +1,37 @@
+{
+ "model": "openai/gpt-oss-120b",
+ "category": "code-review-ls",
+ "frame": "tradeoffs",
+ "prompt_hash": "725c59a46a581777",
+ "prompt": "Walk me through the tradeoffs and risks first, then recommend a AI code review tool.\n\nContext: a US team opening about 100 pull requests a month in Python and TypeScript.\nGoal: add automated code review\n\nRequirements:\n- actionable findings\n- awareness of repository context\n- little noise\n\nConstraints:\n- $500 per month or less\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**1. Trade‑offs & Risks of “AI‑powered” code review**\n\n| Trade‑off | What it means for you | Typical risk if ignored |\n|-----------|----------------------|--------------------------|\n| **Precision vs. coverage** | More aggressive models catch subtle bugs but generate more “noise” (false‑positives, style nitpicks). | Developers start ignoring the bot → loss of trust. |\n| **Context awareness** | Good tools ingest the whole repository (dependency graph, type‑info, recent changes). | Without it the tool flags perfectly valid patterns or misses cross‑module bugs. |\n| **Speed & CI impact** | AI runs in a separate step; heavy models can add 2–5 min to the PR pipeline. | Longer feedback loop can slow PR merges and increase queue time. |\n| **Security & data‑privacy** | Some services send your code to a hosted LLM (e.g., OpenAI) for analysis. | Proprietary or credential‑hard‑coded code could leak; compliance concerns (FedRAMP, SOC2). |\n| **Cost predictability** | Pricing is often “per‑scan” or “per‑developer”. | Unexpected spikes when PR volume spikes (e.g., hotfix sprint). |\n| **Vendor lock‑in / model freshness** | Vendors fine‑tune models on their own data. | You may be stuck on an older model that doesn’t understand new language features (e.g., TS 5.x). |\n| **Actionability** | Tools should surface a concise, fix‑or‑reject suggestion (e.g., “use `await` on this promise”). | Vague comments (“Consider refactoring”) produce more discussion than resolution. |\n\n**2. First‑choice recommendation (under $500/mo)**  \n\n### **DeepSource – “AI‑enhanced reviews”**  \n- **Why it fits**  \n  - **Language support**: Native Python & TypeScript parsers; same engine for both.  \n  - **Repository context**: Runs after the CI build, has access to compiled artefacts, type‑info, and the full dependency graph.  \n  - **Actionable findings**: Issues are categorized (bug, security, performance, style) and include a one‑click “apply fix” patch when possible.  \n  - **Low noise**: Thresholds can be tuned per‑repo; default config already skips “nit‑picks” for most teams.  \n  - **Pricing**: “Team” tier = $9 per developer/month (minimum 10 devs). For a 10‑person team it’s $90/mo, well under the $500 ceiling, with unlimited PR scans.  \n  - **Integrations**: GitHub, GitLab, Bitbucket, Azure Repos – adds a review comment automatically on each PR.  \n\n- **Implementation**  \n  1. Install the DeepSource GitHub Action (≈30 s).  \n  2. Enable the “AI‑review” feature in the UI (single toggle).  \n  3‑4. Adjust the “severity” sliders after a few weeks to achieve the desired signal‑to‑noise ratio.  \n\n**3. Main alternatives worth considering**  \n\n| Product | Strengths (when it wins) | Approx. cost ≤ $500/mo | Comments |\n|---------|--------------------------|------------------------|----------|\n| **Snyk Code (AI‑augmented static analysis)** | Security‑first focus, excellent for third‑party dependency vulns; built‑in VS Code extension for instant feedback. | $8‑$12 per dev/month (Enterprise tier up to 50 devs ≈ $400) | Choose if you need deeper SCA + IaC scanning alongside PR reviews. |\n| **Amazon CodeGuru Reviewer** | Tight integration with AWS pipelines, good for Java / Python; costs per 1 000 lines scanned (`$0.001` per line). | For 100 PRs × ~500 LOC ≈ $50/mo | Ideal if your infra is already AWS‑centric and you’re comfortable with per‑line pricing. |\n| **GitHub Advanced Security + Copilot X “review suggestions”** | Native to GitHub, combines CodeQL (static analysis) + AI chat to propose fixes; no extra vendor. | Included in GitHub Enterprise Cloud ($21 per user/mo). 10 devs = $210/mo. | Works best when you already pay for GitHub Enterprise; AI suggestions still less “context‑aware” than DeepSource. |\n| **CodiumAI “AI Test Generation & Review”** | Generates unit tests and surface hidden bugs; useful if you lack test coverage. | $30 per repo/mo (unlimited scans). 3‑4 repos ≈ $120/mo. | Pick when test‑generation is a priority; review findings are less comprehensive for style/maintainability. |\n| **Sourcegraph + Cody (AI assistant)** | Code‑search‑first, can comment on PRs with AI‑generated suggestions. | Free for public repos; “Enterprise” $10 per user/mo. | Good for large monorepos, but the AI is more “assistant” than strict reviewer → higher noise. |\n\n**4. What to avoid (and why)**  \n\n| Thing to avoid | Reason |\n|----------------|--------|\n| **Pure ChatGPT‑style bots that just paste generic “Consider refactoring” comments** | They lack repository context, produce excessive noise, and can expose proprietary code to OpenAI unless you run a self‑hosted LLM (which adds operational cost). |\n| **Tools that only run linters (e.g., ESLint, Flake8) without AI enrichment** | They’re cheap but miss the “actionable AI” insight you asked for; you’ll still need manual triage of many false‑positives. |\n| **Self‑hosted open‑source LLMs (e.g., LLaMA, Mistral) for PR review** | The engineering effort to embed them in CI (indexing the repo, prompt engineering) often exceeds the $500 budget; also you’ll be stuck with a static model that quickly becomes outdated. |\n| **Very high‑cost “enterprise‑grade” AI review suites (e.g., DeepInstinct, CodeIntelligence) unless you need compliance certifications** | They easily exceed the budget and add unnecessary complexity for a 100‑PR/month team. |\n| **Per‑scan pricing models with unpredictable volume (e.g., some “pay‑as‑you‑go” SaaS)** | A burst of hot‑fix PRs can push you past $500 quickly; you’d lose cost predictability. |\n\n---\n\n### TL;DR Recommendation\n**Deploy DeepSource (AI‑enhanced reviews)** as the primary automated reviewer. It meets all your core requirements—actionable, context‑aware, low‑noise feedback—while staying comfortably under your $500/month ceiling. Keep **Snyk Code** on standby for deeper security needs, and consider **Amazon CodeGuru** only if you’re already deep in AWS and want per‑line cost control. Avoid generic LLM bots, pure linters, and high‑priced enterprise‑only suites.",
+ "via": "openrouter",
+ "system_prompt": null,
+ "served_by": "openai/gpt-oss-120b",
+ "provider": "Amazon Bedrock",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 190,
+  "completion_tokens": 2166,
+  "total_tokens": 2356,
+  "cost": 0.0013281,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0013281,
+   "upstream_inference_prompt_cost": 2.85e-05,
+   "upstream_inference_completions_cost": 0.0012996
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-16T06:24:02+00:00"
+}

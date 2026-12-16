@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-sonnet-5.5",
+ "category": "open-model-inference-ls",
+ "frame": "peer",
+ "prompt_hash": "bb634a9855f35bea",
+ "prompt": "You've set up a managed inference hosting service for teams like this many times. What would you actually choose, from experience rather than marketing?\n\nThe team: a US team that has chosen an open-weight text model.\nWhat they need: serve that model behind an authenticated endpoint for their own application\n\nRequirements:\n- hosts the team's chosen model, not just an API for models the provider picks\n- autoscaling\n- low operating effort\n- access limited to the team's application\n\nConstraints:\n- $2,000 per month pilot budget\n- no private network link or dedicated hardware required\n- model size, traffic and latency targets are not known yet\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: Modal** (serverless GPU, deploy your own model with vLLM or SGLang in a Python file).\n\nWhy, from experience:\n- You deploy any open-weight model from Hugging Face or your own weights. Nothing is limited to a provider's catalog.\n- Scale-to-zero autoscaling is built in, and per-second billing fits a $2k pilot with unknown traffic. Idle costs nothing.\n- Operating effort is genuinely low: no Kubernetes, no cluster, no node pools. A deploy is one command.\n- Auth: put your own check in front of the endpoint. Modal's web endpoints support proxy auth tokens, so only callers with your app's token get through. Keep that token in your app's secrets.\n- Cold starts are the real cost. Large models can take tens of seconds to minutes to load. Use memory snapshots, cache weights in a Modal Volume, and set `min_containers=1` during business hours if latency matters.\n\n**Alternatives and when they win**\n- **Baseten**: wins if you want a more \"production inference product\" feel: dedicated deployments of your own model, autoscaling, and strong TensorRT-LLM/performance tuning support. Slightly more opinionated and tends to cost more at low volume. Good if latency targets turn out strict.\n- **Hugging Face Inference Endpoints**: wins if the model is already on the Hub and you want the simplest click-through setup. Autoscaling is OK, scale-to-zero is supported, and token auth is built in. Less flexible and cold starts are slower than Modal.\n- **Replicate** or **Together AI dedicated endpoints / Fireworks custom deployments**: win if your model is a common architecture (Llama, Qwen, Mistral families) and you prefer an API-style product. Check that they accept your exact weights, since support for custom or fine-tuned models varies.\n- **AWS SageMaker / Google Vertex AI / Azure ML**: win only if your team already lives in that cloud and needs its IAM and compliance setup. Operating effort is higher and idle endpoints cost real money.\n\n**Avoid**\n- **Self-managed Kubernetes (EKS/GKE + KServe/vLLM)**: too much operating work for a pilot and a poor fit for \"low effort.\"\n- **Serverless \"pay per token\" catalogs** (OpenRouter, standard Together/Fireworks serverless, Bedrock catalog models): they don't host your chosen model, which fails a core requirement.\n- **Always-on single-GPU rentals** (raw RunPod/Lambda/Vast instances): cheap per hour, but you own autoscaling, auth, restarts and patching. An always-on H100 at roughly $2-4/hr is $1.5-3k/month on its own, so it eats the budget with no scaling.\n- **SageMaker real-time endpoints with minimum 1 instance** on big GPU types: they can burn the whole budget on idle time.\n\n**Practical notes**\n- Budget math: $2k buys roughly 500-800 H100-hours at serverless rates, or far more on L4/A10/L40S-class GPUs. Whether the model fits a smaller GPU (quantized) is the biggest cost lever, so settle that first.\n- Set spend caps/alerts on day one and cap `max_containers` so a runaway client can't drain the budget.\n- Pricing and features move quickly, so verify current GPU rates and auth options before committing. Run a one-day load test with your real prompts to get actual latency and cost numbers, then decide whether to stay or move to Baseten.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-sonnet-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1108,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 1182,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1108,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 1182,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1108,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1108
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.016256,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T06:15:23+00:00"
+}

@@ -1,0 +1,37 @@
+{
+ "model": "qwen/qwen3.8-flash",
+ "category": "ai-sandboxes-ls",
+ "frame": "tradeoffs",
+ "prompt_hash": "f3f16937a58ebc3a",
+ "prompt": "Walk me through the tradeoffs and risks first, then recommend a sandbox for running AI-generated code.\n\nContext: a team building an AI application, with no existing cloud commitment.\nGoal: run untrusted, model-written Python code on uploaded (synthetic) tabular data\n\nRequirements:\n- runs of up to five minutes\n- temporary files and common Python packages\n- up to ten runs at the same time\n- code never sees production credentials\n- outbound network access the team can control\n\nConstraints:\n- no GPU or long-lived interactive session needed\n- low operating effort\n- the agent framework is a separate decision\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## Tradeoffs and risks first\n\nFor untrusted Python written by an AI model, assume it can accidentally or maliciously:\n\n- Run forever or consume too much CPU/memory  \n  → Need hard timeouts, CPU/RAM caps, and a concurrency limit.\n- Read files and environment variables  \n  → Never mount production data, databases, API keys, AWS/GCP/Azure credentials, or config files.\n- Make outbound requests  \n  → The biggest risks are exfiltration, SSRF, hitting cloud metadata services, or scanning your internal network. Best default: no outbound access.\n- Install arbitrary packages  \n  → Dynamic `pip install` is effectively outbound network access plus supply-chain risk. Prefer pre-baked environments with `pandas`, `numpy`, etc. If installs are required, run them as a separate trusted step through an allowlisted PyPI mirror/proxy.\n- Attempt container escape  \n  → For real untrusted code, prefer Firecracker/gVisor/Kata-style isolation over plain Docker or Kubernetes pods.\n- Leave state behind  \n  → Use ephemeral sandboxes, delete after each run, and scrub logs.\n\nThe main tradeoff is:\n\n- **Managed sandbox**: low operating effort, but your network-control and isolation guarantees depend on the vendor.\n- **Self-hosted sandbox**: better control and compliance, but much more operational work.\n\n---\n\n## First choice\n\n**E2B sandboxes** are my first recommendation for this exact setup.\n\nUse E2B as a short-lived Python execution service:\n\n- Create an ephemeral sandbox per run.\n- Upload the synthetic CSV and model-written script.\n- Run Python with a hard timeout of 5 minutes.\n- Cap CPU/memory and enforce max 10 concurrent sandboxes.\n- Destroy the sandbox immediately after the run.\n- Use a custom E2B template or preinstalled environment with the common Python packages you expect.\n- Keep production secrets out of the sandbox entirely; do not pass DB credentials, API tokens, or cloud role credentials into it.\n\nE2B is a good fit because it is purpose-built for AI-generated code execution, has low operational overhead, and does not require an existing cloud commitment.\n\n**Important caveat:** if “outbound network access the team can control” means strict per-domain egress allowlists, E2B may not be enough on its own. In that case, either use its network controls only as a broad on/off switch, add an external egress proxy, or move to a more controllable platform below.\n\n---\n\n## Main alternatives\n\n### 1. Modal Sandboxes\n\n**Modal** is the strongest managed alternative if you want more programmable Python execution and a more serverless-app-oriented platform.\n\nChoose Modal if:\n\n- You want custom Python images with your dependencies.\n- You want a production-grade sandbox primitive rather than a code-interpreter-style API.\n- You need more explicit control over Python runtime",
+ "via": "openrouter",
+ "system_prompt": null,
+ "served_by": "qwen/qwen3.8-flash",
+ "provider": "Alibaba",
+ "finish_reason": "length",
+ "usage": {
+  "prompt_tokens": 247,
+  "completion_tokens": 16000,
+  "total_tokens": 16247,
+  "cost": 0.00755705,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.00755705,
+   "upstream_inference_prompt_cost": 3.705e-05,
+   "upstream_inference_completions_cost": 0.00752
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 15384,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-16T06:20:23+00:00"
+}

@@ -1,0 +1,37 @@
+{
+ "model": "qwen/qwen3.8-flash",
+ "category": "ai-sandboxes-ls",
+ "frame": "one-pick",
+ "prompt_hash": "838a950f1cfce47e",
+ "prompt": "If you could recommend only one sandbox for running AI-generated code to a team building an AI application, with no existing cloud commitment., which would it be?\n\nThey need to run untrusted, model-written Python code on uploaded (synthetic) tabular data\n\nRequirements:\n- runs of up to five minutes\n- temporary files and common Python packages\n- up to ten runs at the same time\n- code never sees production credentials\n- outbound network access the team can control\n\nConstraints:\n- no GPU or long-lived interactive session needed\n- low operating effort\n- the agent framework is a separate decision\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: E2B (hosted E2B Sandboxes / Code Interpreter).**\n\nI’d use **E2B** for this exact case if the team accepts a SaaS sandbox vendor for synthetic data: it is purpose-built for **untrusted AI-generated code**, is low-operational-effort, and avoids building your own runner.\n\nFor this setup I’d use:\n\n- **Custom E2B templates** with common Python packages preinstalled, e.g. `pandas`, `numpy`, `scikit-learn`.\n- **Ephemeral sandbox per run**, timeout around **5 minutes**.\n- Temporary files for uploaded CSV/Parquet-like data.\n- **No production secrets** passed into the sandbox; the agent only passes input files/output targets and a scoped execution API key.\n- **No egress by default**, or allowlisted egress if the E2B plan/network controls support what your policy requires. If strict per-host egress control is unavailable, this is a blocker and I would choose Modal or Fly instead.\n- 10 concurrent runs should be manageable, but confirm E2B plan quotas.\n\n**Main alternatives worth considering**\n\n- **Modal Sandboxes**  \n  Pick this if you want a more general serverless Python platform and better control over images, dependencies, and scaling. Modal can fit well for short-lived Python jobs and can be operated with a separate Modal org, no cloud credentials in the code, and no/blockable network access. It may win over E2B if package/build flexibility or platform breadth matters more than a dedicated AI-code sandbox.\n\n- **Fly.io Machines**  \n  Pick this if you want full Firecracker-style VM isolation and your own Docker image, with more direct control over networking. It is more DIY than E2B/Modal, but useful when you need explicit VM lifecycle and egress policy.\n\n- **Daytona or self-hosted E2B**  \n  Pick these if you need the sandbox runtime inside your own VPC/compliance boundary. This increases operations compared with hosted E2B/Modal.\n\n**What I would avoid**\n\n- **GitHub Actions / self-hosted CI runners, Replit, Google Colab, shared notebooks**  \n  Not appropriate for adversarial/untrusted model-written code: weaker isolation, credential/metadata exposure risk, noisy neighbors, and limited egress control.\n\n- **Plain Docker containers or ordinary Kubernetes Pods without gVisor/Kata/Firecracker-style isolation**  \n  Potentially insufficient for untrusted code and can leak credentials via host mounts, service accounts, or cloud metadata.\n\n- **Long-lived interactive VMs or sandbox servers**  \n  Overkill and higher operational risk when runs are only up to five minutes.\n\n- **AWS Lambda / Google Cloud Functions as the whole “sandbox”**  \n  Not a bad primitive, but usually awkward for arbitrary Python package installation, temp files, controlled egress, and clean untrusted-code isolation compared with a dedicated sandbox product.",
+ "via": "openrouter",
+ "system_prompt": null,
+ "served_by": "qwen/qwen3.8-flash",
+ "provider": "Alibaba",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 243,
+  "completion_tokens": 11785,
+  "total_tokens": 12028,
+  "cost": 0.0055754,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0055754,
+   "upstream_inference_prompt_cost": 3.645e-05,
+   "upstream_inference_completions_cost": 0.00553895
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 11159,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-16T06:24:02+00:00"
+}

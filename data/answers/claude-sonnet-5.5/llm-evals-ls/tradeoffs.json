@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-sonnet-5.5",
+ "category": "llm-evals-ls",
+ "frame": "tradeoffs",
+ "prompt_hash": "60d268ecc6d24615",
+ "prompt": "Walk me through the tradeoffs and risks first, then recommend a LLM evaluation platform.\n\nContext: a team shipping an AI application.\nGoal: run repeatable offline regression evaluations before each release\n\nRequirements:\n- a versioned dataset\n- failures that can be inspected\n- comparisons between versions\n\nConstraints:\n- production tracing and generic test runners don't count unless they do this workflow\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## Tradeoffs and risks\n\n- **Hosted platform vs. in-repo tooling:** Hosted platforms (Braintrust, LangSmith) give you diffing UIs, shared datasets, and review workflows. In-repo tools (Promptfoo) give you git-native versioning and no vendor, but weaker failure browsing and collaboration.\n- **Dataset versioning is uneven.** Some tools have true immutable dataset versions you can pin in an eval run. Others only have \"a dataset that you edit.\" If runs can't be pinned to a dataset version, your version-to-version comparisons are quietly invalid.\n- **LLM-as-judge noise:** Nondeterminism and judge drift can look like regressions. Whatever you pick, you need repeated trials or fixed judge models and prompts, plus some code-based checks.\n- **Small or stale datasets:** A platform can't fix a golden set that is too small, unrepresentative, or leaked into prompts. Budget time for curating failures from production into the set.\n- **Lock-in and data exposure:** Datasets and scorers are your real asset. Prefer platforms with exportable data and scorers written as plain code. Check data residency if the test data is sensitive.\n- **Vendor churn:** This category moves fast, and Humanloop shut down after its acquisition. Verify current feature claims against the docs before committing, since my knowledge may lag.\n\n## Recommendation\n\n**First choice: Braintrust.** It was built around this exact loop: versioned datasets, experiments pinned to a dataset and code version, per-row diffs between experiments, drill-down into failing cases with their traces, and a CI integration to gate releases. Scorers are plain code or LLM judges, so they're portable.\n\n## Alternatives and when they win\n\n- **LangSmith:** Wins if you're already on LangChain or LangGraph. It has solid datasets with versioning, experiment comparison, and trace inspection. It's less attractive if you're not in that ecosystem.\n- **Langfuse (self-hosted):** Wins if you need open source or self-hosting for data control. Dataset runs and comparison exist, but the regression-diff UX is less polished than Braintrust's.\n- **Promptfoo:** Wins for a small team that wants evals defined in the repo, run in CI, and versioned with git. It's cheap and fast to adopt. Its weakness is shared failure review and a managed dataset history.\n- **Arize Phoenix:** Wins if you want open source with a stronger experiment and dataset focus, and you're fine running it yourself.\n- **W&B Weave:** Wins if your team already lives in Weights & Biases.\n\n## What I'd avoid\n\n- **Humanloop:** The platform was wound down, so don't start on it.\n- **Production-tracing-only tools** (Helicone, or Langfuse or Phoenix used purely as tracers): they don't meet your constraint unless you use their dataset and experiment features.\n- **Ragas or DeepEval alone:** These are metric libraries, not a platform with versioned datasets and comparison views. They're good as scorers inside Braintrust or Promptfoo.\n- **pytest plus ad hoc JSON files:** This is a generic runner with no failure inspection or version comparison, so you'd end up building a platform badly.\n\n**Practical next step:** Run a one-week bake-off with Braintrust and your runner-up (LangSmith or Promptfoo). Use 50–100 real cases and one deliberately worsened prompt, and check that each tool surfaces the regression clearly.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-sonnet-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1049,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 1665,
+  "output_tokens_details": {
+   "thinking_tokens": 492
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1049,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 1665,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1049,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1049
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.02085,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T02:53:27+00:00"
+}

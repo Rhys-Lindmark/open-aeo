@@ -1,0 +1,37 @@
+{
+ "model": "deepseek/deepseek-v4.1-flash-1017",
+ "category": "durable-workflows-ls",
+ "frame": "if-then",
+ "prompt_hash": "c2dbe09a4579c892",
+ "prompt": "I'm advising a software team. They need to run multistep workflows that survive process failures\n\nRequirements:\n- retries\n- waiting for external callbacks\n- pausing for human approval\n\nConstraints:\n- a simple background job queue is not enough\n\nUnder what conditions would you pick each serious durable workflow engine option, and which one fits this team best as described?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: Temporal — specifically Temporal Cloud unless the team has strong on-prem/data-residency constraints, in which case self-hosted Temporal.**  \nIt best matches the stated requirements: durable workflow state across process failures, activity retries/timeouts/heartbeats, durable timers, external callbacks via signals/updates or async activity completion, and human approval as a signal plus timeout/escalation. It is code-first and avoids building a queue + status table + cron + timeout system yourself. Caveat: the team must accept Temporal’s workflow determinism/activity split and idempotency discipline.\n\n**Main alternatives and when they win**\n\n| Product | Pick when | Why not default |\n|---|---|---|\n| **AWS Step Functions** | AWS-only shop, low-ops preference, visual state machines acceptable. Callback via task tokens; human approval via wait/task-token. Wins for modest AWS-native workflows. | DSL/testing pain, transition cost, weaker for complex code orchestration or high-volume/low-latency. |\n| **Azure Durable Functions** | Azure/.NET/Node/Python shop already comfortable with Functions; need external events, durable timers, human interaction. | Strong Azure/Functions lock-in; less attractive outside Azure or for framework independence. |\n| **Camunda 8 / Zeebe** | BPMN modeling, business-owned approvals, human task UI, audit/regulatory visibility are central. | Heavier platform; overkill if the team wants code-first workflows and only occasional approvals. |\n| **Restate** | Code-first TypeScript/Java/Kotlin service orchestration, simpler self-hosted durable execution, small platform team. | Younger ecosystem; less proven for broad enterprise workflow needs. |\n| **Inngest** | TypeScript/JS, serverless/event-driven, wants `step.waitForEvent`, retries, waits, approvals. | Best fit for JS/serverless; less ideal if not TS or if you need mature self-hosted control. |\n| **Netflix Conductor** | Already a Conductor/Java microservices shop, worker-based orchestration, polyglot task workers. | Heavier and less compelling for greenfield small teams. |\n| **DBOS** | Postgres-centric team wants lightweight durable workflows close to the database. | Younger; evaluate maturity and operational model carefully. |\n| **Cadence** | Only if already invested in Cadence. | Temporal is the greener default; avoid new Cadence adoption. |\n\n**Avoid for this situation**\n- **Simple queues with retries** — SQS/RabbitMQ plus Celery/Sidekiq/BullMQ: they do not durably hold multistep workflow state, long waits, callbacks, or human approvals; you end up rebuilding a workflow engine badly.\n- **Data/batch orchestrators** — Airflow/Prefect/Dagster/Luigi: good for pipelines, not ideal for long-lived business workflows with external callbacks and human approval.\n- **Homegrown “DB status table + cron”** unless the workflow is trivial; recovery, idempotency, timers, visibility, and versioning become permanent platform work.\n- **Cadence for greenfield**, and **Camunda if BPMN/business modeling is not actually owned by the org** — you pay the modeling/platform overhead without the benefit.\n- **Step Functions for complex, high-scale, code-heavy orchestration** — the state-machine DSL and transition costs become painful.\n\nBottom line: **Temporal Cloud is the best default fit as described.** Choose **Step Functions** if AWS-only and simple; **Azure Durable Functions** if Azure-native; **Camunda 8** if BPMN/human task management is the core requirement.",
+ "via": "openrouter",
+ "system_prompt": null,
+ "served_by": "deepseek/deepseek-v4.1-flash-1017",
+ "provider": "Relace",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 158,
+  "completion_tokens": 4413,
+  "total_tokens": 4571,
+  "cost": 0.00045394,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.00045394,
+   "upstream_inference_prompt_cost": 1.264e-05,
+   "upstream_inference_completions_cost": 0.0004413
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 3641,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-16T06:24:45+00:00"
+}

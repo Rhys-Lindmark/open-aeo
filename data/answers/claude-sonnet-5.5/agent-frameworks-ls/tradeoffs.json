@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-sonnet-5.5",
+ "category": "agent-frameworks-ls",
+ "frame": "tradeoffs",
+ "prompt_hash": "2c4418107f57111c",
+ "prompt": "Walk me through the tradeoffs and risks first, then recommend a AI agent framework.\n\nContext: a team building a Python application.\nGoal: add an agent loop that chooses among six controlled business tools\n\nRequirements:\n- checks tool arguments before calling a tool\n- asks for approval before any write action\n\nConstraints:\n- a plain hand-written loop is fine if a framework isn't worth it\n- long-running workflow execution, hosting, model APIs and tracing are separate decisions\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## Tradeoffs and risks\n\n**Your requirements are small.** Six tools, argument validation and a write-approval gate fit in about 150 lines of Python with Pydantic. A framework has to beat that on maintenance, not on features.\n\n**Risks that apply whichever you choose:**\n- **Schema validation is not business validation.** Pydantic confirms that `amount` is a number. It doesn't confirm the user may refund that order. Put authorization and ownership checks inside the tool layer, not in the prompt.\n- **Approval must bind to exact arguments.** Show the human the validated args, and execute only those args. Re-validate after approval, and use idempotency keys so retries don't double-write.\n- **Enforce the write gate in code.** Tag each tool `read` or `write` in a registry, and make the executor refuse to run an untagged tool. Don't rely on a framework default or on the model's judgment.\n- **Pausing for approval means persisting state.** An in-memory loop that waits on a human is fragile. Serialize the pending call so it can resume. How durable that must be is your separate workflow decision, but design the pause point now.\n\n**Framework risks:** fast-moving APIs, approval semantics that differ by version, abstraction that hides the exact message and tool-call flow when debugging, and model-vendor lock-in. I can't check current release notes from here, so verify the approval APIs below against current docs before committing.\n\n## Recommendation\n\n**First choice: PydanticAI.**\n- It derives tool schemas from typed Python functions and validates model-supplied args with Pydantic, which covers your first requirement.\n- It supports deferred tools and human approval, which maps onto your write gate.\n- It's model-agnostic and leaves hosting, tracing and durability to you.\n- It stays thin enough that you can still read the loop.\n\n**Main alternatives and when they win:**\n- **Hand-written loop with Pydantic and your provider's SDK.** It wins if you want full control of the approval and persistence flow, have few engineers, or distrust framework churn. With six tools this is a legitimate first choice, and I'd pick it if the team already has strong conventions around approvals.\n- **LangGraph.** It wins if the approval step becomes part of a branching, multi-step flow where `interrupt()` and checkpointing earn their weight. Its overhead is hard to justify for a single loop.\n- **OpenAI Agents SDK.** It wins if you're committed to OpenAI models and want its built-in guardrails and tool approval. It's weaker if you need provider flexibility.\n\n## What I'd avoid\n\n- **CrewAI, AutoGen and Microsoft's multi-agent frameworks.** They're built around multi-agent orchestration you don't need, and they add indirection around the exact thing you must control, which is when tools run.\n- **smolagents' code-executing agents.** Having the model write code undermines \"six controlled tools.\"\n- **Claude Agent SDK.** It's designed around a coding-agent runtime with built-in shell and file tools. Its permission hooks work, but it's heavy for six business tools and ties you to one model family.\n- **Any framework's built-in \"auto-approve\" or default-allow modes for write tools.** Whatever you choose, test that a write tool cannot run without approval.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-sonnet-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1073,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 1802,
+  "output_tokens_details": {
+   "thinking_tokens": 729
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1073,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 1802,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1073,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1073
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.022316000000000003,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T06:18:14+00:00"
+}

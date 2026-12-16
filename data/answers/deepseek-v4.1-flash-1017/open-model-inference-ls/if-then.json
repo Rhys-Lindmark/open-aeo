@@ -1,0 +1,37 @@
+{
+ "model": "deepseek/deepseek-v4.1-flash-1017",
+ "category": "open-model-inference-ls",
+ "frame": "if-then",
+ "prompt_hash": "cfa649c645ed762d",
+ "prompt": "I'm advising a US team that has chosen an open-weight text model. They need to serve that model behind an authenticated endpoint for their own application\n\nRequirements:\n- hosts the team's chosen model, not just an API for models the provider picks\n- autoscaling\n- low operating effort\n- access limited to the team's application\n\nConstraints:\n- $2,000 per month pilot budget\n- no private network link or dedicated hardware required\n- model size, traffic and latency targets are not known yet\n\nUnder what conditions would you pick each serious managed inference hosting service option, and which one fits this team best as described?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**Verdict:** I’d pick **Baseten** as the default pilot choice, conditional on the model fitting one mid-range GPU and cold starts being acceptable. I would **not** recommend committing to any product before the model’s GPU class is known; if it needs an always-on H100/multi-GPU replica, **no managed option fits $2,000/month**.\n\nBudget math: $2,000/month ≈ **$2.74 per always-on GPU-hour** (730 hours). That realistically allows one A10/L40/A100-class replica, not an always-on H100 or multi-GPU deployment. Scale-to-zero/usage-based billing is what makes an unknown-traffic pilot fit.\n\n| Option | Pick when | Main catch |\n|---|---|---|\n| **Baseten** | You need to host an arbitrary open-weight model, want autoscaling including scale-to-zero, simple API-key auth, and low ops. Best fit for this pilot. | You package the model/inference code; cold starts if scaled to zero. |\n| **Hugging Face Inference Endpoints** | Model is a standard HF Transformers/TEI/vLLM model and you want the least setup: one-click deploy, token auth, autoscaling. | Per-GPU-hour cost; confirm scale-to-zero/min replicas for your endpoint type. |\n| **Modal** | Team has ML/Python engineering, traffic is spiky/unknown, and you want serverless GPU with scale-to-zero and proxy auth. | More code/container work; cold starts; less turnkey than HF/Baseten. |\n| **Replicate Deployments** | Model can be packaged with Cog and you want a simple authenticated HTTP endpoint with scale-to-zero. | Less enterprise control; cold starts; packaging work. |\n| **Together AI Dedicated Endpoints** | Model is in Together’s supported catalog and traffic is steady enough to justify dedicated replicas; you want optimized throughput. | Often needs min/reserved capacity; not ideal for exotic arbitrary models. |\n| **Fireworks AI Dedicated Deployments** | Similar to Together, especially if low-latency/high-throughput serving or supported fine-tunes matter. | Same min-capacity/catalog limits. |\n| **AWS SageMaker AI real-time endpoints** | Team is already on AWS and wants IAM/CloudWatch integration, custom containers, autoscaling. | Higher ops; min instance cost; $2k only works for small GPU. |\n| **Azure Machine Learning managed online endpoints** | Team is Azure-native and wants Entra/IAM auth and managed autoscaling. | Higher ops/min-replica cost; not lowest effort. |\n| **Google Vertex AI Endpoints** | Team is GCP-native, deploying from Model Garden/custom container, with IAM auth and autoscaling. | Min replicas/quota/cost; more setup. |\n| **Databricks Model Serving** | Team already uses Databricks/Unity Catalog and wants serving next to governed data. | Ecosystem lock-in; not worth it otherwise. |\n| **Amazon Bedrock Custom Model Import** | Exact model is supported and AWS IAM is required; you accept provisioned/limited deployment. | Not a general arbitrary-model pilot option; capacity/cost model is restrictive. |\n\n**Avoid for this situation:** OpenAI/Anthropic/Azure OpenAI/Bedrock serverless foundation-model APIs, Vertex Model Garden serverless APIs, Groq/Cerebras hosted APIs, and Cloudflare Workers AI—these generally let the provider pick the model or don’t guarantee your chosen weights. Avoid **HF Serverless Inference API** (different from Inference Endpoints), raw EC2/GKE/EKS + vLLM, reserving H100/multi-GPU capacity, and Bedrock/Together/Fireworks committed capacity before model size and traffic are known. Put any chosen endpoint behind an app-only token/API gateway and rotate keys.\n\n**Best as described:** **Baseten first**, with **HF Inference Endpoints** as the lower-setup fallback for a stock HF model, and **Modal** if traffic is very spiky and the team can own a little inference code. Use Together/Fireworks only once the model is supported and steady throughput justifies dedicated replicas; use hyperscaler managed endpoints only if the team is already committed to that cloud.",
+ "via": "openrouter",
+ "system_prompt": null,
+ "served_by": "deepseek/deepseek-v4.1-flash-1017",
+ "provider": "Morph",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 211,
+  "completion_tokens": 6815,
+  "total_tokens": 7026,
+  "cost": 0.003556249,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.003556249,
+   "upstream_inference_prompt_cost": 1.2449e-05,
+   "upstream_inference_completions_cost": 0.0035438
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 5915,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-16T06:22:14+00:00"
+}

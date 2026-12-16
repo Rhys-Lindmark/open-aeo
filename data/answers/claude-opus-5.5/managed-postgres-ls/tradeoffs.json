@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-opus-5.5",
+ "category": "managed-postgres-ls",
+ "frame": "tradeoffs",
+ "prompt_hash": "55a63fd19bfdc888",
+ "prompt": "Walk me through the tradeoffs and risks first, then recommend a managed database service.\n\nContext: a team launching a new production web application.\nGoal: choose a managed database service\n\nRequirements:\n- backups and recovery\n- separate development environments\n- little operational work\n- say which database engine it runs\n\nConstraints:\n- none stated\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## Tradeoffs and risks\n\n**Engine choice matters more than vendor.** For a typical web app, **PostgreSQL** is the safe default. It is relational, mature, supported by every major provider, and portable if you need to switch vendors later. MySQL is also fine. Picking a proprietary engine adds more lock-in risk than most teams need.\n\n**Main tradeoffs among managed services:**\n- **Low ops vs. control.** Serverless or developer-focused platforms (Neon, Supabase) handle almost everything but give you fewer tuning knobs. Cloud-provider databases (RDS, Cloud SQL) give you more control but expect you to manage networking, IAM, parameter groups, and upgrades.\n- **Dev environments.** The newer platforms offer *database branching*: instant copy-on-write clones for each developer or PR. With the traditional providers you usually run separate instances or restore snapshots, which is slower and costs more.\n- **Backups.** Every serious option offers automated backups and point-in-time recovery (PITR). The real differences are the retention window, which often depends on your plan tier, and whether you have actually tested a restore.\n- **Risks:**\n  - Vendor or ownership changes. Neon was acquired by Databricks in 2025.\n  - Cold-start latency on scale-to-zero compute.\n  - Surprise bills from usage-based pricing.\n  - Mistaking managed backups for a disaster recovery plan. Do a test restore before launch.\n\n## Recommendation\n\n**First choice: Neon (serverless PostgreSQL).**\n- Built-in branching gives you cheap, isolated dev, preview, and staging databases that stay in sync with production schema.\n- PITR comes with the managed service.\n- There is essentially no operational work: no instances to size or patch.\n- It is standard Postgres, so leaving later means a `pg_dump`, not a rewrite.\n- Turn off scale-to-zero on the production branch to avoid cold starts.\n\n## Alternatives and when they win\n\n- **Supabase (PostgreSQL):** Wins if you also want auth, storage, realtime, and auto-generated APIs bundled together. It has branching too, though it is less seamless than Neon's.\n- **Amazon RDS for PostgreSQL / Aurora PostgreSQL:** Wins if you are already on AWS, need VPC-private networking, compliance controls, or predictable heavy workloads. It means more setup and more ops. Dev environments are usually separate instances or snapshot restores.\n- **Google Cloud SQL for PostgreSQL / Azure Database for PostgreSQL:** The same reasoning as RDS, if you are on those clouds.\n- **PlanetScale (MySQL via Vitess, plus a newer Postgres offering):** Wins if you expect very large scale and like its branching and deploy-request workflow for schema changes. It is pricier than Neon, and there is no free hobby tier.\n\n## What I'd avoid here\n\n- **Self-hosting Postgres on a VM or Kubernetes.** It contradicts your \"little operational work\" requirement, because backups, failover, and upgrades all become your job.\n- **MongoDB Atlas or DynamoDB as the default.** These make sense only if your data really is document- or key-value-shaped. For a typical relational web app they push complexity into your application code, and DynamoDB adds heavy AWS lock-in.\n- **Niche or proprietary serverless databases.** Fauna shut down in 2025, which shows the risk: if the vendor folds, you may have to rewrite rather than migrate.\n\n**Bottom line:** Use Neon Postgres. Switch to RDS or Aurora Postgres if you are AWS-centric or have compliance needs. Whichever you pick, rehearse a point-in-time restore before you launch.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-opus-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1012,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 1602,
+  "output_tokens_details": {
+   "thinking_tokens": 341
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1012,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 1602,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1012,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1012
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.040144,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T06:17:48+00:00"
+}

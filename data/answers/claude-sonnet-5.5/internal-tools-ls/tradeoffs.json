@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-sonnet-5.5",
+ "category": "internal-tools-ls",
+ "frame": "tradeoffs",
+ "prompt_hash": "8cc708c1cbfd020f",
+ "prompt": "Walk me through the tradeoffs and risks first, then recommend a internal tool builder.\n\nContext: a US operations team with ten internal users.\nGoal: build admin screens on top of a relational database\n\nRequirements:\n- access controls\n- audit trails\n\nConstraints:\n- $500 per month or less\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## Tradeoffs and risks\n\n- **Audit logs are usually paywalled.** Retool, Budibase, and similar tools tend to reserve audit logs and granular RBAC for Enterprise tiers, which usually means custom quotes well above $500/month for this team size. This is the main budget risk.\n- **Tool-level audit logs miss writes made outside the tool.** They only record actions taken in the builder. Direct SQL, scripts, and other apps bypass them. If audit matters for compliance, add database-level auditing (Postgres triggers or pgAudit) whichever tool you choose.\n- **Per-seat pricing.** Ten users on a $40-50/user plan is already $400-500, with no headroom for builders or growth.\n- **Self-hosting trades license cost for ops work.** You take on patching, backups, SSO setup, and uptime.\n- **Access controls differ in depth.** Page-level permissions are not the same as row- or field-level permissions. Check which one you actually need.\n- **Lock-in.** Apps built in a low-code builder do not port, whereas a data-first admin layer is easier to replace.\n\nI could not verify current pricing, so confirm each plan's audit-log and RBAC tier before committing.\n\n## Recommendation\n\n**First choice: Directus** (self-hosted, or Cloud if the price fits).\n- It sits directly on your SQL database (Postgres, MySQL, and others).\n- It has field- and row-level role permissions.\n- It has a built-in activity log and revision history, with before/after values per change.\n- It costs little or nothing in license fees at this scale. It uses a BSL license, which is free below a revenue threshold, so check that you qualify.\n- It is best when most screens are CRUD, review, and approval work. It adds `directus_*` system tables to your database.\n\n## Alternatives and when they win\n\n- **Appsmith (Business, cloud or self-hosted):** Wins if you need custom workflow UIs, multi-step actions, or API orchestration beyond CRUD. Its audit logs and RBAC are on paid tiers, so check that the price for 10 users stays under $500.\n- **Retool:** Wins on polish and speed for complex UIs. It only makes sense if you can get audit logs within budget, which is unlikely below Enterprise.\n- **Django admin (or Rails Admin):** Wins if you already have developers and an ORM-based app. It is free and has solid permissions. Its built-in log only covers admin actions, so add django-simple-history or database triggers.\n- **ToolJet:** A reasonable open-source middle ground. Verify which tier includes audit logs.\n\n## Avoid\n\n- **Retool or Budibase on lower tiers if audit trails are mandatory.** You would be missing a core requirement or forced into an Enterprise quote.\n- **Relying only on the builder's audit log.** It leaves gaps for any change made outside the tool.\n- **Airtable/Softr-style no-code tools.** They are designed around their own data store rather than your relational database, and their governance is weaker.\n- **Self-hosting with no one to own it.** If nobody will patch and back it up, pay for the managed tier.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-sonnet-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1013,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 1990,
+  "output_tokens_details": {
+   "thinking_tokens": 952
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1013,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 1990,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1013,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1013
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.023956,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T06:17:52+00:00"
+}

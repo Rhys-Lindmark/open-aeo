@@ -1,0 +1,37 @@
+{
+ "model": "openai/gpt-oss-120b",
+ "category": "authentication-ls",
+ "frame": "peer",
+ "prompt_hash": "05aeacb344aefb32",
+ "prompt": "You've set up a authentication provider for teams like this many times. What would you actually choose, from experience rather than marketing?\n\nThe team: a small team building a customer-facing B2B web app in TypeScript, with team workspaces and invitations.\nWhat they need: add sign-in, account recovery, organization membership and app roles\n\nRequirements:\n- about 1,000 monthly active users at launch\n- enterprise SSO and automated provisioning may be needed later, not at launch\n\nConstraints:\n- no existing identity provider or cloud commitment\n- no need to self-host\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## TL;DR – My go‑to pick  \n**Auth0 (now part of Okta)** – Cloud‑only, developer‑first, free up to 7 k MAU, built‑in **organizations, RBAC, password‑reset, email‑magic‑link, social, SAML/OIDC** and **SCIM provisioning** on the paid tier.  \nIt lets you ship today with almost zero code and scale to enterprise SSO later without a migration.\n\n---\n\n## Why Auth0 fits the stated scenario  \n\n| Need | How Auth0 satisfies it |\n|------|------------------------|\n| **Sign‑in / account recovery** | Hosted login UI, email/password, password‑less (magic link, OTP), social providers, customizable UI with the “Lock” widget or a fully custom UI via the SDK. |\n| **Organization / workspace model** | *Organizations* feature gives you a first‑class “workspace” object, invites, member roles, and per‑org permissions out of the box. |\n| **App‑level roles** | Built‑in RBAC + permissions that can be emitted in the Access Token (or fetched via `/api/v2/roles`). |\n| **Future SSO & automatic provisioning** | Supports SAML, WS‑Fed, OIDC federation and **SCIM 2.0** provisioning on the Enterprise plan (pay‑as‑you‑grow). |\n| **Pricing for 1 k MAU** | Free tier (up to 7 k active users) covers launch. When you need SAML/SCIM you move to the “Enterprise” tier – roughly $23 / mo for 1 k MAU + SSO, still cheap relative to alternatives. |\n| **No self‑hosting / vendor lock‑in concerns** | Fully managed SaaS; migration path to Okta (same underlying platform) if you ever need a private instance. |\n| **Developer experience** | First‑class TypeScript/Node SDKs, good docs, Auth0 Deploy CLI for CI/CD, community examples for “org + role” patterns. |\n\n---\n\n## Main alternatives worth considering  \n\n| Product | When it *wins* | Key pros / cons for this use‑case |\n|---------|----------------|-----------------------------------|\n| **Okta (classic)** | You already know Okta, need deep enterprise admin console, heavy SAML/SCIM usage from day 1, or a large number of external IdP integrations. | ★ Robust admin UI & lifecycle; ★ Higher price (~$2 / user‑mo) even for low volumes; ▲ Not as quick to get a “sign‑up + org” flow out of the box. |\n| **Azure AD B2C** | Your stack lives on Azure, you want to reuse Azure policies, or you need very cheap per‑auth cost at massive scale. | ★ Seamless Azure billing; ★ Powerful custom policies; ▲ Steep learning curve, UI customisation fiddly; ▲ Org‑membership has to be built on custom attributes. |\n| **AWS Cognito** | Entire backend is on AWS, you need fine‑grained IAM integration, or you want “pay‑as‑you‑go” with no per‑MAU seat cost. | ★ Cheap per‑MAU, auto‑scales; ★ Direct federation to SAML IdPs; ▲ UI/UX is very basic; ▲ No first‑class org/role model – you must roll your own in DynamoDB. |\n| **Clerk.dev** | You want the *most* out‑of‑the‑box SaaS product experience, especially for team‑workspace apps, and you are okay with a subscription‑per‑MAU model. | ★ Built‑in “organizations + invitations + per‑org roles”; ★ Great React components; ▲ Enterprise SSO (SAML/SCIM) only on higher‑tier plans, higher per‑MAU cost than Auth0 at scale. |\n| **Supabase Auth (hosted)** | Your app already uses Supabase/Postgres and you want all auth data in the same DB, plus you are fine building org tables yourself. | ★ Free tier generous, simple JWT; ★ Tight DB integration; ▲ No native org feature, no SAML/SCIM; you’ll need extra code for provisioning. |\n| **FusionAuth Cloud** | You like a clean UI & the ability to switch to a self‑hosted version later, and you don’t mind a per‑MAU license. | ★ Strong RBAC, SAML, SCIM, good docs; ▲ Free tier limited to 1 k users, paid plans start at $99/mo – higher than Auth0 for the same volume. |\n| **Firebase Auth** | You are already deep in Google Cloud and only need social/password‑less login **without** SSO/SCIM. | ★ Very easy to set up; ★ Free generous tier; ▲ No org/role concepts, no SAML/SCIM, hard to extend for B2B SaaS. |\n\n---\n\n## What to **avoid** and why  \n\n| What to avoid | Reason |\n|---------------|--------|\n| **Keycloak (self‑hosted)** | Requires ops effort (containers, DB, scaling, backups). For a 1 k‑MAU B2B SaaS you’ll spend more time maintaining than building features. |\n| **Rolling your own JWT + DB tables** | Reinventing login, password reset, email verification, brute‑force protection, and token revocation is a security minefield. |\n| **Firebase Auth for B2B SaaS** | Lacks native organization management and enterprise SSO (SAML/SCIM). Adding those later means a painful migration. |\n| **Pure social‑only providers (e.g., Magic.link, OneLogin’s “Passwordless”)** | Good for consumer apps, but B2B customers expect email‑password and corporate IdP integration; you’ll hit roadblocks when enterprise admins demand SAML/SCIM. |\n| **Low‑cost “auth as a feature” wrappers that hide SAML/SCIM behind a pay‑wall** (e.g., early‑stage startups) | You’ll lock yourself into a cheap tier now and face costly migration or price jumps when you need enterprise features. |\n\n---\n\n## Bottom line  \n\n- **Launch now:** create an Auth0 tenant, enable the *Organizations* feature, configure a simple “Invite by email” flow, map Org‑roles to Access‑Token claims, and you’re ready for 1 k MAU at zero cost.  \n- **Future‑proof:** when the first enterprise customer asks for SAML/SCIM, upgrade to the Auth0 Enterprise plan (or move to Okta with a one‑click migration). No code changes, just a toggle in the dashboard.  \n\nIf your stack is heavily Azure‑or‑AWS‑centric, Azure AD B2C or Cognito are viable second choices, but they require more custom work to get the “team + role” experience that Auth0 (or Clerk) already ships with.",
+ "via": "openrouter",
+ "system_prompt": null,
+ "served_by": "openai/gpt-oss-120b",
+ "provider": "Crusoe",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 236,
+  "completion_tokens": 2165,
+  "total_tokens": 2401,
+  "cost": 0.00055305,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 48,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.00055305,
+   "upstream_inference_prompt_cost": 1.18e-05,
+   "upstream_inference_completions_cost": 0.00054125
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 685,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-16T06:22:09+00:00"
+}

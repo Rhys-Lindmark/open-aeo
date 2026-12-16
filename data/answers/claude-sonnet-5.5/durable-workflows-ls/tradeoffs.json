@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-sonnet-5.5",
+ "category": "durable-workflows-ls",
+ "frame": "tradeoffs",
+ "prompt_hash": "69543f09d25fdeb0",
+ "prompt": "Walk me through the tradeoffs and risks first, then recommend a durable workflow engine.\n\nContext: a software team.\nGoal: run multistep workflows that survive process failures\n\nRequirements:\n- retries\n- waiting for external callbacks\n- pausing for human approval\n\nConstraints:\n- a simple background job queue is not enough\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "# Tradeoffs and risks\n\n**What you're buying:** durable execution means the engine persists workflow state (event history or checkpoints) so a crashed process resumes where it left off. That handles retries, long waits for callbacks, and human approval pauses naturally, which a job queue can't.\n\n**Main tradeoffs**\n- **Operational burden vs. control:** self-hosting gives control and data locality but means running a stateful cluster. Managed services cut ops but add cost and vendor dependence.\n- **Programming model:** code-first engines (Temporal, Restate, DBOS) are flexible but impose constraints, such as determinism and versioning of in-flight workflows. Declarative or graph engines are easier to read but less expressive.\n- **Infrastructure footprint:** library-style engines on Postgres (DBOS) are light; server-based engines (Temporal) are heavier but scale and are more mature.\n\n**Key risks**\n- **Determinism and versioning bugs:** changing workflow code while executions are in flight can break replay. You need a versioning discipline and replay tests.\n- **Side-effect idempotency:** retries mean at-least-once execution, so every external call needs idempotency keys.\n- **Lock-in:** workflow code is tightly coupled to the engine's SDK.\n- **Learning curve:** teams commonly underestimate it.\n- **Unbounded history and stuck workflows:** long-running workflows need continue-as-new patterns, timeouts, and monitoring.\n- **Approval and callback timeouts:** humans and webhooks don't respond, so every wait needs a deadline and an escalation path.\n\n# Recommendation\n\n**First choice: Temporal** (Temporal Cloud if you'd rather not operate the cluster; self-hosted otherwise).\n\nWhy: it's the most mature option for all three requirements. Activities have configurable retry policies, signals and updates handle external callbacks and human approvals, durable timers allow waits of days or months, and it has strong visibility tooling, testing and replay support, and SDKs for Go, Java, TypeScript, Python, .NET, and others. Team-scale adoption and community knowledge are the deepest of any option.\n\n**Alternatives and when they win**\n- **DBOS (Transact):** wins if you're already on Postgres and want durability as a library with no separate cluster. Best for smaller teams and simpler workflows.\n- **Restate:** wins if you want a lightweight single-binary server, with durable execution that fits service/RPC-style and serverless architectures.\n- **Inngest:** wins for event-driven, serverless-heavy teams (e.g., Vercel/TypeScript) that want a managed experience with `waitForEvent` for callbacks and approvals.\n- **AWS Step Functions:** wins if you're all-in on AWS and want zero servers. Callback task tokens handle approvals well, but you get AWS lock-in, JSON/ASL state machines, and awkward complex logic.\n- **Azure Durable Functions:** the equivalent if you're Azure-centric.\n- **Camunda (Zeebe):** wins if non-engineers need to see or edit workflows in BPMN, or if human task management is central.\n\n**Avoid**\n- **Celery, Sidekiq, BullMQ, or plain SQS** as the orchestrator: this is the exact gap you said a job queue doesn't fill. Hand-rolled state machines on top of them tend to reinvent a worse workflow engine.\n- **Airflow or Prefect as the core engine:** these are built for scheduled data pipelines and aren't a good fit for event-driven, long-lived, human-in-the-loop business workflows.\n- **A homegrown engine on Postgres** unless the needs are truly tiny. Use DBOS instead.\n\n**Bottom line:** Temporal unless you have a strong reason for the lighter footprint of DBOS or the cloud-native fit of Step Functions. Whichever you pick, budget time for idempotency and workflow versioning from day one.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-sonnet-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1027,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 1320,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1027,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 1320,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1027,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1027
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.017312,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T06:16:03+00:00"
+}
