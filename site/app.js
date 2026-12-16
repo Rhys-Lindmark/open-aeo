@@ -3,7 +3,10 @@
 (() => {
   const app = document.getElementById('app');
   const REPO = 'https://github.com/Rhys-Lindmark/open-aeo';
-  const BASE_TITLE = document.title;
+  // Not document.title: on a deep link that is the landing page's own title.
+  const BASE_TITLE = 'What does AI recommend?';
+  // Same titles as the static pages that scripts/build_pages.py writes.
+  const PAGE_TITLES = { method: 'Method', models: 'Models', products: 'Products', 'latent-space': 'Compared with Latent Space', why: 'Why tools win in AI answers' };
   const state = { data: null, cats: {}, set: localStorage.getItem('aeo-set') || 'all', group: 'All', q: '' };
 
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -105,8 +108,9 @@
     const out = [];
     for (const it of items) {
       const name = it.c.section || 'Categories';
-      if (!out.length || out[out.length - 1][0] !== name) out.push([name, []]);
-      out[out.length - 1][1].push(it);
+      let sec = out.find((x) => x[0] === name);
+      if (!sec) out.push((sec = [name, []]));
+      sec[1].push(it);
     }
     return out;
   }
@@ -159,7 +163,6 @@
   }
 
   async function why() {
-    document.title = 'Why tools win in AI answers';
     const w = await loadWhy();
     if (!w) { app.innerHTML = '<div class="empty"><h3>Not published yet</h3><p>The write-up appears once the analysis has run.</p></div>'; return; }
     const th = w.themes;
@@ -278,7 +281,7 @@
     // Only categories in the current results (archived or renamed ones may linger in caches).
     if (!state.data.categories.some((x) => x.slug === slug)) throw new Error('no such category');
     const c = await loadCat(slug);
-    document.title = `${c.headline} · AI recommendations`;
+    document.title = `${c.headline} · What AI recommends`;
     const d = state.data;
     const models = activeModels();
     const { products, models: ms } = rescore(c.products, models);
@@ -335,7 +338,8 @@
         <select id="pf" aria-label="Filter by product"><option value="">All answers</option>${top.map((p) => `<option>${esc(p.name)}</option>`).join('')}</select>
         <select id="mf" aria-label="Filter by model"><option value="">All models</option>${ms.map((m) => `<option value="${esc(m)}">${esc(name(m))}</option>`).join('')}</select>
       </div>
-      <div id="answers"></div>`;
+      <div id="answers"></div>
+      ${c.origin === 'market-pull' ? `<p class="small muted market-pull-note">Market Pull question: written by starting from a fast-growing startup (${esc(c.target)}) and asking which buyer situations lead to it, then checked for wording that steers toward it. <a href="method#market-pull">How this works</a>.</p>` : ''}`;
 
     const renderAnswers = () => {
       const pf = app.querySelector('#pf').value;
@@ -438,6 +442,31 @@
   }
 
   // -------------------------------------------------------------- method --
+  // Market Pull: questions written backwards from a fast-growing startup's buyers.
+  function findTarget(c) {
+    const norm = (x) => x.toLowerCase().replace(/[^a-z0-9]/g, '');
+    const t = norm(c.target || '');
+    const i = c.products.findIndex((p) => { const n = norm(p.name); return n === t || n.startsWith(t) || n === t + 'ai' || n === t + 'dev'; });
+    return i < 0 ? null : { rank: i + 1, p: c.products[i] };
+  }
+  function marketPullHtml(d) {
+    const cats = d.categories.filter((c) => c.origin === 'market-pull');
+    const themes = [...new Set(cats.map((c) => c.theme))];
+    const mp = d.market_pull || {};
+    return `<h2 id="market-pull">Market Pull questions</h2>
+      <p>Most categories start from a product type. Market Pull questions start from the other end: we picked fast-growing developer-tools startups that models rarely put near the top (big recent rounds or clear traction, independent, outside the top 3 of every other category), read their positioning, customer stories and the public questions their buyers ask, and wrote the buyer situations that lead people to them. The startup is never named. Two blind reviewers that didn't know which startup each question came from, and a third that compared each question with the startup's homepage, flagged wording that steered toward it; that wording was rewritten. Each question was tried on a cheap open model, then asked like every other category. Questions where the startup doesn't win are kept too.</p>
+      ${mp.summary ? `<p>${esc(mp.summary)}</p>` : ''}
+      ${mp.findings ? `<ul>${mp.findings.map((f) => `<li>${esc(f)}</li>`).join('')}</ul>` : ''}
+      ${cats.length ? `<div class="scroll"><table class="data"><thead><tr><th>Question</th><th>Startup</th><th class="num">Its rank</th><th class="num">Its score</th><th>Leader</th></tr></thead><tbody>
+      ${themes.map((th) => `<tr><td colspan="5"><b>${esc(th)}</b></td></tr>` + cats.filter((c) => c.theme === th).map((c) => {
+        const t = findTarget(c);
+        return `<tr><td><a href="${esc(c.slug)}">${esc(c.headline)}</a></td><td>${esc(c.target)}</td><td class="num">${t ? '#' + t.rank : 'not named'}</td><td class="num">${t ? pct0(t.p.score) : ''}</td><td>${esc(c.products[0] ? c.products[0].name : '')}</td></tr>`;
+      }).join('')).join('')}
+      </tbody></table></div>` : ''}
+      ${mp.dropped && mp.dropped.length ? `<p class="small muted">Drafted but not kept: ${mp.dropped.map((x) => esc(x)).join('; ')}.</p>` : ''}
+      <p class="small muted">Startups, sources, the reviewer's verdicts and the cheap-model test are in <a href="${REPO}/tree/main/research/market-pull">research/market-pull/</a>.</p>`;
+  }
+
   function method() {
     const d = state.data;
     const pts = d ? d.points : { first: 60, alternative: 25, mention: 15, avoid_here: -25, avoid: -60 };
@@ -469,6 +498,7 @@
       ${d && d.baseline ? `<h2>Comparison with Latent Space</h2>
       <p><a href="latent-space">See who is gaining and losing</a>.</p>
       <p>For the categories both trackers cover, the site shows each product's change from the scores published by the <a href="${esc(d.baseline.source)}">${esc(d.baseline.source_name)}</a> as of ${esc(d.baseline.as_of)}. Both use the same points (first choice +60 down to warned against −60), so the numbers share a scale. To keep the buyer question the same, we restated each of their scenarios in our format (<a href="${REPO}/tree/main/categories/matched">categories/matched/</a>: their facts, our words) and asked it separately; the +/- uses those answers. What still differs is time and the models: they ran frontier agents inside coding tools with web search, and we ask models directly, without search, and ran the matched questions on Claude and the three cheapest open-weight models. Read big moves as worth a look, not as proof. Their numbers and our category matches are in <a href="${REPO}/blob/main/compare/latent-space-2026-09.json">compare/</a>.</p>` : ''}
+      ${d ? marketPullHtml(d) : ''}
       <h2>Contribute</h2>
       <ul>
         <li><b>Add a category:</b> copy any file in <a href="${REPO}/tree/main/categories">categories/</a>, describe a real buying situation without naming products, open a pull request.</li>
@@ -499,7 +529,7 @@
 
   async function route() {
     const page = currentPage();
-    document.title = BASE_TITLE;
+    document.title = PAGE_TITLES[page] ? `${PAGE_TITLES[page]} · ${BASE_TITLE}` : BASE_TITLE;
     const nav = PAGES.includes(page) ? page : 'home';
     document.querySelectorAll('[data-nav]').forEach((a) => a.classList.toggle('on', a.dataset.nav === nav));
     try {
@@ -532,9 +562,16 @@
     if (/\.(json|js|css|xml|txt|md)$/.test(u.pathname)) return;
     e.preventDefault();
     const moved = u.pathname !== location.pathname;
-    if (moved) history.pushState(null, '', u.pathname + u.search);
-    route().then(() => { if (moved) window.scrollTo(0, 0); });
+    if (moved || u.hash !== location.hash) history.pushState(null, '', u.pathname + u.search + u.hash);
+    route().then(() => { if (!toAnchor() && moved) window.scrollTo(0, 0); });
   });
+  // In-page anchors like method#market-pull: scroll once the view has rendered.
+  function toAnchor() {
+    const id = location.hash.slice(1);
+    const el = id && !id.startsWith('/') ? document.getElementById(decodeURIComponent(id)) : null;
+    if (el) el.scrollIntoView();
+    return !!el;
+  }
   window.addEventListener('popstate', route);
-  route();
+  route().then(toAnchor);
 })();

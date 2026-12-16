@@ -81,7 +81,11 @@ def load_categories(include_archived: bool = False) -> list[dict]:
     # ("matches" names our own category). They are scored like any category but shown
     # only as the basis for the comparison, not as separate cards.
     cats = []
-    for p in sorted((ROOT / "categories").glob("*.toml")) + sorted((ROOT / "categories" / "matched").glob("*.toml")):
+    files = sorted((ROOT / "categories").glob("*.toml")) + sorted((ROOT / "categories" / "matched").glob("*.toml"))
+    # categories/candidates/ holds Market Pull drafts, run only for a cheap test (AEO_CANDIDATES=1).
+    if os.environ.get("AEO_CANDIDATES") == "1":
+        files += sorted((ROOT / "categories" / "candidates").glob("*.toml"))
+    for p in files:
         c = load_toml(p)
         c["_file"] = p.name
         # archived = true: kept in the repo with its answers, but not run, scored or shown.
@@ -166,6 +170,8 @@ def check() -> int:
             # Matched scenarios copy another tracker's facts, which may leave a list empty.
             if not isinstance(c.get(k), list) or (not c.get(k) and not c.get("matches")):
                 problems.append(f"{c['_file']}: '{k}' must be a non-empty list")
+        if c.get("origin") == "market-pull" and not c.get("target"):
+            problems.append(f"{c['_file']}: a market-pull category needs a 'target' startup")
         if c.get("slug") in RESERVED_SLUGS:
             problems.append(f"{c['_file']}: slug '{c['slug']}' is reserved for a site page")
         if not c.get("matches") and not isinstance(c.get("order"), int):
@@ -225,8 +231,16 @@ def call(model: str, messages: list[dict], json_mode: bool = False, retries: int
             "X-Title": "Open AEO",
         })
         try:
+            # timeout= only bounds each socket read, so a connection that trickles bytes
+            # (seen on OpenRouter, 2026-12-16) can hang for hours. Cap the whole request too.
+            deadline = time.monotonic() + 900
             with urllib.request.urlopen(req, timeout=300) as r:
-                data = json.loads(r.read())
+                chunks = []
+                while chunk := r.read(65536):
+                    chunks.append(chunk)
+                    if time.monotonic() > deadline:
+                        raise TimeoutError("request took over 15 minutes")
+                data = json.loads(b"".join(chunks))
             if "error" in data:
                 raise RuntimeError(str(data["error"])[:300])
             msg = data["choices"][0]["message"]
@@ -894,6 +908,7 @@ def cmd_score(args) -> int:
                 pair_same[k] += int(top_by_model[m1] is not None and top_by_model[m1] == top_by_model[m2])
         cat_meta = {k: c[k] for k in CATEGORY_KEYS}
         cat_meta.update(order=c.get("order", 999), section=SECTIONS[c["group"]])
+        cat_meta.update({k: c[k] for k in ("origin", "target", "theme") if k in c})
         if c.get("matches"):
             matched[c["matches"]] = {"slug": c["slug"], "source_id": c.get("source_id"), "answers": len(crow),
                                      "valid": n_valid, "models": len(model_scores),
@@ -941,6 +956,9 @@ def cmd_score(args) -> int:
         "extract_model": EXTRACT_MODEL,
         "points": POINTS,
         "baseline": baseline_meta,
+        # Optional write-up for the Market Pull section on the method page.
+        "market_pull": (json.loads((ROOT / "research" / "market-pull" / "findings.json").read_text())
+                        if (ROOT / "research" / "market-pull" / "findings.json").exists() else None),
         "frames": [{"id": f["id"], "label": f["label"], "note": f["note"]} for f in frames],
         "models": [{**models[m], **model_totals[m], "cost": round(model_totals[m]["cost"], 4),
                     "differs_from_consensus": contrarian[m]} for m in used_models],

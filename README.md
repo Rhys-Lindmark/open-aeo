@@ -18,7 +18,8 @@ model and rerun it.
 
 | Path | What it is |
 | --- | --- |
-| `categories/*.toml` | One buyer scenario per category. **The easiest place to contribute.** `order` sets its place on the home page; `archived = true` keeps a category and its answers in the repo but off the site and out of scoring. |
+| `categories/*.toml` | One buyer scenario per category. **The easiest place to contribute.** `order` sets its place on the home page; `archived = true` keeps a category and its answers in the repo but off the site and out of scoring. Market Pull categories also set `origin = "market-pull"`, the `target` startup they were written from, and a `theme`. |
+| `research/market-pull/` | How the Market Pull questions were made: the startups and sources (`startups.json`), the blind reviewer's verdicts (`blind_review.json`), the cheap-model test (`cheap_test.json`) and the write-up shown on the method page (`findings.json`). |
 | `frames.toml` | The six phrasings every scenario is asked in. |
 | `models.toml` | Which models answer, by OpenRouter id, in two sets: `open` and `frontier`. |
 | `aliases.toml` | Spelling variants merged into one product. |
