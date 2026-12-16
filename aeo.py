@@ -23,6 +23,7 @@ import hashlib
 import json
 import os
 import re
+import subprocess
 import sys
 import time
 
@@ -85,6 +86,8 @@ def load_frames() -> tuple[list[dict], str]:
 
 def load_models() -> list[dict]:
     return load_toml(ROOT / "models.toml")["model"]
+
+
 
 
 def load_aliases() -> dict[str, str]:
@@ -227,6 +230,55 @@ def call(model: str, messages: list[dict], json_mode: bool = False, retries: int
     raise RuntimeError(f"failed after {retries} tries: {last}")
 
 
+# Subscription backends: answers from a model through its maker's own CLI, billed to a
+# chat subscription instead of per token. Each needs the CLI installed and logged in.
+# The CLI adds its own short fixed preamble before our system prompt; we record that.
+CLI_SYSTEM_PROMPT = "You are a helpful assistant."
+
+
+def call_claude_code(model: dict, prompt: str, retries: int = 3) -> dict:
+    """Claude through Claude Code (`claude -p`) on a Claude subscription.
+
+    Tools, MCP servers, settings, hooks, skills and CLAUDE.md are all off, and it runs
+    from an empty folder, so the model sees only a fixed preamble, our system prompt and
+    the question. (Tested 2026-12-15: ~800 tokens of preamble, no user context leaks.)
+    """
+    cwd = Path(os.environ.get("TMPDIR", "/tmp")) / "open-aeo-empty"
+    cwd.mkdir(exist_ok=True)
+    cmd = ["claude", "-p", prompt, "--model", model["cli_model"],
+           "--system-prompt", CLI_SYSTEM_PROMPT, "--tools", "", "--strict-mcp-config",
+           "--setting-sources", "", "--disable-slash-commands", "--no-session-persistence",
+           "--output-format", "json"]
+    last = None
+    for attempt in range(retries):
+        try:
+            p = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, timeout=900,
+                               stdin=subprocess.DEVNULL)
+            d = json.loads(p.stdout)
+            text = (d.get("result") or "").strip()
+            if d.get("is_error") or not text:
+                msg = text or p.stderr.strip()[:300] or "empty answer"
+                if re.search(r"limit|quota|overloaded|429|529", msg, re.I) and attempt == retries - 1:
+                    raise RuntimeError(f"rate limited: {msg[:200]}")
+                raise RuntimeError(msg[:300])
+            used = list((d.get("modelUsage") or {}).keys())
+            return {
+                "text": text,
+                "served_by": ",".join(used) or model["cli_model"],
+                "provider": "Anthropic (Claude subscription via Claude Code)",
+                "usage": {**(d.get("usage") or {}), "cost": 0.0,
+                          "api_equiv_cost": d.get("total_cost_usd"), "billing": "subscription"},
+                "finish_reason": d.get("stop_reason") or d.get("subtype"),
+            }
+        except (json.JSONDecodeError, subprocess.TimeoutExpired, RuntimeError) as e:
+            last = e
+            time.sleep(10 * 2 ** attempt)
+    raise RuntimeError(f"failed after {retries} tries: {last}")
+
+
+BACKENDS = {"claude-code": call_claude_code}
+
+
 def run_parallel(jobs, fn, label: str):
     done = failed = 0
     # Interleave models so concurrent requests spread across providers.
@@ -254,6 +306,10 @@ def selected(args) -> tuple[list[dict], list[dict], list[dict], str]:
         models = [m for m in models if m["set"] == args.set]
     if args.model:
         models = [m for m in models if m["id"] in args.model or model_key(m["id"]) in args.model]
+    if getattr(args, "via", None):
+        models = [{**m, "via": args.via} for m in models if m.get(f"{args.via}_model")]
+        for m in models:
+            m["cli_model"] = m[f"{args.via}_model"]
     cats = load_categories()
     if args.category:
         cats = [c for c in cats if c["slug"] in args.category]
@@ -282,7 +338,11 @@ def answer_jobs(args) -> list[dict]:
 
 
 def collect_one(job: dict):
-    res = call(job["model"]["id"], [{"role": "user", "content": job["prompt"]}])
+    via = job["model"].get("via", "openrouter")
+    if via == "openrouter":
+        res = call(job["model"]["id"], [{"role": "user", "content": job["prompt"]}])
+    else:
+        res = BACKENDS[via](job["model"], job["prompt"])
     job["path"].parent.mkdir(parents=True, exist_ok=True)
     job["path"].write_text(json.dumps({
         "model": job["model"]["id"],
@@ -291,6 +351,8 @@ def collect_one(job: dict):
         "prompt_hash": sha(job["prompt"]),
         "prompt": job["prompt"],
         "answer": res["text"],
+        "via": via,
+        "system_prompt": None if via == "openrouter" else CLI_SYSTEM_PROMPT,
         "served_by": res["served_by"],
         "provider": res["provider"],
         "finish_reason": res["finish_reason"],
@@ -479,6 +541,10 @@ def cmd_extract(args) -> int:
 
 # ---------------------------------------------------------------- score ----
 
+MERGE_SUFFIXES = {"cloud", "api", "proxy", "test", "sync"}
+MERGE_PREFIXES = {"atlassian", "microsoft", "aws", "amazon", "google"}
+
+
 def norm_name(name: str) -> str:
     n = name.lower()
     n = re.sub(r"\(.*?\)", "", n)
@@ -501,9 +567,25 @@ def cmd_score(args) -> int:
     # Most common spelling wins as the display name for each normalized product.
     spellings: dict[str, dict[str, int]] = defaultdict(lambda: defaultdict(int))
 
-    def canon(raw: str) -> str:
-        n = norm_name(raw)
+    def alias(n: str) -> str:
         return norm_name(aliases[n]) if n in aliases else n
+
+    # One product often appears under several names ("Temporal" / "Temporal Cloud",
+    # "Atlassian Confluence" / "Confluence"). Merge a name into a shorter one that also
+    # appears, by dropping a deployment suffix or a vendor prefix.
+    seen: set[str] = set()
+    for f in (DATA / "extractions").glob("*/*/*.json"):
+        for p in json.loads(f.read_text()).get("products", []):
+            seen.add(alias(norm_name(p["name"])))
+
+    def canon(raw: str) -> str:
+        n = alias(norm_name(raw))
+        w = n.split()
+        if len(w) > 1 and w[-1] in MERGE_SUFFIXES and alias(" ".join(w[:-1])) in seen:
+            return alias(" ".join(w[:-1]))
+        if len(w) > 1 and w[0] in MERGE_PREFIXES and alias(" ".join(w[1:])) in seen:
+            return alias(" ".join(w[1:]))
+        return n
 
     rows = []  # (cat, model, frame, answer, extraction)
     for f in sorted((DATA / "answers").glob("*/*/*.json")):
@@ -519,6 +601,29 @@ def cmd_score(args) -> int:
             n = canon(p["name"])
             spellings[n][aliases.get(norm_name(p["name"]), p["name"])] += 1
     display = {n: max(s.items(), key=lambda kv: kv[1])[0] for n, s in spellings.items()}
+
+    # Optional outside baseline (compare/*.json): another tracker's published scores, so
+    # the site can show each product's difference. Names map through the same
+    # normalization; "Confluence Cloud" falls back to "Confluence" if only that is known.
+    baseline_meta, baselines = None, {}
+    for bp in sorted((ROOT / "compare").glob("*.json")) if (ROOT / "compare").exists() else []:
+        b = json.loads(bp.read_text())
+        baseline_meta = {k: b[k] for k in ("source", "source_name", "as_of", "note")}
+        known = set(display)
+        for slug, bc in b["categories"].items():
+            items, used = [], set()
+            for bpr in bc["products"]:
+                n = canon(bpr.get("ours") or bpr["name"])
+                words = n.split()
+                while n not in known and len(words) > 1:
+                    words = words[:-1]
+                    n = " ".join(words) if " ".join(words) in known else n
+                if n in used:  # e.g. a vendor's model listed beside the vendor: keep the vendor
+                    continue
+                used.add(n)
+                items.append({"name": display.get(n, bpr["name"]), "their_name": bpr["name"],
+                              "score": round(bpr["score"] / 100, 4)})
+            baselines[slug] = {"id": bc["id"], "products": items}
 
     used_models = sorted({r[1] for r in rows}, key=lambda m: list(models).index(m))
     summary_cats = []
@@ -610,9 +715,11 @@ def cmd_score(args) -> int:
             "distinct_top_picks": distinct,
             "top_by_model": top_by_model,
             "products": products,
+            "baseline": baselines.get(c["slug"]),
         })
         (SITE_DATA / "c" / f"{c['slug']}.json").write_text(json.dumps({
-            **cat_meta, "products": products, "top_by_model": top_by_model, "answers": answers_out,
+            **cat_meta, "products": products, "top_by_model": top_by_model,
+            "baseline": baselines.get(c["slug"]), "answers": answers_out,
         }, ensure_ascii=False, separators=(",", ":")))
 
     # Products that win across categories, and how often each model is the odd one out.
@@ -627,6 +734,7 @@ def cmd_score(args) -> int:
         "notice": getattr(args, "notice", None),
         "extract_model": EXTRACT_MODEL,
         "points": POINTS,
+        "baseline": baseline_meta,
         "frames": [{"id": f["id"], "label": f["label"], "note": f["note"]} for f in frames],
         "models": [{**models[m], **model_totals[m], "cost": round(model_totals[m]["cost"], 4),
                     "differs_from_consensus": contrarian[m]} for m in used_models],
@@ -656,6 +764,8 @@ def main() -> int:
     ap.add_argument("--category", action="append", help="category slug; repeatable")
     ap.add_argument("--force", action="store_true", help="redo even if a saved result matches")
     ap.add_argument("--env-file", help="read OPENROUTER_API_KEY from this .env file")
+    ap.add_argument("--via", choices=sorted(BACKENDS),
+                    help="run: answer through a subscription CLI (models with <via>_model in models.toml)")
     ap.add_argument("--notice", help="score: a line shown at the top of the results page")
     args = ap.parse_args()
     if args.env_file:

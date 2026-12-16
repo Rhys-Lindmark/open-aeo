@@ -43,6 +43,12 @@ Answers and extractions are cached by prompt hash, so a rerun only pays for what
 add a category and only that category is asked; reword a frame and only that frame is re-asked.
 Filter any command with `--set open|frontier`, `--model <id>` or `--category <slug>`.
 
+Have a Claude subscription? `python3 aeo.py run --set frontier --via claude-code` answers the
+Claude models through Claude Code (`claude -p`, tools and memory off) instead of paying per token.
+
+`compare/` holds another tracker's published scores (Latent Space, Sep 2026) for the categories
+both cover; the site shows each product's change from them.
+
 View the page locally:
 
 ```bash

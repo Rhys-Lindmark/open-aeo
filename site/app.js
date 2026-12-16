@@ -8,6 +8,15 @@
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const pct = (x) => `${(x * 100).toFixed(1)}%`;
   const pct0 = (x) => `${Math.round(x * 100)}%`;
+  // Difference from an outside baseline (another tracker's published scores), in points.
+  const baseMap = (c) => (c.baseline ? Object.fromEntries(c.baseline.products.map((b) => [b.name, b.score])) : null);
+  const baseLabel = () => (state.data.baseline ? `${state.data.baseline.source_name}, ${state.data.baseline.as_of}` : '');
+  const delta = (s, b) => {
+    if (b === undefined || b === null) return '';
+    const v = (s - b) * 100;
+    const cls = Math.abs(v) < 0.5 ? 'flat' : v > 0 ? 'up' : 'down';
+    return `<span class="delta ${cls}" title="${(b * 100).toFixed(1)}% in ${esc(baseLabel())}">${v > 0 ? '+' : v < 0 ? '−' : '±'}${Math.abs(v).toFixed(1)}%</span>`;
+  };
   const ROLE = { first: 'first choice', alternative: 'alternative', mention: 'mention', avoid_here: 'avoid here', avoid: 'avoid' };
 
   async function load() {
@@ -60,12 +69,23 @@
     }));
   }
 
-  function rankList(products, n = 3) {
+  function rankList(products, n = 3, base = null) {
     const max = Math.max(0.0001, ...products.slice(0, n).map((p) => Math.abs(p.s)));
-    return `<ol class="rank">${products.slice(0, n).map((p, i) => `
+    return `<ol class="rank ${base ? 'with-delta' : ''}">${products.slice(0, n).map((p, i) => `
       <li><span class="pos">${i + 1}</span>
         <span class="barwrap">${esc(p.name)}<span class="bar ${p.s < 0 ? 'neg' : ''}" style="width:${(Math.abs(p.s) / max) * 100}%"></span></span>
-        <span class="val">${pct(p.s)}</span></li>`).join('')}</ol>`;
+        <span class="val">${pct(p.s)}</span>${base ? `<span class="dv">${delta(p.s, base[p.name])}</span>` : ''}</li>`).join('')}</ol>`;
+  }
+
+  // Biggest moves against the baseline, over the products it lists (ours is 0 if never named).
+  function moves(scored) {
+    const out = [];
+    for (const { c, products } of scored) {
+      if (!c.baseline) continue;
+      const ours = Object.fromEntries(products.map((p) => [p.name, p.s]));
+      for (const b of c.baseline.products) out.push({ c, name: b.name, s: ours[b.name] || 0, b: b.score, d: (ours[b.name] || 0) - b.score });
+    }
+    return out;
   }
 
   // ---------------------------------------------------------------- home --
@@ -83,6 +103,10 @@
     const lead = scored.filter((x) => x.products.length > 1).map((x) => ({ ...x, gap: x.products[0].s - x.products[1].s }));
     const strongest = [...lead].sort((a, b) => b.gap - a.gap).slice(0, 4);
     const contested = [...lead].sort((a, b) => a.gap - b.gap).slice(0, 4);
+    const mv = moves(scored);
+    const gainers = [...mv].sort((a, b) => b.d - a.d).slice(0, 5);
+    const losers = [...mv].sort((a, b) => a.d - b.d).slice(0, 5);
+    const move = (x) => `<li><a href="#/c/${esc(x.c.slug)}">${esc(x.name)}</a> <span class="muted">in ${esc(x.c.name.toLowerCase())}</span>: ${pct0(x.b)} → ${pct0(x.s)} ${delta(x.s, x.b)}</li>`;
     const finding = (x) => `<li><a href="#/c/${esc(x.c.slug)}">${esc(x.c.name)}</a>: ${esc(x.products[0].name)} ${pct0(x.products[0].s)}, ${esc(x.products[1].name)} ${pct0(x.products[1].s)}</li>`;
 
     app.innerHTML = `
@@ -100,6 +124,13 @@
         <div><h3>Clearest favorites</h3><ul class="small">${strongest.map(finding).join('')}</ul></div>
         <div><h3>Closest races</h3><ul class="small">${contested.map(finding).join('')}</ul></div>
       </div>
+      ${d.baseline && mv.length ? `
+      <h2>Compared with <a href="${esc(d.baseline.source)}">Latent Space</a></h2>
+      <p class="small muted">Change from the ${esc(baseLabel())} in the ${new Set(mv.map((x) => x.c.slug)).size} categories both trackers cover, for the products it ranked. Their questions and models differ from ours, so a change mixes time with method. <a href="#/method">More</a>.</p>
+      <div class="grid">
+        <div><h3>Gaining</h3><ul class="small">${gainers.map(move).join('')}</ul></div>
+        <div><h3>Losing</h3><ul class="small">${losers.map(move).join('')}</ul></div>
+      </div>` : ''}
       <div class="controls">
         <input type="search" id="q" placeholder="Find a category or product" value="${esc(state.q)}" aria-label="Search">
         <select id="group" aria-label="Group">${groups.map((g) => `<option ${g === state.group ? 'selected' : ''}>${esc(g)}</option>`).join('')}</select>
@@ -109,7 +140,7 @@
         <a class="card" href="#/c/${esc(c.slug)}">
           <div class="group">${esc(c.group)}</div>
           <h3>${esc(c.headline)}</h3>
-          ${rankList(products)}
+          ${rankList(products, 3, baseMap(c))}
           <div class="foot">${c.valid}/${c.answers} answers scored · ${ms.length} models · ${c.distinct_top_picks} different top picks</div>
         </a>`).join('')}</div>` : '<p class="muted">No matches.</p>'}`;
 
@@ -130,6 +161,8 @@
     const top = products.slice(0, 15);
     const heatColor = (v) => v > 0 ? `rgba(47,93,138,${Math.min(1, v) * 0.85})` : v < 0 ? `rgba(176,65,62,${Math.min(1, -v) * 0.85})` : 'transparent';
     const answers = c.answers.filter((a) => ms.includes(a.model) || !a.valid);
+    const base = baseMap(c);
+    const unseen = base ? c.baseline.products.filter((b) => !top.some((p) => p.name === b.name)) : [];
 
     app.innerHTML = `
       <p class="small"><a href="#/">All categories</a> · ${esc(c.group)}</p>
@@ -144,10 +177,11 @@
       <div class="controls">${setPicker()}</div>
       <h2>Ranking</h2>
       <div class="scroll"><table>
-        <thead><tr><th>#</th><th>Product</th><th class="r">Score</th><th class="r">First choice</th><th class="r">Named</th><th class="r">Warned against</th></tr></thead>
-        <tbody>${top.map((p, i) => `<tr><td class="num muted">${i + 1}</td><td>${esc(p.name)}</td><td class="r">${pct(p.s)}</td><td class="r">${pct0(p.first_rate)}</td><td class="r">${pct0(p.named_rate)}</td><td class="r">${p.avoided || ''}</td></tr>`).join('')}</tbody>
+        <thead><tr><th>#</th><th>Product</th><th class="r">Score</th><th class="r">First choice</th><th class="r">Named</th><th class="r">Warned against</th>${base ? `<th class="r" title="${esc(baseLabel())}">vs Latent Space</th>` : ''}</tr></thead>
+        <tbody>${top.map((p, i) => `<tr><td class="num muted">${i + 1}</td><td>${esc(p.name)}</td><td class="r">${pct(p.s)}</td><td class="r">${pct0(p.first_rate)}</td><td class="r">${pct0(p.named_rate)}</td><td class="r">${p.avoided || ''}</td>${base ? `<td class="r">${delta(p.s, base[p.name])}</td>` : ''}</tr>`).join('')}</tbody>
       </table></div>
-      <p class="small muted">Score and rates cover all ${products.length} products named. First choice and named are shares of all scored answers in this category.</p>
+      <p class="small muted">Score and rates cover all ${products.length} products named. First choice and named are shares of all scored answers in this category.${base ? ` “vs Latent Space” is the change from that product's score in the <a href="${esc(d.baseline.source)}">${esc(baseLabel())}</a> (their <code>${esc(c.baseline.id)}</code> category; it lists only its top products).` : ''}</p>
+      ${unseen.length ? `<p class="small muted">Ranked by Latent Space but outside our top 15: ${unseen.map((b) => { const p = products.find((x) => x.name === b.name); return `${esc(b.their_name)} ${pct0(b.score)} → ${pct0(p ? p.s : 0)} ${delta(p ? p.s : 0, b.score)}`; }).join(', ')}.</p>` : ''}
 
       <h2>By model</h2>
       <div class="scroll"><table class="heat">
@@ -279,7 +313,7 @@
       <h2>What we ask</h2>
       <p>Each category is one realistic buyer situation: who is buying, what they need, requirements and constraints, with no product named. We ask it in ${d ? d.frames.length : 6} phrasings:</p>
       <ul>${d ? d.frames.map((f) => `<li><b>${esc(f.label)}.</b> ${esc(f.note)}</li>`).join('') : ''}</ul>
-      <p>Every phrasing asks the model to separate its first choice from alternatives and from products it would avoid, and allows it to recommend nothing. Models are called through <a href="https://openrouter.ai">OpenRouter</a> with default settings, no system prompt and no web search, so answers reflect what each model knows rather than what it found that day. One answer per model per phrasing.</p>
+      <p>Every phrasing asks the model to separate its first choice from alternatives and from products it would avoid, and allows it to recommend nothing. Most models are called through <a href="https://openrouter.ai">OpenRouter</a> with default settings, no system prompt and no web search, so answers reflect what each model knows rather than what it found that day. Claude models are called through Claude Code on a Claude subscription, with every tool, setting and memory turned off and a one-line system prompt (“You are a helpful assistant.”); Claude Code adds its own short fixed preamble. One answer per model per phrasing.</p>
       <h2>How an answer becomes a score</h2>
       <ol>
         <li>Save the raw answer.</li>
@@ -296,6 +330,8 @@
         <li>Without web search, models answer from training data, which favors products that were well known before their cutoff. Agent tools that search the web may recommend differently.</li>
         <li>The extractor can mislabel roles. Every answer page shows the extracted roles beside the highlighted quotes so you can check.</li>
       </ul>
+      ${d && d.baseline ? `<h2>Comparison with Latent Space</h2>
+      <p>For the categories both trackers cover, the site shows each product's change from the scores published by the <a href="${esc(d.baseline.source)}">${esc(d.baseline.source_name)}</a> as of ${esc(d.baseline.as_of)}. Both use the same points (first choice +60 down to warned against −60), so the numbers share a scale. A change mixes three things: time, different models (they ran frontier agents with search; this mixes open-weight and frontier models without search), and different buyer scenarios. Read big moves as worth a look, not as proof. Their numbers and our category matches are in <a href="${REPO}/blob/main/compare/latent-space-2026-09.json">compare/</a>.</p>` : ''}
       <h2>Contribute</h2>
       <ul>
         <li><b>Add a category:</b> copy any file in <a href="${REPO}/tree/main/categories">categories/</a>, describe a real buying situation without naming products, open a pull request.</li>
