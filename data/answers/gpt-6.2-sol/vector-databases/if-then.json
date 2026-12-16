@@ -1,0 +1,23 @@
+{
+ "model": "openai/gpt-6.2-sol",
+ "category": "vector-databases",
+ "frame": "if-then",
+ "prompt_hash": "dc845f988315aa32",
+ "prompt": "I'm advising A 20-person search and recommendations team at an e-commerce company with about 100 million product and review embeddings. They need to choose a vector database for semantic search and recommendations in production\n\nRequirements:\n- hybrid keyword and vector search\n- fast metadata filtering\n- p99 query latency under 100 ms\n- managed service with autoscaling\n- multi-tenancy for regional storefronts\n\nConstraints:\n- under $3,000 per month\n- no vendor lock-in on the index format if possible\n\nUnder what conditions would you pick each serious vector database option, and which one fits this team best as described?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: benchmark turbopuffer, but don’t commit until it proves both the latency and cost targets.** It’s the best fit if regional traffic is uneven and most queries hit a warm working set. It offers managed scaling, full-text and vector search, metadata filtering, and namespaces for regional storefronts. Use a namespace per region if most queries stay within one storefront. Test cold and low-traffic regions explicitly: a warm-cache benchmark won’t tell you whether production p99 stays below 100 ms.\n\n| Product | When I’d pick it instead |\n|---|---|\n| **Qdrant Cloud** | Filters are central to relevance, or portability matters most. It supports dense/sparse hybrid retrieval and indexed metadata filters, and you can run open-source Qdrant elsewhere. Verify that the plan’s autoscaling covers the bottlenecks you observe and that the required replicas fit the budget. |\n| **Zilliz Cloud (Milvus)** | Compression lets you serve 100M vectors at acceptable recall and cost. It supports dense and BM25 hybrid retrieval, and open-source Milvus gives you a migration path. Benchmark filtered recall and p99 with the actual compressed index. |\n| **Pinecone Serverless** | Low operational overhead and namespace-based tenancy matter more than portability. Pick it only if the hybrid setup meets your keyword relevance needs and metered reads and writes stay within budget at peak traffic. |\n| **Elastic Cloud or Amazon OpenSearch Service** | Keyword relevance, analyzers, and faceting drive conversion, especially if you already run one of them. Both support hybrid retrieval, but I wouldn’t start a new deployment on the assumption that replicated capacity for 100M vectors will fit under $3,000/month. |\n\n**What I’d avoid:** pgvector as the primary search tier for this workload, and self-managed clusters if managed autoscaling is a hard requirement. I’d also avoid treating an export API as index portability: keep embeddings, text, metadata, and IDs in versioned Parquet so you can rebuild elsewhere. ANN indexes generally aren’t interchangeable across engines.\n\n**Decision gate:** Replay real queries at peak concurrency, including selective filters, cold regions, and concurrent updates. Compare end-to-end p99 **at the same relevance and recall**, then price the tested configuration with replicas, storage, and request charges. At 768 dimensions, 100M float32 vectors alone are about 307 GB before text, metadata, indexes, or replicas. Without dimensions, traffic, and update rates, I wouldn’t promise that any product clears both limits. If turbopuffer fails on cold-tail latency, test Qdrant next; if it fails on cost, test Zilliz with compression.",
+ "via": "codex",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "gpt-6.2-sol",
+ "provider": "OpenAI (ChatGPT subscription via Codex CLI)",
+ "finish_reason": "stop",
+ "usage": {
+  "input_tokens": 658,
+  "cached_input_tokens": 0,
+  "cache_write_input_tokens": 0,
+  "output_tokens": 618,
+  "reasoning_output_tokens": 59,
+  "cost": 0.0,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T17:27:23+00:00"
+}

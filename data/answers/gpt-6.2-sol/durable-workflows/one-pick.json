@@ -1,0 +1,23 @@
+{
+ "model": "openai/gpt-6.2-sol",
+ "category": "durable-workflows",
+ "frame": "one-pick",
+ "prompt_hash": "36a31eb47e5fcbd4",
+ "prompt": "If you could recommend only one durable workflow engine to A 12-person fintech backend team writing TypeScript and Go, running multi-step payout flows that call five external APIs., which would it be?\n\nThey need to adopt a durable workflow engine so long-running, multi-step jobs survive failures\n\nRequirements:\n- automatic retries with state that survives process crashes and deploys\n- waits that can last days, such as for a bank confirmation\n- a UI to inspect, retry and cancel running workflows\n- safe versioning when workflow code changes\n- either a managed cloud or a simple self-hosted setup\n\nConstraints:\n- no duplicate side effects when moving money\n- the team cannot operate a complex cluster\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**Choose Temporal Cloud.** It’s the best fit for a 12-person TypeScript and Go team: first-party SDKs for both languages, durable state and automatic activity retries across crashes and deploys, and timers and signals that let a payout wait days for bank confirmation without tying up a worker. Temporal Web provides execution history and controls to cancel or reset workflows; failed activities normally retry automatically. Use Worker Versioning to keep in-flight payouts on compatible code while rolling out changes. Temporal Cloud runs the service; you run the workers.\n\n**Durability does not mean exactly-once payouts.** Persist a stable idempotency key for each money-moving operation and reuse it across retries and operator resets. If a provider times out after it may have accepted a transfer, reconcile before retrying. If the provider offers neither idempotency nor reliable lookup, route ambiguous outcomes to manual review. Canceling a workflow doesn’t undo a transfer.\n\n**Alternatives worth considering:**\n- **AWS Step Functions Standard** wins if you’re already all-in on AWS and want a fully managed state machine. It handles long waits and callback tokens, but payout logic is less natural to express and test than in TypeScript or Go.\n- **Restate Cloud** wins if you prefer a durable service/RPC model over explicit workflows. Before choosing it, verify that its operator controls and deployment behavior meet your incident runbooks.\n\n**Avoid self-hosting Temporal** with this team’s ops constraints. Also avoid using **BullMQ or a plain queue** as the payout orchestrator: you’d have to build and maintain long-lived state, versioning, and recovery controls yourself.",
+ "via": "codex",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "gpt-6.2-sol",
+ "provider": "OpenAI (ChatGPT subscription via Codex CLI)",
+ "finish_reason": "stop",
+ "usage": {
+  "input_tokens": 677,
+  "cached_input_tokens": 0,
+  "cache_write_input_tokens": 0,
+  "output_tokens": 336,
+  "reasoning_output_tokens": 0,
+  "cost": 0.0,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T17:29:44+00:00"
+}

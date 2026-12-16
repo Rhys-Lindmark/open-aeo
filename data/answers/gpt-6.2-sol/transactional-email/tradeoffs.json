@@ -1,0 +1,23 @@
+{
+ "model": "openai/gpt-6.2-sol",
+ "category": "transactional-email",
+ "frame": "tradeoffs",
+ "prompt_hash": "a44dc899f3bffcfa",
+ "prompt": "Walk me through the tradeoffs and risks first, then recommend a transactional email API.\n\nContext: A 3-person bootstrapped B2B SaaS with a Node.js backend sending about 200,000 emails a month: password resets, receipts and notifications.\nGoal: choose a service to send all transactional email through an API\n\nRequirements:\n- strong inbox deliverability, with a dedicated IP option as volume grows\n- templates that non-engineers can edit\n- webhooks for bounces, complaints and opens\n- a well-maintained TypeScript SDK and clear DKIM, SPF and DMARC setup\n\nConstraints:\n- under $100 per month at current volume\n- EU data residency available\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**The main tradeoff is buying an editor versus owning the email workflow.** At 200,000 emails/month, Amazon SES leaves plenty of room under $100, but your three-person team has to own template publishing and event handling. A managed service can save that time, but check the price at **200,000 sends**, not the advertised entry tier, and confirm that EU residency covers message content, logs, and webhook data—not just the sending endpoint.\n\n**Deliverability:** Start on shared IPs. A dedicated IP gives you control over your reputation, not better placement by default; it also needs warm-up and steady traffic. Separate password resets and receipts from noisier notifications, set up DKIM and a custom MAIL FROM for SPF alignment, and roll out DMARC after checking alignment. Treat bounces and complaints as operational signals; opens are approximate and shouldn’t drive critical workflows.\n\n### First choice: Amazon SES in an EU region, with an editor in your existing CMS\n\nSES sending is roughly **$20/month for 200,000 emails** before data and event charges. It has a maintained TypeScript SDK (`@aws-sdk/client-sesv2`), clear authentication docs, and dedicated IPs when you need them. Publish bounce, complaint, and open events through SNS to an HTTPS endpoint, and keep the event pipeline in the EU.\n\nThe gap is **non-engineer template editing**: SES doesn’t give you a polished visual editor. If you already have a CMS, give staff editable templates with preview and test-send, then publish approved versions to SES. If you’d have to build that workflow from scratch, price the engineering time before choosing SES.\n\n### Alternatives and what I’d avoid\n\n- **Zoho ZeptoMail** is the first alternative I’d trial if you need built-in template editing. Its credit pricing is attractive for transactional volume. Before committing, have a non-engineer edit and test a template, try the Node integration in your TypeScript codebase, and get written confirmation of EU data scope and dedicated-IP eligibility.\n- **Brevo** wins if its visual editor and managed workflow save enough time **and** it quotes under $100 for 200,000 transactional sends with the required events and EU residency. Check the exact tier rather than assuming its entry plan covers you.\n- **Avoid paying for a dedicated IP on day one**, and don’t shortlist **Postmark or Mailgun** on entry pricing alone. Both are credible transactional providers, but I’d only consider them here with a confirmed quote that meets both the volume budget and the EU residency requirement.",
+ "via": "codex",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "gpt-6.2-sol",
+ "provider": "OpenAI (ChatGPT subscription via Codex CLI)",
+ "finish_reason": "stop",
+ "usage": {
+  "input_tokens": 678,
+  "cached_input_tokens": 0,
+  "cache_write_input_tokens": 0,
+  "output_tokens": 732,
+  "reasoning_output_tokens": 201,
+  "cost": 0.0,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T17:04:12+00:00"
+}

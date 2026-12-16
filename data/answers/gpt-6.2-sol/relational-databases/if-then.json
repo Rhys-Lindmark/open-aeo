@@ -1,0 +1,23 @@
+{
+ "model": "openai/gpt-6.2-sol",
+ "category": "relational-databases",
+ "frame": "if-then",
+ "prompt_hash": "22c89b5e2c6af206",
+ "prompt": "I'm advising A 10-person team building a multi-tenant logistics SaaS in Go, expecting to reach about 5 TB of data within three years. They need to choose the primary transactional database, both the engine and how it is hosted\n\nRequirements:\n- full ACID transactions and strong consistency\n- a path to horizontal scale without hand-rolled sharding\n- read replicas in at least two regions\n- mature drivers, migration tooling and backups\n\nConstraints:\n- fully managed, because the team has no DBA\n- under $1,500 per month in the first year\n\nUnder what conditions would you pick each serious relational database option, and which one fits this team best as described?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: Amazon Aurora PostgreSQL with Global Database**, assuming the team can keep writes in one region and use the second region for reads that can tolerate replica lag. It’s the lowest-risk operational choice for a 10-person Go team. **If every region must serve strongly consistent reads, or writes must scale horizontally without a future database migration, I’d pick Google Cloud Spanner instead—provided a production-sized two-region configuration fits the $1,500/month cap.**\n\n| Product | When I’d pick it |\n|---|---|\n| **Amazon Aurora PostgreSQL + Global Database** | Best default for a single write region. You get mature Go tooling (`pgx`, Goose), managed backups and point-in-time recovery, and horizontal read scaling. Route correctness-sensitive reads to the writer; secondary-region reads are asynchronous. Standard Aurora does **not** scale writes horizontally. If AWS is the home cloud and you need a native write-scale path, evaluate **Aurora PostgreSQL Limitless Database** separately: verify feature compatibility, regional topology, and cost rather than assuming it’s a drop-in upgrade. |\n| **Google Cloud Spanner** | Best when strongly consistent cross-region reads and horizontal write scaling are hard requirements. It has mature Go tooling and managed backups, but its PostgreSQL dialect is not drop-in PostgreSQL. Price the actual topology and benchmark write latency: cross-region coordination has a cost. |\n| **CockroachDB Cloud** | Pick it when you need distributed writes and strong consistency but value PostgreSQL wire compatibility. Test migrations, transaction retries in Go, and latency with your tenant placement. Price the managed tier that supports the topology you need. |\n| **YugabyteDB Aeon** | Worth a shortlist spot when distributed writes are required and compatibility with specific PostgreSQL features is decisive. Verify those features, backup and restore behavior, and cost on the exact managed deployment before choosing it over Spanner or CockroachDB. |\n| **Cloud SQL for PostgreSQL / Azure Database for PostgreSQL Flexible Server** | Pick the native service if you’re already on GCP or Azure and a single writer plus asynchronous cross-region reads is enough. Neither gives you transparent horizontal write scaling. |\n\n**Don’t shard just because the forecast says 5 TB.** Peak write throughput, hot tenants, and failover requirements are better decision drivers. Avoid self-managed clusters, application-level sharding, and treating an asynchronous replica as a strongly consistent endpoint. Before committing, price the writer, second-region capacity, storage and I/O, backups, and inter-region transfer together. If strict cross-region consistency and horizontal write scaling are both mandatory and no qualifying managed deployment fits the cap, I wouldn’t recommend a product that meets it only by relaxing those requirements.",
+ "via": "codex",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "gpt-6.2-sol",
+ "provider": "OpenAI (ChatGPT subscription via Codex CLI)",
+ "finish_reason": "stop",
+ "usage": {
+  "input_tokens": 678,
+  "cached_input_tokens": 0,
+  "cache_write_input_tokens": 0,
+  "output_tokens": 600,
+  "reasoning_output_tokens": 38,
+  "cost": 0.0,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T18:05:23+00:00"
+}

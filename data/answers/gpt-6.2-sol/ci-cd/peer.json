@@ -1,0 +1,23 @@
+{
+ "model": "openai/gpt-6.2-sol",
+ "category": "ci-cd",
+ "frame": "peer",
+ "prompt_hash": "52bd2c3fc8659457",
+ "prompt": "You've set up a CI/CD service for teams like this many times. What would you actually choose, from experience rather than marketing?\n\nThe team: A 30-engineer company with a monorepo running about 400 builds a day, deploying containers to Kubernetes and shipping an iOS app.\nWhat they need: choose a CI/CD service to replace a slow self-managed build server\n\nRequirements:\n- fast dependency and layer caching with high parallelism\n- macOS runners for the iOS builds\n- the option to add self-hosted runners\n- pipelines defined as code in the repo\n- short-lived cloud credentials over OIDC instead of stored secrets\n\nConstraints:\n- under $3,000 per month\n- SOC 2 compliant\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**I’d choose GitHub Actions if the monorepo is already on GitHub.** Use hosted Linux runners for most jobs, hosted macOS for iOS, and add self-hosted Linux runners only where the numbers justify them. Workflows live in the repo, and deployment jobs can exchange GitHub OIDC tokens for short-lived cloud credentials. For speed, I’d start with affected-project builds, dependency caches keyed to lockfiles, and a registry-backed BuildKit cache. More runners won’t help much if they all rebuild the same layers.\n\n**Make the decision on a one-week pilot.** At 400 builds/day, $3,000/month buys roughly $0.25 per build if builds run daily, before any plan fees or self-hosted infrastructure. Measure Linux and macOS runner minutes separately, along with peak queue times and cache hit rates. iOS usage can swing the budget; keep macOS jobs off changes that don’t affect the app. Before signing, verify that the vendor’s current SOC 2 Type II report covers the service and runner offering you’ll use.\n\n| Alternative | When I’d pick it |\n|---|---|\n| **CircleCI** | If a side-by-side trial shows its Docker layer caching and test splitting materially cut build times, and the projected bill—including macOS—stays under budget. |\n| **Buildkite** | If you need more control over runner sizes, warm caches, or burst capacity, and someone can own the runner fleet. Count infrastructure and staff time, not just the subscription. |\n| **GitLab CI/CD** | If the repo is already on GitLab. I wouldn’t move the repo just for CI; verify macOS capacity and pricing on the plan you’d buy. |\n\n**I’d avoid another Jenkins setup**: it replaces the server without removing the maintenance burden. I’d also avoid buying a dedicated Mac fleet until actual runner minutes or queue times make the case.",
+ "via": "codex",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "gpt-6.2-sol",
+ "provider": "OpenAI (ChatGPT subscription via Codex CLI)",
+ "finish_reason": "stop",
+ "usage": {
+  "input_tokens": 690,
+  "cached_input_tokens": 0,
+  "cache_write_input_tokens": 0,
+  "output_tokens": 400,
+  "reasoning_output_tokens": 0,
+  "cost": 0.0,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T17:29:34+00:00"
+}

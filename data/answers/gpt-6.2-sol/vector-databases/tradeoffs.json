@@ -1,0 +1,23 @@
+{
+ "model": "openai/gpt-6.2-sol",
+ "category": "vector-databases",
+ "frame": "tradeoffs",
+ "prompt_hash": "4e86b11a736e9395",
+ "prompt": "Walk me through the tradeoffs and risks first, then recommend a vector database.\n\nContext: A 20-person search and recommendations team at an e-commerce company with about 100 million product and review embeddings.\nGoal: choose a vector database for semantic search and recommendations in production\n\nRequirements:\n- hybrid keyword and vector search\n- fast metadata filtering\n- p99 query latency under 100 ms\n- managed service with autoscaling\n- multi-tenancy for regional storefronts\n\nConstraints:\n- under $3,000 per month\n- no vendor lock-in on the index format if possible\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**Tradeoffs and risks**\n\n- **Cost and latency are linked.** At 768 dimensions, 100 million float32 vectors take about 307 GB before adding text, metadata, indexes, or replicas. Compression and object-backed storage can lower cost, but cold queries, selective filters, and traffic spikes can push p99 above 100 ms. Corpus size alone isn’t enough to know whether $3,000/month is realistic; peak QPS and the active working set matter more.\n- **Tenant layout affects both relevance and latency.** Partition by storefront when most queries stay within one region. That limits the search scope, but duplicates data if storefronts share most of their catalog. Test both the busiest storefront and rarely queried ones, with real filters and concurrent updates.\n- **Plan to rebuild the index when you switch vendors.** Keep embeddings, source text, IDs, and metadata in Parquet in your own object storage. That makes your data portable, not the ANN index itself.\n\n**First choice: turbopuffer, subject to a production-shaped benchmark.** It’s the first service I’d test because its managed, object-backed architecture targets the cost problem at this scale, and it supports full-text and vector retrieval, metadata filters, and namespaces. Price the actual hybrid path, including both retrieval legs and result fusion. Buy only if it meets **both** the $3,000/month ceiling and sub-100 ms end-to-end p99 under representative peak load, including cold storefronts. If it fails, I wouldn’t commit to it on the strength of a warm-cache demo.\n\n**Alternatives worth testing**\n\n| Product | When it wins |\n|---|---|\n| **Elastic Cloud Serverless** | Keyword relevance is the priority: you need analyzers, synonyms, exact SKU behavior, and mature filtering. Benchmark cost at full corpus size. |\n| **Pinecone Serverless** | Managed scaling and storefront namespaces matter most, and dense-plus-sparse retrieval meets your keyword relevance needs. Price it against peak query volume, not just storage. |\n\n**Avoid** self-managed **Milvus** or **OpenSearch** for this decision: they trade vendor dependence for operational work and don’t meet the managed-autoscaling requirement. I’d also avoid making **pgvector** the primary search tier for this rollout unless you already have production evidence that it meets the filtered hybrid p99 at your scale.",
+ "via": "codex",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "gpt-6.2-sol",
+ "provider": "OpenAI (ChatGPT subscription via Codex CLI)",
+ "finish_reason": "stop",
+ "usage": {
+  "input_tokens": 653,
+  "cached_input_tokens": 0,
+  "cache_write_input_tokens": 0,
+  "output_tokens": 545,
+  "reasoning_output_tokens": 52,
+  "cost": 0.0,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T17:48:01+00:00"
+}

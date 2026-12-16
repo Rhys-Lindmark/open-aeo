@@ -1,0 +1,23 @@
+{
+ "model": "openai/gpt-6.2-sol",
+ "category": "relational-databases",
+ "frame": "tradeoffs",
+ "prompt_hash": "4bcf7739080ac672",
+ "prompt": "Walk me through the tradeoffs and risks first, then recommend a relational database.\n\nContext: A 10-person team building a multi-tenant logistics SaaS in Go, expecting to reach about 5 TB of data within three years.\nGoal: choose the primary transactional database, both the engine and how it is hosted\n\nRequirements:\n- full ACID transactions and strong consistency\n- a path to horizontal scale without hand-rolled sharding\n- read replicas in at least two regions\n- mature drivers, migration tooling and backups\n\nConstraints:\n- fully managed, because the team has no DBA\n- under $1,500 per month in the first year\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**The key tradeoff is whether both regions need to serve strongly consistent reads locally.** Async read replicas are cheaper and faster for nearby users, but they can return stale data. If reads in either region must see the latest committed state, use a distributed database and budget for cross-region coordination. Also, 5 TB is a storage forecast, not a write-throughput forecast: peak writes and whether a few tenants dominate traffic matter more for deciding when you need horizontal write scale.\n\n**First choice: CockroachDB Cloud Advanced, if a production-sized deployment fits the $1,500/month cap.** It gives you fully managed ACID transactions, horizontal write scaling without application sharding, and replicas across regions. Strong reads from either region may still need to contact the leaseholder; nearby replicas don’t guarantee low-latency strong reads. Go’s `pgx` driver and PostgreSQL migration tools are a good starting point, but test SQL compatibility and transaction retries. Before committing, price the actual regional topology—including compute, storage, backups, and inter-region traffic—and run a failover and restore test. If it doesn’t fit, I wouldn’t claim there’s a proven option that meets all your requirements at that price.\n\n**Alternatives worth considering:**\n\n| Product | When it wins |\n|---|---|\n| **Amazon Aurora PostgreSQL Global Database** | Best if remote reads may lag and a single writer can handle your workload. It has mature Go tooling and managed backups. It scales reads, not writes across nodes; moving to a distributed writer later would be a migration. |\n| **Google Cloud Spanner** | Worth pricing if strong multi-region reads and horizontal writes are non-negotiable, especially if you’re already on GCP. It has a mature Go client and managed backups, but its PostgreSQL dialect isn’t a drop-in replacement. Validate cost and migration tooling for your schema. |\n\n**Avoid** self-managed clusters and app-level tenant sharding: both put failover, rebalancing, and recovery work on a team with no DBA. And don’t serve dispatch decisions or other correctness-sensitive reads from async replicas unless you’ve explicitly designed for stale data.",
+ "via": "codex",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "gpt-6.2-sol",
+ "provider": "OpenAI (ChatGPT subscription via Codex CLI)",
+ "finish_reason": "stop",
+ "usage": {
+  "input_tokens": 669,
+  "cached_input_tokens": 0,
+  "cache_write_input_tokens": 0,
+  "output_tokens": 521,
+  "reasoning_output_tokens": 74,
+  "cost": 0.0,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T17:44:15+00:00"
+}

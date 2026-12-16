@@ -1,0 +1,23 @@
+{
+ "model": "openai/gpt-6.2-sol",
+ "category": "relational-databases",
+ "frame": "compare",
+ "prompt_hash": "e3e220acd4a53b30",
+ "prompt": "Compare the leading options for a relational database for this team, then pick one.\n\nTeam: A 10-person team building a multi-tenant logistics SaaS in Go, expecting to reach about 5 TB of data within three years.\nGoal: choose the primary transactional database, both the engine and how it is hosted\n\nMust have:\n- full ACID transactions and strong consistency\n- a path to horizontal scale without hand-rolled sharding\n- read replicas in at least two regions\n- mature drivers, migration tooling and backups\n\nConstraints:\n- fully managed, because the team has no DBA\n- under $1,500 per month in the first year\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**Pick CockroachDB Cloud Advanced on AWS**, provided a quote for the actual two-region deployment comes in under $1,500/month. It’s fully managed, scales writes without application-managed sharding, and gives the team serializable transactions, PostgreSQL-wire support for Go’s `pgx`, and managed backups. Test your migrations against CockroachDB: PostgreSQL wire compatibility isn’t full PostgreSQL compatibility.\n\n**Clarify the replica requirement before signing.** CockroachDB can serve local follower reads in both regions, but those reads are stale by design. Use strongly consistent reads for decisions such as inventory allocation or shipment state changes; those reads may cross regions. If the requirement is *region-local, strongly consistent reads everywhere*, don’t assume follower replicas satisfy it. Price the actual topology, including replica compute, storage, backups, and inter-region traffic—not the advertised entry tier.\n\n| Alternative | When it wins |\n|---|---|\n| **YugabyteDB Aeon** | The closest alternative if PostgreSQL compatibility matters more or its managed deployment quotes lower. It scales writes horizontally; its dedicated read replicas are asynchronous, so use the primary cluster for strong reads. |\n| **Google Cloud Spanner** | Wins if you’re on GCP and want externally consistent transactions with managed horizontal scale. It has a mature Go client, but its PostgreSQL dialect isn’t a drop-in replacement. Price the multi-region configuration before shortlisting it. |\n| **Amazon Aurora PostgreSQL Global Database** | Wins if native PostgreSQL tooling matters most and a single write region is acceptable. It offers managed cross-region read replicas, but replication is asynchronous and writes don’t scale horizontally across independent writers. |\n\n**Avoid self-managed sharding.** Five terabytes alone doesn’t require it, and routing, rebalancing, and recovery are poor uses of a 10-person team’s time. If neither CockroachDB nor YugabyteDB can meet the replica requirement within budget, I wouldn’t recommend Aurora as a silent substitute—explicitly relax the horizontal write-scaling requirement or raise the budget.",
+ "via": "codex",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "gpt-6.2-sol",
+ "provider": "OpenAI (ChatGPT subscription via Codex CLI)",
+ "finish_reason": "stop",
+ "usage": {
+  "input_tokens": 670,
+  "cached_input_tokens": 0,
+  "cache_write_input_tokens": 0,
+  "output_tokens": 547,
+  "reasoning_output_tokens": 120,
+  "cost": 0.0,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T17:56:03+00:00"
+}

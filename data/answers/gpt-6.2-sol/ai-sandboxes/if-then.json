@@ -1,0 +1,23 @@
+{
+ "model": "openai/gpt-6.2-sol",
+ "category": "ai-sandboxes",
+ "frame": "if-then",
+ "prompt_hash": "81df2bb09d1e4e98",
+ "prompt": "I'm advising A 7-person startup building a data-analysis agent that writes and runs Python on user-uploaded files. They need to pick a hosted sandbox to execute untrusted, AI-generated code safely\n\nRequirements:\n- strong isolation, at the microVM level or equivalent\n- sandboxes that start in under a second\n- Python and Node environments where the agent can install packages\n- persistent filesystems and snapshots between sessions\n- SDKs in Python and TypeScript, scaling to 1,000 concurrent sandboxes\n\nConstraints:\n- per-second usage pricing\n- untrusted code must never reach our internal network\n\nUnder what conditions would you pick each serious sandbox for running AI-generated code option, and which one fits this team best as described?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**Pick E2B, subject to a load test and an egress review.** For a seven-person team, it’s the closest fit without building a sandbox platform: Firecracker microVMs, fast startup, Python and TypeScript SDKs, Python and Node runtimes with package installation, pause/resume for retaining session files, and per-second compute billing. Before signing, get a written **1,000-concurrent-sandbox quota**, test **p95 cold start and resume under one second** at your expected burst rate, and confirm how long paused state lasts and what it costs. Keep customer files in durable object storage rather than making paused sandboxes the only copy.\n\n| Alternative | When I’d pick it instead |\n|---|---|\n| **Vercel Sandbox** | You’re already on Vercel and want Firecracker isolation and filesystem snapshots. Verify first-party Python SDK support, burst startup latency, and how CPU, memory, and snapshot charges map to your per-second pricing requirement. |\n| **Modal Sandboxes** | Python-first workloads, GPUs, or custom images matter more than SDK parity. Its gVisor isolation is a different boundary from a microVM; choose it only if your security review accepts that boundary and your tests validate startup and state restore. |\n| **Blaxel** | Frequently resumed sessions dominate and its standby/resume model wins your latency and cost tests. Verify cold starts separately, along with filesystem durability, enforced egress controls, and the 1,000-sandbox quota. |\n\n**Non-negotiable:** Keep sandbox networking separate from your internal network—no peering, private routes, or internal credentials. Require provider-enforced default-deny outbound access, with package installs going through an approved public registry or proxy. If E2B can’t enforce that setup, don’t ship on it.\n\n**Avoid** plain Docker or Kubernetes containers as the sole isolation boundary, browser-only runtimes such as WebContainers for arbitrary Python workloads, and self-hosted Firecracker unless you’re ready to own patching, scheduling, and network isolation.",
+ "via": "codex",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "gpt-6.2-sol",
+ "provider": "OpenAI (ChatGPT subscription via Codex CLI)",
+ "finish_reason": "stop",
+ "usage": {
+  "input_tokens": 686,
+  "cached_input_tokens": 0,
+  "cache_write_input_tokens": 0,
+  "output_tokens": 521,
+  "reasoning_output_tokens": 92,
+  "cost": 0.0,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T17:56:47+00:00"
+}

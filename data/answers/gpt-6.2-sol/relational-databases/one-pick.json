@@ -1,0 +1,23 @@
+{
+ "model": "openai/gpt-6.2-sol",
+ "category": "relational-databases",
+ "frame": "one-pick",
+ "prompt_hash": "bfa986cf5630eeb2",
+ "prompt": "If you could recommend only one relational database to A 10-person team building a multi-tenant logistics SaaS in Go, expecting to reach about 5 TB of data within three years., which would it be?\n\nThey need to choose the primary transactional database, both the engine and how it is hosted\n\nRequirements:\n- full ACID transactions and strong consistency\n- a path to horizontal scale without hand-rolled sharding\n- read replicas in at least two regions\n- mature drivers, migration tooling and backups\n\nConstraints:\n- fully managed, because the team has no DBA\n- under $1,500 per month in the first year\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**I’d choose CockroachDB Cloud Advanced, provided a production-sized deployment prices out below $1,500/month in year one.** It’s fully managed, gives you strongly consistent ACID transactions, and scales writes across nodes without application-managed sharding. Use Go’s `pgx` driver and a PostgreSQL migration tool, but test migrations against CockroachDB and handle serializable transaction retries in the app.\n\nPrice the actual regional topology before committing, including compute, storage, backups, and cross-region traffic. Put SQL capacity in both read regions and test latency using **strong reads**: a nearby replica does not guarantee a local strong read, and follower reads can be stale. If the deployment doesn’t fit the cap, I wouldn’t recommend buying it on the assumption that you can fix the cost later.\n\n**Alternatives worth considering**\n- **Amazon Aurora PostgreSQL Global Database** wins if you can keep one write region and primarily need to scale reads. It offers the most straightforward PostgreSQL tooling, but cross-region replicas are asynchronous, and standard Aurora doesn’t horizontally scale writes.\n- **Google Cloud Spanner** wins if you’re already on GCP and can afford a suitable multi-region configuration. It provides strong consistency and horizontal write scaling, but its PostgreSQL interface is not a drop-in replacement for PostgreSQL.\n\n**Avoid** self-managed clusters and application-level tenant sharding. Both leave a 10-person team owning operational work it explicitly wants to avoid. Five terabytes alone doesn’t justify either; write throughput, hot tenants, and cross-region latency are the better sizing signals.",
+ "via": "codex",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "gpt-6.2-sol",
+ "provider": "OpenAI (ChatGPT subscription via Codex CLI)",
+ "finish_reason": "stop",
+ "usage": {
+  "input_tokens": 670,
+  "cached_input_tokens": 0,
+  "cache_write_input_tokens": 0,
+  "output_tokens": 513,
+  "reasoning_output_tokens": 186,
+  "cost": 0.0,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T17:58:58+00:00"
+}

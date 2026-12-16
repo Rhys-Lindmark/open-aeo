@@ -1,0 +1,23 @@
+{
+ "model": "openai/gpt-6.2-sol",
+ "category": "document-parsing",
+ "frame": "if-then",
+ "prompt_hash": "f3285b2ec7040991",
+ "prompt": "I'm advising A 15-person mortgage-tech company processing about 50,000 pages a day of PDFs, scans and bank statements. They need to turn messy documents into structured data for underwriting and for retrieval-augmented search\n\nRequirements:\n- accurate extraction of complex, multi-page tables\n- handles scanned and partly handwritten pages\n- structured JSON output that follows a given schema\n- layout-aware chunking for retrieval\n- per-field confidence scores\n\nConstraints:\n- zero data retention\n- around $0.01 per page or less\n\nUnder what conditions would you pick each serious document parsing API option, and which one fits this team best as described?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**My pick: no single managed API as specified.** I’d pilot **Azure AI Document Intelligence** first if the team can accept temporary result storage with immediate deletion. If zero retention means the provider must never persist documents or results, I’d start with a self-hosted pipeline instead. Get that definition in writing before sending real borrower files: “not used for training” is not zero retention.\n\n| Product | When I’d pick it | What rules it out here |\n|---|---|---|\n| **Azure AI Document Intelligence** | Best first pilot for mixed mortgage packets. **Layout** gives tables and structure for retrieval; **Custom Extraction** gives schema-defined fields and field confidence. Test handwriting and tables that continue across pages on real samples. | Layout is around **$0.01/page** at representative list pricing; custom extraction costs more. Results are temporarily stored and can be deleted, which is not strict zero retention. |\n| **Google Cloud Document AI** | Pick **Layout Parser** if retrieval-ready chunks are the priority, or **Custom Extractor** if it wins on field accuracy. Evaluate online processing separately from batch for retention. | Layout pricing is around the cap before custom extraction. Verify retention for the exact processor and mode; online page limits can complicate long packets. |\n| **Amazon Textract** | Pick it if you’re already on AWS and need handwriting OCR, table cells, and confidence on detected items. It’s most attractive when table and query features can be routed to a small share of pages. | Tables alone can exceed the cap at standard rates. Cross-page table stitching, retrieval chunking, and final schema assembly are your responsibility. |\n| **Mistral OCR** | Pick it as a low-cost OCR and layout front end if you’re willing to own schema validation, table stitching, and review. | Don’t treat OCR confidence as confidence in an extracted underwriting field. Verify annotation pricing and zero-retention terms for the exact endpoint. |\n\n**For strict zero retention:** pilot **PaddleOCR PP-StructureV3** in your own environment, with deterministic extraction for recurring statement layouts and human review for uncertain fields. That gives you control over retention, not a guarantee of handwriting accuracy, cross-page table reconstruction, or calibrated field confidence. For a 15-person team, I’d choose this route only if it can own that operational work.\n\n**Avoid** running premium extraction on every page or using a general-purpose vision LLM as the sole underwriter-facing parser. At 50,000 pages/day, **$0.01/page is $500/day** before retries and review. Use a cheap layout pass, route only pages that need richer extraction, and judge the pilot on **cross-page row accuracy, error rates at your field-confidence thresholds, and all-in cost**.",
+ "via": "codex",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "gpt-6.2-sol",
+ "provider": "OpenAI (ChatGPT subscription via Codex CLI)",
+ "finish_reason": "stop",
+ "usage": {
+  "input_tokens": 667,
+  "cached_input_tokens": 0,
+  "cache_write_input_tokens": 0,
+  "output_tokens": 757,
+  "reasoning_output_tokens": 180,
+  "cost": 0.0,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T17:14:18+00:00"
+}

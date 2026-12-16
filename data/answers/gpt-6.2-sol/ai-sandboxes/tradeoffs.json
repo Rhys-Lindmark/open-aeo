@@ -1,0 +1,23 @@
+{
+ "model": "openai/gpt-6.2-sol",
+ "category": "ai-sandboxes",
+ "frame": "tradeoffs",
+ "prompt_hash": "e149496d9e9b53e3",
+ "prompt": "Walk me through the tradeoffs and risks first, then recommend a sandbox for running AI-generated code.\n\nContext: A 7-person startup building a data-analysis agent that writes and runs Python on user-uploaded files.\nGoal: pick a hosted sandbox to execute untrusted, AI-generated code safely\n\nRequirements:\n- strong isolation, at the microVM level or equivalent\n- sandboxes that start in under a second\n- Python and Node environments where the agent can install packages\n- persistent filesystems and snapshots between sessions\n- SDKs in Python and TypeScript, scaling to 1,000 concurrent sandboxes\n\nConstraints:\n- per-second usage pricing\n- untrusted code must never reach our internal network\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**My first choice is E2B, provided it passes a network-isolation test and you can secure quota for 1,000 concurrent sandboxes.** If you can’t enforce network isolation outside the guest, don’t launch on it.\n\n### Tradeoffs and risks\n\n- **Isolation and networking are separate.** A microVM protects the host; it doesn’t stop code from reaching a service over the network. Keep sandboxes off your VPC and VPN, put no internal credentials in them, and deny egress by default. For package installs, use prebuilt images for common dependencies and a restricted package mirror for the rest. If you allow public package access, blocking private IP ranges alone won’t protect internal services with public endpoints.\n- **Persistence preserves bad state, too.** A resumed session can retain malicious packages, modified startup files, and uploaded data. Scope snapshots and files to one tenant, set retention limits, and never turn a user session into a shared base image.\n- **Sub-second startup is a workload target, not a vendor checkbox.** Measure p95 time to the first Python or Node command with files available, for both fresh starts and restores, during a burst toward 1,000 concurrent sandboxes. Verify billing minimums and storage, snapshot, and idle charges separately from per-second compute.\n\n### Shortlist\n\n| Product | When I’d pick it |\n|---|---|\n| **E2B** | Best fit for a seven-person team: Firecracker microVMs, Python and TypeScript SDKs, customizable Python/Node environments, and pause/resume for session state. Before committing, verify snapshot retention, enforced egress controls, burst quota, and billing terms on your plan. |\n| **Modal Sandboxes** | Pick it if the workload is Python-first and durable files on Volumes matter more than exact session restoration. Its gVisor isolation is a different boundary from a microVM; validate that it meets your security bar, and check TypeScript SDK parity for the operations you need. |\n| **Daytona** | Consider it if long-lived workspaces and package-heavy sessions dominate. Require explicit confirmation of the isolation boundary and egress enforcement on the hosted tier; don’t infer microVM-equivalent isolation from fast starts or snapshot support. |\n\n**Avoid** plain Docker or Kubernetes jobs on your application cluster, and any hosted plan that relies on an in-guest firewall or agent cooperation to enforce network policy. Run the E2B pilot with synthetic files and make network isolation a pass/fail gate before testing with customer data.",
+ "via": "codex",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "gpt-6.2-sol",
+ "provider": "OpenAI (ChatGPT subscription via Codex CLI)",
+ "finish_reason": "stop",
+ "usage": {
+  "input_tokens": 677,
+  "cached_input_tokens": 0,
+  "cache_write_input_tokens": 0,
+  "output_tokens": 577,
+  "reasoning_output_tokens": 50,
+  "cost": 0.0,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T17:06:21+00:00"
+}

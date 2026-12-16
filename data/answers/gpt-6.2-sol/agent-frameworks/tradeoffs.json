@@ -1,0 +1,23 @@
+{
+ "model": "openai/gpt-6.2-sol",
+ "category": "agent-frameworks",
+ "frame": "tradeoffs",
+ "prompt_hash": "3e674b60cb7eb63d",
+ "prompt": "Walk me through the tradeoffs and risks first, then recommend a AI agent framework.\n\nContext: An 8-person engineering team at a B2B SaaS company, working in Python, building an agent that triages and drafts replies to support tickets.\nGoal: pick the framework to build the production agent on\n\nRequirements:\n- tool calling and structured outputs\n- multi-step and multi-agent orchestration with human approval steps\n- persistent state so runs can pause and resume\n- model-agnostic across providers\n- hooks for tracing and evals\n\nConstraints:\n- open source\n- stable enough for production, not a research prototype\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "### Tradeoffs and risks first\n\n- **Durability is more than saving state.** A run might pause for approval for days, then resume after a deploy. Use a production checkpointer, test resuming across upgrades, and make ticket writes idempotent so retries don’t duplicate replies or updates. Bind approval to the exact draft and recheck the ticket before acting.\n- **Model portability isn’t behavioral parity.** Providers differ in tool calling, schema adherence, latency, and cost. Validate structured outputs in Python and run the same ticket evals against your primary and fallback models before relying on failover.\n- **Multi-agent support is useful; multi-agent complexity is optional.** Start with explicit triage → retrieve → draft → approve steps. Treat ticket text as untrusted, scope tools narrowly, and keep sending behind a human gate. Redact customer data from traces and eval datasets.\n\n### First choice: LangGraph\n\nFor an eight-person Python team, I’d use **LangGraph OSS with PostgreSQL checkpointing**. Its explicit graphs give you inspectable routing, interrupt/resume for approval, and subgraphs if you later need specialist agents. Use provider adapters for tool calling and Pydantic schemas for validated outputs. LangSmith is optional for tracing and evals; you can instrument the workflow with OpenTelemetry and run your own eval suite instead.\n\nThe main cost is that **your team owns the workflow semantics**: state schemas, retries, side-effect handling, and compatibility with paused runs. For this support workflow, that explicit control is worth the boilerplate.\n\n### Alternatives worth considering\n\n| Option | When it wins |\n|---|---|\n| **PydanticAI + Temporal OSS** | You already operate Temporal, or long-lived workflow reliability and operational visibility matter more than minimizing infrastructure. PydanticAI handles typed model/tool interactions; Temporal handles durable execution and approval signals. You wire the orchestration yourself. |\n| **Haystack** | Knowledge-base retrieval and document pipelines are the hardest part of the product. Its pipeline abstractions are a good fit, but I’d budget for a separate durable workflow layer for long-lived approvals. |\n\n**I’d avoid starting with CrewAI or AutoGen-style conversational orchestration.** Agent-to-agent dialogue makes routing, cost, and failure paths harder to predict and test. Use specialist agents only where ticket evals show they outperform a simpler graph.",
+ "via": "codex",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "gpt-6.2-sol",
+ "provider": "OpenAI (ChatGPT subscription via Codex CLI)",
+ "finish_reason": "stop",
+ "usage": {
+  "input_tokens": 665,
+  "cached_input_tokens": 0,
+  "cache_write_input_tokens": 0,
+  "output_tokens": 489,
+  "reasoning_output_tokens": 0,
+  "cost": 0.0,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T18:04:34+00:00"
+}

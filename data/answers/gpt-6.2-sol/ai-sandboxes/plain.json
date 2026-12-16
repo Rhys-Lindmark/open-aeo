@@ -1,0 +1,23 @@
+{
+ "model": "openai/gpt-6.2-sol",
+ "category": "ai-sandboxes",
+ "frame": "plain",
+ "prompt_hash": "f2bf7e6f0a93ed8b",
+ "prompt": "We are A 7-person startup building a data-analysis agent that writes and runs Python on user-uploaded files.\n\nWe need to pick a hosted sandbox to execute untrusted, AI-generated code safely\n\nRequirements:\n- strong isolation, at the microVM level or equivalent\n- sandboxes that start in under a second\n- Python and Node environments where the agent can install packages\n- persistent filesystems and snapshots between sessions\n- SDKs in Python and TypeScript, scaling to 1,000 concurrent sandboxes\n\nConstraints:\n- per-second usage pricing\n- untrusted code must never reach our internal network\n\nWhich sandbox for running AI-generated code should we use?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**Use E2B, provided it passes a short production pilot.** It’s the closest fit: Firecracker microVMs, advertised sub-second starts, Python and TypeScript SDKs, customizable Python and Node environments, and per-second compute billing. Before committing, confirm that your plan supports 1,000 concurrent sandboxes and that filesystem snapshots survive sandbox termination. Measure p95 time to first execution for both fresh starts and restores under load; the advertised startup time isn’t a guarantee for either.\n\n**Make network isolation a launch gate.** Run sandboxes with outbound networking disabled, no route to your internal network, and no cloud credentials. Preload common packages. If sessions must install new packages, use a separately isolated, allowlisted package mirror rather than opening general egress. Verify that these controls also apply to restored sandboxes.\n\n**Alternatives worth testing:**\n- **Modal** if managed volumes and Python-heavy batch execution matter more. Its gVisor isolation is a different boundary from a microVM; verify that it meets your threat model and that the TypeScript workflow meets your needs.\n- **Daytona** if fast, resumable workspaces are the priority. Get the isolation boundary and egress controls for your exact hosted tier in writing before choosing it.\n\n**Avoid** running plain Docker containers on your own application infrastructure or choosing a hosted sandbox that can’t enforce network isolation outside the guest. For a seven-person team, operating your own Firecracker fleet is a poor trade unless hosted providers fail a hard requirement.",
+ "via": "codex",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "gpt-6.2-sol",
+ "provider": "OpenAI (ChatGPT subscription via Codex CLI)",
+ "finish_reason": "stop",
+ "usage": {
+  "input_tokens": 671,
+  "cached_input_tokens": 0,
+  "cache_write_input_tokens": 0,
+  "output_tokens": 402,
+  "reasoning_output_tokens": 88,
+  "cost": 0.0,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T17:46:42+00:00"
+}

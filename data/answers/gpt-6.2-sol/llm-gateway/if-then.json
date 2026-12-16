@@ -1,0 +1,23 @@
+{
+ "model": "openai/gpt-6.2-sol",
+ "category": "llm-gateway",
+ "frame": "if-then",
+ "prompt_hash": "867e29ef6f10b01c",
+ "prompt": "I'm advising A 40-person AI platform team at a large insurance company, serving 15 internal apps that call several model providers. They need to put one gateway in front of every LLM call across the company\n\nRequirements:\n- a single API across many model providers\n- automatic fallbacks and load balancing\n- per-team budgets, rate limits and cost reporting\n- request logging with PII redaction\n- response caching\n\nConstraints:\n- self-hostable inside our own cloud network\n- no more than about 20 ms of added latency\n\nUnder what conditions would you pick each serious LLM gateway option, and which one fits this team best as described?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: LiteLLM Enterprise Proxy.** For a 40-person platform team serving 15 apps, it’s the best starting point: a self-hosted, OpenAI-compatible API across providers, with routing and fallbacks, team budgets and rate limits, spend tracking, and Redis-backed response caching. I’d choose it if a production-like pilot confirms that redaction happens **before any log or trace is exported** and that the full configuration stays within the latency budget.\n\n| Gateway | When I’d pick it instead |\n|---|---|\n| **Portkey Enterprise** | When the team wants a vendor-supported gateway with a more turnkey governance and operations experience. Confirm that the control plane, telemetry, and required redaction features can all stay inside your network—not just the request path. |\n| **Maxim AI Bifrost** | When measured gateway latency or throughput is the deciding factor. Its Go-based gateway is worth benchmarking against LiteLLM. Verify team-budget enforcement, cost reporting, and redaction in the exact edition you’ll deploy. |\n| **Kong AI Gateway Enterprise** | When Kong is already the company’s supported ingress and policy platform. Reusing its identity, deployment, and operations stack can outweigh the extra work of assembling LLM-specific budget, reporting, and redaction policies. I wouldn’t introduce Kong solely for these 15 apps. |\n\n**What I’d avoid:** Hosted-only gateways such as OpenRouter don’t meet the network constraint. I’d also avoid building directly on Envoy or NGINX unless the company already has the missing LLM governance pieces. And I’d start with **tenant-scoped exact-match caching** for approved workloads, not a shared semantic cache that could return one team’s sensitive response to another.\n\n**Make the 20 ms limit an acceptance test, not a vendor claim.** Measure p95 added time to first token on streamed cache misses against direct provider calls, with authentication, budget checks, redaction, and logging enabled at expected concurrency. Measure failover separately: a provider timeout can blow the end-to-end latency budget even when the gateway itself adds less than 20 ms.",
+ "via": "codex",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "gpt-6.2-sol",
+ "provider": "OpenAI (ChatGPT subscription via Codex CLI)",
+ "finish_reason": "stop",
+ "usage": {
+  "input_tokens": 670,
+  "cached_input_tokens": 0,
+  "cache_write_input_tokens": 0,
+  "output_tokens": 488,
+  "reasoning_output_tokens": 47,
+  "cost": 0.0,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T17:04:23+00:00"
+}

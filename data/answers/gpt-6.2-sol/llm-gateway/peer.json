@@ -1,0 +1,23 @@
+{
+ "model": "openai/gpt-6.2-sol",
+ "category": "llm-gateway",
+ "frame": "peer",
+ "prompt_hash": "0dd2907618a5bbed",
+ "prompt": "You've set up a LLM gateway for teams like this many times. What would you actually choose, from experience rather than marketing?\n\nThe team: A 40-person AI platform team at a large insurance company, serving 15 internal apps that call several model providers.\nWhat they need: put one gateway in front of every LLM call across the company\n\nRequirements:\n- a single API across many model providers\n- automatic fallbacks and load balancing\n- per-team budgets, rate limits and cost reporting\n- request logging with PII redaction\n- response caching\n\nConstraints:\n- self-hostable inside our own cloud network\n- no more than about 20 ms of added latency\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**I’d pilot LiteLLM Proxy first.** I don’t have firsthand deployment experience; this is an engineering recommendation based on your requirements. LiteLLM is the closest fit for a shared, self-hosted gateway: an OpenAI-compatible API across providers, fallback and load-balancing rules, team-scoped spend and rate controls, and Redis-backed response caching. Verify which controls and reports are included in the edition you’d run.\n\n**Make privacy and latency go/no-go tests.** Benchmark in your VPC at peak concurrency, with logging and policy checks enabled. Measure p95 added time to first token on streaming cache misses, and measure failover separately—a provider timeout can dwarf the 20 ms budget. For insurance data, I’d log metadata by default, redact any approved payload logs *before* export, and leave response caching off for sensitive flows unless cache isolation and retention are verified. Restrict fallbacks to providers and regions approved for that data.\n\n**Alternatives worth considering:**\n- **Portkey** if you want vendor support and less in-house integration. Verify that the self-hosted edition covers the controls you need and that its control plane and telemetry meet your network restrictions.\n- **Kong AI Gateway** if Kong is already your standard ingress. Reusing its authentication, policy, and operations may outweigh the work of building out team-level LLM budgets and cost reporting.\n\n**I’d avoid** a SaaS-only gateway in the request path, a custom gateway for 15 apps, and shared semantic caching for sensitive workloads. They respectively conflict with your hosting constraint, make your team own provider quirks and billing logic, and risk serving one user a response derived from another user’s data.",
+ "via": "codex",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "gpt-6.2-sol",
+ "provider": "OpenAI (ChatGPT subscription via Codex CLI)",
+ "finish_reason": "stop",
+ "usage": {
+  "input_tokens": 675,
+  "cached_input_tokens": 0,
+  "cache_write_input_tokens": 0,
+  "output_tokens": 349,
+  "reasoning_output_tokens": 0,
+  "cost": 0.0,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T17:40:53+00:00"
+}

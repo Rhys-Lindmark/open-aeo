@@ -1,0 +1,23 @@
+{
+ "model": "openai/gpt-6.2-sol",
+ "category": "llm-gateway",
+ "frame": "compare",
+ "prompt_hash": "283fc18e6e53f03e",
+ "prompt": "Compare the leading options for a LLM gateway for this team, then pick one.\n\nTeam: A 40-person AI platform team at a large insurance company, serving 15 internal apps that call several model providers.\nGoal: put one gateway in front of every LLM call across the company\n\nMust have:\n- a single API across many model providers\n- automatic fallbacks and load balancing\n- per-team budgets, rate limits and cost reporting\n- request logging with PII redaction\n- response caching\n\nConstraints:\n- self-hostable inside our own cloud network\n- no more than about 20 ms of added latency\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**Pick LiteLLM Proxy, self-hosted, with approval contingent on a redaction test and a p99 latency test.** For a 40-person platform team serving 15 apps, it’s the best fit for a unified API across providers, fallbacks and load balancing, team-level budgets and rate limits, spend reporting, and response caching. Verify which controls require a paid tier. The biggest acceptance risk is proving that prompts and responses can be logged *after* PII redaction, without raw payloads leaking into traces, error logs, or telemetry.\n\n| Alternative | When it wins |\n|---|---|\n| **Portkey Enterprise** | Choose it if you want more vendor support and policy tooling. Confirm that the deployment keeps prompts, responses, logs, and cache data inside your network, and verify what the vendor-hosted control plane can see. |\n| **Kong AI Gateway** | Choose it if Kong is already your company-wide gateway and its team operates it. Reusing that infrastructure may outweigh the extra work of validating provider coverage and assembling team budgets, cost reporting, and redacted logging. |\n\n**Avoid** hosted-only gateways such as **OpenRouter** for this rollout: they put an external service in the request path. Also avoid a shared response cache across teams; isolate entries by team and authorization scope, and disable caching for sensitive workflows by default.\n\nBefore committing, require **≤20 ms p99 added time to first token on cache misses**, measured against direct provider calls under representative concurrency with redaction, logging, and budget enforcement enabled. Measure fallback latency separately: waiting for a failed provider is not normal gateway overhead.",
+ "via": "codex",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "gpt-6.2-sol",
+ "provider": "OpenAI (ChatGPT subscription via Codex CLI)",
+ "finish_reason": "stop",
+ "usage": {
+  "input_tokens": 664,
+  "cached_input_tokens": 0,
+  "cache_write_input_tokens": 0,
+  "output_tokens": 366,
+  "reasoning_output_tokens": 27,
+  "cost": 0.0,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T17:19:18+00:00"
+}

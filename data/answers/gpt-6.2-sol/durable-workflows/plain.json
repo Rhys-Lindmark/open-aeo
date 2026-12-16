@@ -1,0 +1,23 @@
+{
+ "model": "openai/gpt-6.2-sol",
+ "category": "durable-workflows",
+ "frame": "plain",
+ "prompt_hash": "ad613d9452781018",
+ "prompt": "We are A 12-person fintech backend team writing TypeScript and Go, running multi-step payout flows that call five external APIs.\n\nWe need to adopt a durable workflow engine so long-running, multi-step jobs survive failures\n\nRequirements:\n- automatic retries with state that survives process crashes and deploys\n- waits that can last days, such as for a bank confirmation\n- a UI to inspect, retry and cancel running workflows\n- safe versioning when workflow code changes\n- either a managed cloud or a simple self-hosted setup\n\nConstraints:\n- no duplicate side effects when moving money\n- the team cannot operate a complex cluster\n\nWhich durable workflow engine should we use?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**Use Temporal Cloud.** It has mature TypeScript and Go SDKs, persists workflow state across crashes and deploys, and supports automatic retries and days-long waits for bank webhooks. Temporal Web lets operators inspect and cancel workflows; use Activity retry policies for transient failures and a controlled reset or recovery runbook for failed payouts. Use Worker Versioning to keep in-flight workflows on compatible code. Cloud runs the orchestration service; your team still deploys the workers.\n\n**Make idempotency a launch requirement.** Temporal can retry an Activity after a provider accepted a transfer but before your worker recorded the result. Persist a stable key for each payout step before calling the provider, and reuse it on every retry. If the provider can’t deduplicate the request, reconcile ambiguous outcomes before resubmitting; if you can’t establish what happened, route to manual review. Cancellation does not reverse a transfer.\n\n**Alternatives worth considering:**\n- **AWS Step Functions Standard** wins if you’re already all-in on AWS and your flows fit a state machine. You get managed execution, callback waits, console controls, and redrive for eligible failures, at the cost of more AWS-specific integration and less natural TS/Go workflow code.\n- **Camunda 8 SaaS** wins if operations and compliance need BPMN diagrams, human approvals, and incident handling. It’s more process tooling than a code-first backend team typically needs.\n\n**Avoid** self-hosting Temporal given your ops constraint, building orchestration on BullMQ or a job queue, and using Step Functions Express for payouts that can wait days.",
+ "via": "codex",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "gpt-6.2-sol",
+ "provider": "OpenAI (ChatGPT subscription via Codex CLI)",
+ "finish_reason": "stop",
+ "usage": {
+  "input_tokens": 672,
+  "cached_input_tokens": 0,
+  "cache_write_input_tokens": 0,
+  "output_tokens": 326,
+  "reasoning_output_tokens": 0,
+  "cost": 0.0,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T17:50:36+00:00"
+}
