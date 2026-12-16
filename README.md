@@ -26,6 +26,10 @@ model and rerun it.
 | `data/answers/` | Every raw answer, with its prompt, model, provider and cost. |
 | `data/extractions/` | Products, roles and supporting quotes pulled from each answer. |
 | `site/` | The static results page (plain HTML/JS/CSS). `site/data/` is generated. |
+| `scripts/build_pages.py` | Writes one HTML file per clean path (`/aeo/<slug>`, `/aeo/method`, …) with its own title and social tags, plus `sitemap.xml`. `scripts/publish.sh` runs it. |
+| `research/why.py` | The "why tools win" study behind [/aeo/why](https://ai.rhyslindmark.com/aeo/why): codes the reasons in every answer into themes, checks public product signals, and tests them on held-out categories. |
+| `data/reasons/` | The coded reasons for each answer's picks, alternatives and warnings. |
+| `research/why/` | Product facts with sources (`facts_*.json`), our script checks (`signals.json`), mover research and the write-up text. |
 
 ## Run it
 
