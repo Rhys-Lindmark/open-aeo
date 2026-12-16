@@ -1,0 +1,23 @@
+{
+ "model": "openai/gpt-6.2-sol",
+ "category": "agent-memory",
+ "frame": "if-then",
+ "prompt_hash": "26ddc7fd8ceaf622",
+ "prompt": "I'm advising A 3-person startup building an AI tutor app for high school students. They need to give the tutor long-term memory of each student across sessions\n\nRequirements:\n- stores facts, preferences and progress across sessions\n- automatic extraction, updating and forgetting of memories\n- low-latency retrieval during a live conversation\n- strict per-user isolation and full deletion on request\n- works with any underlying model\n\nConstraints:\n- under $200 per month at 20,000 users\n- GDPR and student-privacy compliant\n\nUnder what conditions would you pick each serious memory layer for AI agents option, and which one fits this team best as described?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: build a small memory layer on managed PostgreSQL. I wouldn’t buy a dedicated agent-memory product for this launch.** A tutor mostly needs to remember what a student prefers, what they’ve mastered, and what they’re struggling with. Those are easier to update, retrieve, and delete as structured records than as a graph or a searchable archive of conversations.\n\nUse a provider-neutral interface and run schema-constrained extraction asynchronously after a session or a meaningful learning event. Let graded exercises update mastery directly; don’t let the model infer it from chat alone. Use explicit replacement and expiry rules, and fetch a compact student record with an indexed query during live chat. Enforce student isolation server-side and with database row-level security.\n\n| Option | When I’d pick it |\n|---|---|\n| **Managed PostgreSQL (e.g., Supabase or Neon)** | Best fit here: bounded memory, predictable reads, and control over retention and deletion. Skip embeddings until you have a concrete retrieval problem that structured queries can’t solve. |\n| **Mem0** | The first dedicated product I’d evaluate if extracting, merging, and retrieving free-form memories becomes a maintenance burden. Pick hosted only if a representative workload fits the budget and the vendor meets your student-data and deletion terms. Self-hosting trades vendor dependence for operational work. |\n| **Zep / Graphiti** | Pick when *how facts and relationships change over time* is central to the product and a temporal graph measurably improves recall. Not worth the extra complexity for preferences and skill progress alone. |\n| **Letta** | Pick if you want its stateful agent runtime and agents that manage their own memory. Don’t adopt a new runtime just to add memory to a tutor that already works. |\n| **LangGraph Store** | Pick if you already use LangGraph and want memory inside the existing stack. It gives you storage and retrieval primitives; you still own extraction, forgetting, and privacy enforcement. |\n\n**Two launch gates:** First, load-test against active sessions and memory writes, not 20,000 registered accounts. Count extraction calls, storage, and backups in the $200/month memory budget; avoid a model call on every turn. Second, verify the applicable GDPR and school/student-privacy obligations before sending real student data to any processor, including the extraction model. Require appropriate contracts and no training on student data. Test that deletion covers records, derived data, caches, logs, and backups, with a documented backup expiry and safeguards against restoring deleted records.\n\n**Avoid** retaining full transcripts by default, treating a vector store as the source of truth, or relying on an application-supplied user filter as the only isolation control. Those choices make stale memories and incomplete deletion harder to prevent.",
+ "via": "codex",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "gpt-6.2-sol",
+ "provider": "OpenAI (ChatGPT subscription via Codex CLI)",
+ "finish_reason": "stop",
+ "usage": {
+  "input_tokens": 668,
+  "cached_input_tokens": 0,
+  "cache_write_input_tokens": 0,
+  "output_tokens": 594,
+  "reasoning_output_tokens": 27,
+  "cost": 0.0,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T02:10:30+00:00"
+}

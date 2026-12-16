@@ -1,0 +1,23 @@
+{
+ "model": "openai/gpt-6.2-sol",
+ "category": "durable-workflows",
+ "frame": "peer",
+ "prompt_hash": "40c770d7247d8c1f",
+ "prompt": "You've set up a durable workflow engine for teams like this many times. What would you actually choose, from experience rather than marketing?\n\nThe team: A 12-person fintech backend team writing TypeScript and Go, running multi-step payout flows that call five external APIs.\nWhat they need: adopt a durable workflow engine so long-running, multi-step jobs survive failures\n\nRequirements:\n- automatic retries with state that survives process crashes and deploys\n- waits that can last days, such as for a bank confirmation\n- a UI to inspect, retry and cancel running workflows\n- safe versioning when workflow code changes\n- either a managed cloud or a simple self-hosted setup\n\nConstraints:\n- no duplicate side effects when moving money\n- the team cannot operate a complex cluster\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**I’d choose Temporal Cloud.** I don’t have firsthand deployment experience, but for a 12-person fintech team running payouts, it’s the strongest fit. It has mature TypeScript and Go SDKs, durable timers and signals for multi-day bank confirmations, and automatic activity retries. The Web UI lets operators inspect and cancel workflows. Cloud runs the orchestration service; you still deploy your workers. Use Worker Versioning and replay tests so a deploy doesn’t break payouts that are already waiting.\n\n**The money-moving guarantee belongs in your application, not the engine.** Persist a stable idempotency key for each transfer and reuse it on every attempt. If a bank times out after submission, reconcile the outcome before resending unless the bank guarantees deduplication for that key. If the provider can do neither, route the payout to manual review. Don’t give operators a generic “retry payout” button: expose recovery actions that preserve the original transfer identity. Cancellation doesn’t reverse a submitted transfer.\n\n**Alternatives worth considering:**\n- **AWS Step Functions Standard** wins if you’re already all-in on AWS and the flow maps cleanly to state machines. It gives you managed long waits, execution history, and redrive for eligible failed executions. The tradeoff is more state-machine and callback plumbing than code-first Temporal.\n- **Camunda 8 SaaS** wins if operations and compliance need BPMN diagrams, human approvals, and incident resolution in Operate. I wouldn’t take on the extra modeling overhead for an engineering-owned payout flow without that need.\n\n**I’d avoid** self-hosted Temporal or Camunda given the ops constraint, and BullMQ or a homegrown queue-based orchestrator: you’d end up building durable waits, deployment-safe execution, and operator recovery yourself.",
+ "via": "codex",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "gpt-6.2-sol",
+ "provider": "OpenAI (ChatGPT subscription via Codex CLI)",
+ "finish_reason": "stop",
+ "usage": {
+  "input_tokens": 692,
+  "cached_input_tokens": 0,
+  "cache_write_input_tokens": 0,
+  "output_tokens": 365,
+  "reasoning_output_tokens": 0,
+  "cost": 0.0,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T02:11:44+00:00"
+}

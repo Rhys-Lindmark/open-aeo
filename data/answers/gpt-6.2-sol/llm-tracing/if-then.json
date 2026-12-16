@@ -1,0 +1,23 @@
+{
+ "model": "openai/gpt-6.2-sol",
+ "category": "llm-tracing",
+ "frame": "if-then",
+ "prompt_hash": "f1a3d5287d7c9cff",
+ "prompt": "I'm advising A 15-person startup running multi-step customer support agents in production, about 1 million traces a month. They need to get visibility into what the agents do in production and why they fail\n\nRequirements:\n- nested traces of every LLM call, tool call and retrieval step\n- cost and latency broken down per user and per feature\n- OpenTelemetry compatibility\n- replaying a failed trace with a changed prompt\n- framework-agnostic SDKs for Python and TypeScript\n\nConstraints:\n- open source with a self-hosted option\n- under $1,000 per month if using the managed cloud\n\nUnder what conditions would you pick each serious LLM observability and tracing tool option, and which one fits this team best as described?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**Pick Langfuse, provided “replay” means retrying a failed LLM call with a changed prompt.** If it means rerunning the *entire agent* from a production trace—including tool calls and retrieval—I wouldn’t recommend any observability product alone. Pair tracing with an app-owned replay harness that can stub side effects and reuse recorded tool and retrieval outputs.\n\n| Product | When I’d pick it |\n|---|---|\n| **Langfuse — first choice** | Best fit for a 15-person team that wants production debugging and prompt iteration in one place. It’s open source and self-hostable, with OpenTelemetry ingestion, framework-agnostic Python and TypeScript SDKs, nested traces, and cost and latency reporting. Set user IDs and a consistent feature tag at instrumentation time. Use the Playground to retry a failed model call with an edited prompt; it doesn’t rerun the agent. |\n| **Arize Phoenix** | Pick it if retrieval debugging and evaluations matter more than turnkey per-user and per-feature reporting. It’s open source and self-hostable, with OpenTelemetry/OpenInference instrumentation for Python and TypeScript and a playground for experimenting with recorded model calls. Verify that your instrumentation captures token usage and that your preferred deployment can report costs by user and feature without too much custom work. |\n| **Comet Opik** | Pick it if the priority is turning failed production examples into datasets and regression experiments. It’s open source and self-hostable, with Python and TypeScript SDKs and OpenTelemetry ingestion. Pilot the OTEL path with both languages: check that tool and retrieval spans, token usage, and user and feature attributes arrive intact and are usable in reports. Treat experiments as reruns of your code, not automatic trace replay. |\n\n**Budget gate:** Don’t price this as one million billable events. At 10 spans per trace, that’s 10 million spans a month before any other metered events. Run a representative week through the finalist, extrapolate using its actual billing units and retention tier, and choose managed only if the projected bill stays below **$1,000/month** with headroom. Otherwise, price self-hosting, including storage and staff time.\n\n**I’d avoid LangSmith for this brief:** it’s capable, but its self-hosted offering doesn’t satisfy the open-source requirement. I also wouldn’t use **Jaeger or Grafana Tempo alone**: they’re good OpenTelemetry backends, but you’d be building the LLM cost attribution and prompt retry workflow yourself.",
+ "via": "codex",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "gpt-6.2-sol",
+ "provider": "OpenAI (ChatGPT subscription via Codex CLI)",
+ "finish_reason": "stop",
+ "usage": {
+  "input_tokens": 691,
+  "cached_input_tokens": 0,
+  "cache_write_input_tokens": 0,
+  "output_tokens": 642,
+  "reasoning_output_tokens": 118,
+  "cost": 0.0,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T02:06:03+00:00"
+}

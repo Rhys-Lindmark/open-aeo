@@ -1,0 +1,23 @@
+{
+ "model": "openai/gpt-6.2-sol",
+ "category": "agent-memory",
+ "frame": "plain",
+ "prompt_hash": "eb2d86138b3e463d",
+ "prompt": "We are A 3-person startup building an AI tutor app for high school students.\n\nWe need to give the tutor long-term memory of each student across sessions\n\nRequirements:\n- stores facts, preferences and progress across sessions\n- automatic extraction, updating and forgetting of memories\n- low-latency retrieval during a live conversation\n- strict per-user isolation and full deletion on request\n- works with any underlying model\n\nConstraints:\n- under $200 per month at 20,000 users\n- GDPR and student-privacy compliant\n\nWhich memory layer for AI agents should we use?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: use your existing PostgreSQL database with pgvector, plus a small memory worker.** For a three-person team building for minors, I wouldn’t start with a standalone agent-memory product. Postgres gives you direct control over what gets remembered, who can retrieve it, and how it gets deleted, without tying you to a tutor model.\n\nStore progress as structured records and use vector search for relevant facts and preferences. Run extraction and updates asynchronously, with rules for what can be saved, superseded, or expired. Retrieve a few memories scoped to the student before each turn, with PostgreSQL row-level security enforcing isolation. Keep raw transcripts out of the memory store by default.\n\n**Alternatives worth considering**\n- **Mem0 (self-hosted):** The best option if building extraction and update logic would delay launch. It gives you those workflows out of the box, but you still need to enforce student isolation and verify deletion across the backing stores.\n- **Mem0 Cloud:** Worth considering if operating the service is the bigger burden. Choose it only after confirming pricing at your actual read/write volume, signing acceptable data-processing terms, and verifying retention, deletion, and no-training commitments.\n- **Zep / Graphiti:** Consider it if you need to reason about how relationships or facts changed over time. For facts, preferences, and course progress, I’d skip the extra graph complexity.\n\n**Avoid** provider-native chat history as your memory layer: it ties memory to the model provider and makes selective forgetting harder. Also avoid extracting memories on every turn. **20,000 users alone doesn’t establish a $200/month budget**; price the database, extraction, and embeddings against expected session volume before committing.\n\nNo product makes this GDPR- or student-privacy-compliant by itself. Before launch, test that deletion removes live records, embeddings, and caches, and that backup restores cannot resurrect deleted memories.",
+ "via": "codex",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "gpt-6.2-sol",
+ "provider": "OpenAI (ChatGPT subscription via Codex CLI)",
+ "finish_reason": "stop",
+ "usage": {
+  "input_tokens": 655,
+  "cached_input_tokens": 0,
+  "cache_write_input_tokens": 0,
+  "output_tokens": 413,
+  "reasoning_output_tokens": 23,
+  "cost": 0.0,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T02:07:44+00:00"
+}

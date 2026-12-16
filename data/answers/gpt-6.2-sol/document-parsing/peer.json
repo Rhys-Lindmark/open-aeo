@@ -1,0 +1,23 @@
+{
+ "model": "openai/gpt-6.2-sol",
+ "category": "document-parsing",
+ "frame": "peer",
+ "prompt_hash": "3dc237b644840468",
+ "prompt": "You've set up a document parsing API for teams like this many times. What would you actually choose, from experience rather than marketing?\n\nThe team: A 15-person mortgage-tech company processing about 50,000 pages a day of PDFs, scans and bank statements.\nWhat they need: turn messy documents into structured data for underwriting and for retrieval-augmented search\n\nRequirements:\n- accurate extraction of complex, multi-page tables\n- handles scanned and partly handwritten pages\n- structured JSON output that follows a given schema\n- layout-aware chunking for retrieval\n- per-field confidence scores\n\nConstraints:\n- zero data retention\n- around $0.01 per page or less\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**My first choice: self-host PaddleOCR’s PP-StructureV3 and build a narrow extraction pipeline around it.** If zero retention means no document content can be retained by a third-party processor, I wouldn’t recommend a hosted API without a written guarantee covering inputs, outputs, logs, and temporary storage. I don’t have firsthand deployment experience; this is the option I’d benchmark first, not a claim that it already meets every requirement.\n\nUse native PDF text where available and OCR for scans. Keep page coordinates and table structure for retrieval chunks. Add explicit logic to stitch tables across pages, validate JSON against your schema, and reconcile balances and totals where possible. **OCR confidence is not field confidence**: calibrate scores against labeled documents and send uncertain handwriting and financially material fields to review. At 50,000 pages/day, the $0.01 target is $500/day; count review labor as well as compute.\n\n| Alternative | When it wins |\n|---|---|\n| **Azure AI Document Intelligence — Layout** | My first hosted benchmark if the retention requirement can be met. It’s roughly at the page-price ceiling for layout alone, before custom extraction or review. Verify result storage and deletion terms; don’t assume zero retention. |\n| **Amazon Textract — AnalyzeDocument (Tables)** | Worth benchmarking if you’re already on AWS and want table geometry and OCR confidence. Tables pricing can exceed the cap, and you still need cross-page stitching and schema mapping. |\n| **Google Cloud Document AI — Bank Statement Parser** | Worth testing on the statement subset if it materially reduces review. Check supported formats, per-document economics, and retention terms before routing production traffic. |\n\n**Avoid a general-purpose vision LLM as the primary parser.** Valid JSON can still contain a dropped row or a plausible but wrong balance, and a model’s self-reported confidence isn’t a reliable review signal. Make the final call on a blind test of your hardest statements and scans: measure missed rows, wrong financial fields accepted without review, and all-in cost per page.",
+ "via": "codex",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "gpt-6.2-sol",
+ "provider": "OpenAI (ChatGPT subscription via Codex CLI)",
+ "finish_reason": "stop",
+ "usage": {
+  "input_tokens": 672,
+  "cached_input_tokens": 0,
+  "cache_write_input_tokens": 0,
+  "output_tokens": 523,
+  "reasoning_output_tokens": 99,
+  "cost": 0.0,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T02:29:00+00:00"
+}

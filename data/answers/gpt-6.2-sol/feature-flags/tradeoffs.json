@@ -1,0 +1,23 @@
+{
+ "model": "openai/gpt-6.2-sol",
+ "category": "feature-flags",
+ "frame": "tradeoffs",
+ "prompt_hash": "bda2814ad8ee63a5",
+ "prompt": "Walk me through the tradeoffs and risks first, then recommend a feature flag platform.\n\nContext: A 60-engineer SaaS company with Java and Go microservices plus iOS and Android apps.\nGoal: replace a homegrown config system with a proper feature flag platform\n\nRequirements:\n- percentage rollouts and targeting by user attributes\n- server, browser and mobile SDKs with local evaluation\n- audit logs and approval workflows for production changes\n- built-in experimentation\n- tooling to find and remove stale flags\n\nConstraints:\n- SSO required\n- pricing that does not explode at 5 million monthly active users\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**The biggest tradeoff is client-side local evaluation.** Java and Go services can evaluate rules locally without exposing them. Browsers and mobile apps can also evaluate rules locally, but anything you ship to them—including targeting rules and segment data—should be treated as public. Keep entitlements and sensitive targeting server-side. In demos, test whether the SDK can recompute a flag after a user attribute changes *without a network call*. Reading a cached result is not the same thing.\n\nTwo other risks matter at your scale:\n- **Pricing:** Get a written quote at 5M MAU that includes SSO, production approvals, audit retention, and experimentation. Ask what actually drives overages: client identities, experiment events, requests, or seats.\n- **Flag debt:** A stale-flag dashboard is useful, but it won’t tell you whether deleting a flag is safe. Require owners and expiry dates, check code references, and account for older mobile versions before removing a flag.\n\n**First choice: GrowthBook Enterprise, subject to a pilot.** It’s the best fit to validate first because it combines built-in experimentation and local evaluation across Java, Go, browser, iOS, and Android, with a self-hosting option if SaaS pricing doesn’t work at your scale. Before signing, have GrowthBook demonstrate enforced production approvals, audit history, SSO, and the stale-flag-to-code-cleanup workflow on the quoted tier. If any of those are missing, don’t assume you’ll build them later.\n\n| Alternative | When it wins |\n|---|---|\n| **LaunchDarkly** | Choose it if production governance and flag lifecycle tooling matter most, and cached client-side values meet your needs. Don’t buy it assuming browser and mobile SDKs evaluate arbitrary targeting rules locally. Get the 5M-MAU quote first. |\n| **Statsig** | Choose it if experimentation is the primary reason to switch. Verify local evaluation separately for each client SDK, and model experiment-event volume as well as user count. |\n\n**I’d avoid a flag-only platform plus a separate experimentation stack** for this migration. You’d replace one homegrown system with an integration you still have to own—especially exposure tracking, identity consistency, and flag cleanup.",
+ "via": "codex",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "gpt-6.2-sol",
+ "provider": "OpenAI (ChatGPT subscription via Codex CLI)",
+ "finish_reason": "stop",
+ "usage": {
+  "input_tokens": 661,
+  "cached_input_tokens": 0,
+  "cache_write_input_tokens": 0,
+  "output_tokens": 533,
+  "reasoning_output_tokens": 71,
+  "cost": 0.0,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T02:21:13+00:00"
+}

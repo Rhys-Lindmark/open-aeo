@@ -1,0 +1,23 @@
+{
+ "model": "openai/gpt-6.2-sol",
+ "category": "agent-memory",
+ "frame": "tradeoffs",
+ "prompt_hash": "53a06eb707a4c11c",
+ "prompt": "Walk me through the tradeoffs and risks first, then recommend a memory layer for AI agents.\n\nContext: A 3-person startup building an AI tutor app for high school students.\nGoal: give the tutor long-term memory of each student across sessions\n\nRequirements:\n- stores facts, preferences and progress across sessions\n- automatic extraction, updating and forgetting of memories\n- low-latency retrieval during a live conversation\n- strict per-user isolation and full deletion on request\n- works with any underlying model\n\nConstraints:\n- under $200 per month at 20,000 users\n- GDPR and student-privacy compliant\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**Tradeoffs and risks.** For a high-school tutor, the biggest risk isn’t forgetting a preference; it’s retaining a sensitive disclosure, turning a model inference into a “fact,” or showing one student another’s data. Managed memory APIs save engineering time, but add a processor and can make deletion and cost harder to verify. A database you control gives you clearer isolation and deletion, but your team owns extraction quality, retention, and testing.\n\n**First choice: Supabase Postgres, with a small application-owned memory layer.** Store a bounded profile of student-confirmed facts and preferences, plus structured progress by skill. Start with one indexed, student-scoped lookup per turn; skip vectors until you have a measured retrieval problem. After each session, have a replaceable model adapter propose structured edits. Validate them before writing, derive progress from scored work rather than model impressions, and expire stale preferences automatically. Let students inspect, correct, and delete what the tutor remembers.\n\n- **Isolation and deletion:** Enforce row-level security using authenticated identity, and test that background jobs can’t cross student boundaries or recreate deleted records. On deletion, remove live records and derived copies, including caches and queued jobs. Document when backups expire and ensure restores don’t resurrect deleted records.\n- **Cost and compliance:** A small structured store is the best candidate for staying under $200/month, not a guarantee. Load-test at expected peak concurrency and budget extraction calls separately from tutoring calls; 20,000 users alone doesn’t tell you the workload. Before launch, verify processor agreements, data region and transfers, no-training and retention terms for model providers, and any school contracts or applicable student-privacy obligations. No product makes the app compliant by itself.\n\n**Alternatives worth considering**\n- **Neon Postgres:** Wins if you already have authentication and a backend and only need managed Postgres. You still own access policies and the memory lifecycle.\n- **Mem0 (open source, self-hosted):** Wins if maintaining extraction and update logic becomes a real burden. Test whether its defaults suit student data, and verify isolation and deletion across every backing store before adopting it.\n\n**Avoid for launch:** A vector database full of raw chat transcripts, or a hosted memory API such as **Mem0 Cloud** unless it can demonstrate the required isolation, deletion, processor terms, and cost at your workload. Neither is necessary to remember a student’s preferences or track their progress.",
+ "via": "codex",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "gpt-6.2-sol",
+ "provider": "OpenAI (ChatGPT subscription via Codex CLI)",
+ "finish_reason": "stop",
+ "usage": {
+  "input_tokens": 659,
+  "cached_input_tokens": 0,
+  "cache_write_input_tokens": 0,
+  "output_tokens": 497,
+  "reasoning_output_tokens": 0,
+  "cost": 0.0,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T02:16:20+00:00"
+}

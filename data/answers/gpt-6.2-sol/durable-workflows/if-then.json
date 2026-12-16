@@ -1,0 +1,23 @@
+{
+ "model": "openai/gpt-6.2-sol",
+ "category": "durable-workflows",
+ "frame": "if-then",
+ "prompt_hash": "16045b946c17bbb9",
+ "prompt": "I'm advising A 12-person fintech backend team writing TypeScript and Go, running multi-step payout flows that call five external APIs. They need to adopt a durable workflow engine so long-running, multi-step jobs survive failures\n\nRequirements:\n- automatic retries with state that survives process crashes and deploys\n- waits that can last days, such as for a bank confirmation\n- a UI to inspect, retry and cancel running workflows\n- safe versioning when workflow code changes\n- either a managed cloud or a simple self-hosted setup\n\nConstraints:\n- no duplicate side effects when moving money\n- the team cannot operate a complex cluster\n\nUnder what conditions would you pick each serious durable workflow engine option, and which one fits this team best as described?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**Pick Temporal Cloud.** It’s the best fit for a 12-person TypeScript/Go team whose payout flows need to survive crashes and deploys. Both languages have first-party SDKs. Workflows can wait days for a bank callback without occupying a worker, and the UI exposes execution history and supports cancellation and reset. Temporal Cloud runs the orchestration service; you run the application workers. Use Worker Versioning and replay tests as part of every workflow rollout—safe changes to in-flight workflows aren’t automatic.\n\n| Alternative | When I’d pick it instead |\n|---|---|\n| **AWS Step Functions Standard** | You’re already all-in on AWS and prefer managed state machines to operating application workers. It offers callback waits, execution history, redrive for eligible failures, and version/alias routing. The tradeoff is more state-machine configuration as payout logic grows. Don’t use Express for multi-day waits. |\n| **Azure Durable Functions** | You already run on Azure Functions and are willing to write the orchestrator in TypeScript rather than Go. It supports durable timers and external events. Validate the operator experience for retry, termination, and versioned rollouts before committing. |\n| **Restate Cloud** | You want a service-oriented model, first-party TypeScript and Go SDKs, and durable calls and waits. Pick it if a pilot proves your exact incident recovery and in-flight upgrade procedures. |\n| **Camunda 8 SaaS** | Human approvals, exception queues, and BPMN diagrams shared with operations or compliance are central to the process. Otherwise, its modeling and tooling add overhead this team doesn’t need. |\n\n**The money-movement constraint is the deciding test.** No engine can tell whether a bank accepted a transfer if the response was lost. Persist a stable payout operation ID before calling the provider, reuse it as the provider’s idempotency key across retries and operator resets, and reconcile ambiguous outcomes before resubmitting. If a provider offers neither reliable deduplication nor authoritative status lookup, send ambiguous payouts to manual review rather than retrying the transfer. Canceling a workflow does not reverse a transfer.\n\n**Avoid self-hosting Temporal or Camunda for this team**, and don’t build the orchestration layer out of BullMQ, Asynq, and cron. You’d own the recovery, versioning, and operator tooling you’re trying to buy. Before committing to Temporal Cloud, test one failure end to end: the provider accepts a payout, the worker dies before recording success, and an operator resets the workflow after a deploy. The test passes only if no second transfer occurs.",
+ "via": "codex",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "gpt-6.2-sol",
+ "provider": "OpenAI (ChatGPT subscription via Codex CLI)",
+ "finish_reason": "stop",
+ "usage": {
+  "input_tokens": 687,
+  "cached_input_tokens": 0,
+  "cache_write_input_tokens": 0,
+  "output_tokens": 535,
+  "reasoning_output_tokens": 0,
+  "cost": 0.0,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T02:09:50+00:00"
+}

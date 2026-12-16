@@ -1,0 +1,23 @@
+{
+ "model": "openai/gpt-6.2-sol",
+ "category": "durable-workflows",
+ "frame": "tradeoffs",
+ "prompt_hash": "f0d45fb06c460ab3",
+ "prompt": "Walk me through the tradeoffs and risks first, then recommend a durable workflow engine.\n\nContext: A 12-person fintech backend team writing TypeScript and Go, running multi-step payout flows that call five external APIs.\nGoal: adopt a durable workflow engine so long-running, multi-step jobs survive failures\n\nRequirements:\n- automatic retries with state that survives process crashes and deploys\n- waits that can last days, such as for a bank confirmation\n- a UI to inspect, retry and cancel running workflows\n- safe versioning when workflow code changes\n- either a managed cloud or a simple self-hosted setup\n\nConstraints:\n- no duplicate side effects when moving money\n- the team cannot operate a complex cluster\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**The biggest risk is paying twice, not losing workflow state.** A durable engine can retry a payout call, but it can’t tell whether the bank accepted a request whose response timed out. Persist a stable idempotency key for each money-moving operation before sending it, and reuse that key on every retry. Check that the provider honors it for the full retry window. If a provider offers neither reliable deduplication nor a way to verify the outcome, stop on ambiguity and reconcile rather than retrying blindly. Apply the same rule to operator retries. Canceling a workflow stops orchestration; it does not reverse a transfer already submitted.\n\n**First choice: Temporal Cloud.** It supports TypeScript and Go, persists workflow history across crashes and deploys, and supports durable timers and signals for bank confirmations that arrive days later. Its Web UI lets operators inspect, cancel, and reset executions; failed activities normally retry by policy. Treat a reset as a controlled recovery action, not a safe “try again” button for payouts. Use Worker Versioning to keep in-flight executions on compatible code, and replay-test workflow changes before deployment. Cloud removes the need to run a Temporal cluster; you still deploy and monitor your workers.\n\n**Alternatives worth considering**\n- **AWS Step Functions Standard** wins if you’re already AWS-first and prefer state machines to workflow code. It offers managed long waits, callback tokens, execution inspection, stop and redrive controls, and state-machine versions and aliases. Version the Lambda functions or services it calls too; publishing a state-machine version doesn’t freeze their code.\n- **Restate Cloud** is worth a pilot if you prefer durable service handlers in TypeScript or Go. Before committing, test whether its operator controls and deployment behavior meet your needs for retrying, canceling, and upgrading a payout that’s been waiting for days.\n\n**Avoid** self-hosting Temporal with this team’s ops budget, using Step Functions Express for multi-day waits, or building a payout orchestrator on BullMQ or a bare queue. A queue can retry jobs, but you’d own durable waits, recovery tooling, and safe upgrades. Before committing to Temporal Cloud, test three cases: a provider accepts a payout but the response is lost, a deploy happens during a multi-day wait, and an operator attempts recovery after a transfer was submitted.",
+ "via": "codex",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "gpt-6.2-sol",
+ "provider": "OpenAI (ChatGPT subscription via Codex CLI)",
+ "finish_reason": "stop",
+ "usage": {
+  "input_tokens": 680,
+  "cached_input_tokens": 0,
+  "cache_write_input_tokens": 0,
+  "output_tokens": 475,
+  "reasoning_output_tokens": 0,
+  "cost": 0.0,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T02:07:53+00:00"
+}
