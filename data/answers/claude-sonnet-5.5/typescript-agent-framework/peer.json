@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-sonnet-5.5",
+ "category": "typescript-agent-framework",
+ "frame": "peer",
+ "prompt_hash": "f642f156dd3046e1",
+ "prompt": "You've set up a agent framework for a TypeScript team for teams like this many times. What would you actually choose, from experience rather than marketing?\n\nThe team: A 12-engineer product team whose whole stack is TypeScript (Next.js and Node), building customer-facing AI agents.\nWhat they need: pick a framework for agents and multi-step AI workflows without adding Python to the stack\n\nRequirements:\n- written in TypeScript, with good type safety\n- tool calling (including MCP tools) and multi-step workflows, with memory built in or easy to add\n- easy switching between model providers\n- works with common tracing and eval tools\n- deploys to our own serverless and Node infrastructure\n\nConstraints:\n- open source\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: Vercel AI SDK (v5+/current) as the core, with Mastra on top if you want workflows and memory out of the box.**\n\nMy honest take from setups like this: for a Next.js/Node team building customer-facing agents, the AI SDK is the layer you'll be glad you picked. Mastra is the layer you add if you don't want to build workflow and memory plumbing yourself.\n\n**Why AI SDK**\n- Strong TypeScript types, with typed tools via Zod schemas and typed streaming.\n- Provider switching is a one-line change (OpenAI, Anthropic, Google, Bedrock, etc.), and the provider ecosystem is the broadest in TS.\n- MCP client support for tools, an agent loop with step limits, and first-class streaming UI hooks (`useChat`) in Next.js.\n- OpenTelemetry telemetry built in, so it works with Langfuse, Braintrust, LangSmith, Arize, etc.\n- Runs fine on serverless, edge, or plain Node. It doesn't require Vercel hosting.\n- Gap: no built-in durable workflows or memory. You write persistence yourself.\n\n**Why Mastra on top (or as the primary)**\n- TypeScript-native agents, graph-style workflows (branch, parallel, suspend/resume for human-in-the-loop), memory (thread, working, semantic), RAG, evals, and MCP both as client and server.\n- It builds on the AI SDK's model layer, so you keep the provider flexibility.\n- Deploys to Node or serverless, with Next.js integration.\n- Caveat: younger and faster-moving, so expect some API churn. Pin versions and read changelogs.\n\n**Alternatives and when they win**\n- **LangGraph.js**: wins when you need complex stateful graphs, checkpointing, and mature human-in-the-loop, or your team already uses LangSmith. Cost: heavier abstractions, and the JS version trails the Python one.\n- **Inngest (AgentKit) or Temporal / Vercel Workflow**: win when reliability matters most, meaning long-running, retryable, durable multi-step jobs. Often best paired with the AI SDK rather than replacing it.\n- **OpenAI Agents SDK (JS)**: good if you're committed to OpenAI; it's open source and supports other providers, but it's less natural for multi-provider work.\n- **Claude Agent SDK (TS)**: wins for coding or computer-use style agents with filesystem and shell access. It's a poor fit for lightweight customer-facing request/response agents on serverless.\n\n**Avoid**\n- **LangChain.js as the core abstraction**: heavy, layered abstractions, frequent breaking changes, and hard-to-debug internals. Use it only for specific integrations.\n- **Fully autonomous multi-agent frameworks** (AutoGen/CrewAI-style, or their TS ports): Python-centered, and TS versions are immature. Customer-facing agents need predictable, testable flows.\n- **Low-code builders** (Flowise, Langflow, n8n as the core): they don't fit a typed, code-reviewed, CI-tested workflow.\n\n**My recommendation in short:** start with AI SDK + Mastra for workflows/memory, add Langfuse (or Braintrust) via OpenTelemetry for tracing and evals, and bring in Inngest or Temporal only when you have genuinely long-running or must-not-fail flows. Run a one-week spike building one real agent in Mastra before committing, since it's the piece with the most churn risk.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-sonnet-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1146,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 1185,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1146,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 1185,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1146,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1146
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.016438,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T21:19:59+00:00"
+}

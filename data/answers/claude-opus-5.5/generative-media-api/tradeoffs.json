@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-opus-5.5",
+ "category": "generative-media-api",
+ "frame": "tradeoffs",
+ "prompt_hash": "d68aa339e0ab184a",
+ "prompt": "Walk me through the tradeoffs and risks first, then recommend a API platform for image and video generation models.\n\nContext: A consumer photo and video app with 2 million monthly users and a four-person ML team.\nGoal: add AI image and video features without running GPUs: about 40 features, each built on a different open or commercial model\n\nRequirements:\n- API access to a broad, regularly updated catalog of image and video models\n- a few seconds per image at peak traffic\n- host our own fine-tuned models too, billed by usage\n- pay per use, with no reserved capacity\n\nConstraints:\n- no GPU cluster for us to operate\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "# Tradeoffs and risks\n\n**1. Catalog breadth vs. depth.** Aggregators carry hundreds of models, including FLUX, Seedream, Imagen, Kling, Veo, Wan, Hailuo, and Seedance. They add new releases within days. A hyperscaler has fewer models but stronger SLAs and procurement terms. With 40 features on different models, breadth matters more.\n\n**2. \"Billed by usage\" for your own fine-tunes is never quite per-output.**\n- Catalog models are billed per image or per video-second.\n- Your own fine-tuned models are billed per GPU-second while a worker is alive.\n- Scale-to-zero gives cold starts of 10 to 60+ seconds. That breaks \"a few seconds per image\" for low-traffic features.\n- Keeping minimum warm workers fixes latency, but it is reserved capacity under another name.\n- Where possible, ship fine-tunes as LoRAs on hosted base models. Those bill per output and stay warm.\n\n**3. Peak latency depends on vendor rate limits, not just model speed.**\n- Fast image models (FLUX schnell/dev-class, Seedream, Imagen Fast) run in about 1 to 5 seconds. Queueing at peak is the real risk.\n- Negotiate concurrency limits before launch, not after.\n- Video takes 30 seconds to several minutes on every platform. Design video features as async jobs with notifications.\n\n**4. Concentration risk.** You depend on one vendor for 40 features. Expect outages, price changes, deprecations, and ownership changes. Replicate was acquired by Cloudflare in late 2025.\n- Mitigate with a thin internal gateway: one interface, per-feature model routing, and a fallback provider.\n- With four engineers, this is the most valuable infrastructure you can build.\n\n**5. Licensing and compliance.**\n- Some open weights restrict commercial use. FLUX.1 [dev] requires a commercial license.\n- User photos are sensitive. Check data retention, training opt-out, DPA, and region.\n- At 2M users you also need NSFW and likeness/deepfake moderation. Check what each platform enforces versus what you must build.\n\n**6. Cost at scale.** Per-output pricing is easy to forecast, but margins differ a lot by platform. Cheaper resellers can be 2 to 5× cheaper on popular image models. Pricing changes often, so verify current rates.\n\n# Recommendation\n\n**First choice: fal.ai**\n- It has the broadest, fastest-updated image and video catalog, often with day-one access to major releases, including commercial video models.\n- It is optimized for low latency.\n- Pricing is pay-per-output for catalog models.\n- It supports private serverless deployments for your own fine-tunes, billed per GPU-second, plus LoRA training and inference on hosted bases.\n- It fits \"no GPUs, many models, small team\" most directly.\n\n**Alternatives and when they win**\n- **Replicate (Cloudflare).** Similar breadth. Cog makes packaging arbitrary custom models easy. Choose it if your fine-tunes are unusual architectures, or if you're already on Cloudflare. It is also the natural fallback provider in your gateway. Custom models have the same cold-start and GPU-time caveats.\n- **Runware.** Very low per-image cost and fast inference for popular open image models and LoRAs. Choose it for high-volume, cost-sensitive image features. It is less suited to arbitrary custom models.\n- **Baseten or Modal.** Choose these if the self-hosted fine-tunes become the core of the product and need tight control over latency and autoscaling. They are not catalogs, so pair one with fal or Replicate.\n- **Google Vertex AI (Imagen, Veo) or direct vendor APIs (BFL, Kling, Runway).** Use these for the few flagship features where you want the first-party SLA, enterprise terms, or the newest model version.\n\n**Avoid**\n- **AWS Bedrock or Azure as the primary platform.** The image and video catalog is narrow and slow to update. Custom-model hosting leans on provisioned throughput, which conflicts with \"no reserved capacity.\"\n- **Any single-model vendor as the foundation.** It cannot cover 40 features.\n- **Raw GPU clouds (RunPod, Lambda, CoreWeave).** You would effectively be operating GPUs, which your constraint excludes.\n- **Hard-coding vendor SDKs into features.** Without a gateway, switching vendors or models becomes a rewrite.\n\n**Suggested setup:** fal.ai as primary, Replicate as fallback behind an internal routing layer. Fine-tunes should be LoRAs wherever possible. Video should be async. Benchmark peak latency and confirm concurrency limits on your top 5 features before committing.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-opus-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1111,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 2180,
+  "output_tokens_details": {
+   "thinking_tokens": 565
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1111,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 2180,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1111,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1111
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.052496,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T21:13:06+00:00"
+}

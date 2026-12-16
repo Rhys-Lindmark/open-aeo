@@ -1,0 +1,37 @@
+{
+ "model": "mistralai/mistral-large-4-0",
+ "category": "serverless-background-jobs",
+ "frame": "compare",
+ "prompt_hash": "4426ae895d1f9a7f",
+ "prompt": "Compare the leading options for a background job and workflow platform for a serverless app for this team, then pick one.\n\nTeam: A 10-engineer SaaS company with a TypeScript app on serverless hosting, adding AI document-processing pipelines with many steps.\nGoal: run background jobs and multi-step pipelines reliably without running queue or worker infrastructure\n\nMust have:\n- steps that retry on their own and resume after a crash without repeating finished work\n- jobs that run for up to 30 minutes, plus scheduled jobs and fan-out\n- per-customer concurrency limits so one large customer can't starve the rest\n- a view of every run, with replay of failed runs\n- TypeScript-first SDK\n\nConstraints:\n- no queues, brokers or worker servers for us to operate\n- under $500 a month\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: Inngest (Inngest Cloud).**  \nFor a TypeScript serverless team that wants workflow durability without operating queues/workers, I’d pick **Inngest**.\n\nWhy it fits the must-haves:\n\n- **Durable, resumable steps:** model the pipeline as one Inngest function with `step.run(...)` steps. Each step is memoized; retries are per-step; after a crash/redeploy it resumes after the last finished step instead of repeating it.\n- **30-minute pipelines:** the *workflow* can easily run 30+ minutes because state is durable; keep any single compute step under Inngest’s per-step execution limit and use `step.sleep` / `step.waitForEvent` for long waits. If you specifically need one uninterrupted 30-minute compute call, see Trigger.dev below.\n- **Schedules + fan-out:** cron triggers via `cron`, fan-out via `step.sendEvent`, `step.invoke`, or parallelized sub-functions.\n- **Per-customer concurrency:** native keyed concurrency/rate limits, e.g. limit by `event.data.customerId`, so one big tenant can’t starve others.\n- **Visibility/replay:** run timeline, step logs, failed-step retry and full-run replay in the dashboard/API.\n- **No infra:** fully managed; you don’t run queues, brokers, or workers.\n- **Cost:** dev/free tier exists and paid is usage-based; at 10 engineers with sane fan-out and tenant caps this should fit under **$500/mo**, but set billing alerts because cost scales with events/steps.\n\nCaveat: verify current per-step timeout; split very long document operations into checkpointed sub-steps.\n\n---\n\n### Main alternatives and when they win\n\n- **Trigger.dev (Cloud)** — wins when you prefer a task/run-centric TS DX, want a single long-running task with `maxDuration` set high for 30-minute compute, `batchTrigger` for fan-out, schedules, and a strong run/replay UI. Model tenant limits with concurrency keys/queues — queue-per-customer if needed — and model pipeline stages as separate tasks if you need no-repeat resume. If “30-minute job” means one atomic compute step, I’d choose Trigger.dev over Inngest.\n\n- **Cloudflare Workflows** — wins if you’re already on Cloudflare Workers/Pages: Durable Object-backed TS workflows, sleep/events/retries, very cheap, no servers. But per-customer concurrency and replay are less turnkey; you’d implement tenant caps via workflow IDs per customer plus rate limiting, and check step-duration/observability limits.\n\n- **AWS Step Functions Standard** — wins if you’re all-in AWS and need CloudWatch/X-Ray/compliance tooling. But don’t put 30 minutes of compute in Lambda: Lambda caps at 15 minutes, Express Workflows cap at 5 minutes. Standard SF is great for long *orchestration*, but the activity still needs a compute target that can run 30 minutes. Per-tenant concurrency is not native.\n\n- **Azure Durable Functions** — wins if the app is already on Azure: excellent TS durable orchestrations, long-running orchestrators, fan-out/fan-in, replay. Cross-cloud from another serverless host adds latency/cost, and per-entity concurrency needs deliberate design.\n\n- **Google Cloud Workflows** — wins if already on GCP and orchestrating GCP services; durable and serverless, but less TypeScript-first and per-tenant throttling is more DIY.\n\n- **Temporal Cloud** — technically powerful durable execution, schedules, throttling, replay, and great visibility, but you still run worker processes unless you adopt a supported serverless-worker pattern. For this team’s “no worker infrastructure” rule, I’d not make Temporal the default.\n\n---\n\n### What I’d avoid here\n\n- **SQS/SNS + Lambda, Redis/BullMQ, RabbitMQ, or a hand-rolled Postgres queue:** SQS is managed but still a queue, Lambda still caps at 15 minutes, and none give step-level resume/replay without extra machinery. Self-hosted brokers directly violate the no-ops constraint.\n- **Vercel Workflow / Vercel Durable Functions:** avoid unless the app is on Vercel and you accept function timeout limits; arbitrary 30-minute compute and per-tenant caps are not reliable on lower plans.\n- **Hatchet or DBOS self-hosted, or Temporal with custom workers:** Hatchet/DBOS can be great, but they still pull you toward running workers or a database-backed runtime; DBOS especially wants a long-lived process + Postgres, which is a poor fit for serverless 30-minute jobs.\n- **EventBridge Scheduler alone, Make/Zapier/n8n for core pipelines:** schedulers are fine, but they lack durable multi-step resume, replay, and per-customer concurrency; no-code tools are not TypeScript-first and get expensive/weak at pipeline volume.\n\n**Bottom line:** pick **Inngest** for the many-step AI document pipelines and per-customer limits. Use **Trigger.dev** if your real requirement is one long-lived 30-minute task rather than many durable steps; use **Cloudflare Workflows** only if you’re already Cloudflare-centric.",
+ "via": "openrouter",
+ "system_prompt": null,
+ "served_by": "mistralai/mistral-large-4-0",
+ "provider": "Mistral",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 236,
+  "completion_tokens": 8017,
+  "total_tokens": 8253,
+  "cost": 0.0170009,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0170009,
+   "upstream_inference_prompt_cost": 0.0001652,
+   "upstream_inference_completions_cost": 0.0168357
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 6909,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-16T20:33:55+00:00"
+}

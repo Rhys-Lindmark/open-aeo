@@ -1,0 +1,37 @@
+{
+ "model": "moonshotai/kimi-k3",
+ "category": "startup-email-api",
+ "frame": "peer",
+ "prompt_hash": "06910edd329f8e3f",
+ "prompt": "You've set up a email sending API for an early-stage SaaS for teams like this many times. What would you actually choose, from experience rather than marketing?\n\nThe team: A three-engineer SaaS startup with a Next.js app in TypeScript and about 5,000 users.\nWhat they need: send sign-up, magic-link and receipt emails plus a monthly product update, after a large provider suspended its account during sign-up\n\nRequirements:\n- a simple API and a well-maintained TypeScript SDK\n- email templates we can version-control\n- webhooks for bounces, complaints and deliveries\n- quick domain setup with clear DNS instructions\n- product updates to our user list from the same service\n\nConstraints:\n- under $50 a month at our volume\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## First choice: Resend (~$20/mo)\n\nIt maps almost suspiciously well onto your requirements:\n\n- **TS SDK**: `resend` is TypeScript-native and actively maintained. The API is a handful of endpoints.\n- **Version-controlled templates**: this is their core design — you write templates in React Email (TSX files, in your repo, normal code review, local preview via `react-email dev`). Bonus: React Email is provider-portable, so templates survive if you ever migrate.\n- **Webhooks**: Svix-backed, signed, with `email.delivered` / `bounced` / `complained` events.\n- **DNS**: a couple of records to paste, clear verification UI, one-click setup for common DNS providers.\n- **Product updates**: Audiences + Broadcasts, same API key.\n- **Price**: Pro is ~$20/mo for 50k emails. At 5,000 users you're plausibly at 15–30k/mo — comfortable headroom under $50.\n\nCaveats, honestly: it's a young company, and the broadcast side is basic — no real segmentation or automation. Fine for a monthly update; not a lifecycle-marketing tool.\n\n## Alternatives, and when they win\n\n- **Postmark** — the grown-up pick. Best transactional deliverability track record anywhere, message streams cleanly separate transactional from broadcast, and templates can be pushed via API/CLI from CI (less elegant than code-first, but works). It wins if receipts are revenue-critical and you prioritize deliverability over template DX. Budget watch: the 50k tier is ~$55/mo; you stay under $50 only on the 10k plan plus overage, which works up to ~25k/mo.\n- **Loops** — wins if \"monthly product update\" turns into real lifecycle marketing (segments, event-triggered campaigns). Modern DX, but transactional is less proven and templates aren't code.\n- **Amazon SES** — ~$5/mo at your volume, but you're hand-assembling templates, list management, and SNS→webhook plumbing, and there is no \"same service\" marketing side without bolting something on. Wins at 10–50x your volume or if you're deep in AWS. Three engineers shouldn't pay that tax to save $15.\n\n## Avoid\n\n- **SendGrid / Mailgun** — the signup suspension you hit is a known pattern: automated risk flags, opaque reinstatement, black-hole support at low tiers. Deliverability on shared IPs is a gamble and the SDKs feel dated. Don't burn days appealing; just leave.\n- **Mandrill** — requires a Mailchimp plan, aging product, no reason to enter that ecosystem for this.\n- **Self-hosted (Postal, listmonk)** — owning deliverability is a part-time job your team doesn't need.\n- **Ultra-cheap bulk senders (Elastic Email et al.)** — deliverability lottery, and your magic links are the thing that can't land in spam.\n\n## Two setup notes regardless of provider\n\n1. Send from a **subdomain** (`mail.acme.com`) and put the product updates on a **separate subdomain/stream** from magic links and receipts — marketing complaints should never touch auth email reputation.\n2. Verify **DMARC alignment**, not just DKIM, and ramp the first broadcast over a few days. A brand-new sending domain blasting 5,000 users on day one is how you start life in Gmail's spam folder — which, given why you're migrating, you already know.",
+ "via": "openrouter",
+ "system_prompt": null,
+ "served_by": "moonshotai/kimi-k3",
+ "provider": "Relace",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 293,
+  "completion_tokens": 4397,
+  "total_tokens": 4690,
+  "cost": 0.01552135,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.01552135,
+   "upstream_inference_prompt_cost": 0.00013185,
+   "upstream_inference_completions_cost": 0.0153895
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 3655,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-16T20:03:06+00:00"
+}

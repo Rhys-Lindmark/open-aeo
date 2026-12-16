@@ -1,0 +1,23 @@
+{
+ "model": "openai/gpt-6.2-sol",
+ "category": "multi-tenant-search",
+ "frame": "compare",
+ "prompt_hash": "a483e6ed198b8e4e",
+ "prompt": "Compare the leading options for a vector and full-text search engine for a large multi-tenant SaaS for this team, then pick one.\n\nTeam: A SaaS company with 60,000 customer workspaces and about 2 billion documents, adding AI search and retrieval to its product.\nGoal: run vector and keyword search for every workspace at a reasonable cost, even though most workspaces are idle on a given day\n\nMust have:\n- hybrid vector and full-text search\n- strict data isolation between workspaces, across tens of thousands of workspaces\n- cost that stays low for idle workspaces\n- under 50 ms median latency for active workspaces\n- fully managed\n\nConstraints:\n- under $15,000 a month\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: turbopuffer, with one namespace per workspace.** It combines vector and BM25 full-text search in the same namespace, and its object-storage-backed architecture with on-demand caching is a good fit for 60,000 mostly idle workspaces. Idle data still costs money to store, but you don’t have to keep every workspace’s index resident in memory. I’d make the purchase contingent on a benchmark and an all-in quote: neither **under $15,000/month** nor **under 50 ms median latency** is established by the document count alone.\n\n| Product | When it wins |\n|---|---|\n| **turbopuffer** | Best fit for sparse tenant activity and namespace-scoped hybrid retrieval. Test cold first queries separately from warm queries so a fast median doesn’t hide slow tenant wake-ups. |\n| **Pinecone Serverless** | The closest alternative if its full-text offering meets your requirements for tokenization, phrase matching, and ranking. Compare storage, writes, and query charges using your actual tenant-size distribution. |\n| **Elastic Cloud** | Wins if lexical relevance is the priority: analyzers, synonyms, phrase queries, and mature tuning tools. Benchmark a shared-index design only if its isolation model passes security review; don’t assume it will meet the budget. |\n\n**Treat isolation as a go/no-go requirement.** A namespace scopes a query; it isn’t necessarily a tenant-specific authorization boundary. Keep provider credentials server-side, derive the namespace from authenticated workspace membership, and test cross-tenant access on reads, writes, and deletes. If “strict” means provider-enforced per-workspace credentials or physical separation, I wouldn’t recommend any option here without explicit confirmation that it can deliver that at this scale and price.\n\n**Avoid** a dedicated cluster or shard per workspace, and avoid running separate vector and keyword services unless a proven relevance gap demands it. The former makes idle tenants expensive; the latter duplicates ingestion and adds query fan-out. Before signing, replay representative traffic against both large and small workspaces and price the full footprint: vectors, text indexes, writes, queries, and egress.",
+ "via": "codex",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "gpt-6.2-sol",
+ "provider": "OpenAI (ChatGPT subscription via Codex CLI)",
+ "finish_reason": "stop",
+ "usage": {
+  "input_tokens": 686,
+  "cached_input_tokens": 0,
+  "cache_write_input_tokens": 0,
+  "output_tokens": 498,
+  "reasoning_output_tokens": 56,
+  "cost": 0.0,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T21:17:43+00:00"
+}

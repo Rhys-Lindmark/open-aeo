@@ -1,0 +1,23 @@
+{
+ "model": "openai/gpt-6.2-sol",
+ "category": "private-network-access",
+ "frame": "if-then",
+ "prompt_hash": "dfd734054b3ea977",
+ "prompt": "I'm advising A 40-person remote startup with internal dashboards, databases and staging servers in AWS, plus a few office machines behind NAT. They need to replace a fragile self-hosted VPN that engineers fight with daily and non-technical staff can't set up\n\nRequirements:\n- sign-in with Google Workspace, with access rules by group and device\n- works through NAT without opening inbound ports\n- simple enough for non-technical staff on laptops and phones\n- SSH access to servers with session logs\n- internal dashboards and databases reachable only by signed-in staff\n\nConstraints:\n- under $15 per user per month\n\nUnder what conditions would you pick each serious way to give a remote team private access to internal systems option, and which one fits this team best as described?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: Cloudflare Zero Trust.** It’s the best fit if non-technical staff mostly need dashboards and engineers need SSH and database access. Put dashboards behind Cloudflare Access for browser-only sign-in, and use Cloudflare One Client (WARP) for private database and SSH access. Cloudflare Tunnel connectors in AWS and at the office initiate outbound connections, so you don’t have to open inbound ports. Use Google Workspace groups for authorization and device posture checks for sensitive resources.\n\n**Pilot SSH logging before you buy.** Test Cloudflare Access for Infrastructure with your actual SSH clients. Confirm that the plan you’re quoted includes the device checks and SSH logging you need, and that 40 seats plus log storage stay under $600/month. A connection audit, a command log, and a replayable terminal recording are different things. If you need replay, test it explicitly. Also test that removing someone from a Google group actually revokes access within an acceptable time.\n\n| Alternative | When I’d pick it |\n|---|---|\n| **Tailscale** | When most users are engineers and the priority is easy, native access to private hosts across AWS and the office. It’s a strong NAT-friendly replacement for a traditional VPN. Check pricing for the tier that includes both the device controls and SSH recording you need; don’t assume the entry tier covers them. |\n| **Twingate** | When you want straightforward, per-resource access through outbound connectors and are happy to install a client. A good fit if SSH recording already happens elsewhere; don’t count its access logs as terminal recordings. |\n| **Teleport** | When replayable SSH sessions and audited infrastructure access are the deciding requirements. Consider it for engineers alongside browser-based dashboard access for everyone else. Get a quote for Google SSO and the required controls before committing to a two-product setup. |\n\n**Avoid** another self-managed WireGuard or OpenVPN deployment, and don’t use AWS Client VPN as the sole replacement. They can provide connectivity, but you’d still have to assemble the device-policy, office-access, and SSH-auditing pieces that make this rollout worth doing.",
+ "via": "codex",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "gpt-6.2-sol",
+ "provider": "OpenAI (ChatGPT subscription via Codex CLI)",
+ "finish_reason": "stop",
+ "usage": {
+  "input_tokens": 688,
+  "cached_input_tokens": 0,
+  "cache_write_input_tokens": 0,
+  "output_tokens": 577,
+  "reasoning_output_tokens": 138,
+  "cost": 0.0,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T21:14:10+00:00"
+}

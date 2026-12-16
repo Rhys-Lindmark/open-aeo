@@ -1,0 +1,37 @@
+{
+ "model": "moonshotai/kimi-k3",
+ "category": "startup-email-api",
+ "frame": "tradeoffs",
+ "prompt_hash": "48c9279d2577af6b",
+ "prompt": "Walk me through the tradeoffs and risks first, then recommend a email sending API for an early-stage SaaS.\n\nContext: A three-engineer SaaS startup with a Next.js app in TypeScript and about 5,000 users.\nGoal: send sign-up, magic-link and receipt emails plus a monthly product update, after a large provider suspended its account during sign-up\n\nRequirements:\n- a simple API and a well-maintained TypeScript SDK\n- email templates we can version-control\n- webhooks for bounces, complaints and deliveries\n- quick domain setup with clear DNS instructions\n- product updates to our user list from the same service\n\nConstraints:\n- under $50 a month at our volume\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## Tradeoffs and risks first\n\n- **Suspension risk is mostly a trust-screen problem, not a provider-size problem.** SendGrid and Mailgun are notorious for automated sign-up rejections; Postmark does human review; SES enforces later based on your actual metrics. Your real defense regardless of vendor: verified SPF/DKIM/DMARC, hard bounces <2%, complaints <0.1%, and gradual ramp-up on a fresh domain.\n- **Mixing marketing and transactional couples their reputations.** Whatever you pick, put magic links and product updates on separate subdomains (e.g., `auth.yourapp.com` vs `news.yourapp.com`). A spammy monthly update should never be able to tank magic-link deliverability.\n- **Templates are your portability layer.** Dashboard template editors (Loops, Brevo) fail your version-control requirement and lock you in. React Email gives you templates as `.tsx` in your repo and renders to plain HTML that works with *any* provider — so the vendor bet underneath stays swappable.\n- **Marketing features are where transactional-first vendors fall down.** List management, unsubscribe links, and CAN-SPAM footers are free in a broadcasts product; on Postmark or SES you build and maintain that yourself. For a three-person team that's real engineering time.\n- **Don't buy a dedicated IP.** At ~10–30k emails/month you can't keep it warm; a strict provider's shared pool will beat it.\n- **Watch contact-based pricing.** Per-email pricing scales with sends; per-contact pricing (Loops, Brevo) scales with list growth and will punish you as the list grows past 5k.\n\n## First choice: Resend\n\n**Resend Pro, ~$20/month (50k emails)** is the only service that cleanly checks all five requirements at your stage:\n\n- First-class TypeScript SDK; the same team builds React Email, so templates live in your repo — best version-control story in the category.\n- Webhooks (via Svix) for delivered/bounced/complained, signed and reliable.\n- Fast domain setup with clear, verifiable DNS records.\n- Broadcasts + audiences with built-in unsubscribe handling for the monthly update.\n- Well under budget with headroom.\n\nThe honest risk: it's a young company and Broadcasts is a newer feature — less deliverability track record than Postmark. Mitigate by keeping sends behind a thin internal `sendEmail()` interface (templates-in-code make switching cheap anyway) and testing Broadcasts on a subdomain before your first send.\n\n## Alternatives and when they win\n\n| Product | Wins when | Watch out for |\n|---|---|---|\n| **Postmark** | Deliverability trust matters more than DX; you've been burned twice and want the safest transactional bet | Monthly update means building list/unsubscribe yourself on their broadcast stream; ~$15–55/mo depending on volume |\n| **Amazon SES** | You're AWS-native or cost dominates at 100k+/mo (~$3 at your volume) | You pay in engineering time: SNS event wiring, IaC-managed templates, no broadcast tooling; AWS *will* pause you for bounce spikes |\n| **Loops** | You'd trade version-controlled templates for done-for-you lists, campaigns, and product updates | Dashboard-edited templates fail your requirement; ~$49/mo at 5k contacts — at your budget ceiling and contact-priced |\n\n## What I'd avoid\n\n- **SendGrid and Mailgun** — if one of them is who suspended you, that's a known pattern (aggressive automated screening, poor support below enterprise tiers), and their shared-IP deliverability has degraded. No reason to go back.\n- **Brevo / MailerSend / Mailjet** — fine products, but the TS SDKs are generated afterthoughts and you'd be stitching transactional and marketing across separate product lines.\n- **Self-hosting the newsletter side (e.g., Listmonk + SES)** — cheap on paper, an ops distraction in practice for three engineers.\n- **Sending everything from one domain/stream** — the cheapest mistake to make and the most expensive to fix.\n\nNet: Resend now, React Email as your template layer, subdomains split, and an abstraction that lets you migrate to Postmark in a day if Resend ever disappoints.",
+ "via": "openrouter",
+ "system_prompt": null,
+ "served_by": "moonshotai/kimi-k3",
+ "provider": "River",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 281,
+  "completion_tokens": 5366,
+  "total_tokens": 5647,
+  "cost": 0.081333,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.081333,
+   "upstream_inference_prompt_cost": 0.000843,
+   "upstream_inference_completions_cost": 0.08049
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 4471,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-16T22:08:45+00:00"
+}

@@ -1,0 +1,23 @@
+{
+ "model": "openai/gpt-6.2-sol",
+ "category": "slow-docker-builds",
+ "frame": "if-then",
+ "prompt_hash": "4fd034f0c3f559ef",
+ "prompt": "I'm advising A 15-engineer startup that builds four Docker images on every pull request in GitHub Actions and deploys them to Kubernetes. They need to bring Docker image builds down from about 25 minutes per pull request, which holds up every merge\n\nRequirements:\n- a layer cache that survives between CI runs instead of starting cold\n- native ARM and x86 builds without slow emulation\n- works from the existing CI workflows with the usual docker build commands\n- fully managed, with nothing for us to host\n\nConstraints:\n- under $1,000 a month\n\nUnder what conditions would you pick each serious way to speed up Docker image builds in CI option, and which one fits this team best as described?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: Depot.** It’s the best fit for this team as described: fully managed remote builders, persistent layer caching across GitHub Actions runs, and native AMD64 and ARM64 builds. Keep the existing Dockerfiles and workflows, and swap the build step to `depot/build-push-action` or `depot build`. That’s a small change, but it isn’t literally an unchanged `docker build` command.\n\n| Option | When I’d pick it |\n|---|---|\n| **Depot** | When PR build time is the priority and a small CI change is fine. Start here: build the four images concurrently and check whether the persistent cache actually saves time on typical PRs. |\n| **Docker Build Cloud** | When staying with standard Docker tooling matters most. Select the managed cloud builder and use `docker buildx build` or Docker’s GitHub Actions. It also provides native AMD64/ARM64 and a shared cache. Pick it over Depot if it’s as fast on your workload and costs less, especially if you already have included build minutes. |\n| **GitHub-hosted native runners + Buildx cache** | When minimizing vendor spend matters more than minimizing CI complexity. Run AMD64 and ARM64 jobs on native runners, use separate `type=gha` cache scopes per image and architecture (or a registry cache), and combine the outputs into multi-arch manifests. Nothing to host, but cache transfers and eviction can make warm builds less predictable. |\n\n**Avoid** QEMU for routine multi-arch PR builds, self-hosted runners or BuildKit fleets because they violate the no-hosting requirement, and bigger runners alone because they don’t fix cold caches.\n\nBefore committing, pilot Depot and Docker Build Cloud on the same PRs. Measure **time until all four images are ready**, including queueing and pushes, for both warm-cache and dependency-changing builds. Project the monthly bill from actual PR volume, including GitHub Actions runner time and remote build usage. Pick Depot if it materially cuts the 25-minute merge wait and stays under **$1,000/month** with room for busy weeks.",
+ "via": "codex",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "gpt-6.2-sol",
+ "provider": "OpenAI (ChatGPT subscription via Codex CLI)",
+ "finish_reason": "stop",
+ "usage": {
+  "input_tokens": 683,
+  "cached_input_tokens": 0,
+  "cache_write_input_tokens": 0,
+  "output_tokens": 494,
+  "reasoning_output_tokens": 55,
+  "cost": 0.0,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T19:07:37+00:00"
+}

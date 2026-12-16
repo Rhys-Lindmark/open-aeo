@@ -1,0 +1,37 @@
+{
+ "model": "deepseek/deepseek-v4.1-flash-1017",
+ "category": "multi-tenant-search",
+ "frame": "plain",
+ "prompt_hash": "53449a790c730c24",
+ "prompt": "We are A SaaS company with 60,000 customer workspaces and about 2 billion documents, adding AI search and retrieval to its product.\n\nWe need to run vector and keyword search for every workspace at a reasonable cost, even though most workspaces are idle on a given day\n\nRequirements:\n- hybrid vector and full-text search\n- strict data isolation between workspaces, across tens of thousands of workspaces\n- cost that stays low for idle workspaces\n- under 50 ms median latency for active workspaces\n- fully managed\n\nConstraints:\n- under $15,000 a month\n\nWhich vector and full-text search engine for a large multi-tenant SaaS should we use?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: Turbopuffer.**  \nUse **one namespace per workspace** for logical isolation, with workspace-scoped credentials and no cross-namespace queries. Turbopuffer is the best fit because it is fully managed, object-storage-backed, designed for very large numbers of namespaces/tenants, and supports **vector + full-text/BM25 hybrid search**. Idle workspaces cost mostly storage; active namespaces stay cached for low latency. At 60k workspaces / 2B docs, it is the only product I’d expect to plausibly stay under **$15k/month** while meeting <50 ms median for active workspaces. Validate with a POC on your vector dimensions, QPS, and hybrid relevance.\n\nCaveat: this is **logical isolation**, not physical isolation. If “strict isolation” means dedicated infrastructure per workspace, **no shared managed engine will meet $15k/month for 60k workspaces**; you’d need dedicated deployments and a much larger budget.\n\n**Main alternatives**\n- **Elastic Cloud Serverless / Elasticsearch**: wins when mature full-text analyzers, query DSL, aggregations, and existing Elastic skills matter most. But 60k workspace indices/namespaces and idle overhead can be expensive; POC cost carefully.\n- **OpenSearch Serverless**: similar wins for AWS-native teams, but minimum capacity/collection architecture and per-tenant isolation at 60k workspaces make cost and operational fit doubtful.\n- **Weaviate Cloud or Qdrant Cloud**: good hybrid/vector search and multi-tenancy; win if you want a dedicated cloud cluster, predictable active-tenant set, and simpler vector-first workloads. Idle-tenant cost and 60k-tenant management are less attractive than Turbopuffer.\n- **Vespa Cloud**: best for sophisticated hybrid ranking/relevance at scale; wins if ranking quality dominates cost. Usually more complex and likely over this budget.\n- **Pinecone Serverless + separate keyword engine**: wins for pure vector search with many namespaces, but it is not a native full-text engine; hybrid means two systems and added cost/complexity.\n- **MongoDB Atlas Vector Search**: wins if documents already live in Atlas and you can use tenant-filtered isolation; uncertain at 2B docs/60k workspaces under this budget.\n\n**Avoid**\n- **Algolia**: excellent search, but record/index/operation pricing at 2B docs and 60k workspaces will blow the budget.\n- **Dedicated Elasticsearch/OpenSearch cluster or index per workspace**: thousands of shards/indices create idle overhead and cost; per-workspace clusters are impossible under $15k.\n- **Typesense/Meilisearch** as the primary engine at this tenant/document scale.\n- **Self-hosted pgvector/OpenSearch/Elastic** unless you have a platform team and are not requiring fully managed.\n- **Pinecone alone** if native BM25/full-text hybrid is a hard requirement.\n\nBottom line: **start with Turbopuffer, namespace-per-workspace, and POC the hybrid relevance and p50 latency.** If you need advanced full-text/analytics or physical tenant isolation, re-evaluate Elastic/Vespa or a dedicated-per-tenant model with a much larger budget.",
+ "via": "openrouter",
+ "system_prompt": null,
+ "served_by": "deepseek/deepseek-v4.1-flash-1017",
+ "provider": "Relace",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 221,
+  "completion_tokens": 3615,
+  "total_tokens": 3836,
+  "cost": 0.001815235,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.001815235,
+   "upstream_inference_prompt_cost": 7.735e-06,
+   "upstream_inference_completions_cost": 0.0018075
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 2976,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-16T21:49:38+00:00"
+}

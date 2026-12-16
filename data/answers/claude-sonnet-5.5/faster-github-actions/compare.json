@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-sonnet-5.5",
+ "category": "faster-github-actions",
+ "frame": "compare",
+ "prompt_hash": "352f1a9fd6e325d1",
+ "prompt": "Compare the leading options for a way to speed up GitHub Actions CI for this team, then pick one.\n\nTeam: A 40-engineer SaaS company with a TypeScript and Go monorepo on GitHub, running about 600 GitHub Actions jobs a day on GitHub-hosted runners.\nGoal: cut CI time and cost without leaving GitHub Actions: pipelines take about 25 minutes, browser tests time out on slow runners, and the runner bill is about $4,000 a month\n\nMust have:\n- keep our existing GitHub Actions workflows with only minimal changes\n- noticeably faster machines than GitHub's standard runners\n- caching that makes repeat runs faster, including Docker builds\n- both x86 and ARM runners\n- no runner machines for us to patch or scale\n\nConstraints:\n- cut CI spend by at least a third\n- SOC 2 compliant\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: Blacksmith.** It's a managed drop-in runner service, so you change `runs-on:` to a Blacksmith label (for example `blacksmith-8vcpu-ubuntu-2404`) and your workflows stay as they are.\n\n- **Speed:** it runs on high-clock-speed bare-metal CPUs, which is usually noticeably faster than GitHub's standard runners. That should help the browser test timeouts.\n- **Caching:** it has a co-located `actions/cache` replacement and Docker layer caching, so repeat runs and image builds get faster.\n- **Architectures:** it offers x86 and ARM.\n- **Operations:** nothing for you to patch or scale.\n- **Compliance:** it advertises SOC 2.\n- **Cost:** its per-minute price is roughly half of GitHub's, and faster jobs use fewer minutes. Together that should clear your one-third cut ($4,000 to about $2,650 or less) with room to spare.\n\nBefore committing, verify the current pricing and get the SOC 2 report. Pilot it on the browser-test and Docker-build jobs first, then compare minutes and cost over a week or two.\n\n**Alternatives and when they win**\n- **Namespace:** wins if you want the strongest caching and build-acceleration story, or need macOS or very large runners. It's typically a bit pricier and a slightly bigger change.\n- **WarpBuild:** wins if you want the runners to run in your own cloud account (BYOC) for data-residency or network-access reasons, while it still manages them.\n- **Depot:** wins if slow Docker image builds are the main bottleneck. Its remote build service with persistent cache is best in class, and it also sells runners. It's less compelling if the time is mostly tests.\n- **RunsOn:** wins on lowest cost at scale, but it runs in your AWS account, so you own more infrastructure and security review. That conflicts with your \"nothing to patch\" requirement.\n\n**Avoid**\n- **GitHub larger runners:** they're the easiest change, but they cost more per minute, so you'd likely miss the one-third savings target.\n- **Self-hosted runners with Actions Runner Controller on Kubernetes, or hand-built EC2 fleets:** these are cheap, but you'd patch and scale them yourselves, which breaks a must-have.\n- **Moving to Buildkite or CircleCI:** it breaks your goal of staying on Actions and means rewriting workflows.\n- **Small or unproven runner vendors without a SOC 2 report:** they fail your compliance constraint. BuildJet in particular has announced it is winding down, so I wouldn't start there.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-sonnet-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1211,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 1461,
+  "output_tokens_details": {
+   "thinking_tokens": 581
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1211,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 1461,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1211,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1211
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.019458000000000003,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T21:18:27+00:00"
+}

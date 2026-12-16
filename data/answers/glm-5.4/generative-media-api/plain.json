@@ -1,0 +1,37 @@
+{
+ "model": "z-ai/glm-5.4",
+ "category": "generative-media-api",
+ "frame": "plain",
+ "prompt_hash": "ff660bc4bf80e78e",
+ "prompt": "We are A consumer photo and video app with 2 million monthly users and a four-person ML team.\n\nWe need to add AI image and video features without running GPUs: about 40 features, each built on a different open or commercial model\n\nRequirements:\n- API access to a broad, regularly updated catalog of image and video models\n- a few seconds per image at peak traffic\n- host our own fine-tuned models too, billed by usage\n- pay per use, with no reserved capacity\n\nConstraints:\n- no GPU cluster for us to operate\n\nWhich API platform for image and video generation models should we use?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## First choice: Replicate\n\nIt's the closest match to all four requirements:\n\n- **Catalog**: the broadest single API of open image/video models (FLUX, SDXL, Wan, LTX, Hunyuan, etc.), refreshed weekly as the community and staff push new checkpoints — exactly what a 4-person team needs to cover ~40 features without building inference stacks.\n- **Latency**: popular models run warm and return images in a few seconds; less-used models can have cold starts, so keep your highest-traffic features on models with high request volume.\n- **Your own fine-tunes**: you can train LoRAs (FLUX, SDXL) on their training API, or package any custom model with Cog and deploy it as a private serverless model — billed per second of compute, scaling to zero.\n- **Billing**: pure pay-per-use, no reservations.\n\nMain caveats: queueing under extreme bursts, and cold starts on niche models. Both are manageable with an abstraction layer (below).\n\n## Alternatives worth considering\n\n- **fal.ai** — often the better pick for latency-critical features. Heavily optimized inference, very fast on video models, and usually ships new open video checkpoints fastest. Self-serve LoRA uploads for supported base models; fully custom *architectures* are less self-serve than Replicate's. Many teams run fal alongside Replicate.\n- **Baseten** — good middle ground: scale-to-zero deployments, per-second billing, a decent image/video model library, and solid support for hosting your own fine-tunes. Smaller catalog and ecosystem.\n- **Modal** — best economics and control for your *own* fine-tuned models at high volume (serverless GPUs, pay per use), but you write and maintain the serving code (diffusers/ComfyUI) per model. Fine for 2–3 custom models; too much ops burden for 40 features.\n- **Official single-vendor APIs as complements, not platforms**: Google (Imagen, Veo via Vertex/Gemini API), Runway, Luma, Kling/MiniMax, Adobe Firefly (commercially indemnified imagery — relevant for a consumer app). Use these for one or two hero features where quality matters most; none gives you a catalog.\n\n**Practical setup**: put a thin internal gateway in front of Replicate + fal. Both host the same popular open models, so you get failover, latency arbitrage, and price competition per feature, while Replicate serves your custom fine-tunes.\n\n## What I'd avoid, and why\n\n- **Raw GPU clouds (RunPod, Lambda, CoreWeave, provisioned SageMaker)** — reserved hourly billing plus inference ops you've explicitly ruled out.\n- **Any single vendor's API as your platform (OpenAI images, Stability's own API, Runway)** — can't cover 40 heterogeneous features; you'd end up managing dozens of billing relationships and SLAs.\n- **DIY serving of all 40 features on Modal/SageMaker** — a 4-person ML team will drown in maintaining inference containers instead of shipping features.\n- **Unofficial API resellers** (e.g., scraped Midjourney proxies, gray aggregators) — Terms-of-Service and uptime risk you can't afford at 2M MAU. Midjourney has no official API; skip it.\n\nBottom line: **Replicate as the backbone, fal.ai for your fastest-growing/latency-sensitive features, one official commercial API where quality demands it.**",
+ "via": "openrouter",
+ "system_prompt": null,
+ "served_by": "z-ai/glm-5.4",
+ "provider": "Mistral",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 190,
+  "completion_tokens": 3394,
+  "total_tokens": 3584,
+  "cost": 0.0151996,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0151996,
+   "upstream_inference_prompt_cost": 0.000266,
+   "upstream_inference_completions_cost": 0.0149336
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 2662,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-16T21:58:26+00:00"
+}

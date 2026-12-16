@@ -1,0 +1,37 @@
+{
+ "model": "mistralai/mistral-large-4-0",
+ "category": "website-to-llm-content",
+ "frame": "plain",
+ "prompt_hash": "60bf162d94d03514",
+ "prompt": "We are A seven-person startup building AI support agents, which onboards each new customer by ingesting that customer's help center, docs and storefront.\n\nWe need to reliably turn very different customer websites into clean text for its knowledge base, after an in-house scraper kept breaking on new sites\n\nRequirements:\n- crawl a whole site from one starting URL, including pages that need JavaScript to render\n- main page text as markdown, without menus, footers and cookie banners\n- scheduled re-crawls that pick up changed pages\n- an API and SDKs for Python and TypeScript\n- respects robots.txt\n\nConstraints:\n- under $1,000 a month for about 2 million pages\n\nWhich API that crawls customer websites and extracts the main text for an AI knowledge base should we use?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "Budget math first: **$1,000 / 2M pages ≈ $0.0005 per page.** No managed “render every page in a browser” API does that at list price. So the design that fits is **static‑first crawling + conditional re‑crawl** (sitemap `lastmod` + `If‑Modified‑Since`/`If‑None‑Match`, hash pages, only re‑extract what changed) and turn on JS rendering only for the pages that actually need it. Most help centers/docs/storefronts are server‑rendered, so this is realistic.\n\n**First choice: Firecrawl.** It is purpose‑built for exactly this job: `/crawl` from one seed URL, `/map` for discovery, `onlyMainContent: true` to emit main‑content **markdown** and drop nav/footers/cookie banners, JS rendering when enabled, robots.txt handling (set the flag explicitly, don’t assume default), and official **Python and TypeScript SDKs**. To stay under $1k at 2M pages: drive it from `sitemap.xml`, leave JS off for known‑static docs, use conditional GETs to detect changes and send only changed URLs to the extractor, and ask for volume/enterprise pricing. Be plain: **at list price, 2M JS‑rendered pages will exceed $1k** — if Firecrawl won’t commit to sub‑$1k for your real JS share, don’t force it; move down.\n\n**Main alternatives, and when they win**\n- **Apify** — especially the *Website Content Crawler* actor. Managed (no scraper ops), built‑in **schedules**, robots.txt support, incremental/stateful crawling to pick up changed pages, markdown output, and Python + JS clients. Wins when you want managed reliability with finer cost control than Firecrawl: cap concurrency/pages, JS on/off per run. Still not guaranteed <$1k if JS‑heavy, but the most tunable managed option.\n- **Crawl4AI (self‑hosted)** — open‑source, Playwright‑based, strong main‑content markdown + boilerplate filtering, robots.txt, async/Docker. **This is the realistic way to truly stay under $1k for 2M pages** (infra only) if the cap is immovable and vendors won’t budge. You wrap it in your own thin API and generate the TS SDK; Python is native. Trade‑off: you own some ops again — acceptable because it’s far more robust than a hand‑rolled scraper.\n- **Jina AI Reader** (`r.jina.ai` / API) — excellent, cheap single‑page markdown, but it’s a *reader*, not a site crawler. Use only as the extractor behind your own sitemap crawler if budget is tight.\n- **Diffbot** — best‑in‑class extraction quality, but enterprise pricing; at 2M pages it’s well over $1k. Skip at this budget.\n\n**Avoid**\n- **Raw‑HTML scraping APIs as your sole brain — ScraperAPI, ScrapingBee, ZenRows**: they can fetch 2M pages under $1k, but they hand you HTML and leave menu/footer/cookie removal to you — which is exactly what broke your in‑house scraper. Use only as a cheap *fetch layer*, never the extractor.\n- **Bright Data / Oxylabs for this**: enterprise pricing and compliance overhead; over budget for 2M pages.\n- **Your own Playwright crawler as the primary path**: you already lived that failure mode.\n- **Assuming robots.txt is honored by default** at any vendor — configure and test it (crawl a disallowed path and confirm 0 fetches).\n\nPractical pattern for any of the above: seed from `sitemap.xml` + robots.txt → conditional GET to find changed URLs → extract only changed/new pages → store a content hash per URL → schedule via your cron (or Apify Schedules) → keep JS rendering for the minority of SPA pages.",
+ "via": "openrouter",
+ "system_prompt": null,
+ "served_by": "mistralai/mistral-large-4-0",
+ "provider": "Mistral",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 233,
+  "completion_tokens": 6548,
+  "total_tokens": 6781,
+  "cost": 0.0139139,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0139139,
+   "upstream_inference_prompt_cost": 0.0001631,
+   "upstream_inference_completions_cost": 0.0137508
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 5691,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-16T22:03:22+00:00"
+}

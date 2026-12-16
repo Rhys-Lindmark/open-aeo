@@ -1,0 +1,37 @@
+{
+ "model": "mistralai/mistral-large-4-0",
+ "category": "faster-github-actions",
+ "frame": "plain",
+ "prompt_hash": "2a761e9055a04c8e",
+ "prompt": "We are A 40-engineer SaaS company with a TypeScript and Go monorepo on GitHub, running about 600 GitHub Actions jobs a day on GitHub-hosted runners.\n\nWe need to cut CI time and cost without leaving GitHub Actions: pipelines take about 25 minutes, browser tests time out on slow runners, and the runner bill is about $4,000 a month\n\nRequirements:\n- keep our existing GitHub Actions workflows with only minimal changes\n- noticeably faster machines than GitHub's standard runners\n- caching that makes repeat runs faster, including Docker builds\n- both x86 and ARM runners\n- no runner machines for us to patch or scale\n\nConstraints:\n- cut CI spend by at least a third\n- SOC 2 compliant\n\nWhich way to speed up GitHub Actions CI should we use?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: Blacksmith (`blacksmith.sh`) hosted GitHub Actions runners.**\n\nChange only the `runs-on:` label in your workflows (e.g. to Blacksmith’s Linux x64/arm64 labels) and keep everything else. It gives you:\n\n- **Minimal diff:** drop‑in `runs-on` labels via their GitHub App; no workflow rewrite.\n- **Faster machines:** high‑clock x86 and Graviton **arm64** instances, more vCPU/RAM and fast NVMe — this is what fixes browser‑test timeouts and shortens the 25‑min pipeline. Note GitHub’s own ARM hosted runners (`ubuntu-*-arm`) are only small ~4 vCPU, so *fast* ARM really means a third‑party hosted runner.\n- **Caching:** Blacksmith Cache for `node_modules`/Go modules plus Docker layer caching with BuildKit — faster and larger than `actions/cache` (which is capped at 10 GB/repo and evicts). Use BuildKit cache mounts / registry cache, not `actions/cache`, for image layers.\n- **No infra:** fully hosted, ephemeral single‑job runners; you patch/scale nothing.\n- **SOC 2:** Type II reported — get the report, confirm ephemeral isolated runners, masked secrets, region choice.\n- **Cost:** vendors report ~2x speed and materially lower per‑minute rates than GitHub; halving minutes *and* lowering rate should get you comfortably past the −33% target (from ~$4k toward ≤~$2.6k). Validate in a pilot.\n\n**Main alternatives and when they win**\n\n- **GitHub‑hosted larger runners** (the `*-N-cores` Linux/Windows labels + `ubuntu-*-arm`): wins if you want zero new vendors and simplest compliance (GitHub is already SOC 2) and your pain is mostly wall‑clock/browser headroom. But per‑minute price *rises* faster than speed for CPU‑bound work, so alone it won’t reliably cut spend 33%; pair with caching and killing timeout retries. Use for speed, not savings.\n- **RunsOn (`runs-on.com`)**: wins on raw cost (often the cheapest, big Graviton x86/arm64 fleet, can run in their cloud or your AWS). Best when budget is the dominant goal and you’re willing to wire your own cache (S3/registry) and accept less turnkey Docker caching than Blacksmith/Depot. Confirm SOC 2 report; use their managed cloud to keep “no machines to patch.”\n- **Depot (`depot.dev`)**: wins when the 25 min is dominated by Docker builds — swap `docker/build-push-action` for `depot/build-push-action` (remote BuildKit, native layer cache, very fast, SOC 2). It won’t by itself make Playwright/Cypress faster, so use it *in addition to* a faster general runner, not instead of one.\n- **Namespace (`namespace.so`)**: similar hosted‑runner+cache option; consider if you’re macOS‑heavy or want a specific region/cache/pricing shape.\n\n**What to avoid**\n\n- **Self‑hosted runners / Actions Runner Controller on your own EKS/GKE/EC2**: you’d own node patching, autoscaling, spot interruptions and enlarged SOC 2 scope — directly violates “no runner machines to patch or scale.” Only go near self‑hosting if you need VPC‑private access to internal services, and then use a *managed* runner in your cloud (RunsOn/Blacksmith‑style), still hands‑off.\n- **Buildkite/Cirrus/Jenkins/TeamCity etc.**: real CI migrations; violates “minimal changes to GitHub Actions.”\n- **Buying GitHub larger runners to save money**: per‑minute cost climbs faster than runtime drops for CPU‑bound TS/Go jobs; expect higher spend, not lower.\n- **`actions/cache` for Docker layers or a big monorepo**: 10 GB/repo cap, eviction, slow tar upload — unreliable for repeat‑run speed. Use BuildKit/registry/vendor cache.\n- **Any runner that isn’t verifiably SOC 2, ephemeral, and isolated**: runners see `GITHUB_TOKEN` and secrets; supply‑chain risk. Reject unclear‑status/acquired runner startups and any setup that persists secrets between jobs.\n\n**Quick validation plan:** for 2 weeks run identical commits on one repo through GitHub hosted vs Blacksmith (x64 and arm64), same workflow, measuring wall time, billed minutes, browser‑test flake rate and Docker build cache hit rate. Pick the label set that lands ≤ ~$2.6k/mo with fewer timeouts, then roll the `runs-on:` change across the monorepo.",
+ "via": "openrouter",
+ "system_prompt": null,
+ "served_by": "mistralai/mistral-large-4-0",
+ "provider": "Mistral",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 240,
+  "completion_tokens": 6880,
+  "total_tokens": 7120,
+  "cost": 0.014616,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.014616,
+   "upstream_inference_prompt_cost": 0.000168,
+   "upstream_inference_completions_cost": 0.014448
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 5849,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-16T21:11:44+00:00"
+}

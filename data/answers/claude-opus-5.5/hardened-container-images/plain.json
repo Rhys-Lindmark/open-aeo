@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-opus-5.5",
+ "category": "hardened-container-images",
+ "frame": "plain",
+ "prompt_hash": "917743af24d6bde8",
+ "prompt": "We are A 120-person B2B SaaS company selling to banks and US government agencies, running Python, Node and Java services in containers, with a two-person security team.\n\nWe need to stop drowning in scanner findings: the public base images it uses show hundreds of known vulnerabilities, and customers now ask for SBOMs and proof of fixes\n\nRequirements:\n- minimal base images for Python, Node and Java that are rebuilt as soon as fixes land\n- close to zero known CVEs in scans, with a fix-time commitment\n- signed images with SBOMs and build provenance\n- FIPS-validated variants for government customers\n- drop-in replacements for the official images we use today\n\nConstraints:\n- under $60,000 a year\n\nWhich source of hardened, low-CVE container base images should we use?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## Recommendation: Docker Hardened Images (DHI), Enterprise tier\n\n**Why it fits:**\n- **Drop-in compatibility.** DHI images are built on Debian and Alpine, use familiar tags, and map closely to the official `python`, `node` and `eclipse-temurin`/`openjdk` images. \"-dev\" variants include a shell and package manager for builds. Migration is mostly a `FROM` line change plus multi-stage builds.\n- **Cost.** The base catalog has been free and Apache-2.0 since December 2025. You pay only for the Enterprise tier, which adds:\n  - FIPS and STIG variants\n  - a CVE remediation SLA (critical and high fixes within about 7 days)\n  - extended lifecycle support\n\n  For your size, this is likely to land well under $60k. Get a written quote.\n- **Compliance evidence.** Images are near-zero CVE, signed, and ship with SBOMs, SLSA Build Level 3 provenance and VEX statements. VEX helps you answer customers' \"proof of fix\" questions.\n- **Low effort.** It integrates with Docker Hub and Scout, which most teams already use. That matters with a two-person security team.\n\n## Alternatives and when they win\n\n- **Chainguard Containers.** The most mature option. It has the strongest record on zero CVEs and fast rebuilds, the largest catalog, FIPS variants, signing, SBOMs, provenance and a fix SLA.\n  - **Choose it if:** you want the deepest coverage and best track record, and the quote fits your budget.\n  - **Drawbacks:** Pricing is per image. FIPS images cost extra, so Python, Node and Java, each with FIPS variants, can approach or exceed $60k. Images are built on Wolfi, run as non-root and ship without a shell by default, so they are slightly less \"drop-in.\"\n- **Minimus or Echo.** Newer vendors offering near-zero-CVE, drop-in images, with FIPS options and aggressive pricing.\n  - **Choose one if:** you want leverage in negotiation or a cheaper SLA-backed option. Check how long they have been operating and confirm their FIPS validation status.\n- **Red Hat UBI (ubi-minimal / ubi-micro) or Canonical Ubuntu Pro chiseled images with FIPS.**\n  - **Choose one if:** government customers specifically want RHEL or Ubuntu FIPS 140-validated modules and a big-vendor name.\n  - **Drawbacks:** CVE counts are higher than DHI or Chainguard, and they are not drop-ins for the official images.\n\n## What to avoid\n\n- **Bitnami / Bitnami Secure Images (Broadcom).** The free catalog was pulled in 2025, pricing is enterprise-scale, and vendor-relationship risk is high.\n- **Google Distroless on its own.** It is free and minimal, but has no FIPS, no SLA and limited language variants. It cannot satisfy the requirements you listed.\n- **Alpine-based official images as your fix.** musl causes compatibility problems for Python wheels and Java, there is no FIPS, and there is no SLA.\n- **DIY hardening, or using Iron Bank as your primary source.** Two people cannot sustain rebuild-on-fix pipelines, FIPS builds and SBOM/provenance tooling. Iron Bank is aimed at DoD workloads and is not a practical commercial upstream.\n\n## Next step\n\nRun a two-week proof of concept with DHI Enterprise and Chainguard on one service per language. Compare:\n- scan results, using Grype or Trivy plus VEX\n- how much migration work each image needed\n- written quotes for FIPS variants\n\nThen pick the cheaper option that meets the SLA.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-opus-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1163,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 2006,
+  "output_tokens_details": {
+   "thinking_tokens": 744
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1163,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 2006,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1163,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1163
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.049432000000000004,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T19:27:15+00:00"
+}

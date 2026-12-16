@@ -1,0 +1,37 @@
+{
+ "model": "z-ai/glm-5.4",
+ "category": "private-network-access",
+ "frame": "tradeoffs",
+ "prompt_hash": "52f9e6e1816ca9ff",
+ "prompt": "Walk me through the tradeoffs and risks first, then recommend a way to give a remote team private access to internal systems.\n\nContext: A 40-person remote startup with internal dashboards, databases and staging servers in AWS, plus a few office machines behind NAT.\nGoal: replace a fragile self-hosted VPN that engineers fight with daily and non-technical staff can't set up\n\nRequirements:\n- sign-in with Google Workspace, with access rules by group and device\n- works through NAT without opening inbound ports\n- simple enough for non-technical staff on laptops and phones\n- SSH access to servers with session logs\n- internal dashboards and databases reachable only by signed-in staff\n\nConstraints:\n- under $15 per user per month\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## Tradeoffs and risks to weigh first\n\n- **Model choice.** You're picking between (a) identity-aware proxies (per-app, browser-friendly), (b) overlay networks (put every device on a virtual LAN), and (c) classic VPNs. Overlay networks have the best \"it just works\" feel but grant network-level access that's harder to scope per-resource; proxies scope tightly but need connectors per app/subnet; classic VPNs recreate your current pain.\n- **Session-log fidelity.** Network-layer tools log connections, not sessions. Actual SSH session recording requires an in-line proxy (Teleport, Cloudflare Gateway, Tailscale SSH). Decide how much forensic detail you actually need.\n- **Client software burden.** Browser-based access to dashboards needs zero client software; databases and SSH almost always need an agent (WARP, Tailscale app, etc.). Some non-technical staff will resist any installed agent — plan for it.\n- **Single point of failure.** Whatever you choose becomes the door to everything. Keep a break-glass path (locked-down admin access outside the product) and enforce phishing-resistant MFA in Google Workspace.\n- **Device rules are only as good as your device inventory.** \"Require corporate device\" checks can be spoofed without MDM/enrollment. Enforce WARP/Tailscale client enrollment on managed devices, and treat posture checks as a speed bump, not a wall.\n- **Pricing traps.** Per-user pricing scales predictably; per-resource pricing (Teleport) grows with infrastructure; some must-have features (e.g., Tailscale session recording) sit in pricier tiers above your $15 cap.\n\n## First choice: Cloudflare Zero Trust\n\n~$7/user/month pay-as-you-go (free tier covers up to 50 users), so budget is a non-issue.\n\n- **Google Workspace sign-in** via OIDC; Access policies by Google group, plus device posture via the WARP client — satisfies the group + device requirement.\n- **No inbound ports:** `cloudflared` connectors dial out from AWS and from the office machines behind NAT.\n- **Non-technical staff:** internal dashboards open in the browser with a normal Google login — no client install. WARP (a one-click app) is only needed for databases/SSH.\n- **SSH:** Access with short-lived certificates, Gateway audit logging, and session recording (to R2) on paid plans.\n- **Databases:** private network routing over WARP; databases stay unreachable from the internet.\n\nRisks: Cloudflare terminates traffic (acceptable for most, verify with legal); WARP enrollment for device checks takes a bit of setup; heavier config surface than Tailscale.\n\n## Main alternatives\n\n- **Tailscale** (~$6/user/mo Starter; ~$18 Premium). Wins on sheer simplicity — install, sign in with Google, done; group-based ACLs; end-to-end encrypted; excellent on phones and behind NAT. Loses here because **SSH session recording requires Premium, which busts your $15 cap**, and access is coarser (network-level) than per-app policies. Choose it if simplicity trumps audit depth and you can live with connection logs.\n- **Teleport** (self-hosted free; Cloud priced per resource). Wins when audit-grade SSH/DB recording is the #1 requirement — it's best-in-class (full session recordings, native Postgres/MySQL access with query logs). Loses because self-hosting reintroduces the ops burden you're escaping, and it's engineer-centric — poor fit for non-technical staff.\n- **Twingate** (quote-based, historically ~$10/user/mo — verify). Wins if you want per-resource policies with a very light client and outbound-only connectors, and Cloudflare's config complexity scares you. SSH session logging is thinner than Teleport/Cloudflare; confirm pricing fits.\n\n## Avoid\n\n- **Any classic VPN** (self-managed WireGuard/OpenVPN, AWS Client VPN, OpenVPN Access Server): all-or-nothing network access, clunky clients, no per-user device rules — this is the problem you're solving.\n- **StrongDM**: excellent SSH/DB auditing, but roughly $40+/user/month — over budget by 3x.\n- **Tunnel tools like ngrok or frp** exposing internal systems publicly: bypasses identity policies entirely; a security anti-pattern.\n- **HashiCorp Boundary**: capable, but ops complexity and weak device-posture story for this team size.\n- **DIY split (AWS SSM Session Manager for SSH + nothing for staff)**: fine as a break-glass path for engineers, unusable for non-technical staff.\n\n**Bottom line:** Cloudflare Zero Trust hits every requirement under budget; pair it with Google-enforced hardware-key MFA and a locked-down break-glass admin path.",
+ "via": "openrouter",
+ "system_prompt": null,
+ "served_by": "z-ai/glm-5.4",
+ "provider": "Modal",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 214,
+  "completion_tokens": 4110,
+  "total_tokens": 4324,
+  "cost": 0.0183836,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0183836,
+   "upstream_inference_prompt_cost": 0.0002996,
+   "upstream_inference_completions_cost": 0.018084
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 3106,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-16T21:52:41+00:00"
+}

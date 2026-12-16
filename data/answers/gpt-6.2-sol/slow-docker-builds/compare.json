@@ -1,0 +1,23 @@
+{
+ "model": "openai/gpt-6.2-sol",
+ "category": "slow-docker-builds",
+ "frame": "compare",
+ "prompt_hash": "af75304425b21229",
+ "prompt": "Compare the leading options for a way to speed up Docker image builds in CI for this team, then pick one.\n\nTeam: A 15-engineer startup that builds four Docker images on every pull request in GitHub Actions and deploys them to Kubernetes.\nGoal: bring Docker image builds down from about 25 minutes per pull request, which holds up every merge\n\nMust have:\n- a layer cache that survives between CI runs instead of starting cold\n- native ARM and x86 builds without slow emulation\n- works from the existing CI workflows with the usual docker build commands\n- fully managed, with nothing for us to host\n\nConstraints:\n- under $1,000 a month\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**Pick Depot.** It gives your existing GitHub Actions jobs managed BuildKit builders, a persistent layer cache, and native amd64 and arm64 builds. The workflow change is small: use `depot build` in place of `docker buildx build`, keeping your Dockerfiles and most build flags. You don’t need to move the rest of CI or host anything.\n\n| Option | When it wins |\n|---|---|\n| **Depot** | Best fit if Docker builds are the bottleneck and you want to keep your existing GitHub Actions runners. |\n| **Docker Build Cloud** | Choose it if keeping the standard `docker buildx build` command matters most. It also offers managed native builders and a shared cache; compare included build minutes and overages at your PR volume. |\n| **Blacksmith** | Consider it if tests and other CI jobs are slow too. Its managed GitHub Actions runners and Docker layer caching can address more of the pipeline, but switching runners is a broader change than fixing builds alone. |\n\n**Avoid** self-hosted BuildKit runners: they add maintenance and violate the managed requirement. Also skip QEMU-based multi-platform builds: a warm cache won’t remove emulation overhead when a layer has to rebuild.\n\nBefore committing, run all four images through Depot for a representative week. Measure **time until the last image finishes**, not just individual build times, and project monthly cost using actual usage for both architectures, including concurrent PRs. Adopt it only if that projection stays comfortably below **$1,000/month**.",
+ "via": "codex",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "gpt-6.2-sol",
+ "provider": "OpenAI (ChatGPT subscription via Codex CLI)",
+ "finish_reason": "stop",
+ "usage": {
+  "input_tokens": 673,
+  "cached_input_tokens": 0,
+  "cache_write_input_tokens": 0,
+  "output_tokens": 391,
+  "reasoning_output_tokens": 69,
+  "cost": 0.0,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T19:05:26+00:00"
+}

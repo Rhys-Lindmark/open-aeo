@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-opus-5.5",
+ "category": "multi-tenant-search",
+ "frame": "peer",
+ "prompt_hash": "c8a40cee6b89b05a",
+ "prompt": "You've set up a vector and full-text search engine for a large multi-tenant SaaS for teams like this many times. What would you actually choose, from experience rather than marketing?\n\nThe team: A SaaS company with 60,000 customer workspaces and about 2 billion documents, adding AI search and retrieval to its product.\nWhat they need: run vector and keyword search for every workspace at a reasonable cost, even though most workspaces are idle on a given day\n\nRequirements:\n- hybrid vector and full-text search\n- strict data isolation between workspaces, across tens of thousands of workspaces\n- cost that stays low for idle workspaces\n- under 50 ms median latency for active workspaces\n- fully managed\n\nConstraints:\n- under $15,000 a month\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## First choice: **turbopuffer**\n\nThis is my recommendation based on how these systems are built and priced, not on running this exact deployment myself. It fits your requirements more directly than the alternatives:\n\n- **One namespace per workspace.** You get 60k isolated namespaces, which is the model turbopuffer is designed for. Isolation comes from the namespace boundary, not from a `tenant_id` filter that someone can forget to add.\n- **Idle workspaces cost little.** Data sits in object storage, so idle namespaces cost only storage. You aren't paying for RAM or replicas holding 2B vectors.\n- **Native hybrid search.** BM25 full-text plus vector search, fused with RRF or rank-fusion queries.\n- **Latency.** Warm-namespace queries typically run in the tens of milliseconds, so 50 ms median for active workspaces is realistic. Cold queries on a namespace that hasn't been touched recently take hundreds of milliseconds. Fix this with a warm-cache hint when a user opens their workspace, before they search.\n- **Cost.** Storage dominates. 2B docs with roughly 768-dim vectors plus text is about 8–12 TB, which should land well under $15k/month at their storage pricing. To verify:\n  - Get a quote that includes write and ingestion costs for the initial 2B-doc backfill.\n  - Plan for the plan minimums.\n  - Use lower dimensions (512, or Matryoshka-truncated) if you want headroom.\n\n## Alternatives and when they win\n\n- **Weaviate Cloud (native multi-tenancy)**\n  - Real per-tenant shards, good BM25 hybrid, and tenant offloading of inactive tenants to S3.\n  - Wins if you want richer query features or a self-host escape hatch.\n  - Watch out: hot/cold tenant state management is more operational work, and at 2B objects the cost needs careful sizing.\n- **Pinecone Serverless (namespaces)**\n  - Mature, well-run, and namespace-per-tenant works well. Idle namespaces are cheap.\n  - Wins if your team values an established vendor and ecosystem.\n  - Watch out: keyword search is weaker. It's historically sparse vectors rather than true BM25 over text, so check the current state. Read and write units at this scale can also get expensive.\n- **Zilliz Cloud (managed Milvus)**\n  - Partition-key multi-tenancy and BM25 sparse search.\n  - Wins on throughput and cost per query if a few workspaces are extremely heavy.\n  - Watch out: isolation is logical rather than per-tenant physical.\n- **Vespa Cloud**\n  - The best hybrid ranking quality and control available.\n  - Wins if relevance tuning is the core product.\n  - Watch out: complex to run and hard to keep under $15k at 2B docs.\n\n## What I'd avoid\n\n- **Elasticsearch/OpenSearch with index-per-tenant** (including OpenSearch Serverless). 60k indices breaks shard limits. Shared indices filtered by tenant ID weaken isolation. Keeping 2B vectors in HNSW memory blows the budget, and serverless capacity-unit minimums don't scale down for idle tenants.\n- **pgvector on Neon, Supabase, or RDS** at 2B rows. It's fine at 50M, but at this scale index builds, vacuum, and memory become painful, and Postgres full-text search plus vector search won't hold 50 ms reliably.\n- **RAM-resident vector databases with a filter-based tenant field**, such as Qdrant Cloud or Redis without heavy quantization and on-disk tuning. You pay full price for every idle workspace, and isolation is only as good as your filters.\n\n**Before you commit:** benchmark turbopuffer and Weaviate on a 50M-doc sample with your real workspace size distribution. Measure p50 warm latency, cold-start latency, and the backfill cost, then extrapolate.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-opus-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1153,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 2106,
+  "output_tokens_details": {
+   "thinking_tokens": 776
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1153,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 2106,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1153,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1153
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.051351999999999995,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T21:14:08+00:00"
+}

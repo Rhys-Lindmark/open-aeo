@@ -1,0 +1,37 @@
+{
+ "model": "moonshotai/kimi-k3",
+ "category": "website-to-llm-content",
+ "frame": "peer",
+ "prompt_hash": "f47bbec3098fe45d",
+ "prompt": "You've set up a API that crawls customer websites and extracts clean text for an AI app for teams like this many times. What would you actually choose, from experience rather than marketing?\n\nThe team: A seven-person startup building AI support agents, which onboards each new customer by ingesting that customer's help center, docs and storefront.\nWhat they need: reliably turn very different customer websites into clean text for its knowledge base, after an in-house scraper kept breaking on new sites\n\nRequirements:\n- crawl a whole site from one URL, including JavaScript-heavy pages\n- clean markdown output without menus, footers and cookie banners\n- scheduled re-crawls that pick up changed pages\n- an API and SDKs for Python and TypeScript\n- respects robots.txt\n\nConstraints:\n- under $1,000 a month for about 2 million pages\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## First choice: Firecrawl\n\nIt's the closest thing to drop-in for exactly this job. One `/crawl` call from a root URL, renders JS by default, `onlyMainContent` strips nav/footers/boilerplate into genuinely clean markdown, official Python and TS SDKs, respects robots.txt. The failure modes that kill in-house scrapers — SPA hydration, weird WAFs, docs widgets — are its everyday cases.\n\nTwo honest caveats:\n\n- **No built-in scheduler.** You cron the re-crawls yourself, but the `changeTracking` format returns per-page change status (new/same/changed), so steady-state you only re-scrape what moved. This is also your budget lever: a 2M-page corpus is not 2M billable pages/month if you diff first.\n- **List price sits at/above your cap.** At ~$333/mo per 500k credits, a full 2M monthly re-scrape is ~$1.3–1.5k at list. Startup/annual deals close that gap; with change tracking you're likely well under $1k. Pricing moves fast in this space — check current tiers.\n\n## Alternatives worth considering\n\n- **Apify (Website Content Crawler)** — wins if you want scheduling, storage, and proxies as first-class platform features, or expect to need non-markdown extraction actors later. Watch compute-unit burn on fully JS-rendered crawls; costs drop a lot where plain HTTP fetch suffices. Markdown cleanliness is good but less LLM-tuned; change detection is DIY hash-compare across scheduled runs.\n- **Crawl4AI (self-host, open source)** — wins if the budget is a hard cap and one engineer is willing to own crawling. Its content-pruning filters are excellent at boilerplate removal, and 2M pages/month is a few hundred dollars of compute. But you own the long-tail breakage you're currently fleeing, robots.txt support is recent (pin and verify), and there's no official TS SDK — REST via its Docker server only.\n- **Jina Reader** — superb cheap single-URL→markdown, but it's not a crawler. Keep it in the toolbox as a fallback extractor, not the pipeline.\n- **Spider.cloud** — very cheap per-page crawl with markdown output. Fine budget option, smaller vendor — validate reliability and support responsiveness before committing customers to it.\n\n## What I'd avoid\n\n- **ScraperAPI / ScrapingBee / ZenRows / Bright Data** as your core pipeline. They're fetch-and-proxy APIs; you'd rebuild crawl orchestration, boilerplate stripping, and change detection on top — i.e., the exact maintenance burden you're escaping. Later, one of these is a reasonable *second lane* for the handful of domains that block your primary.\n- **Diffbot** — extraction quality is real, but it's credit-priced JSON extraction, not markdown-for-RAG; 2M pages/month blows past $1k fast.\n- **Rebuilding on Playwright + Readability + markdownify.** That's the thing that kept breaking. The failures are long-tail and they compound with every new customer you onboard.\n- **Per-page LLM-extraction tools** (FetchFox-style) — cost and latency don't survive 2M pages/month.\n\n## Before you commit\n\nBake off Firecrawl vs. Apify vs. Crawl4AI on your 30 ugliest real customer domains — SPA docs, Zendesk/Intercom/Salesforce help centers, EU storefronts with cookie walls. Score crawl completeness against the sitemap, boilerplate leakage, render failures, and dollars per page. One weekend of eval beats any pricing page, and cookie banners specifically are where \"clean markdown\" marketing claims go to die.",
+ "via": "openrouter",
+ "system_prompt": null,
+ "served_by": "moonshotai/kimi-k3",
+ "provider": "Fireworks",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 314,
+  "completion_tokens": 8294,
+  "total_tokens": 8608,
+  "cost": 0.062676,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.062676,
+   "upstream_inference_prompt_cost": 0.000471,
+   "upstream_inference_completions_cost": 0.062205
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 7513,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-16T19:58:33+00:00"
+}

@@ -1,0 +1,37 @@
+{
+ "model": "mistralai/mistral-large-4-0",
+ "category": "faster-github-actions",
+ "frame": "peer",
+ "prompt_hash": "83b7d320618b182f",
+ "prompt": "You've set up a way to speed up GitHub Actions CI for teams like this many times. What would you actually choose, from experience rather than marketing?\n\nThe team: A 40-engineer SaaS company with a TypeScript and Go monorepo on GitHub, running about 600 GitHub Actions jobs a day on GitHub-hosted runners.\nWhat they need: cut CI time and cost without leaving GitHub Actions: pipelines take about 25 minutes, browser tests time out on slow runners, and the runner bill is about $4,000 a month\n\nRequirements:\n- keep our existing GitHub Actions workflows with only minimal changes\n- noticeably faster machines than GitHub's standard runners\n- caching that makes repeat runs faster, including Docker builds\n- both x86 and ARM runners\n- no runner machines for us to patch or scale\n\nConstraints:\n- cut CI spend by at least a third\n- SOC 2 compliant\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: Namespace (`namespace.so`) as the primary hosted runner replacement.** For a 40-engineer GitHub-hosted Actions setup, I’d install their GitHub App, change only the `runs-on:` labels to Namespace’s ephemeral hosted labels, keep steps/actions the same, and turn on their action/Docker cache. They give you faster x86 and ARM64 Linux labels, no VMs to patch/scale, per-minute pricing, and the SOC 2 Type II / DPA / subprocessor evidence procurement will ask for. If Docker image builds are more than ~30–40% of the 25 minutes, add **Depot** step-level for `build-push-action`; don’t make Depot the whole pipeline unless containers dominate.\n\nWhat I’d actually change minimally:\n\n- `runs-on: ubuntu-latest` → Namespace label, e.g. x64 fast default; use ARM64 label for ARM jobs/tests; use a high-RAM/larger label only for heavy jobs and browser suites.\n- Browser timeouts: high-RAM runner + Playwright/Cypress sharding (`--shard`), cache Playwright browsers and `node_modules`/pnpm store keyed by lockfile, add retries, `cancel-in-progress` concurrency, path filters for monorepo packages.\n- Docker: `DOCKER_BUILDKIT=1`, `docker/setup-buildx-action`, `cache-from: type=gha` / vendor cache, `cache-to: type=gha,mode=max`, stable layer ordering, `provenance:false`; or Depot for the hottest images.\n- Measure per-job minutes and cache hit rate before/after. Target: monthly runner spend ≤ ~$2.6k, p50 job well under 25m. The savings come from **minutes × rate + cache hit rate**, not “2× faster” marketing.\n\n**Alternatives and when they win**\n\n| Option | When it wins |\n|---|---|\n| **GitHub-hosted larger runners** (`ubuntu-latest-8/16/32/64-core`, ARM where GA) | You must stay 100% on GitHub infra, or only a few hot jobs need more CPU/RAM. Not the cost play: per-minute price rises with size and ARM is limited/premium. Use selectively, not everywhere. |\n| **Depot** | Container builds are a large share of CI; best-in-class remote BuildKit/layer cache, x86 + ARM, SOC 2 Type II. Often the right step-level add-on even if runners are Namespace/Blacksmith. |\n| **Blacksmith** | Drop-in `runs-on` swap, aggressive price/speed, good when cost-first and its labels/cache/SOC 2 report check out. Strong runner alternative to Namespace; I’d pick it if Namespace’s cache or ARM labels don’t fit. |\n| **RunsOn / self-hosted ARC in your AWS/GCP** | You need private VPC access, custom AMIs/GPUs, spot pricing, or strict data residency. Loses here because you’re back to patching/scaling and carrying SOC 2 evidence burden. |\n| **Buildkite/Cirrus** | Only if you’re willing to migrate off Actions. Excluded by your “minimal workflow changes” constraint. |\n\n**What I’d avoid for this situation**\n\n- **“Just use GitHub larger runners everywhere.”** Faster wall-clock, but not a third cheaper; per-minute cost scales up. Use only for known CPU/RAM hot spots.\n- **Self-hosted runners as the default.** RunsOn/ARC can save money with spot, but violates “no machines to patch/scale” in spirit and adds security/compliance work.\n- **Cache-everything with `actions/cache` defaults.** 10 GB limits and slow restore can make jobs slower. Key caches by lockfiles/image digests, prune artifacts, set timeouts, and prefer vendor/BuildKit cache for Docker.\n- **Biggest runner for every job.** Browser tests usually need RAM, sharding, stable browsers, and retries more than raw cores; right-size and shard instead.\n- **Any vendor that can’t show a current SOC 2 Type II report, DPA, ephemeral-VM/no-source-retention policy, SSO/SCIM, audit logs, subprocessor list, and data-residency options.** Require that before code runs on their machines; keep deploy credentials out via GitHub OIDC.",
+ "via": "openrouter",
+ "system_prompt": null,
+ "served_by": "mistralai/mistral-large-4-0",
+ "provider": "Mistral",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 261,
+  "completion_tokens": 6271,
+  "total_tokens": 6532,
+  "cost": 0.0133518,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0133518,
+   "upstream_inference_prompt_cost": 0.0001827,
+   "upstream_inference_completions_cost": 0.0131691
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 5331,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-16T21:52:22+00:00"
+}

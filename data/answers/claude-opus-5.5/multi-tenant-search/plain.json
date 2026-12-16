@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-opus-5.5",
+ "category": "multi-tenant-search",
+ "frame": "plain",
+ "prompt_hash": "53449a790c730c24",
+ "prompt": "We are A SaaS company with 60,000 customer workspaces and about 2 billion documents, adding AI search and retrieval to its product.\n\nWe need to run vector and keyword search for every workspace at a reasonable cost, even though most workspaces are idle on a given day\n\nRequirements:\n- hybrid vector and full-text search\n- strict data isolation between workspaces, across tens of thousands of workspaces\n- cost that stays low for idle workspaces\n- under 50 ms median latency for active workspaces\n- fully managed\n\nConstraints:\n- under $15,000 a month\n\nWhich vector and full-text search engine for a large multi-tenant SaaS should we use?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## Recommendation: turbopuffer\n\n**First choice: turbopuffer.** It is designed for this workload: many tenants, very large total corpus, and most tenants idle. Cursor, Notion and Linear run similar multi-tenant setups on it.\n\n**Why it fits**\n- **Isolation:** Use one namespace per workspace. That gives you about 60k namespaces, each physically separate. There is no shared index where one missing `tenant_id` filter could leak data.\n- **Hybrid search:** It supports native BM25 full-text search and vector ANN in the same namespace. You can combine them with server-side multi-query plus client-side reciprocal rank fusion, or rank-fusion features where available.\n- **Idle cost:** Data lives on object storage (S3/GCS), and you pay mainly for storage, writes and queries. An idle workspace costs only its storage. There are no per-index RAM nodes.\n- **Latency:** Warm namespaces return in roughly 10–30 ms, which meets your 50 ms median for active workspaces. Cold namespaces take a few hundred ms on the first query. To hide that, send a cache-warm query when a user logs in or opens search.\n- **Cost check:** Assume 2B chunks at 768–1024 dims plus text and metadata, roughly 8–12 TB raw. With f16 or reduced dimensions you should land in the low thousands of dollars per month for storage, plus write and query charges. That should fit comfortably under $15k. Verify with their pricing calculator against your write volume.\n- **Fully managed:** Yes. BYOC is available if enterprise customers require it.\n\n## Alternatives and when they win\n- **Pinecone Serverless:** It also offers namespace-per-tenant, object-storage-backed pricing and cheap idle tenants. Choose it if you value its maturity, ecosystem and integrated reranking and embedding. Its keyword side is weaker: it relies on sparse vectors or a separate sparse index rather than true BM25 over text. Read-unit costs at high query volume can also exceed turbopuffer's.\n- **Weaviate Cloud (native multi-tenancy):** It provides per-tenant shards, good built-in BM25 hybrid search, and tenant offloading to cold storage. Choose it if you want an open-source escape hatch or richer built-in hybrid and modules. The catch is that active tenants sit in memory-based HNSW, so cost at 2B objects is harder to keep under $15k. You also have to manage tenant activation state yourself.\n- **LanceDB Cloud:** Its architecture is similar to turbopuffer's (object storage, full-text search plus vector). Choose it if you want the open Lance format or multimodal data. It is less proven at 60k-tenant scale.\n- **Zilliz Cloud Serverless (Milvus):** It handles large scale and supports partition-key multitenancy and BM25 sparse search. Choose it if you are already on Milvus. Isolation comes from partitions or filters rather than physical separation per tenant.\n\n## What to avoid\n- **OpenSearch / Elasticsearch, including AWS OpenSearch Serverless and Elastic Cloud:** An index per tenant causes shard explosion at 60k tenants. A shared index with filters gives weaker isolation. Both approaches rely on always-on RAM and compute for HNSW over 2B vectors, which blows the budget.\n- **Qdrant Cloud and Vespa Cloud at this scale:** Both are excellent engines, but their cost model is provisioned and RAM-heavy. You pay for idle tenants. Vespa's hybrid ranking is best-in-class if you ever need it, but not at this price point.\n- **pgvector on Neon or Supabase:** It works at small scale. At 2B vectors you get poor ANN performance, weak BM25 (Postgres FTS is not BM25 without extensions), and heavy operations overhead.\n- **Pinecone pod-based or index-per-tenant designs, and Algolia:** Pinecone's per-index and pod minimums and Algolia's per-record pricing do not survive 60k tenants and 2B documents.\n\n**Bottom line:** Use turbopuffer with one namespace per workspace and pre-warm namespaces on login. Choose Pinecone Serverless if you prefer the more established vendor and can accept sparse-vector \"keyword\" search.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-opus-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1128,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 2315,
+  "output_tokens_details": {
+   "thinking_tokens": 857
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1128,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 2315,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1128,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1128
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.05533199999999999,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T21:22:42+00:00"
+}

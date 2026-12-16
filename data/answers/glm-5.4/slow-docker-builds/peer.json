@@ -1,0 +1,37 @@
+{
+ "model": "z-ai/glm-5.4",
+ "category": "slow-docker-builds",
+ "frame": "peer",
+ "prompt_hash": "d3ff1c8511d70dc3",
+ "prompt": "You've set up a way to speed up Docker image builds in CI for teams like this many times. What would you actually choose, from experience rather than marketing?\n\nThe team: A 15-engineer startup that builds four Docker images on every pull request in GitHub Actions and deploys them to Kubernetes.\nWhat they need: bring Docker image builds down from about 25 minutes per pull request, which holds up every merge\n\nRequirements:\n- a layer cache that survives between CI runs instead of starting cold\n- native ARM and x86 builds without slow emulation\n- works from the existing CI workflows with the usual docker build commands\n- fully managed, with nothing for us to host\n\nConstraints:\n- under $1,000 a month\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## First choice: Docker Build Cloud\n\n- Built for exactly this: persistent, shared layer cache across runs and across all 15 engineers, native amd64 and arm64 builders (no QEMU), fully managed.\n- Plugs into your existing workflows: add a cloud builder with `docker buildx create --driver cloud`, and `docker/build-push-action` works unchanged. Dockerfiles and commands stay as-is.\n- Typical result at this scale: warm rebuilds drop to ~1–3 minutes per image. Because the cache persists between PRs and is shared per-repo, cold builds become rare.\n- Cost: bundled with Docker subscription tiers plus per-minute overages. Fifteen seats with realistic PR volume usually lands in the low-to-mid hundreds per month — under your cap. Two gotchas to model: multi-arch builds burn minutes on *both* builders concurrently, and concurrent builds are tier-limited.\n\n## Main alternatives\n\n**Depot (depot.dev)** — functionally equivalent: persistent cache, native multi-arch, fully managed, drop-in `depot/build-push-action`. Wins when you want bigger build machines, simpler usage-based pricing, or you don't already pay for Docker subscriptions. Similar cost range. I'd be equally comfortable here; it's a coin flip against Build Cloud.\n\n**Stay GitHub-native (no new vendor)** — GitHub now offers hosted arm64 runners, so you can build each arch natively on matching runners, join manifests with buildx, and use `cache-to/cache-from type=registry` against GHCR (`mode=max`) for a persistent cache. Wins when procurement simplicity beats speed. Loses because registry-cache restore is slower than the snapshot caches the services use, and you're juggling two jobs plus a manifest merge. Still typically gets you to ~5–8 minutes warm per image.\n\n**Namespace (namespace.so)** — credible third option, fast native builders, generous free tier; fine choice, just a smaller ecosystem than the two above.\n\n## What I'd avoid here\n\n- **`docker/setup-qemu-action` for multi-arch** — emulation is 5–10x slower for ARM; you've already ruled it out, and it's often the hidden cause of 25-minute builds.\n- **`type=gha` cache as your primary cache** — 10GB/repo cap with aggressive eviction; four images will thrash it and you'll silently fall back to cold builds. Registry cache at minimum.\n- **Self-hosted buildkitd on your EKS cluster** — genuinely fast and cheap (PVC-backed cache), but it's something to run, upgrade, and size. Violates your \"nothing to host\" constraint.\n- **AWS CodeBuild / Google Cloud Build** — managed, but weak layer-cache stories, nonstandard workflows, and you leave normal `docker build` ergonomics. Only if you're consolidating into that cloud anyway.\n- **Switching CI entirely (CircleCI, Buildkite)** — solves a problem you don't have; you want to keep GitHub Actions.\n\n## One caveat\n\nNo product rescues uncacheable Dockerfiles. 25 minutes for four images suggests layer-ordering problems (e.g., `COPY . .` before dependency install). Fix that, share base layers across the four images, and measure with buildx timing output — then Docker Build Cloud or Depot will reliably get each PR's builds to a few minutes.",
+ "via": "openrouter",
+ "system_prompt": null,
+ "served_by": "z-ai/glm-5.4",
+ "provider": "Modal",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 213,
+  "completion_tokens": 5942,
+  "total_tokens": 6155,
+  "cost": 0.026443,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.026443,
+   "upstream_inference_prompt_cost": 0.0002982,
+   "upstream_inference_completions_cost": 0.0261448
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 5239,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-16T20:04:59+00:00"
+}

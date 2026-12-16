@@ -1,0 +1,37 @@
+{
+ "model": "z-ai/glm-5.4",
+ "category": "private-network-access",
+ "frame": "if-then",
+ "prompt_hash": "dfd734054b3ea977",
+ "prompt": "I'm advising A 40-person remote startup with internal dashboards, databases and staging servers in AWS, plus a few office machines behind NAT. They need to replace a fragile self-hosted VPN that engineers fight with daily and non-technical staff can't set up\n\nRequirements:\n- sign-in with Google Workspace, with access rules by group and device\n- works through NAT without opening inbound ports\n- simple enough for non-technical staff on laptops and phones\n- SSH access to servers with session logs\n- internal dashboards and databases reachable only by signed-in staff\n\nConstraints:\n- under $15 per user per month\n\nUnder what conditions would you pick each serious way to give a remote team private access to internal systems option, and which one fits this team best as described?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## First choice: Cloudflare Zero Trust, paired with AWS SSM Session Manager\n\n**Why it fits this team:**\n- **Cost:** Zero Trust Free covers up to 50 users; Standard is ~$7/user/month — well under the $15 cap even if they pay.\n- **Google Workspace:** native IdP with group-based Access policies; device rules via WARP enrollment (full posture checks want an MDM, but \"client must be enrolled to a signed-in user\" is a workable baseline at 40 people).\n- **NAT-friendly:** cloudflared and WARP make outbound-only connections — no inbound ports on AWS or office machines.\n- **Non-technical staff:** internal web dashboards get SSO in the browser with **no client install at all**; phones/laptops only need the WARP client for non-HTTP things like databases.\n- **The SSH gap, solved:** Cloudflare gives short-lived-certificate SSH and connection logs, but not command-level recording. So: close sshd entirely and have engineers use **AWS Systems Manager Session Manager** (free, logs full sessions to S3/CloudWatch, works through NAT). That combination meets the session-log requirement cleanly and cheaply.\n\n## Main alternatives, and when they win\n\n- **Tailscale** — Wins when engineers value the simplest possible experience: install client, sign in with Google, done. Google Groups sync for ACLs, built-in device identity, office machines behind NAT join trivially (client or subnet router). Catch: **SSH session recording requires Premium at ~$18/user (over budget)**; Starter (~$6) plus SSM for logs keeps it viable. Choose it if per-app browser SSO for dashboards matters less than mesh-VPN ergonomics. Runner-up here.\n- **Twingate** — Wins when they want a vendor-supported commercial ZTNA with polished desktop/mobile clients and don't need session recording. Google SSO, group policies, outbound connectors in AWS, roughly $10/user. No native SSH logging (you'd lean on sshd or SSM), and web apps require the client rather than browser-only access.\n- **Zscaler Private Access** — Wins at enterprise scale with compliance mandates and an MDM estate. Overkill and typically over budget for 40 people.\n- **Teleport or StrongDM** — Win when audit-grade recording of SSH *and database sessions* (e.g., query-level logs) is the top requirement. Both are far above $15/user for managed versions; Teleport Community means self-hosting, which this team is explicitly fleeing.\n\n## What I'd avoid, and why\n\n- **AWS Client VPN endpoint** — it's still a VPN: clunky client, certificate/SAML setup friction, per-endpoint-hour costs, flat network access, no per-app identity, no session logs. It recreates the problem.\n- **Rebuilding self-hosted (OpenVPN, WireGuard, Pritunl, Headscale)** — reproduces the fragility and ops burden they're replacing, and non-technical staff still can't self-serve.\n- **Managed classic VPNs (OpenVPN Access Server, Perimeter 81 / Check Point Harmony SASE)** — better than self-hosting but still network-level access without per-app identity policies or SSH logging; little gain for the cost.\n- **Google BeyondCorp Enterprise** — natural instinct for a Workspace shop, but its private-app story is Google/Chrome-centric and doesn't cover AWS-hosted dashboards and databases well.\n- **Exposing dashboards publicly behind app-level logins** — violates the \"internal-only\" requirement outright.\n\n**Verdict:** Cloudflare Zero Trust (Free/Standard) for access, SSM Session Manager for logged SSH. Tailscale if the engineering team's happiness with the client experience outweighs browser-only access for dashboards.",
+ "via": "openrouter",
+ "system_prompt": null,
+ "served_by": "z-ai/glm-5.4",
+ "provider": "Modal",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 222,
+  "completion_tokens": 5256,
+  "total_tokens": 5478,
+  "cost": 0.0234372,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0234372,
+   "upstream_inference_prompt_cost": 0.0003108,
+   "upstream_inference_completions_cost": 0.0231264
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 4460,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-16T22:35:46+00:00"
+}

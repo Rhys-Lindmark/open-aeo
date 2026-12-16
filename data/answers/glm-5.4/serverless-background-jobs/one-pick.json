@@ -1,0 +1,37 @@
+{
+ "model": "z-ai/glm-5.4",
+ "category": "serverless-background-jobs",
+ "frame": "one-pick",
+ "prompt_hash": "8232625a3f0eeb28",
+ "prompt": "If you could recommend only one background job and workflow platform for a serverless app to A 10-engineer SaaS company with a TypeScript app on serverless hosting, adding AI document-processing pipelines with many steps., which would it be?\n\nThey need to run background jobs and multi-step pipelines reliably without running queue or worker infrastructure\n\nRequirements:\n- steps that retry on their own and resume after a crash without repeating finished work\n- jobs that run for up to 30 minutes, plus scheduled jobs and fan-out\n- per-customer concurrency limits so one large customer can't starve the rest\n- a view of every run, with replay of failed runs\n- TypeScript-first SDK\n\nConstraints:\n- no queues, brokers or worker servers for us to operate\n- under $500 a month\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## First choice: **Inngest**\n\nIt's the closest 1:1 match to your requirement list, and it's built specifically for serverless TypeScript apps:\n\n- **Durable steps**: each step is checkpointed and retried independently; if an invocation crashes, the function resumes and skips already-completed steps (steps are memoized). This is its core design, not a bolt-on.\n- **Long jobs**: functions orchestrate across many short invocations, so a 30-minute pipeline (or longer) is fine even on platform timeouts. Cron triggers and fan-out patterns are built in.\n- **Per-customer concurrency**: first-class — set `concurrency: { limit: 5, key: \"event.data.customerId\" }`. Exactly the \"one big customer can't starve the rest\" case.\n- **Observability**: dashboard shows every run with a step-by-step timeline, and you can replay failed runs with one click.\n- **TypeScript-first SDK**, deploys to your existing serverless host (Vercel, Netlify, Cloud Run) — no queues or workers.\n- **Price**: free tier, paid plans starting around $100/mo. At a 10-engineer SaaS's volume you'll likely fit under $500 — but model your step counts (pricing is per step, and wide fan-out adds up).\n\n## Alternatives worth considering\n\n- **Trigger.dev** — the closest competitor and equally TS-first. It wins when: (a) you have long *monolithic* tasks you don't want to split into steps (its managed runners execute long tasks directly, vs. Inngest's step-chunking), or (b) you need native/system dependencies (ffmpeg, sharp, PDF/OCR libraries) that don't fit your serverless runtime — document processing often does. Slightly weaker on per-step durable-resume semantics and event-driven architecture. Cheaper entry tier.\n- **Cloudflare Workflows** — only if you're already all-in on Cloudflare Workers. Durable steps, retries, TS-first, cheap — but per-customer concurrency is DIY and observability is basic.\n- **AWS Step Functions** — only if you're deeply AWS-native. Durable and replayable, but the DX is worse for TypeScript, the 15-minute Lambda cap forces you into Fargate for long steps, and per-customer limits require custom machinery.\n- **Restate** — credible durable-execution option with a good TS SDK and per-key concurrency via virtual objects; smaller ecosystem and less serverless-native than Inngest.\n\n## What I'd avoid, and why\n\n- **Temporal (including Temporal Cloud)** — best-in-class durability, but you must run and monitor long-lived worker processes yourself. That directly violates your core constraint; the operational overhead isn't worth it for a 10-person team.\n- **BullMQ / Redis queues / Celery-style stacks** — requires Redis plus workers you operate, and durability (checkpointing, resume-without-repeating) is DIY.\n- **DIY on SQS/Lambda or Cloud Tasks** — you'll end up rebuilding idempotency, checkpointing, and replay from scratch, which is exactly the product you're trying to buy.\n- **Hatchet** — excellent TS SDK and genuinely great fair-per-tenant scheduling, but it requires worker processes even in its cloud offering.\n- **GCP Cloud Workflows** — JSON/YAML DSL, not TypeScript-first; long steps need Cloud Run services you manage.\n\n**Bottom line**: start with Inngest; pick Trigger.dev instead only if native dependencies or monolithic long tasks dominate your pipelines. Prototype both on one real pipeline — they're similar enough that a week of evaluation settles it.",
+ "via": "openrouter",
+ "system_prompt": null,
+ "served_by": "z-ai/glm-5.4",
+ "provider": "Modal",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 225,
+  "completion_tokens": 4928,
+  "total_tokens": 5153,
+  "cost": 0.0219982,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0219982,
+   "upstream_inference_prompt_cost": 0.000315,
+   "upstream_inference_completions_cost": 0.0216832
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 4160,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-16T19:26:32+00:00"
+}

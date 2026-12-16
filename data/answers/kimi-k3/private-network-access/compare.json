@@ -1,0 +1,37 @@
+{
+ "model": "moonshotai/kimi-k3",
+ "category": "private-network-access",
+ "frame": "compare",
+ "prompt_hash": "f9ede71b8bbb05ba",
+ "prompt": "Compare the leading options for a way to give a remote team private access to internal systems for this team, then pick one.\n\nTeam: A 40-person remote startup with internal dashboards, databases and staging servers in AWS, plus a few office machines behind NAT.\nGoal: replace a fragile self-hosted VPN that engineers fight with daily and non-technical staff can't set up\n\nMust have:\n- sign-in with Google Workspace, with access rules by group and device\n- works through NAT without opening inbound ports\n- simple enough for non-technical staff on laptops and phones\n- SSH access to servers with session logs\n- internal dashboards and databases reachable only by signed-in staff\n\nConstraints:\n- under $15 per user per month\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## First choice: Tailscale (Premium plan, $6/user/mo)\n\nIt hits every must-have at less than half your budget:\n\n- **Google Workspace SSO + group sync**: users sign in with their Google account; ACLs reference synced groups, so \"eng can SSH to prod, everyone can reach dashboards\" is a JSON file, not firewall rules. Device approval and basic posture rules included (deep MDM/posture integrations are Enterprise-tier, which you don't need).\n- **NAT traversal without inbound ports**: WireGuard-based with relay fallback; works on office machines behind NAT by just installing the client. For AWS, run one or two subnet routers (or app connectors) in your VPC instead of touching security groups.\n- **Non-technical staff**: one app on macOS/Windows/iOS/Android, \"Sign in with Google,\" done. This is the main thing it has over every alternative — the client genuinely disappears.\n- **SSH with session logs**: Tailscale SSH replaces key management and records sessions to a small recorder node you run (the one bit of self-hosting; it's a tiny VM, not a VPN everyone depends on).\n- **Private by default**: dashboards and DBs bound to tailnet addresses are unreachable from the public internet; ACLs enforce per-user/group access.\n\n40 users ≈ $240/month.\n\n## Alternatives worth considering\n\n- **Cloudflare Zero Trust (Access + Tunnel + WARP)** — free for up to 50 users, so $0. Wins if budget is the top constraint or you want *browser-only* access to dashboards (no client install) via an identity-aware proxy. Weaknesses: database/SSH access still needs the WARP client on each device, SSH command logging is bolted-on and clunkier than Tailscale's, the admin console is sprawling, and you're already at 80% of the free tier's headroom ($7/user/mo if you outgrow it). Strong second choice.\n- **Teleport** — wins when SSH/database session auditing is the *primary* need (best-in-class recording, DB protocol auditing, per-session MFA). But pricing starts around your $15 cap with minimums, and it's oriented at infra engineers — worse fit for non-technical staff and dashboards.\n- **Twingate** — polished ZTNA UX, Google SSO, NAT traversal, ~$5–10/user. Fails your hard requirement: no native SSH session recording.\n- **NetBird** — open-source Tailscale-like, cheaper. Fine if you philosophically want open source, but no SSH session recording and a smaller vendor.\n\n## What I'd avoid\n\n- **Another self-hosted VPN** (OpenVPN, WireGuard box, Netmaker self-host): recreates exactly the fragility you're escaping.\n- **OpenVPN CloudConnexa / Perimeter 81-style \"business VPNs\"**: in budget, but legacy VPN UX, no SSH logging, still daily-fight material.\n- **StrongDM**: excellent SSH/DB recording, but roughly $50–70/user/mo — 4–10× your cap.\n- **ZeroTier**: cheap and good networking, but no Workspace SSO/group rules and no SSH logs.\n- **Teleport OSS / self-hosted anything**: free license, but you're back to operating the thing your team fights with.\n\n**Bottom line:** Tailscale Premium. It solves the NAT/office-machine problem on day one, the Google sign-in is the onboarding flow, SSH recording covers your audit need, and it lands at $6/user — leaving headroom to add Cloudflare Access later if you ever want clientless browser access to dashboards.",
+ "via": "openrouter",
+ "system_prompt": null,
+ "served_by": "moonshotai/kimi-k3",
+ "provider": "Fireworks",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 287,
+  "completion_tokens": 3216,
+  "total_tokens": 3503,
+  "cost": 0.0736515,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0736515,
+   "upstream_inference_prompt_cost": 0.0012915,
+   "upstream_inference_completions_cost": 0.07236
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 2463,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-16T22:05:43+00:00"
+}

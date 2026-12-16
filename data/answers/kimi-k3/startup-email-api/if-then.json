@@ -1,0 +1,37 @@
+{
+ "model": "moonshotai/kimi-k3",
+ "category": "startup-email-api",
+ "frame": "if-then",
+ "prompt_hash": "9ba799aee924f7c0",
+ "prompt": "I'm advising A three-engineer SaaS startup with a Next.js app in TypeScript and about 5,000 users. They need to send sign-up, magic-link and receipt emails plus a monthly product update, after a large provider suspended its account during sign-up\n\nRequirements:\n- a simple API and a well-maintained TypeScript SDK\n- email templates we can version-control\n- webhooks for bounces, complaints and deliveries\n- quick domain setup with clear DNS instructions\n- product updates to our user list from the same service\n\nConstraints:\n- under $50 a month at our volume\n\nUnder what conditions would you pick each serious email sending API for an early-stage SaaS option, and which one fits this team best as described?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## First choice: Resend\n\nIt's the cleanest match to your requirements as written. The `resend` TS SDK is first-class; templates are React components (via React Email, which Resend maintains) that live in your repo and get reviewed in PRs — version control is the native workflow, not a workaround. Webhooks cover delivered/bounced/complained with signature verification. Domain setup is guided with exact DKIM/SPF/DMARC records. Broadcasts (audiences + unsubscribe handling) covers the monthly update from the same account. ~$20/mo for 50k emails fits your volume with headroom. And unlike the provider that burned you, onboarding involves human review rather than automated fraud filters that suspend first and answer tickets later.\n\nCaveats: youngest vendor on this list, Broadcasts is a newer feature, and its deliverability track record is shorter than Postmark's.\n\n## Alternatives and when they win\n\n| Product | Pick it when... |\n|---|---|\n| **Postmark** | Magic-link deliverability/latency is the overriding concern and you want the most proven transactional sender. You accept: ~$55/mo at the 50k tier (just over budget), templates hosted on their side (keep source in git, push via API in CI), and no audience management — broadcast streams *send* the monthly update, but you own the list and unsubscribe logic. |\n| **Loops** | You want the product update to be a real marketing surface (segments, campaigns, drip) with transactional in one tool. Weaker on templates-in-git. |\n| **Amazon SES** | You're AWS-native, someone owns email infra, and cost at scale dominates ($0.10/1k). You build templates, suppression lists, unsubscribe, and list management yourself. Sandbox exit adds setup friction. |\n| **MailerSend / Brevo** | Credible modern-API fallback (MailerSend) or budget all-in-one with CRM-ish features (Brevo). Neither beats Resend on DX. |\n| **Mailgun** | Only for specific features: inbound email parsing, address validation, EU residency. Otherwise a legacy default. |\n| **Knock / Courier** | Later, if email becomes one channel in a multi-channel notification system with user preferences. |\n\n## Avoid for this situation\n\n- **SendGrid and Mailgun**: both are known for exactly the automated sign-up suspension that just happened to you; heavier DX, uneven support on low tiers, no reason to re-enter that lottery.\n- **Customer.io / Braze / Iterable**: lifecycle platforms priced and scoped for a later stage (~$100+/mo and a migration project).\n- **Raw SES today**: the $4/mo bill hides real engineering time on bounce/complaint suppression and unsubscribe handling — the stuff that quietly gets you blacklisted if done wrong. Revisit at 10x volume.\n- **Self-hosting (own SMTP, or Listmonk + SES)**: ops burden and deliverability risk on magic links aren't worth it for three engineers.\n\n## Practical notes regardless of choice\n\n- Send transactional and product updates from **separate subdomains** (e.g., `auth.yourapp.com` vs `news.yourapp.com`) so marketing engagement never dents magic-link deliverability.\n- Set DMARC on day one; providers give you the records but won't force it.\n- Verify webhook signatures and persist bounce/complaint events into your user table from the start — retrofits are painful.",
+ "via": "openrouter",
+ "system_prompt": null,
+ "served_by": "moonshotai/kimi-k3",
+ "provider": "River",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 288,
+  "completion_tokens": 4548,
+  "total_tokens": 4836,
+  "cost": 0.069084,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.069084,
+   "upstream_inference_prompt_cost": 0.000864,
+   "upstream_inference_completions_cost": 0.06822
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 3814,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-16T20:25:27+00:00"
+}

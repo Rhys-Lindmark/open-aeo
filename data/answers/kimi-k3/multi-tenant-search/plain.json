@@ -1,0 +1,37 @@
+{
+ "model": "moonshotai/kimi-k3",
+ "category": "multi-tenant-search",
+ "frame": "plain",
+ "prompt_hash": "53449a790c730c24",
+ "prompt": "We are A SaaS company with 60,000 customer workspaces and about 2 billion documents, adding AI search and retrieval to its product.\n\nWe need to run vector and keyword search for every workspace at a reasonable cost, even though most workspaces are idle on a given day\n\nRequirements:\n- hybrid vector and full-text search\n- strict data isolation between workspaces, across tens of thousands of workspaces\n- cost that stays low for idle workspaces\n- under 50 ms median latency for active workspaces\n- fully managed\n\nConstraints:\n- under $15,000 a month\n\nWhich vector and full-text search engine for a large multi-tenant SaaS should we use?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## First choice: **Turbopuffer**\n\nIt's the only managed engine purpose-built for your exact shape: tens of thousands of tenants, most idle, billions of docs.\n\n- **Namespace per workspace** — namespaces are physically separate indexes, so isolation is real, not app-level filtering. Namespace-scoped API keys reinforce it. (Notion runs workspace isolation this way at similar scale.)\n- **Idle tenants cost ~nothing** — indexes live on object storage; you pay for storage (~$0.33/GB/mo) plus per-query usage. 2B docs ≈ 10–15TB ≈ **$3–5k/mo storage**, queries on top. Fits $15k with room.\n- **Hybrid is native** — vector + real BM25 full-text (tokenizers/stemming) with reciprocal rank fusion.\n- **Latency** — warm namespaces hit low tens of ms p50. Fully serverless.\n\nWatch-outs:\n- **Cold start**: first query after a workspace wakes can be 100s of ms. Mitigate with a warm-up ping when a user opens a workspace. Your \"50ms median for *active* workspaces\" spec tolerates this.\n- **Younger vendor**: test an export/exit path.\n- **Bulk-load cost**: writes are billed per GB (~$1/GB), so the initial 2B-doc load is a five-figure one-time hit. Budget for it.\n\n## Alternatives worth considering\n\n- **Pinecone (serverless)** — pick it if you want the most operationally mature multitenant vector service. 60k namespaces is fine on serverless, latency and pricing fit. Loses on full-text: sparse vectors are not real BM25 with analyzers, and idle namespaces have cold-start latency too.\n- **Vespa Cloud (streaming mode)** — pick it if ranking quality is your differentiator. Streaming mode is designed for many-small-tenant workloads with strict per-tenant grouping, no cold starts, and best-in-class hybrid ranking. But it's provisioned capacity (you pay for nodes 24/7), so idle tenants don't get cheaper, and the learning curve is steep.\n- **Elastic Cloud Serverless / OpenSearch** — pick it only if BM25 relevance depth (analyzers, synonyms, tuning) is the top priority. One shared index + `tenant_id` routing works, but strict isolation becomes application-level, and 2B docs with vectors will push hard against your budget.\n\n## Avoid\n\n- **Index-per-tenant anything** (Elastic/OpenSearch index per workspace, Weaviate class per tenant): 60k indexes = shard/cluster explosion. Dead on arrival.\n- **Algolia, Typesense, Meilisearch**: RAM-priced per record; 2B docs is 10–50x over budget.\n- **Weaviate Cloud**: dimension-based pricing makes ~1.5T stored dimensions cost-prohibitive.\n- **Azure AI Search, MongoDB Atlas Search**: per-tenant isolation model doesn't scale to 60k indexes/collections; cost at 2B docs blows the budget.\n- **pgvector on managed Postgres**: fine at 10M docs, not at 2B docs / 60k tenants with 50ms p50.\n- **Self-hosted anything**: violates your fully-managed constraint.\n\n## Two tips regardless of engine\n\n1. Use 512–768-dim (or Matryoshka-truncated) embeddings — cuts storage 2–3x across 2B docs.\n2. Budget the initial bulk load and re-embedding costs separately; they're one-time but material at this scale.",
+ "via": "openrouter",
+ "system_prompt": null,
+ "served_by": "moonshotai/kimi-k3",
+ "provider": "Particle AI",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 272,
+  "completion_tokens": 7130,
+  "total_tokens": 7402,
+  "cost": 0.08183086,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.08183086,
+   "upstream_inference_prompt_cost": 0.00062016,
+   "upstream_inference_completions_cost": 0.0812107
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 6374,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-16T21:54:32+00:00"
+}

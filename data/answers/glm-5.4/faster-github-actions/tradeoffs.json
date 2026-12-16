@@ -1,0 +1,37 @@
+{
+ "model": "z-ai/glm-5.4",
+ "category": "faster-github-actions",
+ "frame": "tradeoffs",
+ "prompt_hash": "717f5676efe70de1",
+ "prompt": "Walk me through the tradeoffs and risks first, then recommend a way to speed up GitHub Actions CI.\n\nContext: A 40-engineer SaaS company with a TypeScript and Go monorepo on GitHub, running about 600 GitHub Actions jobs a day on GitHub-hosted runners.\nGoal: cut CI time and cost without leaving GitHub Actions: pipelines take about 25 minutes, browser tests time out on slow runners, and the runner bill is about $4,000 a month\n\nRequirements:\n- keep our existing GitHub Actions workflows with only minimal changes\n- noticeably faster machines than GitHub's standard runners\n- caching that makes repeat runs faster, including Docker builds\n- both x86 and ARM runners\n- no runner machines for us to patch or scale\n\nConstraints:\n- cut CI spend by at least a third\n- SOC 2 compliant\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## Tradeoffs and risks (what you're really signing up for)\n\n**Where the savings come from.** Your ~$4,000/mo is roughly 500k minutes at GitHub's $0.008/min for 2-core Linux runners. Managed-runner vendors rent 8–16 vCPU machines at roughly the same per-minute price, billed per second instead of per rounded minute. A 25-min job on a 16-vCPU box with warm caches typically lands at 6–10 min → 40–70% cheaper per job. **The ≥1/3 cut only happens if you right-size**: big runners for browser tests, Docker builds, and Go builds; smallest tier for lint/unit jobs. Moving everything to the largest tier can raise the bill.\n\n**Vendor risk.** Namespace, BuildJet, Blacksmith, WarpBuild, and Depot are all much smaller than GitHub/Azure — pricing, plans, and even existence can change. Mitigate by indirection: keep `runs-on` behind an org variable or reusable workflows (`runs-on: ${{ vars.LINUX_LARGE }}`) so you can flip back to GitHub-hosted labels in a day, and prefer vendors' `actions/cache`-compatible interfaces.\n\n**SOC 2 / compliance.** This adds a sub-processor, not a blocker. All vendors below publish SOC 2 Type II reports; get the current report, a DPA, and add them to your vendor register with annual review. Security review questions: ephemeral per-job VMs, **cache isolation across tenants** (cache poisoning), region pinning/data residency.\n\n**Behavior drift.** Vendor VM images differ from GitHub's runner image — preinstalled tool versions vary. Pin versions explicitly (`setup-node`, `setup-go`, Playwright, Docker) rather than relying on what's preinstalled. Realistically your code changes are `runs-on` labels plus cache wiring; that's it.\n\n**Caching risk.** Vendor remote caches (including Docker layer caches) are the biggest repeat-run win, but stale or cross-branch caches can poison builds. Keep branch-scoped cache keys, never cache anything keyed on secrets. Also stop using GitHub's `gha` Docker cache backend — the 10 GB/repo limit and eviction make big-layer hits unreliable.\n\n**ARM.** Managed arm64 runners exist across these vendors, but ARM is slower per-core and browser/native deps need arm64 builds. Use ARM only to validate ARM artifacts (multi-arch images); run Playwright on x86.\n\n**Concurrency and flakes.** 600 jobs/day means morning bursts — confirm the plan's max concurrent runners and test at peak; queueing silently erases the speed win. Faster machines fix most browser-test timeouts; also shard Playwright across a matrix, and expect timing-based flakes to shift.\n\n## First choice: Namespace\n\nNamespace (namespace.so) is the closest match to your requirement list: true drop-in replacement (change `runs-on`, keep workflows), built-in transparent caching for package managers and Docker layers without per-workflow wiring, x86 and arm64 namespaces, per-second billing, SOC 2 Type II, fully managed — nothing to patch or scale.\n\nRun a two-week pilot on your 10 slowest workflows (Playwright suite + Docker builds), measuring wall-clock, cost per job, cache hit rate, and peak concurrency. Target ≥40% spend cut before rolling out org-wide.\n\n## Alternatives, and when they win\n\n- **BuildJet** — published per-minute pricing, the most predictable costs; requires adding their `buildjet/cache` and `buildjet/docker-cache` actions (still minimal). Wins if procurement wants a transparent price sheet.\n- **Blacksmith** — the most zero-config option (automatic caching acceleration, very fast onboarding). Wins if you want the least integration work.\n- **Depot** — wins if a large share of your 25 minutes is Docker image builds specifically (fastest container builds, built-in cache, and they sell Actions runners too).\n- **GitHub's own larger runners + arm64 hosted runners** — zero new sub-processors, simplest compliance story, but 4–16x per-minute pricing makes the ≥1/3 cut unlikely as your primary lever. Use sparingly, if at all.\n- **WarpBuild** — similar shape to Blacksmith/BuildJet; worth a quote in the same bake-off.\n\nVendor pricing and specs shift frequently — run a short bake-off of Namespace plus one or two of these on identical workflows before committing, and start pay-as-you-go rather than annual.\n\n## Avoid\n\n- **Self-hosted runners** (actions-runner-controller on your AWS/GCP/Azure, or vendors' self-hosted tiers): violates your no-patching requirement and expands your SOC 2 infrastructure scope. Only worth it with a dedicated platform team at much higher volume.\n- **GitHub larger runners as the main fix**: likely increases spend rather than cutting it by a third.\n- **`gha`-only Docker caching**: eviction makes it unreliable for large layers; use the vendor's cache or a registry cache backend.\n- **Migrating to Buildkite/CircleCI/etc.**: explicitly out of scope, high switching cost, and your problems are runner speed and cache, not orchestration.",
+ "via": "openrouter",
+ "system_prompt": null,
+ "served_by": "z-ai/glm-5.4",
+ "provider": "Modal",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 235,
+  "completion_tokens": 9321,
+  "total_tokens": 9556,
+  "cost": 0.0413414,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0413414,
+   "upstream_inference_prompt_cost": 0.000329,
+   "upstream_inference_completions_cost": 0.0410124
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 8239,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-16T22:45:44+00:00"
+}

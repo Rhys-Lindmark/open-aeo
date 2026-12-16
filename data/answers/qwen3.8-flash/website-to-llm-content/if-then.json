@@ -1,0 +1,37 @@
+{
+ "model": "qwen/qwen3.8-flash",
+ "category": "website-to-llm-content",
+ "frame": "if-then",
+ "prompt_hash": "811874569be91952",
+ "prompt": "I'm advising A seven-person startup building AI support agents, which onboards each new customer by ingesting that customer's help center, docs and storefront. They need to reliably turn very different customer websites into clean text for its knowledge base, after an in-house scraper kept breaking on new sites\n\nRequirements:\n- crawl a whole site from one starting URL, including pages that need JavaScript to render\n- main page text as markdown, without menus, footers and cookie banners\n- scheduled re-crawls that pick up changed pages\n- an API and SDKs for Python and TypeScript\n- respects robots.txt\n\nConstraints:\n- under $1,000 a month for about 2 million pages\n\nUnder what conditions would you pick each serious API that crawls customer websites and extracts the main text for an AI knowledge base option, and which one fits this team best as described?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice:** **Firecrawl** — *only if you can get a volume quote that keeps ~2M pages/month under $1,000.* If Firecrawl cannot quote that, I would say plainly: **no single managed API meets all of your requirements under the stated budget.**\n\nWhy: it is the closest match to your actual pipeline: one starting URL → full crawl → JS rendering → clean main-content Markdown → API/SDKs → AI-ready knowledge base. It is designed for the exact problem where DIY scrapers break on new sites.\n\nAssumption: “2M pages” means **monthly crawl volume including re-crawls**, not one-time onboarding. If it is one-time/onboarding-only, Firecrawl becomes an even clearer recommendation.\n\n---\n\n### Conditions under which I would pick each serious option\n\n| Product / type | Pick when | Why it may or may not fit |\n|---|---|---|\n| **Firecrawl** | You want the fastest path to LLM-ready Markdown and can confirm pricing. | Strong fit for: crawl from one URL, JS pages, main text as Markdown, Python/Node/TS-friendly API, robots.txt support. **Risk:** 2M pages/month with JS rendering may exceed $1k unless you negotiate enterprise/volume pricing. Use delta re-crawls, sitemaps, URL filters, caching, and scheduled API calls. |\n| **Apify — especially the `Website Content Crawler` / Playwright/Puppeteer crawler actors** | You need native scheduling, run history, actor-based control, and can tune extraction yourself. | Strong fit for: scheduled crawls, Python/TypeScript SDKs, robots.txt, JS rendering. **Risk:** clean main-content Markdown may require more configuration than Firecrawl. Good fallback if Firecrawl pricing fails or if you want a more controllable crawler platform. |\n| **Jina Reader** | You already have a reliable way to discover URLs, e.g. sitemaps, and only need cheap URL → clean Markdown. | Strong fit for: Markdown/text extraction from individual URLs. **Weak fit:** not a full “give me one URL, crawl the site, detect changes, schedule re-crawls” product. Could be used for bulk extraction after a separate crawl/discovery layer. |\n| **ScrapingBee / Crawlbase / ScrapingAnt** | You mainly need JS-rendered HTML or a scraping API and are willing to build your own crawl scheduler, boilerplate remover, and Markdown cleaner. | Useful as infrastructure, but **not the best single answer** here. You would still be rebuilding the part of the stack that broke: crawling + reliable main-content extraction. |\n| **Zyte API / Bright Data Web Unlocker / Bright Data scraping products** | Customer sites are behind aggressive bot protection, CAPTCHAs, IP blocks, or private storefronts requiring special access. | Strong at unblocking/proxying/JS. **Weak fit as primary KB ingest:** usually expensive for 2M pages/month and not turnkey for clean Markdown knowledge-base output. |\n| **Diffbot / Bright Data Datasets / structured web-data APIs** | You need structured entities like products, companies, articles, or knowledge-graph data more than full help-center/docs Markdown. | Overkill and often wrong pricing model for: crawling arbitrary customer sites into Markdown for AI retrieval. |\n\n---\n\n### My recommendation for this team\n\n**Start with Firecrawl and negotiate for 2M pages/month.**\n\nUse it like this:\n\n- **Initial customer onboarding:** crawl from the customer’s help center/docs/storefront root.\n- **Re-crawls:** schedule via cron/workflow; use sitemaps, `lastmod`, URL filters, and only crawl changed pages where possible.\n- **Extraction:** ask for Markdown only; exclude known junk patterns; use JS rendering only where needed to reduce cost.\n- **Fallback:** use Apify or a small Playwright + Readability pipeline for sites where Firecrawl is too expensive or fails.\n\nIf Firecrawl cannot deliver under $1,000/month, I would **not buy another all-in-one managed product**. I would build a hybrid:\n\n1. **URL discovery/crawl:** sitemap-based where possible; Apify/Playwright for missing sitemaps.  \n2. **Extraction:** Jina Reader or a small internal Markdown converter for JS/HTML pages.  \n3. **Change detection:** hash/Etag/lastmod so you do not recrawl everything monthly.  \n\n---\n\n### What I would avoid here\n\n- **Another fully in-house Playwright/BeautifulSoup scraper** for every new customer site. That is the pattern you already know breaks; managed APIs can absorb some of that maintenance.\n- **Generic scraping APIs as the only solution** — ScrapingBee, Crawlbase, Zyte, Bright Data — unless you want to own crawling, scheduling, boilerplate removal, Markdown conversion, and change tracking yourself.\n- **LLM-per-page extraction on every re-crawl.** Too expensive and slow for 2M pages/month. Use deterministic extraction first; only use LLM cleanup on hard pages.\n- **Structured web-data platforms like Diffbot** unless you specifically need entities/products/companies, not full help-center/docs/storefront text.",
+ "via": "openrouter",
+ "system_prompt": null,
+ "served_by": "qwen/qwen3.8-flash",
+ "provider": "Alibaba",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 299,
+  "completion_tokens": 14056,
+  "total_tokens": 14355,
+  "cost": 0.00665117,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.00665117,
+   "upstream_inference_prompt_cost": 4.485e-05,
+   "upstream_inference_completions_cost": 0.00660632
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 12945,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-16T21:58:30+00:00"
+}

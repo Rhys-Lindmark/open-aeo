@@ -1,0 +1,37 @@
+{
+ "model": "mistralai/mistral-large-4-0",
+ "category": "multi-tenant-search",
+ "frame": "plain",
+ "prompt_hash": "53449a790c730c24",
+ "prompt": "We are A SaaS company with 60,000 customer workspaces and about 2 billion documents, adding AI search and retrieval to its product.\n\nWe need to run vector and keyword search for every workspace at a reasonable cost, even though most workspaces are idle on a given day\n\nRequirements:\n- hybrid vector and full-text search\n- strict data isolation between workspaces, across tens of thousands of workspaces\n- cost that stays low for idle workspaces\n- under 50 ms median latency for active workspaces\n- fully managed\n\nConstraints:\n- under $15,000 a month\n\nWhich vector and full-text search engine for a large multi-tenant SaaS should we use?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: Pinecone Serverless, with one namespace per workspace.**\n\n- **Why it fits:** True serverless pricing—idle workspaces cost only storage (~$0 compute), so 60k workspaces don’t blow up cost. Namespaces give you strict, hardware-separated isolation per workspace without paying per index. It scales to billions of vectors on disk-backed ANN indexes, is fully managed, and active namespaces (avg ~33k docs each) easily hit <50 ms p50. At 2B × 1536-dim vectors, storage is roughly $4–6k/month; query cost is low because most workspaces are idle, keeping you comfortably under $15k.\n- **Caveat:** Pinecone’s “full-text” side is sparse-vector BM25, not full Lucene analyzers (no stemming/synonyms/phrase-slop). If you need rich keyword semantics, see below.\n\n**Main alternatives (when they win):**\n\n- **AWS OpenSearch Serverless** — Use one collection, filter on `workspace_id` with pre-filtering (highly selective: ~1/60,000). Fully managed, scales compute near zero when idle, and has native hybrid (BM25 + kNN). Cost stays low if you keep OCUs modest thanks to selective filters; storage is cheap (~$0.024/GB). Wins when you need mature Lucene-style keyword search and AWS-native IAM/security isolation.\n- **Zilliz Cloud (managed Milvus)** — Use one collection with a `workspace_id` partition key. Native hybrid (BM25 + vector), disk-based DiskANN keeps 2B vectors affordable, and partitions give clean per-workspace isolation. Fully managed. Wins if you want strong BM25 + vector in one engine and predictable serverless CU pricing.\n- **MongoDB Atlas Serverless + Atlas Search/Vector Search** — Wins only if you already run on MongoDB and want one datastore. One collection with `workspace_id` filter, serverless compute. Watch vector-index cost/performance at 2B docs before committing.\n- **Elastic Cloud Serverless (Elasticsearch)** — Emerging usage-based tier with native hybrid. Consider if you need mature ES relevance tuning; verify vector index memory footprint at 2B docs stays under budget.\n\n**Avoid for this situation:**\n\n- **Pod/dedicated per-workspace pricing** (Pinecone Pods, Weaviate Enterprise collections, Qdrant dedicated clusters): 60k workspaces × per-index fees = cost explosion.\n- **Algolia**: record limits and per-record pricing make 2B docs impossible under $15k.\n- **RAM-only engines** (Redis Stack, Typesense Cloud, Meilisearch Cloud): 2B vectors won’t fit in affordable RAM; latency and cost both fail.\n- **Azure AI Search**: index-size caps and per-unit pricing exceed $15k at 2B docs with low latency.\n- **pgvector on Postgres/Neon/Supabase**: HNSW won’t hit 50 ms p50 at 2B vectors without prohibitive RAM.\n- **Self-hosted anything** (Elasticsearch, Vespa, Milvus on k8s): violates the fully-managed requirement and adds ops cost.\n\n**Bottom line:** Start with **Pinecone Serverless (namespaces per workspace)**. If keyword search must be full Lucene BM25, move to **OpenSearch Serverless** or **Zilliz Cloud** with workspace-level filtering/partitions.",
+ "via": "openrouter",
+ "system_prompt": null,
+ "served_by": "mistralai/mistral-large-4-0",
+ "provider": "Mistral",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 209,
+  "completion_tokens": 14518,
+  "total_tokens": 14727,
+  "cost": 0.0306341,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0306341,
+   "upstream_inference_prompt_cost": 0.0001463,
+   "upstream_inference_completions_cost": 0.0304878
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 13790,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-16T21:13:13+00:00"
+}

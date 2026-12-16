@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-sonnet-5.5",
+ "category": "typescript-agent-framework",
+ "frame": "tradeoffs",
+ "prompt_hash": "0e106ff25d6384ec",
+ "prompt": "Walk me through the tradeoffs and risks first, then recommend a agent framework for a TypeScript team.\n\nContext: A 12-engineer product team whose whole stack is TypeScript (Next.js and Node), building customer-facing AI agents.\nGoal: pick a framework for agents and multi-step AI workflows without adding Python to the stack\n\nRequirements:\n- written in TypeScript, with good type safety\n- tool calling (including MCP tools) and multi-step workflows, with memory built in or easy to add\n- easy switching between model providers\n- works with common tracing and eval tools\n- deploys to our own serverless and Node infrastructure\n\nConstraints:\n- open source\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## Tradeoffs and risks\n\n**1. Thin SDK vs. full framework.** A thin SDK (Vercel AI SDK) gives you the most control and the least lock-in, but you build memory, workflow orchestration, suspend/resume, and eval wiring yourself. A full framework gives you those pieces, but you take on its abstractions and API churn. For a 12-person team shipping customer-facing agents, hand-rolling orchestration usually costs more than it saves.\n\n**2. Provider portability.** Vendor SDKs (Claude Agent SDK, OpenAI Agents SDK) are the best fit for their own models but make provider switching awkward or second-class. The Claude Agent SDK also wraps a Claude Code subprocess, which fits poorly with stateless serverless.\n\n**3. Durability on serverless.** Multi-step agents outlive function timeouts. Whatever you pick needs a persisted-state story (suspend/resume, checkpoints) or a durable execution layer such as Inngest or Vercel Workflow. Most frameworks leave this partly up to you.\n\n**4. Maturity and churn.** TypeScript agent frameworks are young. Expect breaking changes between minor versions, so pin versions and keep a thin internal wrapper around the framework.\n\n**5. Observability lock-in.** Prefer frameworks that emit OpenTelemetry, so you can use Langfuse, Braintrust, LangSmith, or Arize without rewrites.\n\n## Recommendation: **Mastra**\n\nWhy it fits:\n- It is TypeScript-first, built on the Vercel AI SDK, so you get the AI SDK's model-provider layer and Next.js integration.\n- It has agents, tools, native MCP client and server support, graph-style workflows (branch, parallel, suspend/resume for human-in-the-loop), and built-in memory (thread history, working memory, semantic recall) with Postgres, libSQL, and other storage adapters.\n- It emits OTel traces, has built-in eval scorers, and integrates with Langfuse, Braintrust, LangSmith, and Arize.\n- It deploys as a Hono-based Node server or to Vercel, Cloudflare, and Netlify. It can also run workflows on Inngest when you need real durability.\n- The core is Apache 2.0.\n\nRisks to accept:\n- It is a young, VC-backed project with API churn.\n- Parts of the repo (the `ee` directories) carry a separate enterprise license, so check your usage against it.\n- Its abstractions sit on top of the AI SDK, which adds a layer to debug.\n\n## Alternatives and when they win\n\n- **Vercel AI SDK alone (plus Workflow DevKit or Inngest):** wins if your agents are mostly single-agent tool loops inside Next.js and you want minimal abstraction. You'll write memory and orchestration yourself.\n- **LangGraph.js:** wins if you need explicit state machines, checkpointing, time-travel debugging, and complex human-in-the-loop flows, especially if you'll use LangSmith. It has a steeper learning curve and a heavier LangChain dependency footprint, and TS lags the Python version.\n- **Inngest AgentKit or Temporal (TS SDK):** wins if reliability and long-running execution matter more than agent ergonomics. Use them as the durable layer under another framework rather than as the agent framework itself.\n- **VoltAgent or Genkit:** viable, but with smaller ecosystems (VoltAgent) or a Google-centric gravity (Genkit). I'd only pick them if a specific feature matches your needs.\n\n## What I'd avoid\n\n- **LangChain.js legacy chains/agents:** heavy abstractions, inconsistent type safety, and a lot of churn. Use LangGraph.js instead if you want that ecosystem.\n- **Claude Agent SDK or OpenAI Agents SDK as the core framework:** this conflicts with your provider-switching requirement, and the Claude SDK's subprocess model is a poor fit for serverless. They're fine for isolated, single-vendor use cases.\n- **CrewAI, AutoGen, and other Python-first frameworks:** they violate your no-Python constraint.\n- **Rolling your own orchestration from scratch:** it's tempting early, but it's expensive to maintain once you need suspend/resume, memory, and evals.\n\n**Suggested next step:** spend a week building one real workflow (tool calls, an MCP server, a human approval step, and a trace in your tool of choice) in Mastra and in plain AI SDK. Choose based on how much of the extra code you actually end up writing. Also verify current versions and licensing, since this space moves quickly.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-sonnet-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1139,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 2305,
+  "output_tokens_details": {
+   "thinking_tokens": 746
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1139,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 2305,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1139,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1139
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.027610000000000003,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T21:14:58+00:00"
+}

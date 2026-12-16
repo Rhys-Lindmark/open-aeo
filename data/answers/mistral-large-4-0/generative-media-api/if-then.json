@@ -1,0 +1,37 @@
+{
+ "model": "mistralai/mistral-large-4-0",
+ "category": "generative-media-api",
+ "frame": "if-then",
+ "prompt_hash": "b65ff0d4ffcd7acb",
+ "prompt": "I'm advising A consumer photo and video app with 2 million monthly users and a four-person ML team. They need to add AI image and video features without running GPUs: about 40 features, each built on a different open or commercial model\n\nRequirements:\n- API access to a broad, regularly updated catalog of image and video models\n- a few seconds per image at peak traffic\n- host our own fine-tuned models too, billed by usage\n- pay per use, with no reserved capacity\n\nConstraints:\n- no GPU cluster for us to operate\n\nUnder what conditions would you pick each serious API platform for image and video generation models option, and which one fits this team best as described?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice:** use **Fal.ai** as the primary catalog for the ~40 third-party image/video features — it best matches “broad + frequently updated + a few seconds at peak + pay-per-request + no GPUs to run.” Put your **own fine-tuned checkpoints on Replicate private deployments** if they are full custom models; Fal covers LoRA/fine-tune workflows for many popular image/video models, but Replicate is the cleaner place for arbitrary private weights.  \n**If you force one vendor for both catalog and custom fine-tunes: pick Replicate**, and manage peak latency with queues/webhooks/version pinning rather than reserved capacity.\n\n**When alternatives win**\n- **Replicate**: wins when you want one API for thousands of community image/video models *and* private Cog deployments of your own fine-tunes, billed by usage, with no infra. Best developer ergonomics and version pinning. Risk: cold starts on rare/private models at peak; mitigate with queues, retries, fallbacks, keeping only the hottest models warm if budget allows.\n- **Fireworks AI / Together AI**: win when your 40 features are mostly supported open image/text models and you want very low latency, simple per-request/token billing, and fine-tuning for *supported* models. They lose on breadth of video generation and arbitrary video fine-tunes.\n- **Google Vertex AI Model Garden**: wins if enterprise compliance, VPC/data residency, Google Cloud IAM, and access to Imagen/Veo/Lyria matter more than community-catalog speed. Custom image/video hosting there is closer to managed/custom-container endpoints and often node-hour/dedicated unless you use supported serverless paths — so it can violate “pay only per use.”\n- **AWS Bedrock / Azure OpenAI Foundry**: win if procurement/security already force AWS/Azure and you need DALL·E/Titan/Nova/Sora through one cloud bill. Not a good fit for a broad 40-model catalog or hosting arbitrary fine-tuned image/video models per use.\n- **Direct model-owner APIs** — Runway, Kling, Luma, Pika, Black Forest Labs/FLUX, Stability, Bria — win when one flagship model is the product or licensing requires direct terms. As a platform they fragment auth, rate limits, billing, and ops across 40 vendors.\n- **Hugging Face Inference Providers**: useful as a routing/gateway layer to many backends, but it is not itself the fastest or most complete video platform; use only as an abstraction, not the core.\n\n**Avoid for this situation**\n- **Self-operated GPUs, SageMaker real-time endpoints, Vertex dedicated node endpoints, GKE/EKS with GPUs**: violates “no GPU cluster to operate” and usually becomes reserved/node-hour cost.\n- **Modal / Baseten / RunPod as the primary platform**: you can host custom models and pay for active GPU seconds, but a four-person team would be packaging 40 models, weights, licensing, ComfyUI/workflows, cold starts, and scaling itself — too much ops for the stated need.\n- **Cloudflare Workers AI**: cheap and edge-fast for some image models, but too limited for broad video generation and custom fine-tune hosting.\n- **Always-on/replicated instances on any API**: violates “no reserved capacity”; use scale-to-zero plus queues, but accept cold-start risk.\n\n**Operational notes:** pin model versions, dedupe/cache identical jobs, use async webhooks for anything slower than ~5–10s, set per-feature cost caps and fallbacks, choose zero-retention regions, check commercial licenses per model, and apply safety/C2PA watermarking at the app layer. Verify each vendor’s current private-model billing and video availability before signing, because model access changes quickly.",
+ "via": "openrouter",
+ "system_prompt": null,
+ "served_by": "mistralai/mistral-large-4-0",
+ "provider": "Mistral",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 213,
+  "completion_tokens": 6969,
+  "total_tokens": 7182,
+  "cost": 0.014784,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.014784,
+   "upstream_inference_prompt_cost": 0.0001491,
+   "upstream_inference_completions_cost": 0.0146349
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 6176,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-16T22:22:31+00:00"
+}

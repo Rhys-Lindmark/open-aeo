@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-sonnet-5.5",
+ "category": "startup-email-api",
+ "frame": "tradeoffs",
+ "prompt_hash": "48c9279d2577af6b",
+ "prompt": "Walk me through the tradeoffs and risks first, then recommend a email sending API for an early-stage SaaS.\n\nContext: A three-engineer SaaS startup with a Next.js app in TypeScript and about 5,000 users.\nGoal: send sign-up, magic-link and receipt emails plus a monthly product update, after a large provider suspended its account during sign-up\n\nRequirements:\n- a simple API and a well-maintained TypeScript SDK\n- email templates we can version-control\n- webhooks for bounces, complaints and deliveries\n- quick domain setup with clear DNS instructions\n- product updates to our user list from the same service\n\nConstraints:\n- under $50 a month at our volume\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "# Tradeoffs and risks\n\n**1. Suspension risk is mostly about how you onboard, not which vendor you pick.** Every provider scrutinizes new accounts. To reduce the risk:\n- Send from a dedicated subdomain (e.g. `mail.yourapp.com`), not your root domain.\n- Complete DNS (SPF, DKIM, DMARC) before sending anything.\n- Describe your use case to support up front.\n- Start with low volume and ramp up.\n- Never upload a purchased or stale list.\n\n**2. Keep transactional and marketing mail separate.** One spam-complaint spike from a product update shouldn't delay magic links. Use separate streams, subdomains, or API keys. Magic links and sign-ups are your critical path, so deliverability and latency matter more than features.\n\n**3. The monthly update is the riskiest send.** Sending to 5,000 contacts needs a working unsubscribe link, a complaint rate under about 0.1%, and only users who signed up with you. Webhook-driven suppression of bounces and complaints is mandatory, not optional.\n\n**4. Don't get locked in.** Wrap sending in a thin internal `sendEmail()` function, and keep templates as code. That lets you move to a second provider in a day if you're suspended again.\n\n**5. Cost.** At your volume (roughly 5k users, tens of thousands of emails a month), every serious option fits under $50. Price shouldn't decide this. Contact-based marketing pricing is the one thing to check, so verify current plans before committing.\n\n# Recommendation: Resend\n\n- **Why it fits:** It has the best TypeScript SDK of the group, and its Next.js integration is first-class. Its authors also maintain **React Email**, so templates are TSX components in your repo, versioned and reviewed like any other code. It has webhooks for delivered, bounced, and complained events, and clear DNS setup. Its Broadcasts and Audiences features cover the monthly update from the same account.\n- **Weaker points:** It's a younger company than Postmark or SES. Its marketing tooling is basic (no automation or segmentation depth), which is fine for one monthly update. Its track record on deliverability is good but less proven than Postmark's.\n- **Mitigation:** Use separate API keys and subdomains for transactional and broadcast mail.\n\n# Alternatives and when they win\n\n- **Postmark:** Choose it if magic-link deliverability and speed matter most. It has the strongest transactional reputation, enforces separate transactional and broadcast streams by design, and has good webhooks. Tradeoffs: a manual account approval step, a less modern SDK, and you'd render React Email to HTML yourself.\n- **Amazon SES:** Choose it if cost at scale or AWS consolidation matters. It's the cheapest by far, but it has a sandbox exit process, a clunkier SDK, and no built-in marketing tooling. You'd build or buy the product-update piece, and it can suspend accounts too.\n- **Loops:** Choose it if non-engineers will own product updates and lifecycle emails. It's built for SaaS, but templates live in its UI rather than in your repo, which misses your version-control requirement for marketing mail.\n\n# What I'd avoid\n\n- **SendGrid:** Shared-IP reputation problems, a history of aggressive account actions, and the free tier has been removed. It's a poor fit given your recent suspension.\n- **Mailchimp (including Mandrill):** Transactional sending requires a Mailchimp subscription, and it's heavy and expensive for what you need.\n- **Gmail or Workspace SMTP, or self-hosted Postfix:** Low sending limits, poor webhooks, and you'd own deliverability.\n\n**Setup tip:** Before you sign up, prepare your domain, subdomain, DNS records, and a short description of your use case. Once you're live, keep SES or Postmark configured as a cold standby.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-sonnet-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1145,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 2226,
+  "output_tokens_details": {
+   "thinking_tokens": 927
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1145,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 2226,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1145,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1145
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.026844000000000003,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T19:06:19+00:00"
+}

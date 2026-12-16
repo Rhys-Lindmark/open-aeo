@@ -1,0 +1,37 @@
+{
+ "model": "qwen/qwen3.8-flash",
+ "category": "multi-tenant-search",
+ "frame": "one-pick",
+ "prompt_hash": "65b454378e0c0a27",
+ "prompt": "If you could recommend only one vector and full-text search engine for a large multi-tenant SaaS to A SaaS company with 60,000 customer workspaces and about 2 billion documents, adding AI search and retrieval to its product., which would it be?\n\nThey need to run vector and keyword search for every workspace at a reasonable cost, even though most workspaces are idle on a given day\n\nRequirements:\n- hybrid vector and full-text search\n- strict data isolation between workspaces, across tens of thousands of workspaces\n- cost that stays low for idle workspaces\n- under 50 ms median latency for active workspaces\n- fully managed\n\nConstraints:\n- under $15,000 a month\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: I would not recommend any single fully managed engine as a safe, production answer that meets *all* of these constraints exactly.**  \nIf you force me to pick one product to pilot anyway, the only one I would seriously evaluate is **Turbopuffer**, because it is the closest managed fit for **object-storage-backed, namespace-per-tenant, low-idle-cost hybrid vector + lexical search**. But I would not sign off on it without benchmarking cold-start latency and verifying your “strict isolation” definition.\n\n## Why no product cleanly fits\n- **2B documents is enormous.** Even modest 768–1536-d fp16 vectors alone imply several terabytes of raw vector data; hybrid indexes, graphs, replicas, and lexical indexes push managed hot-search cost much higher.\n- **$15k/mo across 60k workspaces is ~$0.25/workspace/month.** That is not enough for 60k strictly isolated, hot, hybrid vector+full-text indexes with <50 ms median latency.\n- **Strict isolation vs. idle cost conflict.** The only ways to make 60k workspaces cheap while idle are:\n  1. **One shared index with tenant filters** → cheap, but weak isolation.\n  2. **60k separate indexes/collections** → strict, but cost/operational overhead explodes.\n  3. **Serverless namespaces + cold tiers** → possible in theory, but <50 ms guarantee is not something any vendor will casually promise at this scale.\n\n## If you relax “strict isolation” to namespace isolation: closest product\n**Turbopuffer**\n- **Where it wins:** serverless, S3-backed vector + lexical/BM25/hybrid search, namespaces for tenants, very low idle cost, designed for large multi-tenant AI retrieval workloads.\n- **What to validate hard:**\n  - Is **namespace isolation** sufficient for your compliance/security model, or do you need tenant-level auth/physical isolation?\n  - **p50/p95 latency** for active namespaces, including first-query cold starts.\n  - Full-text features: BM25 quality, phrase/search semantics, faceting, highlighting, multilingual needs.\n\n## Main alternatives worth considering, and when they win\n\n### 1. **Weaviate Cloud**\n- **When it wins:** strong native hybrid **BM25 + vector**, mature multi-tenant collection concepts, better full-text semantics than most vector DBs.\n- **When it loses:** at 2B docs and 60k tenants, strict isolation + low idle cost + <50 ms + <$15k is hard to hit.\n\n### 2. **Qdrant Cloud**\n- **When it wins:** efficient disk-based ANN, good storage economics, supports sparse/lexical hybrid patterns, easy API.\n- **When it loses:** “strict isolation” usually becomes logical filtering unless you use tenant isolation features carefully; idle cost depends heavily on suspension/partitioning behavior and cluster model.\n\n### 3. **Pinecone**\n- **When it wins:** if “keyword” can be handled with sparse vectors/BM25-like embeddings rather than true full-text BM25, and namespace isolation is acceptable.\n- **When it loses:** it is not a full-text search engine in the Elasticsearch sense; strict tenant isolation is weaker unless you enforce namespaces carefully and accept logical boundaries.\n\n### 4. **Azure AI Search**\n- **When it wins:** if you want one mature managed service for **vector + full-text + hybrid + semantic reranking**, with good enterprise features.\n- **When it loses:** 60k isolated tenant indexes at this scale is not cheap; shared-index filtering is cheaper but weaker isolation; under $15k is unrealistic.\n\n### 5. **Elastic Cloud / Amazon OpenSearch Service / OpenSearch Serverless**\n- **When they win:** best-class full-text search, strong hybrid vector support now, good tooling and ecosystem.\n- **When they lose:** 60k isolated workspaces as separate indexes/shards will blow budget; shared indexes with filters undermine strict isolation; serverless idle cost may help, but 2B docs + hot vector indexes + <50 ms is not <$15k in practice.\n\n### 6. **Vespa**\n- **When it wins:** if you need very advanced hybrid search and document-level security/grouping, and can afford larger managed/self-managed infrastructure.\n- **When it loses:** overkill for <$15k at this scale, especially if fully managed is mandatory.\n\n## What I would avoid in this exact situation\n\n- **60k separate indexes/collections in Elasticsearch/OpenSearch/Typesense/Meilisearch**\n  - Too many shards/indices, too much fixed cost, poor idle economics.\n- **Tenant filters as your security boundary**\n  - Cheap and tempting, but not “strict data isolation.” A filter bug becomes a data breach.\n- **Algolia, Typesense, Meilisearch for 2B docs**\n  - These are great full-text products, but not designed for this scale + cost + tenant isolation combination.\n- **Pinecone or vector DBs if you truly need first-class BM25 full-text**\n  - “Hybrid” via sparse vectors is not always equivalent to robust lexical search.\n- **Any vendor claiming they can meet all constraints without a measured POC**\n  - At 2B docs, 60k tenants, <50 ms, and $15k, the right answer is “benchmark first.”\n\n## Bottom line\n- **Strictly as stated:** **do not recommend one product**; no managed hybrid vector + full-text engine reliably meets all constraints.\n- **Best pilot target if namespace isolation is acceptable:** **Turbopuffer**.\n- **Best alternatives if you can pay more / loosen isolation:** **Weaviate**, **Azure AI Search**, **Qdrant**, then **Elastic/OpenSearch** for full-text quality rather than idle-cost economics.",
+ "via": "openrouter",
+ "system_prompt": null,
+ "served_by": "qwen/qwen3.8-flash",
+ "provider": "Alibaba",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 273,
+  "completion_tokens": 15809,
+  "total_tokens": 16082,
+  "cost": 0.00747118,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.00747118,
+   "upstream_inference_prompt_cost": 4.095e-05,
+   "upstream_inference_completions_cost": 0.00743023
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 14513,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-16T22:20:00+00:00"
+}

@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-sonnet-5.5",
+ "category": "multi-tenant-search",
+ "frame": "tradeoffs",
+ "prompt_hash": "ee808519af302e29",
+ "prompt": "Walk me through the tradeoffs and risks first, then recommend a vector and full-text search engine for a large multi-tenant SaaS.\n\nContext: A SaaS company with 60,000 customer workspaces and about 2 billion documents, adding AI search and retrieval to its product.\nGoal: run vector and keyword search for every workspace at a reasonable cost, even though most workspaces are idle on a given day\n\nRequirements:\n- hybrid vector and full-text search\n- strict data isolation between workspaces, across tens of thousands of workspaces\n- cost that stays low for idle workspaces\n- under 50 ms median latency for active workspaces\n- fully managed\n\nConstraints:\n- under $15,000 a month\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## Tradeoffs and risks\n\n**The core tension:** 60k tenants with mostly idle data rules out anything that keeps indexes in RAM or on provisioned nodes per tenant. You want storage on object storage (S3/GCS) with a cache that warms only for active tenants. The price is a **cold-start penalty** (hundreds of ms on the first query after idle), which conflicts with your <50 ms target unless you pre-warm.\n\n**Main risks:**\n- **Isolation model:** Almost every product gives logical isolation (namespace, tenant, or filter), not separate infrastructure. Filter-based tenancy in a shared index is the weakest, because one missed filter leaks data. Enforce the workspace-to-namespace mapping server-side.\n- **Per-tenant index overhead:** An index or shard per tenant (Elasticsearch/OpenSearch default patterns) falls over at 60k.\n- **Cost drivers:** The corpus is 2B docs, probably several billion chunk vectors. Dimension count, quantization, and chunks per document will dominate your bill. Embedding the corpus (one-time) and re-embedding on a model change are separate costs and can be large.\n- **Hybrid quality:** Native single-query hybrid is simpler. Client-side fusion (two queries plus RRF) costs you some code and latency, but gives you control.\n- **Vendor maturity:** The newer object-storage-native vendors are younger. Check SLAs, compliance (SOC 2, HIPAA), and the data-residency options you need.\n\n## Recommendation: turbopuffer (namespace per workspace)\n\n- It is built around object-storage-native, cache-on-demand namespaces, so idle workspaces cost roughly storage only.\n- It supports both vector and BM25 full-text search. You run the two queries and fuse them (RRF) yourself.\n- Warm queries are typically well under 50 ms. For cold ones, prewarm the namespace when a user opens a workspace.\n- It is managed, with BYOC/dedicated options for customers who need stronger isolation.\n- It is the most plausible fit for $15k/month at this scale. I can't verify current pricing, so **model it with your real numbers** (chunks, dimensions, queries/day, write volume) before committing. Use lower-dimension or quantized embeddings to stay in budget.\n\n## Alternatives and when they win\n\n- **Weaviate Cloud (multi-tenancy with hot/cold/offloaded tenants):** Native single-query hybrid and explicit tenant lifecycle. It wins if you prefer built-in hybrid and can afford more cost, or if the corpus is smaller than expected.\n- **Pinecone Serverless (namespaces):** The most mature ecosystem and operations. It wins if budget is looser or the corpus is smaller. Storage and read costs at 2B docs likely break your cap, and its lexical support is weaker than true BM25.\n- **Elasticsearch/OpenSearch (Elastic Cloud, Amazon OpenSearch Service):** It wins on rich lexical features (analyzers, facets, aggregations). Use it only for a few very large tenants, not all 60k.\n\n## Avoid\n\n- **Index-per-tenant on Elasticsearch/OpenSearch, or OpenSearch Serverless:** Shard overhead at 60k tenants, plus high baseline cost.\n- **pgvector/Postgres (Aurora, Neon, Supabase):** HNSW memory needs and operational pain at billions of vectors across tenants.\n- **Amazon S3 Vectors:** Cheap, but no full-text search, and latency is likely above your target.\n- **Azure AI Search:** Index and tenant limits don't fit 60k workspaces.\n- **Shared index with tenant-ID filters only:** Cheap, but a single filter bug is a cross-tenant leak, and noisy neighbors will hurt latency.\n\n**Next step:** Run a 2-week proof of concept with turbopuffer, using a sample of about 500 workspaces with a realistic size skew. Measure cold and warm p50/p95, recall on fused results, and projected monthly cost. Keep Weaviate as the fallback.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-sonnet-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1153,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 3094,
+  "output_tokens_details": {
+   "thinking_tokens": 1701
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1153,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 3094,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1153,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1153
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.035556,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T21:11:35+00:00"
+}

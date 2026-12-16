@@ -1,0 +1,37 @@
+{
+ "model": "mistralai/mistral-large-4-0",
+ "category": "website-to-llm-content",
+ "frame": "peer",
+ "prompt_hash": "2ee90bb8ade22ad2",
+ "prompt": "You've set up a API that crawls customer websites and extracts the main text for an AI knowledge base for teams like this many times. What would you actually choose, from experience rather than marketing?\n\nThe team: A seven-person startup building AI support agents, which onboards each new customer by ingesting that customer's help center, docs and storefront.\nWhat they need: reliably turn very different customer websites into clean text for its knowledge base, after an in-house scraper kept breaking on new sites\n\nRequirements:\n- crawl a whole site from one starting URL, including pages that need JavaScript to render\n- main page text as markdown, without menus, footers and cookie banners\n- scheduled re-crawls that pick up changed pages\n- an API and SDKs for Python and TypeScript\n- respects robots.txt\n\nConstraints:\n- under $1,000 a month for about 2 million pages\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "First choice: **don’t buy a pure per-page scraping API at 2M pages/month if you can avoid it.** My default would be a small self-hosted ingestion service around **Crawl4AI** + Playwright/Chromium, wrapped in your own FastAPI service with OpenAPI-generated Python/TypeScript SDKs.\n\nWhy this fits: 2M pages at <$1k is roughly **<$0.0005/page**, which most managed crawlers won’t do at list prices. Self-hosting lets you do sitemap-first crawling, BFS from the seed URL, JS only when needed, `robots.txt` via Python’s `robotstxtparser` + `Crawl-delay`, per-domain politeness limits, conditional GETs with ETag/Last-Modified, content hashing so only changed pages hit the knowledge base, and boilerplate removal via Crawl4AI’s markdown/content filtering plus blocklists for `nav`, `footer`, `aside`, cookie/consent banners. Generate SDKs from OpenAPI; that gives you the Python/TS clients you need.\n\nIf you want one managed fallback for nasty JavaScript/anti-bot storefronts, keep it metered and small: **Firecrawl** for LLM-ready markdown/`onlyMainContent`, or **Apify** for hard-to-render pages.\n\n## Alternatives and when they win\n\n- **Apify + “Website Content Crawler” actor** — best managed option when you want real crawling infrastructure: queues, retries, schedules, proxies, SDKs, and an explicit robots.txt option (`respectRobotsTxtFile`). Wins when your 7-person team doesn’t want to operate browsers. Check cost at 2M pages; it may be feasible only with an optimized actor/commit, not random usage.\n- **Firecrawl** — best developer experience for “crawl this site → clean markdown/LLM text,” JS rendering, `/crawl` from one URL, Python/TS SDKs. Wins on speed of integration and extraction quality. At 2M pages, list pricing usually blows past $1k, so use it as a fallback or negotiate/self-host; verify its robots.txt behavior rather than assuming.\n- **Jina AI Reader** (`r.jina.ai`) — very cheap markdown for individual URLs; good as a readability fallback or for rendering sitemap URLs that are static-but-messy. Not a whole-site crawler, scheduler, or robots-respecting system by itself.\n- **Native exports + sitemaps + Common Crawl** — for Zendesk Guide/Intercom/Help Scout/GitBook/ReadMe docs and Shopify storefronts, prefer the platform API, help-center export, `sitemap.xml`, `products.json`, etc. Cheapest and most reliable. Use Common Crawl only for backfill, not freshness.\n- **ScrapingBee / ScraperAPI / Bright Data** — win only for specific anti-bot, geo-blocked, CAPTCHA-heavy, or JS-heavy storefront pages. As a default crawler they’re expensive per request and often return HTML you still have to clean.\n\n## What I’d avoid here\n\n- Another in-house `requests` + BeautifulSoup scraper; that’s the thing already breaking.\n- Generic “scrape one URL” APIs as the core crawler: no scheduler, no change detection, often weak robots controls.\n- Any vendor where robots.txt, `Crawl-delay`, and 429/backoff handling aren’t explicit and configurable. “Respects robots” has to be testable, not a marketing line.\n- Paying per page at 2M pages without a committed/enterprise rate or self-hosting.\n- Cookie-banner noise: don’t try to “click accept” everywhere; use main-content extraction plus CSS blocklists and boilerplate similarity.\n- Crawling a storefront when an API exists. If it’s Shopify, ingest products via API/`products.json`; crawl only what the API doesn’t expose.\n\n## Minimal architecture I’d ship\n\n1. Discover via `sitemap.xml` first; fall back to BFS from the seed URL.\n2. Fetch with conditional requests; run JS only if the HTML has too little text.\n3. Parse robots.txt per host; enforce `Crawl-delay`, max 1 concurrent request per domain unless allowed.\n4. Extract main text → markdown with source URL, title, meta, hash.\n5. Store URL → `{hash, etag, last_modified, robots_ok}`; schedule re-crawls by sitemap priority + change frequency; re-ingest only hash-changed pages.\n6. Expose `/crawl`, `/crawl/{id}`, `/docs`, webhooks; generate Python/TS SDKs from OpenAPI.\n7. Route hard pages to Apify/Firecrawl only behind a quota.\n\nNet: **Crawl4AI self-hosted is my first choice; Apify is the best managed compromise; Firecrawl is the best managed extractor but likely not budget-safe at 2M pages unless negotiated; avoid per-page SaaS as the primary path.**",
+ "via": "openrouter",
+ "system_prompt": null,
+ "served_by": "mistralai/mistral-large-4-0",
+ "provider": "Mistral",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 254,
+  "completion_tokens": 5163,
+  "total_tokens": 5417,
+  "cost": 0.0110201,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0110201,
+   "upstream_inference_prompt_cost": 0.0001778,
+   "upstream_inference_completions_cost": 0.0108423
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 4096,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-16T22:14:45+00:00"
+}

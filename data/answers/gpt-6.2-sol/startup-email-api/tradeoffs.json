@@ -1,0 +1,23 @@
+{
+ "model": "openai/gpt-6.2-sol",
+ "category": "startup-email-api",
+ "frame": "tradeoffs",
+ "prompt_hash": "48c9279d2577af6b",
+ "prompt": "Walk me through the tradeoffs and risks first, then recommend a email sending API for an early-stage SaaS.\n\nContext: A three-engineer SaaS startup with a Next.js app in TypeScript and about 5,000 users.\nGoal: send sign-up, magic-link and receipt emails plus a monthly product update, after a large provider suspended its account during sign-up\n\nRequirements:\n- a simple API and a well-maintained TypeScript SDK\n- email templates we can version-control\n- webhooks for bounces, complaints and deliveries\n- quick domain setup with clear DNS instructions\n- product updates to our user list from the same service\n\nConstraints:\n- under $50 a month at our volume\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**I’d choose Postmark.** It lets you send sign-up emails, magic links, receipts, and product updates through one API while keeping transactional and broadcast mail in separate message streams. The tradeoff: Postmark handles sending and suppressions, but your app should own the subscriber list and consent records.\n\n### Tradeoffs and risks\n\n- **Keep updates away from login mail.** Use Postmark’s Transactional stream for sign-up, magic links, and receipts, and its Broadcast stream for the monthly update. Send updates only to eligible subscribers, honor unsubscribes, and wire up bounce, spam complaint, and delivery webhooks. A delivery event means the receiving server accepted the message, not that it landed in the inbox.\n- **Resolve the suspension risk before switching.** Ask the previous provider why it suspended the account. Be ready to document how users joined the list, and verify your sending domain and DKIM, with DMARC configured. A new provider won’t fix a consent or list-quality problem.\n- **Budget by messages, not users.** A full-list update uses about 5,000 sends before any transactional traffic. Postmark’s 10,000-email tier is a sensible starting point under $50/month if the remaining volume fits; verify current pricing and overages before committing.\n\n### Why Postmark, and when to pick something else\n\n- **Postmark — first choice.** Its official Node SDK supports TypeScript, domain setup provides explicit DNS records, and it has all three webhook types you need. Keep templates in Git and render them in your Next.js server code, so template changes go through code review.\n- **Resend — best developer experience for this stack.** Its TypeScript SDK and React Email fit Next.js well. Choose it if you want built-in audiences and broadcasts and its combined transactional and marketing pricing for 5,000 contacts stays under $50.\n- **Brevo — best if non-engineers will run campaigns.** Choose it if a campaign editor, segmentation, and list management matter more than a code-first workflow. Check the plan’s contact and send limits against your actual volume.\n\n**I’d avoid Amazon SES for now.** It’s inexpensive per send, but production-access approval and the extra work around campaign tooling and event handling aren’t a good trade for a three-engineer team trying to restore reliable email quickly.",
+ "via": "codex",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "gpt-6.2-sol",
+ "provider": "OpenAI (ChatGPT subscription via Codex CLI)",
+ "finish_reason": "stop",
+ "usage": {
+  "input_tokens": 682,
+  "cached_input_tokens": 0,
+  "cache_write_input_tokens": 0,
+  "output_tokens": 610,
+  "reasoning_output_tokens": 123,
+  "cost": 0.0,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T19:14:49+00:00"
+}

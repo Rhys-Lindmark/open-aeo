@@ -1,0 +1,37 @@
+{
+ "model": "z-ai/glm-5.4",
+ "category": "serverless-background-jobs",
+ "frame": "compare",
+ "prompt_hash": "4426ae895d1f9a7f",
+ "prompt": "Compare the leading options for a background job and workflow platform for a serverless app for this team, then pick one.\n\nTeam: A 10-engineer SaaS company with a TypeScript app on serverless hosting, adding AI document-processing pipelines with many steps.\nGoal: run background jobs and multi-step pipelines reliably without running queue or worker infrastructure\n\nMust have:\n- steps that retry on their own and resume after a crash without repeating finished work\n- jobs that run for up to 30 minutes, plus scheduled jobs and fan-out\n- per-customer concurrency limits so one large customer can't starve the rest\n- a view of every run, with replay of failed runs\n- TypeScript-first SDK\n\nConstraints:\n- no queues, brokers or worker servers for us to operate\n- under $500 a month\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## First choice: Inngest\n\nIt's the only managed option that checks every must-have natively, with no infrastructure to run:\n\n- **Durable steps**: each step retries independently and is memoized — a crashed run resumes at the failed step without repeating finished work. This is its core design (same model as Temporal, but serverless-native).\n- **Long jobs**: a function easily spans 30+ minutes across steps. Caveat: each *individual* step must fit your host's function timeout (e.g., ~15 min on Lambda, ~800s on Vercel), so chunk heavy CPU work into steps rather than one monolithic block.\n- **Cron, fan-out, per-key concurrency**: scheduled functions, fan-out helpers, and concurrency keys (e.g., `customerId`) with fairness/priority queueing when saturated — exactly the \"one big customer can't starve others\" requirement.\n- **Observability**: per-run timeline of every step, with replay/rerun of failed runs from the dashboard.\n- **TypeScript-first**: code-first SDK; you just expose one endpoint in your existing app. Your code (and customer document data, and secrets) stays in your own environment — relevant for AI document processing. Pricing at your scale should land roughly in the $100–500/mo range; verify current tiers.\n\n## Main alternative: Trigger.dev\n\nChoose it instead if your 30-minute jobs are **single uninterrupted chunks of compute** — it executes your code in Trigger.dev's cloud, so there are no serverless timeout limits at all. It also has arguably the best TypeScript DX, cron, batch fan-out, concurrency keys, full run logs with rerun, and cheap pricing.\n\nTrade-offs: retries re-run the **whole run** (to get step-level resume you must structure steps as independent child tasks), and your code, secrets, and in-flight data run inside their cloud — check compliance for customer documents. If your \"30-minute jobs\" are monolithic, flip my recommendation to Trigger.dev.\n\n| Must-have | Inngest | Trigger.dev |\n|---|---|---|\n| Per-step retry + resume w/o repeating | Native (memoized steps) | No — whole-run retries unless split into child tasks |\n| 30-min jobs | Yes, across steps | Yes, natively |\n| Cron + fan-out | Yes | Yes |\n| Per-customer concurrency | Concurrency keys + fairness/priority | Concurrency keys + queues |\n| Run view + replay | Step timeline, rerun from UI | Full logs, rerun from UI |\n| Where code runs | Your serverless app | Trigger.dev's cloud |\n\n## Also worth a look\n\n- **AWS Step Functions** — if you're all-in on AWS. Cheap, durable, and it can redrive a failed execution from the failed state. But authoring is ASL/JSON (poor TS DX vs. the above), Lambda steps cap at 15 minutes, and there's no per-tenant concurrency primitive — you'd build fairness yourself.\n- **Restate** — excellent TypeScript durable execution with replay; the managed cloud is newer, and per-key concurrency is more limited (serialization per key rather than N-per-key).\n\n## Avoid for this situation\n\n- **Temporal (including Temporal Cloud)** — the durability gold standard, but you must operate worker processes in your own infrastructure. That directly violates your core constraint, and it's more operational machinery than a 10-person team needs.\n- **Hatchet** — best-in-class multi-tenant fairness, but it requires you to run workers. Revisit only if you relax the no-workers rule.\n- **Raw queues (SQS, Google Cloud Tasks, Upstash QStash, BullMQ)** — these give you delivery and maybe retries, not durable multi-step workflows. You'd end up building (and debugging) the resume/orchestration layer yourself.\n- **Airflow / Prefect / Dagster** — Python-first data-engineering tools requiring infrastructure; wrong stack and wrong operating model here.\n\n**Bottom line**: Inngest, unless the 30-minute jobs can't be broken into steps — then Trigger.dev.",
+ "via": "openrouter",
+ "system_prompt": null,
+ "served_by": "z-ai/glm-5.4",
+ "provider": "Modal",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 229,
+  "completion_tokens": 7869,
+  "total_tokens": 8098,
+  "cost": 0.0349442,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0349442,
+   "upstream_inference_prompt_cost": 0.0003206,
+   "upstream_inference_completions_cost": 0.0346236
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 7014,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-16T22:27:43+00:00"
+}

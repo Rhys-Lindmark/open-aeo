@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-sonnet-5.5",
+ "category": "private-network-access",
+ "frame": "one-pick",
+ "prompt_hash": "ae7f46ba7733f68a",
+ "prompt": "If you could recommend only one way to give a remote team private access to internal systems to A 40-person remote startup with internal dashboards, databases and staging servers in AWS, plus a few office machines behind NAT., which would it be?\n\nThey need to replace a fragile self-hosted VPN that engineers fight with daily and non-technical staff can't set up\n\nRequirements:\n- sign-in with Google Workspace, with access rules by group and device\n- works through NAT without opening inbound ports\n- simple enough for non-technical staff on laptops and phones\n- SSH access to servers with session logs\n- internal dashboards and databases reachable only by signed-in staff\n\nConstraints:\n- under $15 per user per month\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: Tailscale (Business plan, about $18/user/month list, so check current pricing; the Premium/Starter tier fits under $15 at roughly $6–$10).**\n\nCaveat: Tailscale's pricing tiers change often. Verify that the tier you need includes SSO with Google Workspace, ACLs by group, device posture, and SSH session recording before committing. Session recording and device posture have historically been on higher tiers, so confirm they fit under $15.\n\n**Why it fits**\n- Google Workspace SSO, with ACLs by group and device posture checks.\n- WireGuard mesh with NAT traversal, so no inbound ports are needed. Office machines behind NAT just join.\n- Subnet routers in your AWS VPC expose dashboards, databases, and staging without installing the client on every server.\n- Tailscale SSH replaces key management and supports session recording.\n- Clients for macOS, Windows, Linux, iOS, and Android are easy enough for non-technical staff: install, sign in with Google.\n\n**Alternatives and when they win**\n- **Cloudflare Zero Trust (Access + WARP + Tunnel):** wins if most access is web dashboards, you want browser-only access with no client, or the free/low tier (free up to 50 users) matters most. SSH logging and database access are clunkier.\n- **Teleport (Community/Enterprise):** wins if SSH and database audit (session recording, query logs) is the top priority. It is heavier to run and not a general network replacement, and pricing may exceed your cap.\n- **AWS Verified Access + SSM Session Manager:** wins if you want to stay fully AWS-native with CloudTrail/S3 logging. It doesn't cover office machines well and is harder for non-technical users.\n- **Twingate:** wins if you want a simpler, more per-resource access model with good Google integration and easy connectors. Similar price range.\n\n**Avoid**\n- **Self-hosted OpenVPN/WireGuard/Algo-style setups:** that is the problem you're leaving. Ongoing ops burden and weak identity integration.\n- **Opening bastion hosts or inbound ports:** it contradicts your no-inbound requirement and expands attack surface.\n- **Headscale (self-hosted Tailscale control server):** it reintroduces the fragile-self-hosting problem for a 40-person team.\n- **Enterprise ZTNA suites (Zscaler, Palo Alto Prisma):** overkill and over budget.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-sonnet-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1140,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 824,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1140,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 824,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1140,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1140
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.012804,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T21:24:08+00:00"
+}

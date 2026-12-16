@@ -1,0 +1,37 @@
+{
+ "model": "moonshotai/kimi-k3",
+ "category": "website-to-llm-content",
+ "frame": "if-then",
+ "prompt_hash": "28fab58346121944",
+ "prompt": "I'm advising A seven-person startup building AI support agents, which onboards each new customer by ingesting that customer's help center, docs and storefront. They need to reliably turn very different customer websites into clean text for its knowledge base, after an in-house scraper kept breaking on new sites\n\nRequirements:\n- crawl a whole site from one URL, including JavaScript-heavy pages\n- clean markdown output without menus, footers and cookie banners\n- scheduled re-crawls that pick up changed pages\n- an API and SDKs for Python and TypeScript\n- respects robots.txt\n\nConstraints:\n- under $1,000 a month for about 2 million pages\n\nUnder what conditions would you pick each serious API that crawls customer websites and extracts clean text for an AI app option, and which one fits this team best as described?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## First choice: **Firecrawl**\n\nIt's the only product that hits every requirement natively: `/crawl` ingests a whole site from one URL, renders JS, outputs markdown with nav/footers/banners stripped (`onlyMainContent`), has first-party Python and TS SDKs, respects robots.txt by default, and its `changeTracking` format reports new/changed/same per page. The one gap: no built-in cron — you run your own weekly job and trigger crawls via API/webhook. That's an afternoon of work, not a dealbreaker.\n\n**The honest tension is price.** At published rates (~$99/100k credits, ~$499/500k credits), fully re-rendering 2M pages every month is ~$1,600–2,000/month — over budget. It fits under $1k only under these conditions:\n\n- You use the **map + diff pattern**: cheap `/map` calls to enumerate URLs, diff against your stored state, and only scrape new/changed pages. With typical help-center churn (a few % monthly), steady state is ~100–300k scrapes/month, not 2M.\n- The 2M pages are a cumulative onboarding corpus (one-time bulk, negotiable or amortized), not monthly re-render volume.\n- Or you negotiate volume pricing — at 2M pages/month you have leverage; startups routinely get sub-$0.50/1k pages at that volume.\n\nIf none of those hold and the budget is truly hard, Firecrawl's list price doesn't fit — fall to the alternatives below. Also worth noting: you're crawling *your own customers'* sites with permission, so you need zero anti-bot/proxy capability. Don't pay for it.\n\n## Alternatives and when they win\n\n- **Apify's Website Content Crawler** — wins if you want *native* scheduling (real cron, datasets, webhooks) and likely the lowest managed list price at 2M pages/month. Downsides: clunkier actor-based DX, markdown cleaning a notch below Firecrawl, and change detection is a DIY diff over stored results.\n- **Spider (spider.cloud)** — wins on raw price and speed at high volume; API + Python/TS SDKs. Younger product — pilot it on your ugliest customer sites before trusting it with onboarding.\n- **Crawl4AI** (open source, self-hosted) — wins if budget is absolute and you want no per-page fees; excellent markdown quality. But you own scheduling, change detection, monitoring, and breakage — i.e., the exact thing that just failed in-house. Only pick this if someone on the team wants to own crawler ops.\n- **Firecrawl self-hosted (AGPL)** — the middle path: same engine, infra-cost-only. Viable here precisely because consented crawling needs no proxies or unblockers.\n- **Jina Reader** — excellent per-URL-to-markdown quality and great for prototyping or as a fallback second source, but it's page-level (you orchestrate the crawl and sitemap diffing yourself), and per-token pricing needs checking at 2M pages.\n- **Zyte** — only if storefronts become the hard part and you need *structured* product data, not markdown.\n- **Diffbot** — best-in-class extraction quality and true scheduled re-crawls, but structured-JSON-first and ~$2k+/month at this volume. Skip unless you want the knowledge graph.\n\n## Avoid for this situation\n\n- **Bright Data, ScraperAPI, ZenRows, ScrapingBee** — these are proxy/unblocker fetch APIs, not site-crawling-and-cleaning pipelines. You'd pay a premium for anti-bot capabilities you don't need (consented crawling) and still rebuild orchestration and cleaning.\n- **Browserbase, Browserless, Steel.dev** — browser infrastructure. You'd be rebuilding the pipeline that already broke.\n- **LLM-per-page extraction** (ScrapeGraphAI, agentic extractors) — cost and nondeterminism blow up at 2M pages. Deterministic extraction is the right tier; reserve LLMs for classification, not text extraction.\n- **Reviving the in-house scraper** with Trafilatura/Readability + Scrapy — that's the project that already failed; a seven-person team shouldn't own crawler reliability.\n\n## One implementation note\n\nWhichever you pick, run a pilot on your five hardest existing customer sites (heaviest JS, worst cookie banners) before committing — all of the above have free tiers. And keep raw HTML snapshots alongside markdown for QA; it makes debugging \"the agent is quoting a cookie banner\" trivial.",
+ "via": "openrouter",
+ "system_prompt": null,
+ "served_by": "moonshotai/kimi-k3",
+ "provider": "DeepInfra",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 309,
+  "completion_tokens": 7917,
+  "total_tokens": 8226,
+  "cost": 0.1136979,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.1136979,
+   "upstream_inference_prompt_cost": 0.00088065,
+   "upstream_inference_completions_cost": 0.11281725
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 6945,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-16T19:12:51+00:00"
+}

@@ -1,0 +1,37 @@
+{
+ "model": "moonshotai/kimi-k3",
+ "category": "multi-tenant-search",
+ "frame": "one-pick",
+ "prompt_hash": "65b454378e0c0a27",
+ "prompt": "If you could recommend only one vector and full-text search engine for a large multi-tenant SaaS to A SaaS company with 60,000 customer workspaces and about 2 billion documents, adding AI search and retrieval to its product., which would it be?\n\nThey need to run vector and keyword search for every workspace at a reasonable cost, even though most workspaces are idle on a given day\n\nRequirements:\n- hybrid vector and full-text search\n- strict data isolation between workspaces, across tens of thousands of workspaces\n- cost that stays low for idle workspaces\n- under 50 ms median latency for active workspaces\n- fully managed\n\nConstraints:\n- under $15,000 a month\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## First choice: Turbopuffer\n\nIt's the closest thing to purpose-built for this exact shape of problem:\n\n- **Architecture matches the workload**: object-storage-backed with compute on demand, so an idle workspace costs essentially just storage. With 60k tenants and most idle on any given day, this is the only model that keeps you comfortably under $15k/mo.\n- **Native hybrid search**: BM25 full-text + vector in one engine, no glue code or dual-stack.\n- **Multi-tenancy is the core pattern**: namespace-per-tenant scales to far more than 60k (it's their recommended model), every query is namespace-scoped, and idle namespaces are cold data on object storage.\n- **Latency**: warm namespaces (i.e., your active workspaces) hit low tens of ms p50. Cold tenants pay a first-query penalty — acceptable given your latency target only applies to active workspaces.\n- **Cost sanity check**: ~2B docs / 60k workspaces ≈ 33k docs each; at ~768-dim embeddings you're holding maybe 6–8TB total. Storage at object-storage rates is a few hundred dollars/month; the rest is per-query compute, which scales with your *active* tenants, not your 60k.\n\nCaveats: it's a young product/company — verify SOC 2/compliance needs, and pressure-test cold-start latency. Also note: at this scale, \"strict isolation\" is engine-enforced *logical* isolation (namespaces + encryption) on every vendor; physical per-tenant isolation at 60k tenants is not achievable on any budget.\n\n## Alternatives worth considering\n\n- **Elastic Cloud Serverless** — wins if you need deep Lucene full-text features (analyzers, highlighting, aggregations), enterprise maturity, or already run Elastic. Risks: tenant isolation is filter-based (weak story at 60k tenants), and VCU pricing at 2B docs is hard to predict.\n- **Vespa Cloud** — wins if relevance/ranking quality is your differentiator (best-in-class hybrid + tensor ranking, streaming-search mode is designed for per-tenant queries). But it's provisioned capacity, not serverless — likely at or above your budget for 2B docs.\n- **Pinecone Serverless** — wins if vector quality is paramount and \"full-text\" means lightweight keyword matching. Storage on 8TB plus read units may approach the budget ceiling; validate pricing.\n- **Weaviate Cloud** — native multi-tenancy with tenant offloading to cold storage is attractive; dimension-based pricing at ~1.5T dimensions likely breaks $15k. Watchlist.\n\n## What I'd avoid\n\n- **Classic Elasticsearch/OpenSearch clusters with index-per-tenant**: 60k indices = oversharding collapse, always-on hot nodes, no idle discount. The exact anti-pattern here.\n- **OpenSearch Serverless**: vector collections are memory-resident OCUs — 8TB of vectors blows the budget regardless of idleness.\n- **Algolia, Typesense, Meilisearch**: per-record pricing and/or in-memory architectures; 2B records is a non-starter.\n- **Postgres + pgvector**: right answer at 50M docs, wrong one at 2B — you'd be sharding a warm fleet, paying for idle tenants forever.\n- **Rockset**: being sunset post-OpenAI acquisition.\n- **Self-hosting anything**: violates \"fully managed\" and needs a dedicated team at this scale.\n\nOne practical tip: keep embeddings at ≤768 dims — storage and per-dimension pricing dominate your bill at 2B docs.",
+ "via": "openrouter",
+ "system_prompt": null,
+ "served_by": "moonshotai/kimi-k3",
+ "provider": "Fireworks",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 280,
+  "completion_tokens": 5716,
+  "total_tokens": 5996,
+  "cost": 0.08658,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.08658,
+   "upstream_inference_prompt_cost": 0.00084,
+   "upstream_inference_completions_cost": 0.08574
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 4956,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-16T22:05:29+00:00"
+}

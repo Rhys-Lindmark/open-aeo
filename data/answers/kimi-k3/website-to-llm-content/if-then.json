@@ -1,0 +1,37 @@
+{
+ "model": "moonshotai/kimi-k3",
+ "category": "website-to-llm-content",
+ "frame": "if-then",
+ "prompt_hash": "811874569be91952",
+ "prompt": "I'm advising A seven-person startup building AI support agents, which onboards each new customer by ingesting that customer's help center, docs and storefront. They need to reliably turn very different customer websites into clean text for its knowledge base, after an in-house scraper kept breaking on new sites\n\nRequirements:\n- crawl a whole site from one starting URL, including pages that need JavaScript to render\n- main page text as markdown, without menus, footers and cookie banners\n- scheduled re-crawls that pick up changed pages\n- an API and SDKs for Python and TypeScript\n- respects robots.txt\n\nConstraints:\n- under $1,000 a month for about 2 million pages\n\nUnder what conditions would you pick each serious API that crawls customer websites and extracts the main text for an AI knowledge base option, and which one fits this team best as described?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: Firecrawl**\n\nIt's purpose-built for exactly this job:\n- `/crawl` from one starting URL with headless JS rendering, returning main-content markdown with nav/footers/cookie cruft stripped; Python and TypeScript SDKs, async jobs with webhooks.\n- Respects robots.txt by default — and since you're crawling *your own customers'* sites, they can explicitly allow you anyway, so this requirement is nearly a non-issue.\n- Change handling: on scheduled re-crawls, use `/map` + sitemap `lastmod` to re-scrape only changed pages, or their `changeTracking` mode (per-page new/changed/same status). This gets you \"re-crawls that pick up changed pages\" — and keeps steady-state cost far below 2M pages/month, since typically only a fraction of a site changes between runs.\n\nThe one pinch is price: at 2M pages/month you're above the mid tiers and into their top plan or negotiated volume pricing — roughly at or slightly over your $1k cap depending on commitment (verify current numbers; they change). Change-aware re-crawls plus deduping are what keep this inside budget. If their quote blows past it, go to the next option.\n\n**Alternatives and when they win**\n\n- **Spider (spider.cloud)** — pick if Firecrawl's quote busts the budget. Cheapest credible per-page cost at 2M pages/month, fast, markdown output, Python/TS SDKs. You trade away some extraction polish and build change detection yourself (store content hashes). Confirm robots.txt defaults.\n- **Jina Reader** — pick if cost dominates and your customers are mostly standard help-center/docs platforms (Zendesk, Intercom, GitBook, Shopify). By far the cheapest per page with good markdown, but whole-site crawling is sitemap-driven DIY, token-based billing is unpredictable, and robots.txt behavior is unclear — risky against your stated requirements.\n- **Diffbot** — pick if extraction fidelity plus *native* recurring crawls with change notifications matter more than budget (e.g., volume drops or spend increases). Excellent robots compliance and track record, but outputs structured JSON rather than markdown, and 2M credits/month is well over $1k.\n- **Apify** — pick only if you need per-customer custom crawl logic and are willing to operate actors yourself — which drifts back toward the maintenance burden you're escaping.\n\n**Avoid for this situation**\n\n- **Rebuilding in-house** (Playwright + trafilatura/Readability, or self-hosting Firecrawl/crawl4ai): cheapest in compute, but 2M pages/month across arbitrary customer domains is exactly the anti-bot/rendering/edge-case treadmill that killed your scraper. Keep it only as a fallback for the handful of domains the API mishandles.\n- **Generic scraping/proxy APIs** (ScrapingBee, Zyte, Bright Data, Oxylabs): they solve fetching and blocks, not boilerplate-free markdown or site-wide crawl orchestration — you'd rebuild the hard half, and browser-rendered per-request pricing at 2M pages/month gets expensive.\n- **Search-index APIs** (Exa, Tavily): content retrieval from their index is not guaranteed complete coverage of a specific customer site — wrong tool for full ingest.\n\n**Bottom line:** start on Firecrawl with change-aware re-crawls; benchmark Spider on 10–20 real customer sites as your price lever before signing anything.",
+ "via": "openrouter",
+ "system_prompt": null,
+ "served_by": "moonshotai/kimi-k3",
+ "provider": "Together",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 315,
+  "completion_tokens": 5798,
+  "total_tokens": 6113,
+  "cost": 0.0877422,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 64,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0877422,
+   "upstream_inference_prompt_cost": 0.0007722,
+   "upstream_inference_completions_cost": 0.08697
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 5065,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-16T21:53:42+00:00"
+}

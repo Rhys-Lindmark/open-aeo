@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-opus-5.5",
+ "category": "startup-email-api",
+ "frame": "if-then",
+ "prompt_hash": "9ba799aee924f7c0",
+ "prompt": "I'm advising A three-engineer SaaS startup with a Next.js app in TypeScript and about 5,000 users. They need to send sign-up, magic-link and receipt emails plus a monthly product update, after a large provider suspended its account during sign-up\n\nRequirements:\n- a simple API and a well-maintained TypeScript SDK\n- email templates we can version-control\n- webhooks for bounces, complaints and deliveries\n- quick domain setup with clear DNS instructions\n- product updates to our user list from the same service\n\nConstraints:\n- under $50 a month at our volume\n\nUnder what conditions would you pick each serious email sending API for an early-stage SaaS option, and which one fits this team best as described?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "# Recommendation: Resend first, Postmark as the safer fallback\n\n## First choice: Resend\n\nResend matches nearly every requirement out of the box:\n\n- **SDK and API:** A TypeScript-first SDK and a minimal API, built by the Next.js/Vercel crowd.\n- **Version-controlled templates:** React Email lets you keep templates as `.tsx` in your repo, reviewed in PRs and previewed locally.\n- **Webhooks:** It covers delivered, bounced, complained, opened and clicked events. Payloads are signed (via Svix).\n- **Domain setup:** It gives you copy-paste SPF, DKIM and DMARC records and per-record verification status. Setup usually takes minutes.\n- **Product updates:** Broadcasts and Audiences handle the monthly update from the same account, with hosted unsubscribe.\n- **Cost:** Transactional Pro is about $20/month for 50k emails. Marketing is billed separately by contact count, so **check current pricing for 5,000 contacts**. If the combined total goes over $50, see Postmark below.\n\n## Alternatives and when they win\n\n- **Postmark** wins if deliverability and budget certainty matter most, which is reasonable after a suspension.\n  - It has the best inbox placement and support reputation, and is about $15/month for 10k emails.\n  - Separate \"Broadcast\" message streams keep the monthly update from hurting transactional reputation.\n  - `postmark-cli` lets you keep templates in git. You can also render React Email yourself and send HTML.\n  - Downside: there's no real list or audience UI. You send the update from your own user table and handle unsubscribes yourself.\n- **Amazon SES** wins if you're already on AWS and cost is the main concern: about $0.10 per 1k emails, so pennies at your volume.\n  - Downsides: sandbox approval, webhooks wired through SNS, no list management, and more DIY work.\n- **Loops** wins if the update and lifecycle emails matter more than developer workflow.\n  - It's built for SaaS and handles transactional and marketing in one tool.\n  - Downsides: templates live in its editor rather than git, and 5k contacts is near the top of the budget.\n- **MailerSend** is a decent cheap all-in-one if Resend's pricing doesn't fit. Its DX is good but behind Resend's.\n\n## Avoid\n\n- **SendGrid:** It's known for opaque automated suspensions and slow support, which is exactly the failure you just had. The free tier is gone and the DX is dated.\n- **Mailchimp/Mandrill:** Transactional sending requires a paid Mailchimp plan, so it's expensive and awkward for this use.\n- **Brevo:** It's cheap, but account reviews are aggressive and the SDK and template workflow are weaker.\n- **Mailgun:** It isn't bad, but you pay more for older DX with no real gain at this scale.\n\n## Fix the root cause before switching\n\nSign-up-triggered suspensions usually come from **bots abusing the sign-up form** to send to random or invalid addresses. That produces bounces and complaints, and any provider will suspend you again for it. Before migrating:\n\n1. Add CAPTCHA or Turnstile and rate limiting to sign-up and magic-link requests.\n2. Validate email syntax and MX records, and block disposable domains.\n3. Use a subdomain (e.g. `mail.yourapp.com`) with SPF, DKIM and DMARC (`p=none` to start). Put marketing on a separate stream or subdomain.\n4. Only send the product update to users who opted in, and suppress past bounces.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-opus-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1141,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 2318,
+  "output_tokens_details": {
+   "thinking_tokens": 1108
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1141,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 2318,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1141,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1141
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.055496000000000004,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T19:13:49+00:00"
+}

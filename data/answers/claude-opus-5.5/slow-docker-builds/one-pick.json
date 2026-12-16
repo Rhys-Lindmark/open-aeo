@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-opus-5.5",
+ "category": "slow-docker-builds",
+ "frame": "one-pick",
+ "prompt_hash": "012f22074157048c",
+ "prompt": "If you could recommend only one way to speed up Docker image builds in CI to A 15-engineer startup that builds four Docker images on every pull request in GitHub Actions and deploys them to Kubernetes., which would it be?\n\nThey need to bring Docker image builds down from about 25 minutes per pull request, which holds up every merge\n\nRequirements:\n- a layer cache that survives between CI runs instead of starting cold\n- native ARM and x86 builds without slow emulation\n- works from the existing CI workflows with the usual docker build commands\n- fully managed, with nothing for us to host\n\nConstraints:\n- under $1,000 a month\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## First choice: **Depot** (depot.dev)\n\nIt meets each requirement directly:\n\n- **Persistent layer cache.** Each project gets a BuildKit cache on NVMe that persists between runs and is shared across PRs and branches. Builds don't start cold.\n- **Native ARM and x86.** Builds run on real ARM64 and AMD64 machines in parallel and produce a multi-arch manifest without QEMU emulation.\n- **Minimal workflow changes.** You swap `docker/build-push-action` for `depot/build-push-action`, or replace `docker buildx build` with `depot build`. The flags are the same, and it pushes to GHCR, ECR, GCR, or Docker Hub as usual. Authentication can use GitHub OIDC, so you don't need to store long-lived secrets.\n- **Fully managed.** You host nothing.\n- **Cost.** Four images per PR fits comfortably within its startup-tier plans plus per-minute overage. That usually lands in the low hundreds of dollars a month, well under $1,000. Check current pricing.\n\nTeams in your position typically go from 20+ minutes to a few minutes. Most of the gain comes from cache hits and dropping emulation.\n\n## Alternatives and when they win\n\n- **Docker Build Cloud.** This is the closest equivalent: managed BuildKit with native multi-arch and a shared cache, used through `docker buildx` with a cloud builder. It wins if you already pay for Docker Business or Team seats, since build minutes are bundled and you avoid adding a vendor.\n- **Blacksmith** or **Namespace.** These replace your GitHub Actions runners (`runs-on:` change) with faster machines, native ARM runners, and persistent Docker layer caching. They win if your *whole* CI is slow, including tests and linting, not just image builds. You fix everything with one vendor at a similar cost.\n- **GitHub native ARM runners + `cache-to: type=registry`.** Run a matrix of `ubuntu-24.04-arm` and x86 jobs, push the cache to your registry, then merge the manifests. This wins if you want no new vendor. The downsides are more YAML to maintain and slower cache import and export than a local-disk cache. It's a reasonable fallback, but it won't reach Depot or Build Cloud speeds.\n\n## What to avoid\n\n- **QEMU emulation** (`setup-qemu-action` with multi-platform builds on x86 runners). It is often the single biggest cause of 25-minute builds, especially for compile-heavy ARM steps.\n- **`type=gha` cache as the main fix.** The GitHub cache has a 10 GB per-repo limit with eviction, and cache export and import are slow. Four images will thrash it.\n- **Self-hosted BuildKit or Actions Runner Controller on your Kubernetes cluster.** This breaks your \"nothing to host\" requirement, and cache persistence, autoscaling, and ARM nodes become your on-call problem.\n- **Kaniko.** It is slower than BuildKit, its caching is weaker, it has no real multi-arch story, and Google archived the upstream project.\n\n**Bottom line:** adopt Depot, change the build step in your four workflows, and remove QEMU. If you already pay for Docker subscriptions, run a one-week comparison against Docker Build Cloud first.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-opus-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1118,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 1427,
+  "output_tokens_details": {
+   "thinking_tokens": 313
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1118,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 1427,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1118,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1118
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.037492000000000004,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T19:09:42+00:00"
+}

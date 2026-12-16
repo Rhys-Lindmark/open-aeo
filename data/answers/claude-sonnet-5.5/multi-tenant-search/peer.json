@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-sonnet-5.5",
+ "category": "multi-tenant-search",
+ "frame": "peer",
+ "prompt_hash": "c8a40cee6b89b05a",
+ "prompt": "You've set up a vector and full-text search engine for a large multi-tenant SaaS for teams like this many times. What would you actually choose, from experience rather than marketing?\n\nThe team: A SaaS company with 60,000 customer workspaces and about 2 billion documents, adding AI search and retrieval to its product.\nWhat they need: run vector and keyword search for every workspace at a reasonable cost, even though most workspaces are idle on a given day\n\nRequirements:\n- hybrid vector and full-text search\n- strict data isolation between workspaces, across tens of thousands of workspaces\n- cost that stays low for idle workspaces\n- under 50 ms median latency for active workspaces\n- fully managed\n\nConstraints:\n- under $15,000 a month\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## First choice: turbopuffer\n\nI'd use one namespace per workspace. It's the only managed option I know of whose architecture matches this workload: data lives on object storage, hot namespaces are cached on SSD/RAM, and idle ones cost roughly storage only. 60k mostly-idle tenants is the case it was built for.\n\n- **Isolation:** a namespace is a physically separate index, not a metadata filter, so there's no cross-tenant filter bug to worry about. Check CMEK/per-tenant encryption if your customers ask for it.\n- **Hybrid:** it has native BM25 and ANN. You run both queries and fuse them yourself, typically with RRF, and add a reranker if you need one.\n- **Latency:** warm namespaces typically return in tens of milliseconds, so the 50 ms median is realistic. A cold namespace's first query takes hundreds of milliseconds. Pre-warm when a user opens a workspace or search UI.\n- **Cost:** 2B documents is the uncertain part. Cost scales with chunks × dimensions, not document count. 2B chunks at 1024 dimensions float32 is about 8 TB, so use smaller dimensions or quantization where quality allows. At turbopuffer's list pricing, which you should re-verify, this likely lands in the low-to-mid thousands per month for storage, plus queries and writes. That's plausibly under $15k, but run a real cost model on your chunk counts and query volume before committing.\n\n## Alternatives and when they win\n\n- **Weaviate Cloud (multi-tenancy):** wins if you want built-in hybrid with fusion, hot/warm/cold tenant states, and a richer feature set. It's the closest second, but at 2B objects the bill is likely to exceed your budget, and you'd have to manage tenant state yourself.\n- **Pinecone Serverless:** wins if you want the most mature managed product and your corpus turns out smaller than 2B chunks. Namespaces give good isolation, but the cost at this scale and the sparse-dense hybrid are weaker than a native BM25 setup. It's strong operationally, but I'd expect the budget to be tight.\n- **Vespa Cloud:** wins if you need the best ranking control and hybrid quality, and can afford the learning curve. It's the strongest engine here, but it's heavier and more expensive to run for 60k mostly-idle tenants.\n- **Qdrant Cloud:** wins for a smaller or tiered setup, such as dedicated clusters for big customers. At 60k tenants it relies on payload-based multitenancy, which is a logical filter rather than separate indexes, so isolation is weaker.\n- **LanceDB Cloud:** the same object-storage idea as turbopuffer. It's worth a bake-off, but it's less proven at this tenant count.\n\n## Avoid\n\n- **Elasticsearch/OpenSearch (including Serverless), index per tenant:** 60k indexes means shard and cluster-state pain, and idle tenants still cost money. A shared index with filters or aliases gives you only logical isolation. Serverless has minimum compute costs that eat the budget.\n- **pgvector/Postgres (Aurora, Neon, Supabase) with RLS:** fine for thousands of tenants and tens of millions of vectors, but not for 2B documents at this cost, and HNSW index memory gets painful.\n- **MongoDB Atlas Search:** fine if you're already on Atlas, but you'd pay to keep large search nodes hot for mostly idle tenants.\n- **A single shared index with a `tenant_id` filter, on any product:** it's cheap, but one filter bug leaks data, and filtered ANN recall suffers for small tenants. That fails your \"strict isolation\" requirement.\n\n## Before you commit\n\nRun a one-week proof of concept with real data, covering:\n\n- p50/p95 for warm and cold workspaces\n- recall with and without quantization\n- actual monthly cost at your chunk count and QPS\n- the contract terms: SLA, support tier, and whether the enterprise minimums fit under $15k",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-sonnet-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1159,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 2189,
+  "output_tokens_details": {
+   "thinking_tokens": 836
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1159,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 2189,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1159,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1159
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.02653,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T21:11:29+00:00"
+}

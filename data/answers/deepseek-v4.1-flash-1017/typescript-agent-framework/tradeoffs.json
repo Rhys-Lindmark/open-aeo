@@ -1,0 +1,37 @@
+{
+ "model": "deepseek/deepseek-v4.1-flash-1017",
+ "category": "typescript-agent-framework",
+ "frame": "tradeoffs",
+ "prompt_hash": "0e106ff25d6384ec",
+ "prompt": "Walk me through the tradeoffs and risks first, then recommend a agent framework for a TypeScript team.\n\nContext: A 12-engineer product team whose whole stack is TypeScript (Next.js and Node), building customer-facing AI agents.\nGoal: pick a framework for agents and multi-step AI workflows without adding Python to the stack\n\nRequirements:\n- written in TypeScript, with good type safety\n- tool calling (including MCP tools) and multi-step workflows, with memory built in or easy to add\n- easy switching between model providers\n- works with common tracing and eval tools\n- deploys to our own serverless and Node infrastructure\n\nConstraints:\n- open source\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## Tradeoffs and risks first\n\n- **Agent frameworks buy speed but add abstraction risk.** Higher-level abstractions hide prompts, tool calls, state, retries, and memory. That is fine for prototypes, painful for customer-facing debugging and upgrades. Keep your own interfaces at the edges: model provider, memory store, tracing, and tool registry.\n- **Type safety is partly real.** Zod/TS schemas help for tools, state, and structured output, but model output is still runtime-validated. Provider differences in tool-call formats, streaming, structured output, and multimodal support leak through “provider-neutral” abstractions. Test provider swaps explicitly.\n- **Serverless is the biggest architectural risk.** Multi-step agents, streaming, human-in-the-loop, checkpointing, retries, and long tool calls fight serverless timeouts and cold starts. Avoid in-process memory and long-lived agent state. Use a durable store/queue and stateless handlers.\n- **“Built-in memory” is usually only conversation buffering.** Production needs tenant/user scoping, retention/PII policy, summarization, vector retrieval, idempotent writes, and auditability.\n- **MCP is useful but security-sensitive.** Treat MCP servers as untrusted dependencies: allowlists, auth, per-tool permissions, timeouts, sandboxing, and audit logs. Framework MCP support is still uneven.\n- **Tracing/evals can become lock-in.** Some frameworks lead you toward a commercial tracing/eval SaaS. Prefer OpenTelemetry plus vendor-neutral evals where possible; wire tracing and eval datasets into CI early.\n- **Open-source governance matters.** Several TS agent frameworks are young and fast-moving. Check license, maintainers, release cadence, security policy, and bus factor. Pin versions and keep an exit path.\n\n## Recommendation\n\n**First choice: Mastra**, with **Vercel AI SDK** as the underlying model/tool abstraction. It is the closest TS-native fit for your requirements: agents, multi-step workflows, built-in memory, tool/MCP support, provider switching through AI SDK, and Node/Next.js/serverless deployment. It is open source and TypeScript-first.\n\nCaveat: Mastra is younger and more opinionated than the underlying AI SDK. Pin versions, wrap memory/model/tracing behind your own interfaces, and keep an exit path to AI SDK directly. If you want the lowest-risk foundation and are willing to build more orchestration yourself, use **Vercel AI SDK directly** plus a thin in-house workflow/memory layer; that is not a full agent framework, but it is a safer core.\n\n## Main alternatives\n\n| Product | When it wins | Caveats |\n|---|---|---|\n| **Vercel AI SDK** | Best Next.js fit, strong provider switching, streaming/tool calling, minimal abstraction. Use it as the foundation even if you choose Mastra. | Not a full agent/workflow/memory/evals framework; you build more. |\n| **LangGraph.js** | Complex stateful graphs, human-in-the-loop, checkpointed workflows, multi-agent orchestration. | LangChain ecosystem complexity; type ergonomics can be rough; tracing often drifts toward LangSmith. |\n| **Genkit** | Strong if you are on GCP/Firebase and want TS flows, OpenTelemetry tracing, and eval tooling. | More Google-flavored; smaller ecosystem outside GCP. |\n| **LlamaIndex.TS** | RAG/document-heavy agents and indexing workflows. | Less compelling as the primary general-purpose agent/workflow framework. |\n| **OpenAI Agents SDK for JS/TS** | Good if you are OpenAI-only and want handoffs/guardrails/tracing quickly. | Weak fit for provider switching; avoid as your core abstraction. |\n| **VoltAgent** | Worth a spike if you want a younger TS-native agent/MCP/workflow framework. | Smaller ecosystem and maturity risk. |\n\n## What I would avoid for this situation\n\n- **Python-first stacks** like CrewAI, AutoGen, or Python LangGraph: bridge/ops burden and loss of TS type safety.\n- **OpenAI Agents SDK as the core** because your requirement is easy model-provider switching.\n- **Legacy LangChain.js agent executors/chains** for customer-facing production; if you go that ecosystem, use LangGraph.js deliberately.\n- **Low-code agent platforms** like Flowise/Dify for a 12-engineer product team: customization, type safety, and observability gaps.\n- **In-process memory or frameworks that assume always-on servers** without a durable checkpoint/queue story.\n- **Making a commercial tracing/eval SaaS mandatory** if open source and self-hosting are hard requirements; use OpenTelemetry + Langfuse/Promptfoo-style tooling where possible.",
+ "via": "openrouter",
+ "system_prompt": null,
+ "served_by": "deepseek/deepseek-v4.1-flash-1017",
+ "provider": "Relace",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 220,
+  "completion_tokens": 5286,
+  "total_tokens": 5506,
+  "cost": 0.0021364,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0021364,
+   "upstream_inference_prompt_cost": 2.2e-05,
+   "upstream_inference_completions_cost": 0.0021144
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 4402,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-16T21:19:18+00:00"
+}

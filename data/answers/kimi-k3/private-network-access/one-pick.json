@@ -1,0 +1,37 @@
+{
+ "model": "moonshotai/kimi-k3",
+ "category": "private-network-access",
+ "frame": "one-pick",
+ "prompt_hash": "ae7f46ba7733f68a",
+ "prompt": "If you could recommend only one way to give a remote team private access to internal systems to A 40-person remote startup with internal dashboards, databases and staging servers in AWS, plus a few office machines behind NAT., which would it be?\n\nThey need to replace a fragile self-hosted VPN that engineers fight with daily and non-technical staff can't set up\n\nRequirements:\n- sign-in with Google Workspace, with access rules by group and device\n- works through NAT without opening inbound ports\n- simple enough for non-technical staff on laptops and phones\n- SSH access to servers with session logs\n- internal dashboards and databases reachable only by signed-in staff\n\nConstraints:\n- under $15 per user per month\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## First choice: **Tailscale**\n\nStarter tier (~$6/user/mo, ~$240/mo for 40) fits every core requirement:\n\n- **Google Workspace SSO** is first-class; ACLs are keyed on Google groups and device tags, and you can require admin approval for new devices.\n- **NAT traversal is its core design** (WireGuard + relays) — office machines just run the agent, no inbound ports.\n- **Best non-technical onboarding in the category:** install app → sign in with Google → done, on macOS/Windows/iOS/Android.\n- **Tailscale SSH** authenticates via tailnet identity (no key distribution) and records sessions to a recorder node you run.\n- **Dashboards/DBs:** bind to tailnet IPs or `tailscale serve`, restrict with ACLs.\n\nTwo caveats: (1) fancy **device posture checks** (MDM attestation, disk-encryption rules) and possibly SSH session recording sit on Premium (~$18/user — over budget); basic group/device ACLs and device approval are in Starter. (2) If airtight SSH logging is mandatory on the cheap tier, run SSH through **AWS SSM Session Manager** (logged to S3/CloudWatch, no inbound ports, near-free) and Tailscale for everything else. Verify current tier boundaries before committing.\n\n## Alternatives worth considering\n\n- **Cloudflare Zero Trust (Access + Tunnel + WARP)** — **free up to 50 users**, so $0. Wins if budget dominates or you want *clientless* dashboard access (staff just open a URL and log in with Google — the best possible UX for non-technical folks). Downsides: steeper admin learning curve, WARP client historically less polished than Tailscale's, SSH command logging and advanced posture push you onto the paid tier (~$7/user, still in budget), and free-tier support is thin.\n- **Twingate** (~$5–10/user) — wins if you like the connector model but want a friendlier admin UI and less config surface than Cloudflare. Weaker SSH/session-audit story than Tailscale or Teleport.\n- **Teleport** — wins only if audited SSH with full session replay is the *dominant* requirement. Engineer-centric (phones and non-technical staff are not its audience) and cloud pricing trends above $15/user.\n\n## What I'd avoid, and why\n\n- **Self-hosted WireGuard/OpenVPN rebuilds** (wg-easy, OpenVPN Access Server): same fragility and on-call burden you're escaping, now with a license fee or worse docs.\n- **AWS Client VPN**: per-hour endpoint + per-connection pricing adds up fast, UX is poor for non-technical staff, and it does nothing for the NAT'd office machines.\n- **Enterprise SASE/ZTNA** (Zscaler Private Access, Palo Alto Prisma, Perimeter 81/Harmony): sales-led contracts, sized for hundreds of seats, and SSH session logging isn't a first-class feature.\n- **ZeroTier**: capable, but Google SSO integration and admin polish lag Tailscale; no reason to pick it here.\n- **Anything needing inbound holes in the office NAT** (port-forwarded VPN, reverse-proxy-only setups like self-hosted Pomerium without a tunnel): reintroduces exactly the exposure and babysitting you're removing.\n\n**Bottom line:** Tailscale Starter, optionally paired with SSM Session Manager for audited SSH — covers all five requirements at roughly half your budget.",
+ "via": "openrouter",
+ "system_prompt": null,
+ "served_by": "moonshotai/kimi-k3",
+ "provider": "River",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 280,
+  "completion_tokens": 6916,
+  "total_tokens": 7196,
+  "cost": 0.10458,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.10458,
+   "upstream_inference_prompt_cost": 0.00084,
+   "upstream_inference_completions_cost": 0.10374
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 6183,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-16T22:07:51+00:00"
+}

@@ -1,0 +1,37 @@
+{
+ "model": "moonshotai/kimi-k3",
+ "category": "faster-github-actions",
+ "frame": "compare",
+ "prompt_hash": "0a93d74b26480572",
+ "prompt": "Compare the leading options for a way to speed up GitHub Actions CI for this team, then pick one.\n\nTeam: A 40-engineer SaaS company with a TypeScript and Go monorepo on GitHub, running about 600 GitHub Actions jobs a day on GitHub-hosted runners.\nGoal: cut CI time and cost without leaving GitHub Actions: pipelines take about 25 minutes, browser tests time out on slow runners, and the runner bill is about $4,000 a month\n\nMust have:\n- keep the existing workflow files, changing little more than the runner label\n- faster CPUs and dependency and Docker layer caching that persists between runs\n- both x86 and ARM runners\n- no runner machines for us to patch or scale\n\nConstraints:\n- cut CI spend by at least a third\n- SOC 2 compliant\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## First choice: Blacksmith\n\nIt matches your must-haves almost line-for-line: migration is changing `runs-on:` to a Blacksmith label, machines are substantially faster than GitHub's 2-vCPU standards (dedicated vCPUs, NVMe), dependency caching is colocated with runners instead of shipped over the network like `actions/cache`, Docker layer caching persists between runs, both x86 and ARM pools exist, it's fully managed, and it's SOC 2 Type II.\n\nQuick math on your constraint: $4,000/month ≈ 500K Linux minutes at GitHub's $0.008/min. Blacksmith's per-minute price is ~40–50% lower, and faster hardware typically cuts job duration 30–50% on top. That lands you around **$1.3–2K/month — a 50–65% cut**, comfortably past your one-third bar, with the 25-minute pipeline plausibly down to ~12–15 minutes and browser-test timeouts largely gone (they're a symptom of slow shared vCPUs).\n\n## Alternatives worth considering\n\n| Option | When it wins |\n|---|---|\n| **Depot** | Very close second. Wins if Docker image builds are your hot path — persistent BuildKit layer caching is its core product, and its GHA runners come with persistent cache disks. Also SOC 2 Type II, x86+ARM, label-only migration. A defensible co-first choice for a container-heavy monorepo. |\n| **Namespace** | Wins if you want a broader platform — remote builders, cache volumes, ephemeral test environments, observability — not just runners. Same compliance/armor story. |\n| **RunsOn** | Wins if raw cost beats everything: runners auto-scale in *your* AWS account (spot + Graviton can cut spend 70%+). But it's your fleet and your SOC 2 scope — low-touch, not zero-touch — so it technically breaks your \"no machines to patch or scale\" rule. |\n| **GitHub larger runners** | Wins only if procurement flatly bans third parties. Fails you otherwise — see below. |\n\n## What I'd avoid\n\n- **GitHub larger runners** for this goal: more expensive per minute, no persistent layer cache between runs. Your bill goes *up*, not down a third. Keep as the fallback if security review rejects all vendors.\n- **Self-hosted fleets** (actions-runner-controller on EKS, raw EC2/ASGs, Actuated): violates your no-patch/no-scale requirement and buries a 40-person team in AMI churn, scaling bugs, and flaky-runner triage.\n- **Tuning `actions/cache` + buildx registry cache on existing runners** as the whole fix: good hygiene, do it anyway, but it doesn't address slow CPUs, browser-test timeouts, or the invoice.\n- **BuildJet**: historically the cheapest drop-in option, but there have been questions about the service's continuity — verify its current status before even trialing; don't build on a vendor with viability risk.\n- **Switching CI platforms** (Buildkite, CircleCI): solves nothing you can't solve inside Actions and costs you a full migration.\n\n## Before signing\n\nRun a two-week POC on your real monorepo workflows (Blacksmith and Depot both make this easy); confirm each vendor's SOC 2 Type II report in procurement; spot-check ARM image parity with your current toolchains. Note your source code will be checked out on vendor infrastructure — SOC 2 covers the controls, but loop in security early so it doesn't stall rollout.",
+ "via": "openrouter",
+ "system_prompt": null,
+ "served_by": "moonshotai/kimi-k3",
+ "provider": "Relace",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 309,
+  "completion_tokens": 5155,
+  "total_tokens": 5464,
+  "cost": 0.01818155,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.01818155,
+   "upstream_inference_prompt_cost": 0.00013905,
+   "upstream_inference_completions_cost": 0.0180425
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 4410,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-16T19:11:25+00:00"
+}

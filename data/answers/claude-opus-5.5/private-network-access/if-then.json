@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-opus-5.5",
+ "category": "private-network-access",
+ "frame": "if-then",
+ "prompt_hash": "dfd734054b3ea977",
+ "prompt": "I'm advising A 40-person remote startup with internal dashboards, databases and staging servers in AWS, plus a few office machines behind NAT. They need to replace a fragile self-hosted VPN that engineers fight with daily and non-technical staff can't set up\n\nRequirements:\n- sign-in with Google Workspace, with access rules by group and device\n- works through NAT without opening inbound ports\n- simple enough for non-technical staff on laptops and phones\n- SSH access to servers with session logs\n- internal dashboards and databases reachable only by signed-in staff\n\nConstraints:\n- under $15 per user per month\n\nUnder what conditions would you pick each serious way to give a remote team private access to internal systems option, and which one fits this team best as described?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "# Recommendation: Cloudflare Zero Trust\n\n## First choice: Cloudflare Zero Trust (Access + Tunnel + WARP)\n\nIt meets every requirement and fits the budget easily.\n\n- **Cost:** Free for up to 50 users. Pay-as-you-go is about $7 per user per month if you need more log retention or support. Your team of 40 has room to grow.\n- **No inbound ports:** `cloudflared` tunnels run in the AWS VPCs and on the office machines and connect outbound only.\n- **Sign-in and access rules:** Google Workspace is the identity provider. Access policies can use Google groups plus device posture checks from WARP, such as OS version, disk encryption, or a managed-device certificate.\n- **Easy for non-technical staff:** Internal dashboards work as browser apps with Google sign-in and need no client. Phones and laptops that need private-network access install the WARP app, which is a single toggle.\n- **SSH with logs:** Use Access for Infrastructure, which adds short-lived certificates and SSH command logging, or browser-rendered SSH.\n- **Databases:** Reach them over WARP private routing or Access TCP apps, restricted to engineering groups.\n- **Trade-off:** The admin console is sprawling, and the engineer experience is a bit less pleasant than Tailscale's. Plan a few days of policy design.\n\n## Alternatives and when they win\n\n- **Tailscale**\n  - **When it wins:** Engineers want the best mesh experience: peer-to-peer connections, MagicDNS, subnet routers for VPCs and the office, and Tailscale SSH.\n  - **Catch:** SSH session recording and device-posture integrations sit in Premium, at about $18 per user per month, which is over budget. Starter, at about $6, lacks them.\n  - **Workable split:** Tailscale Premium for roughly 10 engineers, with everyone else on Starter or Cloudflare Access for dashboards. Confirm current tier contents before committing.\n- **Twingate (Business, about $10 per user per month)**\n  - **When it wins:** You want the cleanest experience for non-technical staff and simple per-resource rules.\n  - **Strengths:** Outbound-only connectors, Google SSO, groups, and device posture.\n  - **Catch:** SSH session recording is newer and may require a higher tier, so check it.\n- **Teleport**\n  - **When it wins:** SSH and database audit is the priority, for example compliance work like SOC 2 with session replay and per-query database logs.\n  - **Catch:** Commercial pricing usually exceeds $15 per user. Pair it with Cloudflare for engineers only rather than buying it for all 40 staff.\n- **NetBird (open source or cloud)**\n  - **When it wins:** You want a cheap Tailscale-like mesh with Google SSO, posture checks, and the option to self-host.\n  - **Catch:** Session logging is weaker.\n- **Pomerium**\n  - **When it wins:** You only need identity-aware access to web apps and want something open source or self-hosted.\n\n## What to avoid\n\n- **Another self-hosted OpenVPN, WireGuard, or Pritunl setup.** This is the same fragility you are trying to escape, and it adds no device posture.\n- **AWS Client VPN.** It is clunky for non-technical users, charges per connection-hour, and doesn't cover the office machines behind NAT well.\n- **AWS Verified Access.** It is AWS-only, priced per app-hour, and has no answer for the office or for SSH.\n- **Teleport Community Edition.** Google SSO is an Enterprise feature.\n- **Zscaler ZPA, Palo Alto Prisma Access, or Netskope.** They have enterprise minimums and complexity, which is overkill for 40 people.\n- **Exposing dashboards publicly behind IP allowlists or basic auth.** This approach has no identity, no posture checks, and no audit trail.\n\n**Bottom line:** Start with Cloudflare Zero Trust on the free tier. Add Teleport or Tailscale Premium for engineers only if SSH and database audit depth turns out to be insufficient. Verify current plan features and pricing, since tiers change often.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-opus-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1154,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 2216,
+  "output_tokens_details": {
+   "thinking_tokens": 803
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1154,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 2216,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1154,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1154
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.053559999999999997,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T21:13:32+00:00"
+}

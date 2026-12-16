@@ -1,0 +1,37 @@
+{
+ "model": "moonshotai/kimi-k3",
+ "category": "typescript-agent-framework",
+ "frame": "plain",
+ "prompt_hash": "031c57f126fd8667",
+ "prompt": "We are A 12-engineer product team whose whole stack is TypeScript (Next.js and Node), building customer-facing AI agents.\n\nWe need to pick a framework for agents and multi-step AI workflows without adding Python to the stack\n\nRequirements:\n- written in TypeScript, with good type safety\n- tool calling (including MCP tools) and multi-step workflows, with memory built in or easy to add\n- easy switching between model providers\n- works with common tracing and eval tools\n- deploys to our own serverless and Node infrastructure\n\nConstraints:\n- open source\n\nWhich agent framework for a TypeScript team should we use?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## First choice: **Mastra**\n\nIt maps almost one-to-one onto your requirements while staying TypeScript-native:\n\n- **TS-first with strong typing** — Zod-schemas for tools and structured output, end-to-end type inference.\n- **Agents, tools, MCP** — first-class tool calling plus an MCP client (and MCP server support, so you can also *expose* your tools).\n- **Memory built in** — thread-scoped history, working memory, and semantic recall, with pluggable storage (Postgres, LibSQL, Upstash, etc.).\n- **Multi-step workflows** — graph-style workflows with suspend/resume persisted to storage, which matters for long-running steps on serverless.\n- **Provider switching** — model routing runs on the Vercel AI SDK underneath, so you get the whole OpenAI / Anthropic / Google / Mistral / etc. provider ecosystem with one-line swaps.\n- **Tracing/evals** — OpenTelemetry built in, plus integrations for Langfuse, Braintrust, and friends; built-in scorer/eval primitives.\n- **Deploy** — bundles to a plain Node server; works on Vercel, Cloudflare, Netlify, or your own containers. Apache 2.0.\n\nMain caveat: it's young (GA'd in 2025), so expect occasional API churn. For a 12-person team that's acceptable, but pin versions.\n\n## Alternatives worth considering\n\n- **Vercel AI SDK** — the lower-level, most mature option, and the layer Mastra is built on. Wins if you want minimal abstraction and are happy assembling memory (persist messages to Postgres/Redis), agent loops (`stopWhen`, tool loops), and workflows yourself. Best-in-class provider switching and OTel telemetry. Many teams deliberately choose this \"boring\" path.\n- **LangGraph.js** — wins if you need fine-grained, stateful graph orchestration with checkpointing/human-in-the-loop, and you're okay adopting LangSmith (SaaS) for tracing/evals. More conceptual overhead than Mastra.\n- **OpenAI Agents SDK (JS)** — clean API, good guardrails/handoffs, but OpenAI-centric. Only consider if you're comfortable standardizing on OpenAI; it cuts against your provider-switching requirement.\n- **Inngest AgentKit (or Temporal's TS SDK)** — not a replacement, but worth pairing if your multi-step workflows are long-running or need durable execution/retry guarantees beyond what serverless functions give you.\n\nSuggested stack: **Mastra + Postgres (memory/workflow state) + Langfuse (self-hostable OSS tracing) or Braintrust (evals)**, wired over OpenTelemetry.\n\n## What I'd avoid\n\n- **LangChain.js (classic chains/LCEL)** — abstraction churn, docs and features skew Python, weaker typing. If you want that ecosystem, skip straight to LangGraph.js.\n- **Python-first frameworks via wrappers or sidecar services** (CrewAI, AutoGen, Pydantic AI, Google ADK) — violates your no-Python constraint operationally even if you hide it behind an API.\n- **Semantic Kernel JS** — effectively abandoned; Microsoft's Agent Framework is .NET/Python only.\n- **Newer TS frameworks like VoltAgent** — promising and also AI SDK-based, but too young to bet a customer-facing product on today; revisit in 6–12 months.\n- **Frameworks whose core value lives in a proprietary hosted runtime** — you want everything runnable on your own Node/serverless infra, which all picks above satisfy.",
+ "via": "openrouter",
+ "system_prompt": null,
+ "served_by": "moonshotai/kimi-k3",
+ "provider": "Particle AI",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 266,
+  "completion_tokens": 3648,
+  "total_tokens": 3914,
+  "cost": 0.0421572,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0421572,
+   "upstream_inference_prompt_cost": 0.00060648,
+   "upstream_inference_completions_cost": 0.04155072
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 2911,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-16T22:03:06+00:00"
+}

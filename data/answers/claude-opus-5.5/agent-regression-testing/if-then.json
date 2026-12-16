@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-opus-5.5",
+ "category": "agent-regression-testing",
+ "frame": "if-then",
+ "prompt_hash": "708fe10c3f05dac0",
+ "prompt": "I'm advising A six-person AI team running a customer-support agent in production for a B2B SaaS company. They need to stop prompt edits and model upgrades from quietly breaking the agent, which has happened three times this quarter\n\nRequirements:\n- save failing production conversations as reusable test cases\n- run the test suite in CI on every change and block merges that score worse\n- compare models and prompt versions side by side on the same cases\n- LLM-as-judge scoring plus human review\n- SDKs for TypeScript and Python\n\nConstraints:\n- hosted, SOC 2 compliant\n- under $2,000 a month\n\nUnder what conditions would you pick each serious tool to catch regressions in an AI agent before shipping option, and which one fits this team best as described?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "# Recommendation: Braintrust first, LangSmith if they use LangChain\n\n## First choice: **Braintrust**\n\nBraintrust meets every requirement out of the box:\n\n- **Failures to test cases:** You can add a production trace to a dataset in one click, so every failure becomes a regression case.\n- **CI gating:** The `braintrust eval` command and the GitHub Action run experiments on each PR. They post score deltas against the baseline, and you can fail the check when scores drop.\n- **Side-by-side comparison:** The playground and experiment diff views compare prompts and models on the same dataset, row by row.\n- **Scoring:** It supports LLM-as-judge scorers (via the open-source `autoevals` library) plus human review queues and annotation.\n- **SDKs:** First-class TypeScript and Python.\n- **Compliance and cost:** SOC 2 Type II. The Pro tier, plus some usage overage, should fit comfortably under $2k/month for six people. Confirm the current pricing.\n\nThis team's core problem is silent regressions from prompt and model changes. Braintrust is built around experiments compared to a baseline, which is exactly that workflow.\n\n## Alternatives and when they win\n\n- **LangSmith:** Pick this if the agent is already built on LangChain or LangGraph. Tracing comes nearly free, and datasets from traces, pairwise comparison, annotation queues, and CI evals are all solid. It is SOC 2 Type II and TS/Python. Per-seat plus trace pricing fits the budget at six seats if trace volume is moderate. It is weaker if they aren't on LangChain.\n- **Langfuse (Cloud):** Pick this if they want open source and the option to self-host later, or if tracing and cost observability matter as much as evals. It is SOC 2 Type II, cheap, and has good TS/Python SDKs. The downside is that CI merge-blocking requires more of your own scripting, since experiments are less opinionated.\n- **Promptfoo, alongside one of the above:** Pick this for a lightweight, config-driven CI gate and red-teaming. It is excellent in GitHub Actions, but it is not a full hosted production-to-dataset and human-review platform on its own. Note that OpenAI acquired it in 2026, so check that you're comfortable with a model vendor owning your model-comparison tool.\n\n## What to avoid\n\n- **Humanloop:** It was sunset after Anthropic acquired the team in 2025. Don't start there.\n- **Generic APM LLM add-ons (Datadog, New Relic LLM observability):** They are good for monitoring but weak at dataset curation and blocking merges in CI.\n- **Enterprise-first platforms (Galileo, Arize AX, Patronus):** They are capable, but enterprise contracts often exceed $2k/month and add sales friction a six-person team doesn't need.\n- **Rolling your own** (pytest plus judge prompts plus spreadsheets): It works until you need human review and side-by-side diffs, which is now.\n\n## Caveat that matters more than the tool\n\nThe tool won't stop \"quietly breaking\" on its own. They need to:\n\n- Gate on specific scorers with thresholds, not a single average.\n- Run multiple trials or use a tolerance band, because LLM-judge scores are noisy and you don't want flaky blocks.\n- Calibrate the judge against human labels before trusting it as a merge gate.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-opus-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1155,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 1719,
+  "output_tokens_details": {
+   "thinking_tokens": 587
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1155,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 1719,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1155,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1155
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.043628,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T21:12:34+00:00"
+}

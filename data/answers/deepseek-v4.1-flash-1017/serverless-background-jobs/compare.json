@@ -1,0 +1,37 @@
+{
+ "model": "deepseek/deepseek-v4.1-flash-1017",
+ "category": "serverless-background-jobs",
+ "frame": "compare",
+ "prompt_hash": "4426ae895d1f9a7f",
+ "prompt": "Compare the leading options for a background job and workflow platform for a serverless app for this team, then pick one.\n\nTeam: A 10-engineer SaaS company with a TypeScript app on serverless hosting, adding AI document-processing pipelines with many steps.\nGoal: run background jobs and multi-step pipelines reliably without running queue or worker infrastructure\n\nMust have:\n- steps that retry on their own and resume after a crash without repeating finished work\n- jobs that run for up to 30 minutes, plus scheduled jobs and fan-out\n- per-customer concurrency limits so one large customer can't starve the rest\n- a view of every run, with replay of failed runs\n- TypeScript-first SDK\n\nConstraints:\n- no queues, brokers or worker servers for us to operate\n- under $500 a month\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: Inngest.** I’d pick **Inngest** for this team.\n\nWhy it fits:\n- **TypeScript-first durable functions** with `step.run`-style memoization: completed steps are not repeated after a crash/retry.\n- **Automatic step retries**, scheduled/cron functions, event fan-out, and long-running workflow orchestration.\n- **Per-customer concurrency** via concurrency keys, e.g. limit by `customerId`.\n- **Run history + replay** for failed runs.\n- Fully managed: no queues, brokers, or workers to operate.\n- Likely fits **under $500/mo** at moderate volume, but price is execution/step-based—estimate your document-pipeline step count. A 30-minute pipeline should be modeled as multiple steps, each within your serverless timeout; don’t rely on one 30-minute serverless invocation.\n\n**Main alternatives worth considering**\n- **Trigger.dev** — close second. Strong TypeScript SDK, managed long-running tasks, schedules, concurrency, and run observability. It wins if you want one managed long-running task/worker model rather than event-driven step orchestration, or if a single 30-minute compute task is the core requirement. Verify replay/resume semantics against your exact failure cases.\n- **Temporal Cloud** — best-in-class durable workflow engine, but you still run Workers. It wins only if you accept worker infrastructure; that violates your constraint here.\n- **AWS Step Functions** — wins if you’re AWS-native, low-volume, and okay with ASL/JSON/CDK rather than a TS-first SDK. Standard workflows handle long runs/retries/schedules, but per-customer concurrency and many-step state-transition costs are awkward for AI document pipelines.\n- **Cloudflare Workflows** — worth a look only if you’re already all-in on Cloudflare and can build per-customer concurrency around it. Less turnkey for this requirement set.\n- **Upstash Workflow / QStash** — budget serverless option; wins at low volume if you can tolerate less polished workflow observability/replay and build around QStash flow control.\n\n**What I’d avoid**\n- **Temporal self-hosted, Hatchet, BullMQ+Redis, SQS+Lambda workers** — these require worker/queue infrastructure or add ops you explicitly don’t want.\n- **DIY DB+cron+Lambda orchestration** — you’ll rebuild retries, memoization, replay, and per-key concurrency badly.\n- **AWS Step Functions for high-volume, many-step AI pipelines** — not TS-first, and cost/complexity grow with every step and per-customer concurrency need.\n- **Beta/immature workflow products for the core pipeline** — reliability and replay semantics are too important here.\n\nBottom line: **Use Inngest as the default.** Evaluate **Trigger.dev** only if you need managed long-running single-task execution; avoid anything that makes you operate workers or a queue.",
+ "via": "openrouter",
+ "system_prompt": null,
+ "served_by": "deepseek/deepseek-v4.1-flash-1017",
+ "provider": "Sail Research",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 250,
+  "completion_tokens": 5371,
+  "total_tokens": 5621,
+  "cost": 0.0016338,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0016338,
+   "upstream_inference_prompt_cost": 2.25e-05,
+   "upstream_inference_completions_cost": 0.0016113
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 4742,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-16T18:58:27+00:00"
+}

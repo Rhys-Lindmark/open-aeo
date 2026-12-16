@@ -1,0 +1,37 @@
+{
+ "model": "z-ai/glm-5.4",
+ "category": "website-to-llm-content",
+ "frame": "tradeoffs",
+ "prompt_hash": "bb1f5602c73eb263",
+ "prompt": "Walk me through the tradeoffs and risks first, then recommend a API that crawls customer websites and extracts the main text for an AI knowledge base.\n\nContext: A seven-person startup building AI support agents, which onboards each new customer by ingesting that customer's help center, docs and storefront.\nGoal: reliably turn very different customer websites into clean text for its knowledge base, after an in-house scraper kept breaking on new sites\n\nRequirements:\n- crawl a whole site from one starting URL, including pages that need JavaScript to render\n- main page text as markdown, without menus, footers and cookie banners\n- scheduled re-crawls that pick up changed pages\n- an API and SDKs for Python and TypeScript\n- respects robots.txt\n\nConstraints:\n- under $1,000 a month for about 2 million pages\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## Tradeoffs and risks first\n\n**Budget anchor:** $1,000 for 2M pages = a hard ceiling of **$0.50 per 1,000 pages**. That rules out premium per-page vendors immediately.\n\n- **Extraction is heuristic.** \"Main content only\" is Readability-style guesswork everywhere. Most pages come out clean; docs with code tabs, accordions, or odd SPA layouts sometimes lose content or keep boilerplate. No vendor fully solves this — plan for sampling-based QA and a per-site CSS-selector escape hatch.\n- **JS rendering is the expensive path** (10–50x the cost and latency of a plain fetch). Prefer vendors that try static fetch first and only spin up a browser when needed.\n- **Recrawls can double or triple your page count.** Check whether change detection (sitemap `lastmod`, content hashing) exists and whether unchanged pages are billed. Your 2M budget must include re-crawls, not just onboarding.\n- **Crawl scope is a cost risk.** One customer's faceted storefront can turn a 50k-page crawl into millions of URLs. You need include/exclude URL patterns, depth limits, and page caps — and to set them per customer.\n- **robots.txt cuts both ways.** Good vendors respect it by default, but some *customers' own sites* disallow crawlers. Get contractual authorization from customers during onboarding, or some sites silently won't ingest.\n- **Lock-in via output quirks.** Markdown formatting differences become part of your pipeline. Store raw HTML alongside the markdown so you can re-extract without paying to recrawl.\n\n## First choice: Firecrawl\n\nThe closest match to your requirement list, line by line: crawl from a single starting URL (sitemap + link discovery), automatic JS rendering, main-content-only markdown output, Python and TypeScript SDKs, robots.txt respected by default, and a re-scrape endpoint (scheduling itself is your cron job — a minor gap). It's purpose-built for LLM ingestion pipelines, which is exactly your use case.\n\nCaveat: at 2M pages/month you're in scale-tier territory. List pricing *appears* to land in the low hundreds of dollars per month at that volume, but plans and credit math change frequently — verify current pricing, and negotiate a volume plan before committing. If the math doesn't fit $1k, switch to the alternative below.\n\n## Alternatives, and when they win\n\n- **Apify — Website Content Crawler actor.** Wins on cost at volume (pay-per-compute is typically the cheapest managed option at 2M pages) and has **built-in recurring schedules**, which Firecrawl lacks. The tradeoff is plumbing: actor configuration, dataset handling, more glue code. Choose it if Firecrawl's credit math breaks your budget or you want native scheduling.\n- **Jina Reader (crawl endpoint).** Cheapest per page and decent markdown, but thinner crawl controls and rate limits make it shaky as a primary pipeline at 2M pages/month. Fine for low-volume customers or as a fallback extractor.\n- **Self-hosted Crawl4AI (open source).** Near-zero per-page cost, good markdown output — but you'd be back to operating headless-browser infrastructure, which is the exact problem you're paying to escape. Revisit only if crawler costs start rivaling an engineer's salary.\n\n## What I'd avoid, and why\n\n- **Scraping-infrastructure APIs — ScraperAPI, ScrapingBee, ZenRows, Bright Data Web Unlocker, Oxylabs.** They solve proxies and rendering, not crawling or main-content extraction. You'd rebuild the crawl/orchestration layer that already keeps breaking on your team.\n- **Zyte API and Diffbot.** Excellent extraction quality, but per-page pricing at 2M pages runs to many multiples of $1k/month.\n- **Rebuilding in-house on Crawlee or Scrapy + Playwright.** Same maintenance trap as your current scraper; you're a seven-person team.\n\n**Bottom line:** Start with Firecrawl, verify the 2M-page pricing this week, and keep Apify's Website Content Crawler as the plan B if cost or built-in scheduling becomes the deciding factor.",
+ "via": "openrouter",
+ "system_prompt": null,
+ "served_by": "z-ai/glm-5.4",
+ "provider": "Modal",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 233,
+  "completion_tokens": 6353,
+  "total_tokens": 6586,
+  "cost": 0.0282794,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0282794,
+   "upstream_inference_prompt_cost": 0.0003262,
+   "upstream_inference_completions_cost": 0.0279532
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 5471,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-16T22:01:58+00:00"
+}

@@ -1,0 +1,37 @@
+{
+ "model": "z-ai/glm-5.4",
+ "category": "faster-github-actions",
+ "frame": "if-then",
+ "prompt_hash": "6efaab22203ab6be",
+ "prompt": "I'm advising A 40-engineer SaaS company with a TypeScript and Go monorepo on GitHub, running about 600 GitHub Actions jobs a day on GitHub-hosted runners. They need to cut CI time and cost without leaving GitHub Actions: pipelines take about 25 minutes, browser tests time out on slow runners, and the runner bill is about $4,000 a month\n\nRequirements:\n- keep our existing GitHub Actions workflows with only minimal changes\n- noticeably faster machines than GitHub's standard runners\n- caching that makes repeat runs faster, including Docker builds\n- both x86 and ARM runners\n- no runner machines for us to patch or scale\n\nConstraints:\n- cut CI spend by at least a third\n- SOC 2 compliant\n\nUnder what conditions would you pick each serious way to speed up GitHub Actions CI option, and which one fits this team best as described?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## First choice: a managed third‑party runner provider — BuildJet — plus Depot for Docker builds\n\nThis is the only category that satisfies every requirement at once: drop-in (change `runs-on` labels, nothing else), much faster hardware (fixes the browser-test timeouts), fast caching including Docker layers, x86 and arm64, and zero machines for you to patch. BuildJet specifically: Linux x86 + arm64 (and macOS), published SOC 2 Type II, per-minute rates advertised ~30–40% below GitHub, per-second billing (helps with 600 short jobs/day), plus a faster drop-in replacement cache for `actions/cache`.\n\nWhy it clears the budget: ~$4k/mo ≈ 500k Linux minutes at $0.008/min. A 30–40% lower rate compounded with 30–50% fewer minutes (2–4x faster CPUs + cache hits on pnpm/Docker layers) typically lands the bill around $1.6–2.2k — comfortably past the one-third cut. Validate with a 1–2 week pilot on 10–20% of jobs, measured as cost per green pipeline.\n\n## When each serious option wins\n\n- **BuildJet** — the default here: need x86 + arm64 today, SOC 2, drop-in labels, minimal change. Pair with **Depot** (drop-in for `docker/build-push-action`) for persistent multi-arch Docker layer caching — Depot builds amd64 and arm64 natively in parallel and is SOC 2 Type II.\n- **Blacksmith** — the strongest head-to-head rival. Choose it if its arm64 support checks out in current docs and it wins your pilot: bare-metal runners marketed at 2–3x speed with a \"never time out\" focus and heavily optimized caching (including Docker layers) — exactly your Playwright pain. Both providers are usage-based, so a bake-off costs almost nothing.\n- **GitHub larger runners (4–64 vCPU; GitHub's arm64 hosted runners still maturing for private repos)** — choose only if you can't onboard a new vendor for compliance reasons, or for a small burst tier (GPU/macOS). They fix the timeouts but price scales with cores, so the bill stays flat or rises — they fail the 33% cut as a sole fix.\n- **Nx Cloud or Turborepo remote cache** — choose when redundant TS builds/tests across hundreds of daily jobs are the real bottleneck and you're willing to restructure pipelines around a monorepo tool. Big long-term win, but more change than \"minimal\" permits right now.\n- **Bazel remote cache/execution (BuildBuddy, EngFlow)** — only with a deep migration appetite and a dedicated platform team. Not this team.\n\n## What I'd avoid, and why\n\n- **Self-hosted runners** (Actions Runner Controller on EKS/GKE with Karpenter, spot/Graviton fleets) — cheapest raw minutes possible, but you own patching and scaling, which you've explicitly ruled out — and unpatched runners become *your* SOC 2 liability instead of your vendor's.\n- **Namespace** — formerly the performance leader in this category, but it announced it is discontinuing its CI runner product; don't build on it (verify status if evaluating).\n- **GitHub larger runners as the whole answer** — faster, not cheaper.\n- **QEMU-based multi-arch Docker builds on GitHub's standard runners** — the slow path you're probably on now; Depot or native arm64 runners replaces it.\n\n## SOC 2 note\n\nSOC 2 isn't inherited — it's a vendor-management exercise: obtain the current Type II report (confirm scope covers the runner service, not just the corporate entity), review subprocessors, sign a DPA, and review the GitHub App permissions you grant. BuildJet, Blacksmith, and Depot all publish SOC 2 Type II reports; confirm dates/scope before routing source code.\n\n**Bottom line:** pilot BuildJet vs. Blacksmith for one week (label swap only), add Depot if container builds stay a top minute-consumer, and turn on the free wins in parallel — `concurrency: cancel-in-progress`, path filters/affected-only jobs, `timeout-minutes`, and sharded Playwright on 8–16 vCPU machines. That combination gets you faster pipelines and a bill near half of $4k without leaving GitHub Actions.",
+ "via": "openrouter",
+ "system_prompt": null,
+ "served_by": "z-ai/glm-5.4",
+ "provider": "Modal",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 243,
+  "completion_tokens": 11171,
+  "total_tokens": 11414,
+  "cost": 0.0494926,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0494926,
+   "upstream_inference_prompt_cost": 0.0003402,
+   "upstream_inference_completions_cost": 0.0491524
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 10252,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-16T22:46:27+00:00"
+}

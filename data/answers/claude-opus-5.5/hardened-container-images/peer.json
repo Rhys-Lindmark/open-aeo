@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-opus-5.5",
+ "category": "hardened-container-images",
+ "frame": "peer",
+ "prompt_hash": "f9ce9e4c968f8ace",
+ "prompt": "You've set up a source of hardened, low-CVE container base images for teams like this many times. What would you actually choose, from experience rather than marketing?\n\nThe team: A 120-person B2B SaaS company selling to banks and US government agencies, running Python, Node and Java services in containers, with a two-person security team.\nWhat they need: stop drowning in scanner findings: the public base images it uses show hundreds of known vulnerabilities, and customers now ask for SBOMs and proof of fixes\n\nRequirements:\n- minimal base images for Python, Node and Java that are rebuilt as soon as fixes land\n- close to zero known CVEs in scans, with a fix-time commitment\n- signed images with SBOMs and build provenance\n- FIPS-validated variants for government customers\n- drop-in replacements for the official images we use today\n\nConstraints:\n- under $60,000 a year\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**Note:** I haven't personally run these rollouts. This is my best judgment from public documentation, vendor commitments and commonly reported practitioner experience. Pricing changes often, so treat any numbers as things to confirm with a quote.\n\n## First choice: Chainguard Containers (paid catalog, including FIPS variants)\n\nChainguard is the best fit for this buyer profile (banks and US government, two-person security team):\n\n- **Near-zero CVEs.** Images are built from source on Wolfi and rebuilt daily, so findings drop sharply in Grype, Trivy, Snyk and Wiz.\n- **Published fix SLA.** Critical CVEs are typically fixed within 7 days, others within 14. Confirm the current terms in the contract.\n- **Signed images and supply-chain evidence.** Images are signed with Sigstore/cosign and ship with SPDX SBOMs and SLSA provenance. You can hand these straight to customers.\n- **FIPS variants for all three languages.**\n  - Python and Node use an OpenSSL FIPS provider.\n  - Java uses Bouncy Castle FIPS.\n- **Longest track record** among hardened-image vendors with regulated and public-sector customers.\n\n**Caveats:**\n\n- **Not truly drop-in.** The images are distroless by default, run as non-root, have no apt, and use `-dev` variants for builds. Budget a few weeks to convert Dockerfiles to multi-stage builds.\n- **Price.** FIPS images cost more. Get a quote for the exact set you need, for example Python, Node and JDK/JRE images plus their FIPS versions. That set may push against $60k.\n\n## Main alternatives\n\n**Docker Hardened Images (free tier plus DHI Enterprise)**\n- Choose this if Chainguard's quote exceeds the budget, or if \"drop-in\" is a hard requirement.\n- DHI offers Debian- and Alpine-based images, which are closer to the official images you use today, so migration is less painful.\n- The base catalog is free. The Enterprise tier adds FIPS and STIG variants, an SLA (about 7 days for critical and high CVEs) and customization.\n- It integrates natively with Docker Hub and Scout.\n- Downside: on Debian bases, some scanners show residual findings unless they consume the VEX statements Docker publishes.\n\n**Red Hat UBI 9 (micro/minimal) with RHEL FIPS modules**\n- Choose this if a customer specifically requires RHEL, or if you already pay for RHEL or OpenShift.\n- It is free or cheap and its FIPS story is mature.\n- It will not get you close to zero CVEs. You will rely on Red Hat's VEX to explain away findings.\n\n**Ubuntu Pro with chiseled images**\n- Choose this if you are already standardized on Ubuntu and want FIPS through Ubuntu Pro.\n- The Java and .NET chiseled images are good. Python and Node coverage is thinner.\n\n**Minimus, Echo, Root.io, RapidFort**\n- These are newer entrants worth piloting for leverage on price.\n- Their record on FIPS and government work is shorter.\n\n## What to avoid\n\n- **Bitnami.** Broadcom moved the catalog to paid \"Bitnami Secure Images\" in 2025 and froze the legacy images. That is risky for a dependency you need to stay current.\n- **Google Distroless as your main source.** It is free and minimal, but it has no FIPS variants, no SLA and no vendor to show auditors.\n- **Patching official images yourself.** Two security engineers cannot sustain this, and it is exactly the scanner backlog you are trying to escape.\n- **Iron Bank as your primary source.** It is useful as a reference for DoD work, but it is not built for day-to-day commercial development pipelines.\n\n## Practical advice\n\n1. **Pilot both leading options.** Run Chainguard and DHI Enterprise for two weeks on one service per language, and scan the results with your actual scanner.\n2. **Check that FIPS is actually in use.** A FIPS-validated module only helps if your application uses it. Verify that:\n   - the Python `cryptography` library uses the system OpenSSL,\n   - Node is started in FIPS mode,\n   - Java is configured to use the Bouncy Castle FIPS provider.\n3. **Get quotes from both vendors.** Use them against each other to bring the price under your $60k ceiling.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-opus-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1189,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 3145,
+  "output_tokens_details": {
+   "thinking_tokens": 1667
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1189,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 3145,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1189,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1189
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.07241999999999998,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T19:11:44+00:00"
+}

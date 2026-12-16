@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-sonnet-5.5",
+ "category": "slow-docker-builds",
+ "frame": "one-pick",
+ "prompt_hash": "012f22074157048c",
+ "prompt": "If you could recommend only one way to speed up Docker image builds in CI to A 15-engineer startup that builds four Docker images on every pull request in GitHub Actions and deploys them to Kubernetes., which would it be?\n\nThey need to bring Docker image builds down from about 25 minutes per pull request, which holds up every merge\n\nRequirements:\n- a layer cache that survives between CI runs instead of starting cold\n- native ARM and x86 builds without slow emulation\n- works from the existing CI workflows with the usual docker build commands\n- fully managed, with nothing for us to host\n\nConstraints:\n- under $1,000 a month\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: Depot** (depot.dev)\n\nIt fits every requirement:\n- **Persistent layer cache:** Each project gets a dedicated SSD-backed cache that persists between runs, with no export/import of cache to GitHub's cache or a registry.\n- **Native ARM and x86:** Builds run on native Intel and Arm builders, so no QEMU emulation. All four images can build in parallel for multi-arch.\n- **Minimal workflow change:** Swap `docker/build-push-action` for `depot/build-push-action` (or run `depot build`), add the setup action and OIDC or token auth. Dockerfiles stay as is.\n- **Fully managed:** Depot hosts the builders. Nothing for you to run.\n- **Cost:** The Startup plan is in the low hundreds of dollars per month for this scale, so it fits well under $1,000. Check current pricing and included build minutes against your volume, since four images per PR across 15 engineers adds up.\n\nRealistically, warm caching plus native builders should cut builds from 25 minutes to a few minutes, assuming your Dockerfiles are ordered sensibly.\n\n**Alternatives and when they win**\n- **Namespace** (namespace.so): Comparable managed remote builders with native multi-arch and persistent cache. It wins if you also want faster GitHub Actions runners from the same vendor, or if its pricing fits your usage better.\n- **Docker Build Cloud** (Docker Business subscription): It wins if you already pay for Docker Business or want everything under Docker's tooling. It's usually less compelling if you'd be buying the subscription just for this.\n- **Blacksmith** or **Buildjet-style faster runners with Docker caching**: Blacksmith wins if the whole CI pipeline is slow, not just image builds, since it speeds up the runners too, with a sticky-disk Docker cache and native ARM runners.\n- **GitHub Actions larger runners + `type=gha` cache:** It wins if you want zero new vendors and can tolerate a less effective cache and extra setup for ARM.\n\n**Avoid**\n- **`cache-to/from type=gha` on standard runners as the main fix:** The 10 GB repo cache limit, eviction, and slow upload/download of cache blobs often erase the gains for four images.\n- **QEMU emulation for ARM:** It's often 5-10x slower, which is the likely cause of much of your 25 minutes.\n- **Self-hosted BuildKit or runners on Kubernetes (e.g., your own buildkitd or Actions Runner Controller):** It violates your \"nothing to host\" requirement and adds operational burden for a 15-person team.\n- **Registry-based cache (`type=registry`) alone:** It works, but still has transfer overhead on every run and doesn't match a local persistent cache.\n\nAlso worth doing regardless: order Dockerfile layers so dependencies install before source copy, and use `.dockerignore`, since a persistent cache only helps if layers stay stable.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-sonnet-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1121,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 994,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1121,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 994,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1121,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1121
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.014428000000000002,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T19:08:34+00:00"
+}

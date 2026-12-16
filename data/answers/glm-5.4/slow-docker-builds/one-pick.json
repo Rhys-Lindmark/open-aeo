@@ -1,0 +1,37 @@
+{
+ "model": "z-ai/glm-5.4",
+ "category": "slow-docker-builds",
+ "frame": "one-pick",
+ "prompt_hash": "012f22074157048c",
+ "prompt": "If you could recommend only one way to speed up Docker image builds in CI to A 15-engineer startup that builds four Docker images on every pull request in GitHub Actions and deploys them to Kubernetes., which would it be?\n\nThey need to bring Docker image builds down from about 25 minutes per pull request, which holds up every merge\n\nRequirements:\n- a layer cache that survives between CI runs instead of starting cold\n- native ARM and x86 builds without slow emulation\n- works from the existing CI workflows with the usual docker build commands\n- fully managed, with nothing for us to host\n\nConstraints:\n- under $1,000 a month\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## First choice: Depot\n\n[Depot](https://depot.dev) is the closest match to every requirement at once:\n\n- **Persistent cache:** builds run on managed builders that keep layer caches warm across CI runs — not just cache-from/export-to round trips, but actual retained cache on the machines.\n- **Native multi-arch:** real AMD64 and ARM64 hardware — no QEMU. This alone typically cuts multi-arch builds by 5–10x.\n- **Drop-in CI:** keep your Dockerfiles and workflows; `depot build` mirrors the `docker buildx` CLI, and there's a GitHub Action for auth. A swap of one build command per image.\n- **Fully managed SaaS**, with GitHub Actions native integration.\n- **Cost:** free tier plus paid plans with usage-based minutes. At your volume (4 images × ~10–15 PRs/day), expect roughly $100–400/month — comfortably under budget.\n\nRealistic outcome: warm PR builds drop from 25 minutes to roughly 2–5 minutes.\n\n## Main alternative: Docker Build Cloud\n\n[Docker Build Cloud](https://www.docker.com/products/build-cloud/) checks the same boxes: shared managed builders with persistent cache, native ARM/AMD (no emulation), and it plugs into existing workflows via `docker buildx` with the cloud driver — no Dockerfile changes.\n\n**When it wins over Depot:** if you already pay for Docker subscriptions (it bundles included build minutes) or want a single vendor for Docker Hub + builds. Either product solves your problem; Depot tends to win on CI ergonomics and build observability.\n\n## Worth considering in narrower cases\n\n- **GitHub-native DIY:** arm64 larger runners + a matrix strategy (per-arch jobs merged with `buildx imagetools`) + `cache-to/from=registry` on GHCR. Wins only if adding zero new vendors matters more than speed — it's more workflow surgery, and the 10 GB GitHub Actions cache limit plus cache-restore network cost make cold-ish builds recurring.\n- **Earthly (+ managed Satellites):** if you want caching beyond images (test suites, compile steps), it's powerful — but it means adopting Earthfiles, which is a bigger change than your requirements call for.\n\n## What to avoid here\n\n- **QEMU multi-arch (`docker/setup-qemu-action`)**: almost certainly the root cause of your 25 minutes. Emulated ARM builds are 10–20x slower than native. Don't optimize around this; eliminate it.\n- **Self-hosted BuildKit or runners** (buildkitd on your EKS cluster, ad-hoc ARM runners, Actuated): violates your \"nothing to host\" constraint, and a 15-person startup shouldn't be on call for build infrastructure.\n- **GitHub Actions cache (`type=gha`) as your primary layer cache:** 10 GB per-repo cap, aggressive eviction, and frequent cold builds. Fine for npm/pip caches, not for image layers.\n- **Just buying bigger runners:** more CPU doesn't fix emulation or cold caches — the two things actually eating your time.\n\n**Bottom line:** start with Depot; use Docker Build Cloud if Docker-bundle pricing suits you better. Both should get PR builds under five minutes within a day of setup.",
+ "via": "openrouter",
+ "system_prompt": null,
+ "served_by": "z-ai/glm-5.4",
+ "provider": "Modal",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 197,
+  "completion_tokens": 3399,
+  "total_tokens": 3596,
+  "cost": 0.0152314,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0152314,
+   "upstream_inference_prompt_cost": 0.0002758,
+   "upstream_inference_completions_cost": 0.0149556
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 2722,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-16T22:09:44+00:00"
+}

@@ -1,0 +1,37 @@
+{
+ "model": "mistralai/mistral-large-4-0",
+ "category": "private-network-access",
+ "frame": "one-pick",
+ "prompt_hash": "ae7f46ba7733f68a",
+ "prompt": "If you could recommend only one way to give a remote team private access to internal systems to A 40-person remote startup with internal dashboards, databases and staging servers in AWS, plus a few office machines behind NAT., which would it be?\n\nThey need to replace a fragile self-hosted VPN that engineers fight with daily and non-technical staff can't set up\n\nRequirements:\n- sign-in with Google Workspace, with access rules by group and device\n- works through NAT without opening inbound ports\n- simple enough for non-technical staff on laptops and phones\n- SSH access to servers with session logs\n- internal dashboards and databases reachable only by signed-in staff\n\nConstraints:\n- under $15 per user per month\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: Cloudflare Zero Trust (Cloudflare One)**\nSpecifically: **Cloudflare Tunnel** (`cloudflared`) + **Cloudflare Access** + **WARP client** + **Cloudflare Gateway**.\n\nIt is **free for up to 50 users** (your 40 fit), and the paid tier is **$7/user/month**—well under your $15 cap. It meets every requirement:\n\n*   **Google Workspace SSO + group/device rules**: Add Google Workspace as an IdP; map Google Groups to Access policies. Enforce device posture (WARP enrolled, OS version, disk encryption) via Gateway.\n*   **NAT-friendly, no inbound ports**: `cloudflared` makes outbound-only HTTPS connections from AWS and the office to Cloudflare’s edge. Nothing to open on the firewall.\n*   **Simple for non-tech staff**: Deploy the **WARP** app (macOS/Windows/Linux/iOS/Android) via Google Workspace MDM or a simple installer. Phones get the same policy enforcement; SSH can be done from a mobile browser via Access.\n*   **SSH with session logs**: Use Cloudflare Zero Trust **SSH** (browser-based or `cloudflared access ssh`) with **session recording** streamed to the dashboard/Logpush.\n*   **Dashboards & databases locked down**: Create Access applications for internal HTTP dashboards and private hostnames for TCP services (Postgres, MySQL, Redis, etc.) routed through the Tunnel. Only signed-in, policy-compliant users can reach them.\n\n---\n\n### Main alternatives (and when they win)\n\n| Product | Price | When it wins |\n|---------|-------|--------------|\n| **Twingate** | $10/user/mo (Team, annual) | If you want the simplest possible mesh ZTNA and **do not strictly need SSH session recording** (Twingate provides network access to port 22 but does not record keystrokes). Google Workspace groups, device posture, and NAT-friendly Connectors are solid. |\n| **Tailscale** | Business $18/user/mo (over budget); Personal Pro $6/user lacks Google group sync | Best-in-class mesh UX and ACLs, but the Business plan needed for Workspace group sync exceeds $15. Only choose if you can get a startup discount or relax the group-sync requirement. |\n| **Teleport (Gravitational)** | Self-hosted free; Cloud ~$15+/user | The gold standard for **SSH/DB/K8s session recording**. Use it if infrastructure access logging is the absolute top priority and you can self-host the Community Edition or accept a higher per-user cost. |\n| **NetBird** | ~$4/user/mo | Open-source, cheap mesh VPN with Google Workspace SSO. Wins on price and self-hosting flexibility, but lacks native SSH session recording and polished device-posture controls. |\n\n---\n\n### What to avoid for this situation\n\n*   **Self-hosted OpenVPN / WireGuard / IPsec gateways** – Require inbound ports (or fragile NAT traversal), painful client setup for non-engineers, and offer no app-level access control or SSH session logs. You are already trying to escape this.\n*   **AWS Client VPN** – Only covers the VPC; does not reach office machines behind NAT easily, requires certificate management, and gives network-level access only (no SSH session recording).\n*   **Headscale (self-hosted Tailscale control plane)** – Better than OpenVPN but still a self-hosted system to patch and monitor; does not eliminate the operational burden you are trying to shed.\n*   **Google BeyondCorp Enterprise** – Often bundled with Workspace Enterprise Plus (>$20/user), browser-centric, and weaker for non-HTTP internal services and SSH logging.\n*   **Consumer/business VPNs (NordLayer, Surfshark Business, etc.)** – Lack SSO group-based policies, device posture, and any SSH session recording.\n\n**Bottom line:** Start with **Cloudflare Zero Trust**. If you hit 50+ users and need the paid tier, you are still at $7/user. Add Teleport only later if Cloudflare’s SSH logging proves insufficient for compliance.",
+ "via": "openrouter",
+ "system_prompt": null,
+ "served_by": "mistralai/mistral-large-4-0",
+ "provider": "Mistral",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 217,
+  "completion_tokens": 7774,
+  "total_tokens": 7991,
+  "cost": 0.0164773,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0164773,
+   "upstream_inference_prompt_cost": 0.0001519,
+   "upstream_inference_completions_cost": 0.0163254
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 6903,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-16T22:37:12+00:00"
+}

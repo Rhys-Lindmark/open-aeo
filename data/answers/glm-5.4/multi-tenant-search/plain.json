@@ -1,0 +1,37 @@
+{
+ "model": "z-ai/glm-5.4",
+ "category": "multi-tenant-search",
+ "frame": "plain",
+ "prompt_hash": "53449a790c730c24",
+ "prompt": "We are A SaaS company with 60,000 customer workspaces and about 2 billion documents, adding AI search and retrieval to its product.\n\nWe need to run vector and keyword search for every workspace at a reasonable cost, even though most workspaces are idle on a given day\n\nRequirements:\n- hybrid vector and full-text search\n- strict data isolation between workspaces, across tens of thousands of workspaces\n- cost that stays low for idle workspaces\n- under 50 ms median latency for active workspaces\n- fully managed\n\nConstraints:\n- under $15,000 a month\n\nWhich vector and full-text search engine for a large multi-tenant SaaS should we use?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## First choice: Turbopuffer\n\nIt's built for exactly this shape of problem — object-storage-first architecture where you pay for storage plus queries, not provisioned RAM per tenant.\n\n- **Idle economics:** data sits in object storage (cheap), compute is stateless and spun up per query. An idle workspace costs ~nothing beyond its stored bytes.\n- **Multi-tenancy at your scale:** namespaces are the designed isolation unit — they're explicitly built for tens of thousands to millions of tenants, with per-namespace querying and keys.\n- **Hybrid:** native vector search plus BM25-style full-text, queryable and fused together.\n- **Latency:** p50 is typically 20–50 ms for warm namespaces; active workspaces stay cached. p99 has cold-read tail from object storage — acceptable given your requirement is median for *active* workspaces.\n- **Cost sanity check:** 2B docs chunk to roughly 4–8B vectors. With 768-d vectors quantized to int8/binary plus full-text postings, expect ~6–10 TB → a few hundred dollars/month in storage, plus query-driven compute. Realistic total: low single-digit $k/month, comfortably under $15k.\n\nTrade-offs: younger vendor, proprietary API (no self-host escape hatch), simpler lexical/analyzer features than Elasticsearch-class engines.\n\n## Alternatives worth considering\n\n- **Pinecone (serverless)** — the more established, \"boring\" serverless pick. Namespaces per workspace scale fine; hybrid works via dense + sparse (BM25-style) vectors in a single query. Wins if vendor maturity and minimal operational risk matter most. Hybrid requires more plumbing (sparse embeddings at ingest).\n- **Zilliz Cloud Serverless (managed Milvus)** — native hybrid (BM25 + dense with RRF/weighted rerankers), tenant isolation via partition keys, consumption pricing. Wins if you want open-source alignment or a self-hosted escape path.\n- **Weaviate Cloud** — the best *native* multi-tenancy design (per-tenant shards, idle tenants can be offloaded) plus clean built-in hybrid. But it's provisioned nodes; at ~6B vectors expect ~$10–20k/month. Wins only if your budget stretches or your vector count is much smaller than assumed.\n- **Elasticsearch on Elastic Cloud** — best if you already run Elastic or need serious lexical features (analyzers, aggregations): knn + BM25 + RRF in one engine, document-level security for tenants. But 2B docs with replicas lands at or above $15k, and index-per-tenant is impossible at 60k — you'd share indexes with tenant filters/DLS.\n\n## What I'd avoid, and why\n\n- **OpenSearch / OpenSearch Serverless** — OCU minimums and unpredictable spend; hybrid-at-2B-docs cost blows the budget.\n- **Azure AI Search** — good hybrid API, but partition/replica pricing at 2B docs is well over $15k.\n- **Algolia / Typesense / Meilisearch** — memory- or per-record-priced; 2B documents puts them out of budget or out of scale.\n- **Vertex AI Vector Search** — no native full-text; you'd be gluing two systems.\n- **pgvector on a single large Postgres** — row-level security is a great isolation story, but 4–8B vectors mean painful HNSW builds/maintenance and storage ops. (Per-tenant Postgres à la Neon is interesting only with far fewer tenants.)\n\n## Two implementation notes\n\n1. **\"Strict\" isolation at 60k tenants is enforced-logical, not physical** — no vendor gives per-tenant infrastructure at that count. Use the engine's partition unit (namespace/partition key), inject the tenant ID server-side from the authenticated session — never from the client — and run cross-tenant leakage tests in CI.\n2. **Budget control:** quantize vectors (int8/binary with rescoring), use 768–1024 dims, and keep embedding generation costs separate — that's a pipeline cost, not a search-engine cost.",
+ "via": "openrouter",
+ "system_prompt": null,
+ "served_by": "z-ai/glm-5.4",
+ "provider": "Friendli",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 205,
+  "completion_tokens": 7600,
+  "total_tokens": 7805,
+  "cost": 0.033727,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.033727,
+   "upstream_inference_prompt_cost": 0.000287,
+   "upstream_inference_completions_cost": 0.03344
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 6862,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-16T21:59:39+00:00"
+}

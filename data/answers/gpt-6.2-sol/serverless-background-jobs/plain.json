@@ -1,0 +1,23 @@
+{
+ "model": "openai/gpt-6.2-sol",
+ "category": "serverless-background-jobs",
+ "frame": "plain",
+ "prompt_hash": "40739c5577b7fac2",
+ "prompt": "We are A 10-engineer SaaS company with a TypeScript app on serverless hosting, adding AI document-processing pipelines with many steps.\n\nWe need to run background jobs and multi-step pipelines reliably without running queue or worker infrastructure\n\nRequirements:\n- steps that retry on their own and resume after a crash without repeating finished work\n- jobs that run for up to 30 minutes, plus scheduled jobs and fan-out\n- per-customer concurrency limits so one large customer can't starve the rest\n- a view of every run, with replay of failed runs\n- TypeScript-first SDK\n\nConstraints:\n- no queues, brokers or worker servers for us to operate\n- under $500 a month\n\nWhich background job and workflow platform for a serverless app should we use?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**Use Trigger.dev Cloud.** It’s the best fit for a small TypeScript team that wants managed execution as well as managed orchestration. Your jobs run on Trigger.dev rather than inside your serverless request handlers, so a 30-minute document job doesn’t depend on your app host’s timeout. It supports schedules, fan-out, per-customer concurrency through keyed queues, and a dashboard for inspecting and replaying runs. You configure the queues; you don’t operate them.\n\n**Make each retryable stage a separate task.** Don’t put the entire pipeline in one task and expect a crash to resume at the last line. Use stable idempotency keys and persist stage outputs so a crash or replay doesn’t repeat completed work or duplicate external side effects. Load-test with one noisy tenant: a per-tenant cap prevents one customer from taking every slot, but isn’t a strict fairness guarantee.\n\n| Alternative | When it wins |\n|---|---|\n| **Inngest Cloud** | Choose it if most stages fit within your existing serverless host’s invocation limit. Its durable steps, keyed concurrency, and event-driven fan-out are a good fit. A workflow can span 30 minutes; a single step still needs a runtime that can execute it. |\n| **AWS Step Functions Standard** | Choose it if you’re already on AWS and want native AWS integrations. It handles durable orchestration and fan-out, but per-customer limits take more plumbing, and a 30-minute compute step needs something other than Lambda. |\n\n**Avoid** BullMQ with Redis or a homegrown SQS-and-worker setup: both leave you owning infrastructure or orchestration you explicitly don’t want. I’d also skip Temporal Cloud here: it manages the orchestration service, but you still deploy and operate workers.\n\n**Budget gate:** Before committing, run a representative batch on Trigger.dev and project monthly compute, fan-out, and retries. Without job volume and resource sizes, there’s no reliable way to promise the $500 ceiling.",
+ "via": "codex",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "gpt-6.2-sol",
+ "provider": "OpenAI (ChatGPT subscription via Codex CLI)",
+ "finish_reason": "stop",
+ "usage": {
+  "input_tokens": 691,
+  "cached_input_tokens": 0,
+  "cache_write_input_tokens": 0,
+  "output_tokens": 460,
+  "reasoning_output_tokens": 46,
+  "cost": 0.0,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T19:28:03+00:00"
+}

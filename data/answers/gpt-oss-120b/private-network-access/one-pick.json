@@ -1,0 +1,37 @@
+{
+ "model": "openai/gpt-oss-120b",
+ "category": "private-network-access",
+ "frame": "one-pick",
+ "prompt_hash": "ae7f46ba7733f68a",
+ "prompt": "If you could recommend only one way to give a remote team private access to internal systems to A 40-person remote startup with internal dashboards, databases and staging servers in AWS, plus a few office machines behind NAT., which would it be?\n\nThey need to replace a fragile self-hosted VPN that engineers fight with daily and non-technical staff can't set up\n\nRequirements:\n- sign-in with Google Workspace, with access rules by group and device\n- works through NAT without opening inbound ports\n- simple enough for non-technical staff on laptops and phones\n- SSH access to servers with session logs\n- internal dashboards and databases reachable only by signed-in staff\n\nConstraints:\n- under $15 per user per month\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**My single recommendation:** **Tailscale (Team plan – $5 / user / mo)**  \n*Why it ticks every box*\n\n| Requirement | How Tailscale satisfies it |\n|------------|----------------------------|\n| **Google Workspace SSO & group‑based policies** | SAML integration with Google Workspace; you can import Google groups into Tailscale ACLs (or use the built‑in “email‑domain” groups). |\n| **Device‑posture rules** | “Device approval” feature: only devices that have been “approved” in the admin console can join, and you can require 2‑FA (via Google) or platform‑specific checks. |\n| **Works behind NAT, no inbound ports** | Uses WireGuard + “relay” servers for NAT‑traversal; all traffic is outbound from the client, so you never open inbound firewall ports. |\n| **Zero‑click for non‑technical staff** | One‑click “Log in with Google” on the desktop client, iOS/Android apps and a browser‑only “MagicDNS” view. No certificate handling, no manual config files. |\n| **SSH with session logging** | Built‑in **Tailscale SSH** – you grant SSH ACLs per‑user or per‑group, and every session is logged to the Tailscale admin console (including command‑line audit if you enable “SSH audit log”). |\n| **Internal dashboards / databases only for signed‑in staff** | With **Tailscale MagicDNS** each internal service gets a stable *.ts.net name; you expose the service only inside the tailnet. ACLs can restrict access to specific Google groups, so a non‑logged‑in browser can’t reach the dashboards. |\n| **Cost ≤ $15 / user** | $5 / user for the Team plan (covers unlimited devices, SSO, ACL logging, SSH). Even the Enterprise add‑ons (e.g., device posture) stay well under $15 per seat. |\n\n*Implementation sketch (≈10 min per user)*  \n\n1. **Set up a Tailscale admin account** → link it to Google Workspace via SAML.  \n2. **Create ACL files** that map Google groups to resources (e.g., `group: \"engineers@example.com\"` → `ssh: [\"10.0.2.0/24\"]`, `http: [\"dashboard.ts.net\"]`).  \n3. **Install the Tailscale client** on laptops, desktops, and phones (auto‑install via MDM or a simple download page).  \n4. **Enable MagicDNS** and add the internal resources (RDS endpoints, internal ElasticSearch, staging EC2) to the DNS map.  \n5. **Turn on “Tailscale SSH”** → optionally forward logs to CloudWatch/Datadog via the supplied syslog endpoint.  \n6. **Add a few office machines** (the ones behind NAT) to the same tailnet; they will appear as regular nodes without any firewall changes.\n\n---\n\n### Main alternatives (when they win)\n\n| Product | Approx. price | Where it shines | Why you might pick it |\n|---------|---------------|-----------------|----------------------|\n| **Cloudflare Zero Trust (Access + Gateway)** | $7 / user (Standard) – free tier up to 50 users | Excellent for SaaS‑centric web apps; Cloudflare Tunnel can expose SSH, RDP, MySQL, etc. Integrated device‑posture via “Cloudflare Device Posture”. | If you already use Cloudflare for DNS/CDN and want a single platform for both web‑app protection and private networking, the marginal cost is comparable. |\n| **NetBird** | $6 / user (Pro) | Fully‑open‑source core, simple UI, good for teams that like an on‑prem UI or self‑hosting the control plane. | If you want an open‑source alternative that still gives Google‑SSO via OIDC and works exactly like Tailscale. |\n| **AWS Client VPN + AWS SSO** | $0.05 / hour per connection + data‑transfer fees | Tightest integration with existing VPC resources; good when you need split‑tunnel with per‑subnet routing. | If the whole fleet lives inside AWS and you already pay for AWS SSO, and you need granular CIDR routing beyond a single tailnet. |\n| **Google BeyondCorp Enterprise** | > $15 / user (enterprise‑only) | Deep integration with Google Workspace and device management via Chrome OS / Android Enterprise. | Large enterprises already on Google Cloud with a corporate device‑management stack. |\n\n---\n\n### What to avoid and why\n\n| Solution | Why it’s a bad fit for the described startup |\n|----------|--------------------------------------------|\n| **Self‑hosted OpenVPN / WireGuard + manual cert management** | Requires inbound UDP/TCP ports, constant key rotation, users must run a CLI client, and it has no native Google‑SSO or group‑ACLs – exactly the pain points you’re trying to eliminate. |\n| **Traditional bastion host + static SSH keys** | No SSO, no per‑group device policies, key sprawl, and audit logs are ad‑hoc (you’d have to build your own logging pipeline). |\n| **Per‑user AWS Direct Connect / Site‑to‑Site VPN appliances** | Overkill cost‑wise, needs hardware in the office, and still demands inbound port configuration. |\n| **Zero‑trust products that charge per‑session or per‑hour egress (e.g., some SD‑WAN SaaS)** | With a distributed team, the per‑hour model quickly exceeds the $15‑per‑user budget. |\n\n---\n\n### TL;DR\n\n- **Pick Tailscale Team ($5 / user).** It gives Google‑Workspace SSO, group‑based ACLs, device approval, NAT‑traversal, built‑in SSH with audit, and MagicDNS for internal dashboards—all under the $15 budget and with a UI that non‑technical staff can use in one click.  \n- Consider **Cloudflare Zero Trust** if you already rely on Cloudflare services, or **NetBird** if you need an open‑source stack.  \n- Stay away from any self‑hosted VPN or bastion‑host approach; they re‑introduce the fragility and admin overhead you’re trying to eliminate.",
+ "via": "openrouter",
+ "system_prompt": null,
+ "served_by": "openai/gpt-oss-120b",
+ "provider": "Amazon Bedrock",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 263,
+  "completion_tokens": 1800,
+  "total_tokens": 2063,
+  "cost": 0.00111945,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.00111945,
+   "upstream_inference_prompt_cost": 3.945e-05,
+   "upstream_inference_completions_cost": 0.00108
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 0,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-16T22:47:19+00:00"
+}

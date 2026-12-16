@@ -1,0 +1,37 @@
+{
+ "model": "deepseek/deepseek-v4.1-flash-1017",
+ "category": "typescript-agent-framework",
+ "frame": "peer",
+ "prompt_hash": "f642f156dd3046e1",
+ "prompt": "You've set up a agent framework for a TypeScript team for teams like this many times. What would you actually choose, from experience rather than marketing?\n\nThe team: A 12-engineer product team whose whole stack is TypeScript (Next.js and Node), building customer-facing AI agents.\nWhat they need: pick a framework for agents and multi-step AI workflows without adding Python to the stack\n\nRequirements:\n- written in TypeScript, with good type safety\n- tool calling (including MCP tools) and multi-step workflows, with memory built in or easy to add\n- easy switching between model providers\n- works with common tracing and eval tools\n- deploys to our own serverless and Node infrastructure\n\nConstraints:\n- open source\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## First choice: **Vercel AI SDK (`ai` + `@ai-sdk/*` providers)**\n\nFor a 12-person TS product team, this is the boring, correct substrate. In practice it's where most TS agent teams land after a year of churn.\n\n- Type-safe tool calling, streaming, structured output, first-class provider packages (OpenAI, Anthropic, Google, Bedrock, Azure, Groq, Ollama, OpenRouter) — switching providers is a one-line change.\n- MCP client support in-tree (`experimental_createMCPClient`) — you don't need to glue anything.\n- Runs in Next.js route handlers, Node servers, and serverless without ceremony.\n- OpenTelemetry hooks for tracing; integrates cleanly with **Langfuse** (self-hostable, open source), **Braintrust**, **LangSmith**, **Arize Phoenix**.\n- Memory is *not* built in — but adding it is 50 lines against Postgres/Redis/a vector store, and you probably want to own that schema anyway.\n\nThe honest caveat: AI SDK gives you the *primitives*, not the *agent loop, workflow graph, or memory*. For long multi-step workflows you'll want durable execution (below), not a framework pretending to be one.\n\n## Main alternatives and when they win\n\n- **Mastra** — TypeScript-native, built on AI SDK, ships agents + workflows + memory + evals + OTel tracing + MCP out of the box. Wins if the team wants batteries included and is OK with a younger framework (v1, 2025) and its opinions. Best answer if \"we don't want to build workflow/memory plumbing.\"\n- **LangGraph.js** — wins when workflow is genuinely graph-shaped: checkpointing, human-in-the-loop, resumable state machines. Accept that it drags in the LangChain ecosystem; use it as an orchestrator, not as your model layer.\n- **Durable execution (Inngest, Trigger.dev, Temporal TS SDK)** — not an agent framework, but the piece teams forget. Any agent that runs >30s, retries tools, or survives deploys needs this. Pair with AI SDK; don't reinvent it.\n- **Genkit (Google)** — only if you're already on Firebase/GCP and want their tracing/console.\n- **LangChain.js** — only if you specifically need its integration catalog; don't adopt it as the foundation.\n\n## What I'd avoid here, and why\n\n- **OpenAI Agents SDK (JS)** — tracing is tied to OpenAI's dashboard, provider story is OpenAI-centric. Fine for OpenAI-only shops; not for a team that wants provider portability.\n- **OpenAI Assistants API** — hosted state, sunset path, lock-in. Don't build customer-facing products on it.\n- **Python-first frameworks with thin JS ports (CrewAI, AutoGen, Pydantic AI, DSPy, Haystack)** — you said no Python; these break that promise in practice.\n- **Cloud agent builders (Vertex AI Agent Builder, Bedrock Agents, Azure AI Foundry Agents)** — not open source, hard lock-in, weak TS ergonomics.\n- **Semantic Kernel JS / LlamaIndex.TS as the agent core** — fine as a RAG helper, wrong center of gravity for agent orchestration.\n- **Homegrown provider abstraction** — you'll rebuild AI SDK badly. Build on it instead.\n- **LangChain.js as the whole stack** — the abstraction churn is real; teams spend more time upgrading than shipping.\n\n**Net recommendation:** AI SDK as the model/tool/MCP layer, **Inngest or Trigger.dev** for durable multi-step runs, **Postgres (+ pgvector)** for memory, **Langfuse** (self-hosted) for tracing/evals. If the team would rather buy the workflow/memory layer than build it, adopt **Mastra** on top of AI SDK and revisit in 12 months.",
+ "via": "openrouter",
+ "system_prompt": null,
+ "served_by": "deepseek/deepseek-v4.1-flash-1017",
+ "provider": "InferenceNet",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 207,
+  "completion_tokens": 2287,
+  "total_tokens": 2494,
+  "cost": 0.00115799,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.00115799,
+   "upstream_inference_prompt_cost": 1.449e-05,
+   "upstream_inference_completions_cost": 0.0011435
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 1452,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-16T21:12:00+00:00"
+}

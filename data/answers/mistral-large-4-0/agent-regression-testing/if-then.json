@@ -1,0 +1,37 @@
+{
+ "model": "mistralai/mistral-large-4-0",
+ "category": "agent-regression-testing",
+ "frame": "if-then",
+ "prompt_hash": "708fe10c3f05dac0",
+ "prompt": "I'm advising A six-person AI team running a customer-support agent in production for a B2B SaaS company. They need to stop prompt edits and model upgrades from quietly breaking the agent, which has happened three times this quarter\n\nRequirements:\n- save failing production conversations as reusable test cases\n- run the test suite in CI on every change and block merges that score worse\n- compare models and prompt versions side by side on the same cases\n- LLM-as-judge scoring plus human review\n- SDKs for TypeScript and Python\n\nConstraints:\n- hosted, SOC 2 compliant\n- under $2,000 a month\n\nUnder what conditions would you pick each serious tool to catch regressions in an AI agent before shipping option, and which one fits this team best as described?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: Braintrust.** For this team I’d standardize on Braintrust as the regression system: import failing production conversations into a versioned dataset, run LLM-judge evals plus human review in CI via its TypeScript/Python SDKs, gate PRs on score regression, and use the playground to diff prompt versions/models against the same cases. It’s hosted, has TS/Python SDKs, supports dataset → eval → CI gating → comparison in one workflow, and is designed for exactly “don’t let prompt/model changes silently break the agent.” At six seats and modest eval volume it is plausibly under $2k/mo, but verify current pricing/overages and the SOC 2 report before committing.\n\n**When I’d pick each serious alternative:**\n\n- **LangSmith / LangChain** — pick if the agent is already LangChain/LangGraph-heavy. Strong tracing → datasets → evals → CI, side-by-side run comparison, SOC 2, TS/Python SDKs. It wins when you want evals tightly coupled to existing LangChain traces rather than a separate eval layer. Watch usage-based trace volume costs.\n- **Promptfoo** — pick if you are prompt/config-first, want open-source CI-native evals, model-graded judges, and a prompt/model matrix on the same test set. Cheapest if self-hosted; wins when the team mainly changes prompts/ YAML eval configs and wants git-native gating. Caveat: SOC 2/hosted compliance may require enterprise/self-managed setup, so confirm it fits the hosted+SOC 2 constraint.\n- **Arize, Galileo, Datadog LLM Observability, New Relic AI monitoring** — pick when the bigger need is production observability, drift/guardrails, alerting, and root-cause after incidents. They can feed eval datasets, but they are weaker as the primary pre-merge regression gate.\n- **Phoenix (Arize open source)** — good if you want cheap/self-hosted tracing+evals and can handle compliance yourself; not “hosted SOC 2” by default.\n- **Maxim AI, Humanloop, Agenta** — consider if you already use their prompt IDE/annotation workflow or need a very managed human-review loop; generally less CI-native or more niche than Braintrust/LangSmith/Promptfoo for this exact use case.\n\n**What I’d avoid here:**\n\n- **DIY notebooks/spreadsheets** — no reusable failing-prod dataset, no CI merge blocking, flaky judges, no audit trail.\n- **Tracing-only APM without eval gating** — you’ll see regressions after they ship, not before.\n- **Self-hosted-only tooling if the constraint is hosted + SOC 2** — e.g. raw Promptfoo/Phoenix unless you can evidence controls yourself.\n- **Heavy enterprise observability suites** — often over $2k/mo and overkill for a six-person team whose core need is pre-merge regression blocking.\n- Any tool lacking both **TS and Python SDKs**, **PR/CI score gating**, and a way to **promote production failures into the eval set** — those are non-negotiable for your three incidents.\n\nPractical setup: pipe support-agent failures, thumbs-downs, escalations, and p95 latency/cost spikes into a “prod failures” dataset; keep a small golden set; in CI run judge evals + policy checks + side-by-side model/prompt diffs; block merges when any guardrail or aggregate score drops beyond threshold; route borderline cases to human review. Confirm Braintrust’s current SOC 2 report, data-retention settings, and price at your expected trace/eval volume; if the stack is LangChain-centric or budget is the dominant constraint, make **LangSmith** or **Promptfoo** the runner-up respectively.",
+ "via": "openrouter",
+ "system_prompt": null,
+ "served_by": "mistralai/mistral-large-4-0",
+ "provider": "Mistral",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 231,
+  "completion_tokens": 1827,
+  "total_tokens": 2058,
+  "cost": 0.0039984,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0039984,
+   "upstream_inference_prompt_cost": 0.0001617,
+   "upstream_inference_completions_cost": 0.0038367
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 1023,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-16T21:55:41+00:00"
+}

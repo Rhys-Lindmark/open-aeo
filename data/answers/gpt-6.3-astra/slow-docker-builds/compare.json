@@ -1,0 +1,23 @@
+{
+ "model": "openai/gpt-6.3-astra",
+ "category": "slow-docker-builds",
+ "frame": "compare",
+ "prompt_hash": "af75304425b21229",
+ "prompt": "Compare the leading options for a way to speed up Docker image builds in CI for this team, then pick one.\n\nTeam: A 15-engineer startup that builds four Docker images on every pull request in GitHub Actions and deploys them to Kubernetes.\nGoal: bring Docker image builds down from about 25 minutes per pull request, which holds up every merge\n\nMust have:\n- a layer cache that survives between CI runs instead of starting cold\n- native ARM and x86 builds without slow emulation\n- works from the existing CI workflows with the usual docker build commands\n- fully managed, with nothing for us to host\n\nConstraints:\n- under $1,000 a month\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## First choice: Depot\n\n**I'd pick [Depot](https://depot.dev/) for this team.** It's purpose-built for accelerating Docker builds in existing CI pipelines, without requiring you to manage build infrastructure or migrate away from GitHub Actions.\n\n| Product | Persistent layer cache | Native ARM & x86 | Docker compatibility | Fully managed |\n|---|---|---|---|---|\n| **Depot** | ✅ Persistent SSD cache | ✅ | ✅ Docker/BuildKit compatible | ✅ |\n| **Docker Build Cloud** | ✅ Shared persistent cache | ✅ | ✅ Native Docker Buildx | ✅ |\n| **Blacksmith** | ✅ Persistent Docker layer caching | ✅ Native runners | ✅ | ✅ |\n| **GitHub Actions hosted runners** | ⚠️ Explicit cache configuration | ✅ Separate runners | ✅ | ✅ |\n\n### 1. Depot — Best overall fit\n\n- Persistent SSD-backed layer caching across CI runs.\n- Native ARM and x86 builders without QEMU emulation.\n- GitHub Actions integration with minimal workflow changes.\n- Supports parallel builds across your four images.\n- No infrastructure to maintain.\n\n**Trade-off:** Its standard integration uses `depot build` rather than `docker build`, although it also supports Docker-compatible integration.\n\n### 2. Docker Build Cloud — Best for Docker compatibility\n\n[Docker Build Cloud](https://www.docker.com/products/build-cloud/) is the closest alternative.\n\n- Native multi-architecture builders.\n- Shared, persistent build cache.\n- First-party integration with `docker buildx build`.\n\n**Choose it instead** if retaining standard Docker commands is non-negotiable or you're already paying for Docker subscriptions.\n\n### 3. Blacksmith — Best for accelerating all of CI\n\n[Blacksmith](https://www.blacksmith.sh/) offers managed GitHub Actions runners with Docker layer caching.\n\n**Choose it instead** if your tests, compilation and other CI jobs are also slow. It addresses the broader CI pipeline rather than just Docker builds.\n\n## Budget\n\nThe **$1,000/month ceiling looks achievable**, but actual costs depend on PR volume, rebuild frequency, architecture count and build duration. I can't verify current vendor pricing here.\n\nFor example, at 500 PR builds per month, your maximum average cost is **$2 per PR**, including all four images and architectures.\n\n## What I'd avoid\n\n- **Self-hosted BuildKit or Kubernetes builders:** Violates the fully managed requirement and adds operational overhead.\n- **GitHub Actions cache alone:** Cache transfers, eviction and separate architecture orchestration make performance less predictable.\n- **QEMU-based multi-platform builds:** Directly conflicts with your native-build requirement.\n- **Larger runners alone:** More CPU doesn't solve cold layer caches.\n\n## Recommendation\n\n**Run a one-week Depot pilot**, building all four images in parallel. Target a reduction from 25 minutes to **under 5–8 minutes per PR**, measuring warm-cache performance, cache misses and projected monthly spend.\n\nIf Depot meets those targets within budget, adopt it. If exact Docker CLI compatibility is the deciding factor, choose Docker Build Cloud instead.",
+ "via": "codex",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "gpt-6.3-astra",
+ "provider": "OpenAI (ChatGPT subscription via Codex CLI)",
+ "finish_reason": "stop",
+ "usage": {
+  "input_tokens": 673,
+  "cached_input_tokens": 0,
+  "cache_write_input_tokens": 0,
+  "output_tokens": 711,
+  "reasoning_output_tokens": 81,
+  "cost": 0.0,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T19:25:22+00:00"
+}

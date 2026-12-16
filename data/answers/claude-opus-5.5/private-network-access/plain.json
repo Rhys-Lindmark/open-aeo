@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-opus-5.5",
+ "category": "private-network-access",
+ "frame": "plain",
+ "prompt_hash": "f56f307b0febc025",
+ "prompt": "We are A 40-person remote startup with internal dashboards, databases and staging servers in AWS, plus a few office machines behind NAT.\n\nWe need to replace a fragile self-hosted VPN that engineers fight with daily and non-technical staff can't set up\n\nRequirements:\n- sign-in with Google Workspace, with access rules by group and device\n- works through NAT without opening inbound ports\n- simple enough for non-technical staff on laptops and phones\n- SSH access to servers with session logs\n- internal dashboards and databases reachable only by signed-in staff\n\nConstraints:\n- under $15 per user per month\n\nWhich way to give a remote team private access to internal systems should we use?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "# Recommendation: Cloudflare Zero Trust as first choice\n\n**First choice: Cloudflare Zero Trust (Access, Tunnel, and the WARP client)**\n\nIt meets every requirement, and at 40 people it is likely **free**. The free plan covers up to 50 users. Paid plans start around $7/user/month if you grow past that or need longer log retention.\n\n- **Google Workspace sign-in:** Native Google Workspace login. Access policies can use Google groups plus device posture checks from WARP (OS version, disk encryption, managed-device certificate, and so on).\n- **NAT with no inbound ports:** `cloudflared` tunnels connect outbound only. Run them in your AWS VPCs and on the office machines behind NAT.\n- **Non-technical staff:** Internal dashboards can be published as Access apps. Staff open a URL and sign in with Google, with no client to install. For databases and other private TCP services, staff install the WARP app (Mac, Windows, iOS, Android), which is a one-toggle setup you can push with MDM.\n- **SSH with session logs:** Cloudflare's Access for Infrastructure gives you identity-based SSH with short-lived certificates and command/session logging. Before committing, check which plan includes the log retention you need. Free-tier logs are short-lived, and exporting logs elsewhere (Logpush) may push you to a paid tier.\n\n**Optional complement:** For EC2 instances, **AWS Systems Manager Session Manager** gives you SSH-like access with full session logs to S3 or CloudWatch at almost no cost. It's a good fallback or audit layer.\n\n# Alternatives worth considering\n\n- **Tailscale.** This has the best experience for engineers: a mesh network with subnet routers in the VPC and on the office LAN, easy setup, and excellent reliability. It wins if engineers' daily experience matters most and you mostly need network-level access.\n  - The catch is budget. Session recording for Tailscale SSH, device posture integrations, and group sync are in **Premium (~$18/user/month)**, which is over your cap.\n  - Starter (~$6) plus AWS Session Manager for logged SSH is a workable cheaper combination.\n- **Twingate (Business, ~$10/user/month).** It has polished clients for non-technical staff, outbound-only connectors, Google SSO, group-based rules, and device posture checks. It wins if you want a pure \"private network access\" product with simpler admin than Cloudflare. Check how far its SSH auditing goes against your logging needs.\n- **Teleport.** This is the strongest option for SSH, database, and Kubernetes access with full session recording. Its paid tiers usually exceed your budget, though, and the free Community edition lacks Google SSO. Consider it only if your audit or compliance requirements get serious.\n\n# What to avoid\n\n- **Another self-hosted VPN (OpenVPN, plain WireGuard, Headscale, Pritunl).** This recreates the problem you're trying to escape: ops burden, weak per-app access rules, and painful onboarding.\n- **AWS Client VPN.** You pay per connection-hour plus endpoint fees, the client is clunky, it doesn't reach the office machines behind NAT, and it controls access at the network level only.\n- **Enterprise secure-access suites (Zscaler, Netskope, Palo Alto Prisma Access).** They are overkill and far over budget for 40 people.\n- **Exposing dashboards publicly behind basic auth or ngrok links.** There's no device posture checking, no group-based policy, and links leak.\n\nPrices and plan tiers change often, so verify current pricing before you buy.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-opus-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1139,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 2280,
+  "output_tokens_details": {
+   "thinking_tokens": 1063
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1139,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 2280,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1139,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1139
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.054720000000000005,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T21:16:13+00:00"
+}

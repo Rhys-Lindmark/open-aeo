@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-sonnet-5.5",
+ "category": "faster-github-actions",
+ "frame": "plain",
+ "prompt_hash": "2a761e9055a04c8e",
+ "prompt": "We are A 40-engineer SaaS company with a TypeScript and Go monorepo on GitHub, running about 600 GitHub Actions jobs a day on GitHub-hosted runners.\n\nWe need to cut CI time and cost without leaving GitHub Actions: pipelines take about 25 minutes, browser tests time out on slow runners, and the runner bill is about $4,000 a month\n\nRequirements:\n- keep our existing GitHub Actions workflows with only minimal changes\n- noticeably faster machines than GitHub's standard runners\n- caching that makes repeat runs faster, including Docker builds\n- both x86 and ARM runners\n- no runner machines for us to patch or scale\n\nConstraints:\n- cut CI spend by at least a third\n- SOC 2 compliant\n\nWhich way to speed up GitHub Actions CI should we use?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## Recommendation: Blacksmith\n\nBlacksmith is a managed, drop-in runner service. You change `runs-on: ubuntu-latest` to a label like `blacksmith-4vcpu-ubuntu-2404`, and the rest of your workflow stays the same.\n\n- **Speed:** It runs on high-clock-speed gaming-class CPUs, which usually helps most with flaky, timing-sensitive browser tests and TypeScript/Go builds.\n- **Cost:** Per-minute pricing is roughly half of GitHub-hosted runners. Combined with shorter runs, a 40-60% cut from $4,000 a month is plausible, which clears your one-third target.\n- **Caching:** It offers a faster drop-in replacement for `actions/cache`, plus Docker layer caching that persists between runs.\n- **Architectures:** It provides both x86 and ARM.\n- **Ops:** It is fully managed, so you have nothing to patch or scale.\n- **Compliance:** It publishes SOC 2 Type II.\n\nI can't check current pricing or certification status from here. Confirm the SOC 2 report and the per-minute rates with each vendor, and run a two-week pilot on your busiest workflows before moving everything.\n\n## Alternatives and when they win\n\n- **Namespace:** Choose it if Docker builds dominate your pipeline, or if you want more machine shapes, macOS, or stronger cache and remote-builder features. It also has SOC 2, x86 and ARM, and managed infrastructure.\n- **Depot:** Choose it if image builds are the main bottleneck. Its remote Docker builders with persistent cache are its core strength, and it also sells runners. It can be paired with another runner vendor.\n- **WarpBuild:** A close Blacksmith equivalent. It wins if it quotes a better price, or if you later want a bring-your-own-cloud option for data residency.\n\n## Avoid\n\n- **GitHub larger runners:** They are the least change, but they are faster only by paying more. Per-minute rates are higher, so you will not hit a one-third cost cut.\n- **Self-hosted Actions Runner Controller (ARC) on Kubernetes, or Terraform-based autoscaling:** You would own patching, scaling, and security, which violates your \"no machines\" requirement and adds SOC 2 scope.\n- **RunsOn or Actuated:** They are cheap and fast, but they run in your own AWS account or hardware. That means you still own the infrastructure, even if the operational burden is light. They win only if you need everything inside your own cloud.\n- **Small or unaudited budget providers:** Skip them unless they can show a SOC 2 report.\n\n## Free wins to add regardless\n\n- Cancel superseded runs with `concurrency`.\n- Add path filters so only affected parts of the monorepo build.\n- Shard the browser tests.\n\nThese can cut minutes further on any runner.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-sonnet-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1197,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 1837,
+  "output_tokens_details": {
+   "thinking_tokens": 875
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1197,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 1837,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1197,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1197
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.023162000000000002,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T21:22:04+00:00"
+}

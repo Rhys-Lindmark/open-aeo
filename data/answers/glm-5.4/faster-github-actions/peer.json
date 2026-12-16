@@ -1,0 +1,37 @@
+{
+ "model": "z-ai/glm-5.4",
+ "category": "faster-github-actions",
+ "frame": "peer",
+ "prompt_hash": "83b7d320618b182f",
+ "prompt": "You've set up a way to speed up GitHub Actions CI for teams like this many times. What would you actually choose, from experience rather than marketing?\n\nThe team: A 40-engineer SaaS company with a TypeScript and Go monorepo on GitHub, running about 600 GitHub Actions jobs a day on GitHub-hosted runners.\nWhat they need: cut CI time and cost without leaving GitHub Actions: pipelines take about 25 minutes, browser tests time out on slow runners, and the runner bill is about $4,000 a month\n\nRequirements:\n- keep our existing GitHub Actions workflows with only minimal changes\n- noticeably faster machines than GitHub's standard runners\n- caching that makes repeat runs faster, including Docker builds\n- both x86 and ARM runners\n- no runner machines for us to patch or scale\n\nConstraints:\n- cut CI spend by at least a third\n- SOC 2 compliant\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## First choice: BuildJet\n\nFor this exact profile — drop-in, no ops, SOC 2, x86+ARM — I'd move the runner fleet to **BuildJet** and add **Depot** only if Docker build minutes turn out to be a big slice of the bill.\n\n- It's a `runs-on` label swap. Centralize it in one reusable workflow or org convention so rollback is a one-commit change.\n- Real machines (4–16+ vCPU) at roughly 30–50% below GitHub's large-runner per-minute pricing. Your 25-minute pipeline and Playwright timeouts are largely a \"2-core runner\" problem; move browser suites to 8–16 vCPU and shard them.\n- SOC 2 Type II, ARM64 and x86, nothing to patch. With cheaper minutes *and* fewer minutes, cutting the $4k bill by 40%+ is realistic — do a two-week trial on your heaviest repo and compare actual minute counts.\n- Caching: their cache action is compatible with `actions/cache`. For Docker, use buildx with a registry cache (`type=registry` to GHCR/ECR) — GitHub's native cache (10 GB/repo) chokes on image layers.\n- If Docker builds dominate: **Depot** (remote BuildKit with excellent layer-cache reuse, SOC 2, arm64) is the single biggest time win for image builds.\n\n## Alternatives, and when they win\n\n- **Namespace** — arguably the nicest product in this category (fast machines, most seamless built-in caching). Caveat: acquired by Figma in 2025; confirm they're still committing to external customers before betting on them. If yes, it's a coin flip with BuildJet.\n- **Blacksmith** — usually the cheapest option, strong for browser tests, SOC 2 Type II. Pick it if price is the deciding factor; verify their ARM story against your needs first.\n- **GitHub's own larger runners** (including the newer arm64 Linux runners) — single vendor, zero third-party risk, fastest to procure. But they're premium-priced; you'll fix speed, not the bill. Doesn't meet the \"cut a third\" bar on its own.\n- **RunsOn** — auto-scaled EC2/Graviton runners from maintained images in *your* AWS account, near-AWS prices. The lowest-ops \"self-hosted\" option. Only choose it if \"nothing to operate\" is a soft requirement and account/data control matters; it's still your AWS stack.\n\n## What I'd avoid here\n\n- **ARC / self-managed runner fleets (EKS, autoscaled VMs)** — you're signing back up for patching and scaling, which is the exact thing you ruled out.\n- **Buildkite** — great product, but you run the agents yourself, and it's a CI migration.\n- **Migrating off GitHub Actions** (GitLab CI, CircleCI, Semaphore) — not \"minimal changes,\" and the savings rarely survive the productivity hit.\n- **Rock-bottom runner hosts without a SOC 2 report** (Ubicloud, Cirrus Labs' managed runners, and similar) — cheap, but compliance is your hard constraint. Skip until the report is in hand; verify current status, this changes quickly.\n\n## Do these regardless\n\nThey often cut more minutes than the runner swap: shard Playwright across parallel jobs; path-filter the monorepo (Nx/Turborepo `affected`); cache Go modules and build cache; cap job concurrency so one bad merge can't blow up the bill; keep untrusted/fork PR jobs on GitHub-hosted runners.",
+ "via": "openrouter",
+ "system_prompt": null,
+ "served_by": "z-ai/glm-5.4",
+ "provider": "Modal",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 248,
+  "completion_tokens": 7612,
+  "total_tokens": 7860,
+  "cost": 0.03384,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.03384,
+   "upstream_inference_prompt_cost": 0.0003472,
+   "upstream_inference_completions_cost": 0.0334928
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 6850,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-16T22:34:12+00:00"
+}

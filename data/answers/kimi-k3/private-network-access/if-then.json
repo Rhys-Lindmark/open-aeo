@@ -1,0 +1,37 @@
+{
+ "model": "moonshotai/kimi-k3",
+ "category": "private-network-access",
+ "frame": "if-then",
+ "prompt_hash": "dfd734054b3ea977",
+ "prompt": "I'm advising A 40-person remote startup with internal dashboards, databases and staging servers in AWS, plus a few office machines behind NAT. They need to replace a fragile self-hosted VPN that engineers fight with daily and non-technical staff can't set up\n\nRequirements:\n- sign-in with Google Workspace, with access rules by group and device\n- works through NAT without opening inbound ports\n- simple enough for non-technical staff on laptops and phones\n- SSH access to servers with session logs\n- internal dashboards and databases reachable only by signed-in staff\n\nConstraints:\n- under $15 per user per month\n\nUnder what conditions would you pick each serious way to give a remote team private access to internal systems option, and which one fits this team best as described?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## First choice: Cloudflare Zero Trust (Tunnel + Access + WARP)\n\nThis fits the team as described almost point-for-point:\n\n- **NAT traversal, no inbound ports**: `cloudflared` makes outbound-only tunnels from AWS and the office machines. Your fragile-VPN problem disappears.\n- **Google Workspace SSO with group + device rules**: native Google integration; Access policies by group, plus WARP device-enrollment/posture rules.\n- **Non-technical staff**: WARP client on macOS/Windows/iOS/Android is a one-click \"on\" switch — closest thing to invisible for non-engineers.\n- **SSH with session logs**: browser-rendered SSH with command logging, or native SSH with short-lived certificates. No more shared keys.\n- **Dashboards/DBs behind identity**: Access sits in front of web apps; private network routing covers databases.\n- **Price**: free up to 50 users; $7/user/mo beyond that. You're at 40 — likely $0, and comfortably under $15 as you grow.\n\nCaveats: SSH logging works best with the browser terminal, which some engineers grumble about; you're routing everything through Cloudflare's edge; and the free tier caps at 50 users.\n\n## Alternatives and when they win\n\n- **Tailscale** — pick this if the team were nearly all engineers and peer-to-peer mesh (office machines as first-class nodes) mattered most. Best client UX in the category. Problem here: SSH session recording is gated to the Premium tier (~$18/user, over budget). The common workaround — Tailscale Starter (~$6) plus AWS SSM Session Manager for logged shell access — is genuinely good but adds a second system to run.\n- **Teleport** — pick this when SSH/k8s/database session recording *is* the product requirement (audit/compliance-driven, engineer-only population). It loses here because it's engineer-centric: phone access and casual dashboard use by non-technical staff are not its strength, and pricing sits at or above your ceiling.\n- **Twingate** — pick this if you want a pure ZTNA product with polished consumer-grade clients and actively dislike Cloudflare. Around $10/user, good Google/IdP integration, simple connectors. Weaker SSH session-logging story than Cloudflare.\n- **Pomerium (Zero/OSS)** — pick if you want open source and self-hosting control with identity-aware proxying; good for HTTP apps, thinner on SSH recording and turnkey device posture.\n\n## What I'd avoid, and why\n\n- **Another self-hosted VPN** (OpenVPN Access Server, hand-rolled WireGuard, self-hosted NetBird/Netmaker): this is how you got here. You'd re-own the fragility, and still have no SSH recording or per-app identity rules without bolting things on. (NetBird's *managed* cloud is the exception if budget becomes the overriding concern.)\n- **NordLayer / Perimeter 81-style business VPNs**: fine UX for non-technical staff, but no SSH session logging and coarser per-device/per-app policy — they'd satisfy the marketing team and fail the engineers.\n- **AWS Client VPN / Verified Access**: hourly-connection pricing gets expensive at always-on usage, federation setup is clunky, and it solves network plumbing without solving identity-aware app access or SSH auditing.\n- **Short-lived SSH certs alone (e.g., smallstep, `ssh-ca` scripts)** without the overlay: you'd still need the connectivity layer and would be building the thing you're trying to stop maintaining.\n\n**Bottom line**: start on Cloudflare Zero Trust free tier this week; if SSH recording in-browser becomes a real friction point for engineers, re-evaluate Tailscale Premium or a Tailscale + SSM hybrid. Verify current pricing before committing — all of these vendors shuffle tiers regularly.",
+ "via": "openrouter",
+ "system_prompt": null,
+ "served_by": "moonshotai/kimi-k3",
+ "provider": "Wafer",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 290,
+  "completion_tokens": 3549,
+  "total_tokens": 3839,
+  "cost": 0.034141096,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 64,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.034141096,
+   "upstream_inference_prompt_cost": 7.0696e-05,
+   "upstream_inference_completions_cost": 0.0340704
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 3087,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-16T21:55:41+00:00"
+}

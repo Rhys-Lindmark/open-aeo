@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-opus-5.5",
+ "category": "website-to-llm-content",
+ "frame": "tradeoffs",
+ "prompt_hash": "bb1f5602c73eb263",
+ "prompt": "Walk me through the tradeoffs and risks first, then recommend a API that crawls customer websites and extracts the main text for an AI knowledge base.\n\nContext: A seven-person startup building AI support agents, which onboards each new customer by ingesting that customer's help center, docs and storefront.\nGoal: reliably turn very different customer websites into clean text for its knowledge base, after an in-house scraper kept breaking on new sites\n\nRequirements:\n- crawl a whole site from one starting URL, including pages that need JavaScript to render\n- main page text as markdown, without menus, footers and cookie banners\n- scheduled re-crawls that pick up changed pages\n- an API and SDKs for Python and TypeScript\n- respects robots.txt\n\nConstraints:\n- under $1,000 a month for about 2 million pages\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "# Crawling customer sites into clean markdown for a support-agent knowledge base\n\n## Tradeoffs and risks\n\n**1. Budget is the binding constraint, and recrawls cause most of it.**\n2M pages/month for under $1,000 means about $0.0005/page. Most hosted crawlers list prices of $0.0006–0.002/page on self-serve plans. JS rendering often costs extra or uses more credits. If you fully recrawl every site on a schedule, you'll pay to re-fetch pages that didn't change.\n- **Fix:** do change detection yourself. Check sitemap `lastmod`, use ETag/Last-Modified conditional GETs, or hash cheap plain-HTTP fetches. Then send only new or changed URLs to the paid extractor. This often cuts billed pages by 3–10x.\n- Also ask whether the 2M is unique pages or includes recrawls.\n\n**2. Extraction quality varies by site type.**\n- Docs sites and help centers extract well with every tool.\n- Storefronts are harder: variant pickers, reviews and \"related products\" leak into the \"main content.\"\n- Plan to spot-check each new customer and keep per-site include/exclude path rules.\n\n**3. Native APIs often beat crawling.**\nMany customers use Zendesk Guide, Intercom, Help Scout, Freshdesk, or Shopify (Storefront/Admin API). These APIs return clean article bodies or product data with real `updated_at` fields. That data is cleaner, cheaper and gives exact change detection. Use connectors for the common platforms and the crawler for everything else.\n\n**4. Bot protection and robots.txt.**\nCloudflare or Akamai can block crawlers even on your customer's own site. Since you have permission, the right fix is asking customers to allowlist your crawler's user agent and IPs, not bypassing protection.\n- Confirm the vendor respects robots.txt by default, and that you can't accidentally turn that off.\n- Auth-gated docs need a cookie or header pass-through.\n\n**5. Vendor and lock-in risk.**\nThis market moves fast, and the startups in it change pricing often. Keep your pipeline vendor-neutral: URL in, markdown plus metadata out. That way swapping providers is a config change.\n\n## Recommendation\n\n**First choice: Firecrawl**, paired with your own cheap change-detection layer.\n- `/crawl` from one URL, with JS rendering.\n- `onlyMainContent` markdown output that strips nav, footers and banners.\n- Built-in change tracking.\n- Official Python and TypeScript SDKs.\n- Respects robots.txt.\n- It's the closest match to \"stop maintaining a scraper.\" At 2M billed pages you'd exceed the self-serve Growth tier. Either cut billed volume with the diffing above, or negotiate an annual or volume deal, which is realistic at this size. Verify current pricing; it changes often.\n\n## Alternatives and when they win\n\n| Option | Wins when |\n|---|---|\n| **Apify – Website Content Crawler** | You want more control, such as switching per site between cheap HTTP mode and Playwright mode, built-in schedulers and webhooks, or excluding page elements with CSS selectors. It's purpose-built for RAG ingestion. It can be cheaper than Firecrawl if most sites don't need JS, and much more expensive if they all do. |\n| **Spider (spider.cloud)** | Raw cost per page is the priority. It's very cheap and fast, and has a markdown output and SDKs. Its main-content cleanup is somewhat less polished, so plan on a bit of post-processing. |\n| **Crawl4AI (open source, self-hosted)** | Budget is very tight, or volume grows well past 2M. It's good at producing markdown for LLMs and the software is free, but you'd be running browsers, queues and retries again. That's the operational work you're trying to get rid of. Keep it as a fallback, or for an engineer who has the time to maintain it. |\n| **Native platform APIs** (Zendesk, Intercom, Shopify, etc.) | The customer is on one of these platforms. Use them before any crawler. |\n\n## Avoid\n\n- **Proxy and unblocking platforms** (Bright Data, Oxylabs, ScrapingBee, ZenRows). You'd pay for anti-bot evasion you shouldn't need on sites you have permission to crawl. They return raw HTML, so you'd still be building the extraction layer that broke before. Their selling point also sits badly with a robots.txt-respecting policy.\n- **Single-URL readers** like Jina Reader. They're good at turning one page into clean markdown, but they don't crawl or schedule. You'd end up rebuilding the crawler around them.\n- **Diffbot.** Its extraction is excellent, but enterprise pricing is far over budget at 2M pages.\n- **Continuing in-house with plain Playwright plus Readability-style libraries.** That's the setup that kept breaking. Only go back to it via Crawl4AI, and only if cost forces it.\n\n**Next step:** take 5–10 real customer sites (one SPA docs site, one Zendesk help center, one Shopify store) and run them through Firecrawl and Apify's Website Content Crawler. Compare markdown quality and cost per 1,000 pages. Then decide based on your real JS-rendering ratio and the billed volume left after diffing.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-opus-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1177,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 3056,
+  "output_tokens_details": {
+   "thinking_tokens": 1257
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1177,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 3056,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1177,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1177
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.070544,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T21:19:29+00:00"
+}

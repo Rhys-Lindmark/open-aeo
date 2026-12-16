@@ -1,0 +1,37 @@
+{
+ "model": "moonshotai/kimi-k3",
+ "category": "typescript-agent-framework",
+ "frame": "if-then",
+ "prompt_hash": "dda742fc7505d228",
+ "prompt": "I'm advising A 12-engineer product team whose whole stack is TypeScript (Next.js and Node), building customer-facing AI agents. They need to pick a framework for agents and multi-step AI workflows without adding Python to the stack\n\nRequirements:\n- written in TypeScript, with strong types end to end\n- tool calling (including MCP tools) and multi-step workflows, with memory built in or easy to add\n- easy switching between model providers\n- works with common tracing and eval tools\n- deploys to our own serverless and Node infrastructure\n\nConstraints:\n- open source\n\nUnder what conditions would you pick each serious agent framework for a TypeScript team option, and which one fits this team best as described?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: Mastra.** It's the closest match to your exact checklist with the least glue code:\n\n- TypeScript-native with zod-typed tools and agents end to end\n- Multi-step workflows with suspend/resume, built-in memory with storage adapters (Postgres, LibSQL, Upstash Redis)\n- MCP support (both client and server) via `@mastra/mcp`\n- Model routing through the Vercel AI SDK, so provider switching is config-level\n- OpenTelemetry tracing plus Langfuse/Braintrust integrations; built-in eval scorers\n- Deploys as its own Node server or mounted into Next.js/Express/serverless handlers; open source\n\nCaveat: it's young and the API is still moving. Keep your business logic out of framework callbacks so you can eject if needed — the exit ramp is the AI SDK underneath it.\n\n**Alternatives worth considering**\n\n- **Vercel AI SDK** — the pick if you'd rather compose than adopt a framework. Best-in-class types, the most mature provider-agnostic layer in TS, MCP client, OTEL telemetry, zero runtime lock-in. You add memory yourself (Postgres message store or mem0's TS SDK) and durability via Inngest/Temporal if you need it. Also the safe fallback since Mastra is built on it.\n- **LangGraph.js** — wins when workflows get genuinely gnarly: long-running stateful agents, human-in-the-loop interrupts, checkpointing, complex branching. Costs: the ecosystem is Python-first (TS docs/integrations lag), and its natural tracing/eval pairing, LangSmith, is closed-source SaaS.\n- **OpenAI Agents SDK (TS)** — clean agent loop, handoffs, guardrails, sessions, MCP. But it's OpenAI-first (other providers only via compatibility shims), which conflicts with your provider-switching requirement. Only if you standardize on OpenAI.\n\n**Avoid for this situation**\n\n- **LangChain.js proper** — the LCEL abstraction layer adds weight without much payoff; if you want that ecosystem, go straight to LangGraph.\n- **Low-code builders (Flowise, Langflow, n8n as agent runtime)** — wrong tool for a 12-engineer code-first product team; Dify is Python anyway.\n- **Semantic Kernel JS / Microsoft Agent Framework** — TS support trails badly. CrewAI, AutoGen, Strands: Python.\n- **Cloudflare Agents SDK** — genuinely good, but only if you deploy on Workers/Durable Objects; you deploy to your own infra.\n- **Rolling your own loop on raw provider APIs** — you'll end up rebuilding tool-call loops, MCP plumbing, retries, and streaming.\n\nWhatever you pick, wire up OTEL with **Langfuse** (open source, self-hostable) or **Braintrust** for tracing/evals from day one — that layer matters more long-term than the framework choice.",
+ "via": "openrouter",
+ "system_prompt": null,
+ "served_by": "moonshotai/kimi-k3",
+ "provider": "River",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 283,
+  "completion_tokens": 4992,
+  "total_tokens": 5275,
+  "cost": 0.075729,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.075729,
+   "upstream_inference_prompt_cost": 0.000849,
+   "upstream_inference_completions_cost": 0.07488
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 4381,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-16T20:21:43+00:00"
+}

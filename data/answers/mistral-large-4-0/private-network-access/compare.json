@@ -1,0 +1,37 @@
+{
+ "model": "mistralai/mistral-large-4-0",
+ "category": "private-network-access",
+ "frame": "compare",
+ "prompt_hash": "f9ede71b8bbb05ba",
+ "prompt": "Compare the leading options for a way to give a remote team private access to internal systems for this team, then pick one.\n\nTeam: A 40-person remote startup with internal dashboards, databases and staging servers in AWS, plus a few office machines behind NAT.\nGoal: replace a fragile self-hosted VPN that engineers fight with daily and non-technical staff can't set up\n\nMust have:\n- sign-in with Google Workspace, with access rules by group and device\n- works through NAT without opening inbound ports\n- simple enough for non-technical staff on laptops and phones\n- SSH access to servers with session logs\n- internal dashboards and databases reachable only by signed-in staff\n\nConstraints:\n- under $15 per user per month\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: Cloudflare Zero Trust — Access + Tunnel + WARP/Gateway, with Google Workspace as the IdP.**  \nAt ~**$7/user/month on Pro billed annually** (Free exists up to 50 users), 40 people ≈ **$280/mo**, well under the $15 cap.\n\nWhy it fits: `cloudflared` connectors and WARP connect **outbound only**, so AWS and office machines behind NAT need no inbound ports. Access policies can require **Google Workspace groups + device posture/WARP enrollment + MFA**. Dashboards are exposed as Access-protected HTTP apps or via Tunnel private networks; databases/SSH are reachable only through Tunnel/Access TCP policies, and security groups can allow only the connector/Tunnel path. Non-technical staff get WARP on laptop/phone and browser access to dashboards; engineers use browser SSH or WARP-proxied SSH, with authenticated access/audit logs exportable to S3/SIEM. If “session logs” means keystroke-level replay rather than audit logs, that is the one place Teleport is stronger—but it usually breaks the “managed + under $15 + simple” goal.\n\n**Main alternatives and when they win**\n- **Tailscale** — Starter ~**$6/user/mo**. Wins when you want the easiest WireGuard overlay, MagicDNS, and subnet routers for AWS/office NAT. Very NAT-friendly and simple. Caveat: DB access is just TCP reachability, and strict SSH session recording may be plan-gated/enterprise.\n- **Twingate** — Teams ~**$5/user/mo**. Wins for resource-level ZTNA with tiny connectors and very simple clients. Good for HTTP dashboards and general private access; weaker native SSH session logging/raw DB auditing.\n- **NetBird** — low-cost/self-hostable WireGuard alternative. Wins if you want open-source control and low price, but adds ops compared with Cloudflare/Twingate.\n- **Teleport / StrongDM / BastionZero** — win when protocol-aware SSH and database session recording/replay is non-negotiable. Teleport open-source can be free but self-hosted; StrongDM/managed Teleport are usually over budget or overkill here.\n- **Pomerium / HashiCorp Boundary** — good for developer/app-centric identity-aware proxying, but more setup and less “one pane” for non-technical staff.\n\n**Avoid**\n- Self-hosted **OpenVPN Access Server, WireGuard, Pritunl, AWS Client VPN**: inbound/NAT pain, weak Google group/device rules, poor non-technical UX, no SSH session logs.\n- Public **ALB/NLB/RDS endpoints** protected only by passwords: violates “reachable only by signed-in staff.”\n- **Cloudflare Tunnel without Access**: hides endpoints but does not by itself enforce identity/device.\n- **Google BeyondCorp / Okta Access alone**: strong for web apps, weak for raw SSH/TCP/database access.\n- **Zscaler Private Access / StrongDM** at this budget: likely >$15/user or enterprise-heavy.\n- Point-tool sprawl — VPN + separate bastion + separate proxy — because that is the current fragile setup.",
+ "via": "openrouter",
+ "system_prompt": null,
+ "served_by": "mistralai/mistral-large-4-0",
+ "provider": "Mistral",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 221,
+  "completion_tokens": 8186,
+  "total_tokens": 8407,
+  "cost": 0.0173453,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0173453,
+   "upstream_inference_prompt_cost": 0.0001547,
+   "upstream_inference_completions_cost": 0.0171906
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 7512,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-16T22:06:59+00:00"
+}

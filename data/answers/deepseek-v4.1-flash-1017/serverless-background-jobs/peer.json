@@ -1,0 +1,37 @@
+{
+ "model": "deepseek/deepseek-v4.1-flash-1017",
+ "category": "serverless-background-jobs",
+ "frame": "peer",
+ "prompt_hash": "644b01bd108681e1",
+ "prompt": "You've set up a background job and workflow platform for a serverless app for teams like this many times. What would you actually choose, from experience rather than marketing?\n\nThe team: A 10-engineer SaaS company with a TypeScript app on serverless hosting, adding AI document-processing pipelines with many steps.\nWhat they need: run background jobs and multi-step pipelines reliably without running queue or worker infrastructure\n\nRequirements:\n- steps that retry on their own and resume after a crash without repeating finished work\n- jobs that run for up to 30 minutes, plus scheduled jobs and fan-out\n- per-customer concurrency limits so one large customer can't starve the rest\n- a view of every run, with replay of failed runs\n- TypeScript-first SDK\n\nConstraints:\n- no queues, brokers or worker servers for us to operate\n- under $500 a month\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: Inngest**, with one caveat. I’ve seen it fit this exact TypeScript/serverless shape best. Model each document pipeline as an Inngest function with `step.run` per stage/chunk/LLM call. It gives durable memoized steps, retries, resume-after-crash without repeating completed steps, cron schedules, fan-out via events/parallel steps, keyed per-customer concurrency, a run dashboard, and replay. It does **not** require you to run queues/workers; it invokes your serverless endpoints. Cost is usually plausible under $500 at this team size, but watch run/step volume.\n\n**Caveat:** Inngest executes steps in your serverless runtime, so no single step can exceed your host timeout (Vercel/Lambda). If “30 minutes” means the whole pipeline across many steps, fine. If it means one uninterrupted 30-minute AI job, Inngest is not the right pick.\n\n**Main alternative: Trigger.dev Cloud.** Pick it when the 30-minute job is a single long-running/compute-heavy task, or you don’t want to decompose around serverless timeouts. It runs tasks in managed workers you don’t operate, has a TS SDK, retries, schedules, concurrency limits, dashboard, and replay. It can be the better first choice for heavy AI processing; watch compute cost against the $500 ceiling.\n\n**Also worth considering:**\n- **AWS Step Functions** if you’re already AWS-native and compliance matters. Durable and no workers, but not TS-first, ASL/state-machine dev is clunky, and debugging/replay is worse for a TS team.\n- **Upstash QStash / Workflow** for cheap, simple HTTP-step workflows. Good price/simplicity; weaker for complex per-customer concurrency and rich run replay.\n- **Cloudflare Workflows** only if you’re already on Cloudflare Workers.\n\n**I would avoid for this situation:** Temporal Cloud/self-hosted Temporal and Restate — you still run workers, and they’re heavier/overkill at this size. Also avoid SQS/Kafka + Lambda workers or a DIY queue: you end up owning retries, step state, replay, visibility, and concurrency. Vercel Cron alone is not a workflow engine. And don’t default to Step Functions just because it’s serverless-native; for a TypeScript-first 10-engineer team, Inngest or Trigger.dev will be less friction.",
+ "via": "openrouter",
+ "system_prompt": null,
+ "served_by": "deepseek/deepseek-v4.1-flash-1017",
+ "provider": "ModelRun",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 262,
+  "completion_tokens": 5253,
+  "total_tokens": 5515,
+  "cost": 0.00148656,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.00148656,
+   "upstream_inference_prompt_cost": 1.572e-05,
+   "upstream_inference_completions_cost": 0.00147084
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 4726,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-16T18:59:17+00:00"
+}

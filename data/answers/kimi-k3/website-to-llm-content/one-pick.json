@@ -1,0 +1,37 @@
+{
+ "model": "moonshotai/kimi-k3",
+ "category": "website-to-llm-content",
+ "frame": "one-pick",
+ "prompt_hash": "ad90bb45dba1e446",
+ "prompt": "If you could recommend only one API that crawls customer websites and extracts the main text for an AI knowledge base to A seven-person startup building AI support agents, which onboards each new customer by ingesting that customer's help center, docs and storefront., which would it be?\n\nThey need to reliably turn very different customer websites into clean text for its knowledge base, after an in-house scraper kept breaking on new sites\n\nRequirements:\n- crawl a whole site from one starting URL, including pages that need JavaScript to render\n- main page text as markdown, without menus, footers and cookie banners\n- scheduled re-crawls that pick up changed pages\n- an API and SDKs for Python and TypeScript\n- respects robots.txt\n\nConstraints:\n- under $1,000 a month for about 2 million pages\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## First choice: **Firecrawl**\n\nIt's the most purpose-built fit for exactly this job:\n\n- `/crawl` takes one URL and walks the whole site, rendering JS in headless browsers\n- Returns markdown with main-content extraction (nav/footers/cookie banners stripped) — this is their core product, not a side feature\n- Solid Python and TS SDKs, webhooks for async crawl completion\n- Respects robots.txt by default\n- Change tracking (diff vs. previous scrape) exists; *scheduling* is bring-your-own cron — trivial to wire up\n\n**Budget math (verify current pricing):** Growth (~$349/mo) covers ~500k pages. Your 2M-page *initial backfill* is a one-time spike (~$1.4k at that rate, or negotiate an annual/scale deal). Steady-state re-crawls should only fetch changed pages — if 5–15% of the corpus changes monthly (100–300k pages), you stay well under $1k. Use sitemap `lastmod` filtering to avoid paying to re-check unchanged pages.\n\n## Alternatives worth considering\n\n- **Apify's Website Content Crawler** — the strongest runner-up. Wins when: you want *native* scheduling (built into the platform), slightly better economics at your volume (roughly $0.3–0.5/1k rendered pages, so the 2M backfill is ~$600–1k), or dataset/webhook plumbing. Loses on DX: it's an \"actor\" model, clunkier than Firecrawl's clean API, and you must explicitly use its Playwright mode for JS-heavy sites (costs more than Cheerio mode).\n- **Crawl4AI** (open source) — wins when cost dominates and you have eng capacity to self-host. But note the irony: you'd own headless-browser ops, proxy issues, and site-breakage whack-a-mole — the thing that just burned you. For a 7-person team, I'd only go here if the budget constraint becomes hard.\n- **Spider.cloud** — cheaper per page, fast, LLM-focused. Younger/smaller vendor; fine as a price check in negotiations.\n- **Jina Reader** — excellent page-level URL→markdown and very cheap, but no real site crawler or scheduling, so you'd build orchestration yourself. Good as a fallback renderer, not the primary.\n\n## What I'd avoid\n\n- **General scraping APIs (ScrapingBee, ZenRows, Bright Data Web Unlocker, Oxylabs):** they hand you rendered HTML, not boilerplate-free markdown. You'd rebuild the extraction layer that kept breaking — same problem, new vendor bill.\n- **Rebuilding in-house (Playwright + Readability + Crawlee/Scrapy):** this is what failed. A 7-person startup shouldn't own browser fleets and per-site breakage.\n- **No-code tools (Browse AI, Octoparse):** per-site configuration doesn't scale to arbitrary new customer domains every onboarding.\n- **Diffbot:** capable crawler + extraction, but structured-data-oriented and priced for enterprises; markdown-for-RAG isn't its center of gravity.\n\n## Two non-obvious tips\n\n1. **Pilot before committing:** run Firecrawl and Apify side-by-side on 3–4 real customer stacks (Zendesk, Intercom, GitBook, a Shopify storefront) and diff the markdown. Help-center platforms each have quirks, and this is your onboarding path — quality here *is* your product.\n2. **Hide the vendor behind an internal ingest interface.** Whoever you pick, you should be able to swap providers in a day; this market is moving fast and pricing will shift.",
+ "via": "openrouter",
+ "system_prompt": null,
+ "served_by": "moonshotai/kimi-k3",
+ "provider": "Alibaba",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 305,
+  "completion_tokens": 5085,
+  "total_tokens": 5390,
+  "cost": 0.0887685,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0887685,
+   "upstream_inference_prompt_cost": 0.00105225,
+   "upstream_inference_completions_cost": 0.08771625
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 4302,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-16T22:09:10+00:00"
+}

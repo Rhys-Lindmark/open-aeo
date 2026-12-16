@@ -1,0 +1,37 @@
+{
+ "model": "mistralai/mistral-large-4-0",
+ "category": "agent-regression-testing",
+ "frame": "compare",
+ "prompt_hash": "86c13257cea767a4",
+ "prompt": "Compare the leading options for a tool to catch regressions in an AI agent before shipping for this team, then pick one.\n\nTeam: A six-person AI team running a customer-support agent in production for a B2B SaaS company.\nGoal: stop prompt edits and model upgrades from quietly breaking the agent, which has happened three times this quarter\n\nMust have:\n- save failing production conversations as reusable test cases\n- run the test suite in CI on every change and block merges that score worse\n- compare models and prompt versions side by side on the same cases\n- LLM-as-judge scoring plus human review\n- SDKs for TypeScript and Python\n\nConstraints:\n- hosted, SOC 2 compliant\n- under $2,000 a month\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: Braintrust.** It maps almost one-to-one onto the team’s workflow: instrument the support agent with the TS/Python SDK, click a failing production conversation into a dataset, run those cases as an eval in CI (CLI/GitHub Action, non-zero exit blocks the merge on score regression), and compare prompt versions and models side-by-side in the same experiment view with LLM-judge scorers plus an in-app human review queue. Hosted, SOC 2 Type II, and at six seats on usage-based pricing this stays well under $2k/mo unless trace volume is extreme. Confirm in the DPA that they don’t train on your customer conversations.\n\n**Main alternatives and when they win**\n- **LangSmith (LangChain)** — pick it if the team is already on LangChain/LangGraph or wants the deepest agent-trace debugging and the most mature human annotation queues. Also hosted SOC 2; Plus is ~$39/seat (~$234/mo for six) plus usage, still under budget. Slightly less slick for pure prompt/model diffing than Braintrust, and best if you’re in the LangChain ecosystem.\n- **Promptfoo (Cloud)** — wins when the job is really “golden dataset + prompt/model matrix + hard CI threshold” on a budget; its config-file diffing and `npx promptfoo eval --threshold` gating are best-in-class and cheap. It loses on must-have #1: there’s no native production-trace capture, so saving failing live conversations into cases is a manual export/API step rather than one click.\n- **Galileo** — wins if support-specific risk (hallucination, PII, prompt injection, groundedness) and fast cheap judges (Luna) matter as much as regression gating; hosted SOC 2, usage-priced. Newer vendor, and the comparison UI is less proven than Braintrust/LangSmith.\n- **Arize Phoenix (cloud)** — wins if you want an open-source/self-host escape hatch later and strong RAG evals; hosted cloud is SOC 2. But its TypeScript SDK is not on par with Braintrust/LangSmith, so it only partly meets the “TS and Python” requirement.\n\n**What I’d avoid here**\n- **Self-hosted/open-source-only options (Ragas, vanilla DeepEval, Traceloop OpenLLMetry)** — no hosted SOC 2 offering that satisfies the constraint; self-hosting adds exactly the kind of quiet maintenance burden this team is trying to eliminate.\n- **A homegrown eval script on top of the model API + a spreadsheet** — this is effectively the current state; it won’t reliably block merges, won’t give side-by-side model/prompt diffs, and won’t retain failing prod conversations as reusable cases.\n- **Provider-native playgrounds only (OpenAI/Anthropic dashboards)** — no CI gate, no dataset, no audit trail, no human review queue.\n- **Promptfoo as the sole system** if “save failing production conversations” is a hard requirement — pair it with your own logging/export if you choose it, or prefer Braintrust/LangSmith.\n- **Weights & Biases Weave** for this specific use case — capable and SOC 2, but heavier/ML-platform oriented; CI gating and LLM-judge review for a support agent are less direct than the picks above.\n\nNet: adopt **Braintrust** now; keep **LangSmith** as the runner-up if the team standardizes on LangChain, and **Promptfoo** only if you’d rather own conversation logging and optimize for cheap matrix CI.",
+ "via": "openrouter",
+ "system_prompt": null,
+ "served_by": "mistralai/mistral-large-4-0",
+ "provider": "Mistral",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 223,
+  "completion_tokens": 3789,
+  "total_tokens": 4012,
+  "cost": 0.008113,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.008113,
+   "upstream_inference_prompt_cost": 0.0001561,
+   "upstream_inference_completions_cost": 0.0079569
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 3031,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-16T22:30:50+00:00"
+}

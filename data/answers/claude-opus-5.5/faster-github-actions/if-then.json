@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-opus-5.5",
+ "category": "faster-github-actions",
+ "frame": "if-then",
+ "prompt_hash": "6efaab22203ab6be",
+ "prompt": "I'm advising A 40-engineer SaaS company with a TypeScript and Go monorepo on GitHub, running about 600 GitHub Actions jobs a day on GitHub-hosted runners. They need to cut CI time and cost without leaving GitHub Actions: pipelines take about 25 minutes, browser tests time out on slow runners, and the runner bill is about $4,000 a month\n\nRequirements:\n- keep our existing GitHub Actions workflows with only minimal changes\n- noticeably faster machines than GitHub's standard runners\n- caching that makes repeat runs faster, including Docker builds\n- both x86 and ARM runners\n- no runner machines for us to patch or scale\n\nConstraints:\n- cut CI spend by at least a third\n- SOC 2 compliant\n\nUnder what conditions would you pick each serious way to speed up GitHub Actions CI option, and which one fits this team best as described?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## Recommendation: **Blacksmith** first, with **Depot** as a close second\n\nYour requirements describe a managed third-party runner: you change the `runs-on:` label, the vendor runs and scales the machines, and caching sits next to the compute. Three products do this well (**Blacksmith, Depot, Namespace**). Blacksmith fits you most directly.\n\n### Why Blacksmith fits\n- **Minimal change:** you swap `ubuntu-latest` for a label like `blacksmith-4vcpu-ubuntu-2404`. Their migration tool can open the PRs.\n- **Faster machines:** they use high single-core-performance CPUs, which matters for Playwright or Cypress timeouts and for Go and TypeScript compiles.\n- **Caching:** `actions/cache`, setup-node and setup-go caches are transparently served from a cache in the same location as the runners. Docker layer caching runs on persistent \"sticky disks\" through their Docker build action.\n- **Architecture and compliance:** both x86 and ARM are supported, and they report SOC 2 Type II.\n- **Cost:** per-minute list prices are roughly half of GitHub's, and jobs also run faster. Cutting $4k/month by 40–60% is realistic.\n\n### Alternatives and when they win\n| Option | Pick it when |\n|---|---|\n| **Depot** (runners + Depot Build) | Docker builds are the main bottleneck. Its remote BuildKit cache shared across runs and developers is the best Docker caching available, and native multi-arch builds work without QEMU. You can also use only Depot Build and stay on GitHub runners. |\n| **Namespace** | You need macOS or Windows runners, very large machines, or more control over cache volumes and preview environments. It is strong technically but takes a bit more configuration. |\n| **Ubicloud** | Lowest price matters most (it is much cheaper than GitHub). Machines are fast enough but not the fastest, and the Docker caching story is thinner. Confirm their SOC 2 report scope. |\n| **WarpBuild** or **RunsOn** | Security requires runners inside your own AWS or GCP account. RunsOn is cheap and nearly zero-ops, but technically it is your infrastructure, which works against your \"nothing for us to patch\" requirement. |\n| **GitHub larger runners** | Procurement will only accept GitHub. They are faster but cost more per minute, so they fail your cost-reduction constraint. |\n\n### What I'd avoid\n- **Self-hosted runners via Actions Runner Controller (ARC) on Kubernetes or EC2:** this violates \"no machines to patch or scale\" and turns your engineers into CI operators.\n- **Migrating to CircleCI, Buildkite or GitLab:** it breaks the \"stay on GitHub Actions\" requirement and costs far more effort than it saves.\n- **BuildJet:** check its current status before considering it. Its momentum and service continuity have been in doubt.\n- **Choosing only on per-minute price:** the speed gain mostly comes from cache locality and CPU quality.\n\n### Caveats and how to decide\n1. **Trial Blacksmith and Depot together for 1–2 weeks** on your three heaviest workflows: browser tests, Docker build and the Go/TS build. Compare p50/p95 duration and cost per run, and get each vendor's SOC 2 Type II report.\n2. **Check GitHub's current pricing.** GitHub has changed hosted-runner prices and has floated a per-minute platform fee for self-hosted runners, which would cover third-party runners. Include any such fee in your savings math.\n3. **Pair the runner switch with cheap workflow fixes:**\n   - `concurrency: cancel-in-progress`\n   - Path filters for the monorepo\n   - Turborepo or Nx remote cache\n   - Splitting browser tests into parallel shards\n\n   These often cut 25-minute pipelines as much as faster hardware does.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-opus-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1213,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 2328,
+  "output_tokens_details": {
+   "thinking_tokens": 1007
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1213,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 2328,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1213,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1213
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.056272,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T21:12:18+00:00"
+}

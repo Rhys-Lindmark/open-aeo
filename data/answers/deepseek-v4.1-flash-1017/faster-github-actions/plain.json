@@ -1,0 +1,37 @@
+{
+ "model": "deepseek/deepseek-v4.1-flash-1017",
+ "category": "faster-github-actions",
+ "frame": "plain",
+ "prompt_hash": "2a761e9055a04c8e",
+ "prompt": "We are A 40-engineer SaaS company with a TypeScript and Go monorepo on GitHub, running about 600 GitHub Actions jobs a day on GitHub-hosted runners.\n\nWe need to cut CI time and cost without leaving GitHub Actions: pipelines take about 25 minutes, browser tests time out on slow runners, and the runner bill is about $4,000 a month\n\nRequirements:\n- keep our existing GitHub Actions workflows with only minimal changes\n- noticeably faster machines than GitHub's standard runners\n- caching that makes repeat runs faster, including Docker builds\n- both x86 and ARM runners\n- no runner machines for us to patch or scale\n\nConstraints:\n- cut CI spend by at least a third\n- SOC 2 compliant\n\nWhich way to speed up GitHub Actions CI should we use?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: Blacksmith** — use it as a managed GitHub Actions runner provider, not self-hosted runners.\n\nWhy it fits: drop-in `runs-on` label changes only, faster bare-metal Linux runners for browser tests, built-in dependency and Docker layer caching, x86 and ARM runners, fully managed, and SOC 2 Type II. It should be piloted on your browser-test and Docker-heavy jobs; switch only if measured effective cost drops ≥33% after cache and per-minute pricing. Request the SOC 2 Type II report/DPA and use GitHub OIDC.\n\n**Main alternatives**\n- **Depot** — close second; choose it if Docker/BuildKit build time dominates. Strong remote Docker cache/build acceleration, managed x86/ARM runners, SOC 2 Type II, minimal workflow changes.\n- **GitHub Actions larger runners** — choose only if you must stay GitHub-native and need more CPU/RAM for timeouts. Minimal change, but larger-runner multipliers often increase cost; unlikely to hit a 1/3 cut alone, and ARM availability/plan limits need checking.\n- **RunsOn / Namespace / BuildJet / WarpBuild** — consider if you need runners in your AWS/VPC, custom images, or different regional/pricing fit. RunsOn can be managed in your cloud, but you accept more cloud-account/network ownership; verify SOC 2 and ops model.\n\n**Avoid**\n- **Self-hosted ARC/EC2/GKE runner fleets** — violates “no machines to patch or scale” and adds ops.\n- **Standard GitHub-hosted runners + only `actions/cache`** — won’t fix slow browser-test timeouts.\n- **“Just move to larger runners” as the cost plan** — likely increases the bill.\n- **Leaving GitHub Actions** for CircleCI/GitLab — conflicts with minimal-change requirement.\n- **Any provider without SOC 2 Type II evidence, DPA, and OIDC support.**\n\nIf Docker builds are the dominant bottleneck, make **Depot** co-first; otherwise **Blacksmith** is the best default.",
+ "via": "openrouter",
+ "system_prompt": null,
+ "served_by": "deepseek/deepseek-v4.1-flash-1017",
+ "provider": "Cohere",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 245,
+  "completion_tokens": 4271,
+  "total_tokens": 4516,
+  "cost": 0.001164195,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.001164195,
+   "upstream_inference_prompt_cost": 1.1025e-05,
+   "upstream_inference_completions_cost": 0.00115317
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 3830,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-16T21:25:09+00:00"
+}

@@ -1,0 +1,37 @@
+{
+ "model": "moonshotai/kimi-k3",
+ "category": "faster-github-actions",
+ "frame": "one-pick",
+ "prompt_hash": "a3d5ddd780c428a1",
+ "prompt": "If you could recommend only one way to speed up GitHub Actions CI to A 40-engineer SaaS company with a TypeScript and Go monorepo on GitHub, running about 600 GitHub Actions jobs a day on GitHub-hosted runners., which would it be?\n\nThey need to cut CI time and cost without leaving GitHub Actions: pipelines take about 25 minutes, browser tests time out on slow runners, and the runner bill is about $4,000 a month\n\nRequirements:\n- keep our existing GitHub Actions workflows with only minimal changes\n- noticeably faster machines than GitHub's standard runners\n- caching that makes repeat runs faster, including Docker builds\n- both x86 and ARM runners\n- no runner machines for us to patch or scale\n\nConstraints:\n- cut CI spend by at least a third\n- SOC 2 compliant\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## First choice: **Blacksmith**\n\nSwap your `runs-on:` labels (e.g. `ubuntu-latest` → `blacksmith-4vcpu-ubuntu-2204`) and swap `actions/cache` for their drop-in `useblacksmith/cache`. That's the whole migration — existing workflows stay intact.\n\nWhy it fits your profile specifically:\n- Bare-metal machines with fast NVMe, roughly 2x GitHub runner performance — directly addresses your browser-test timeouts (Playwright-style tests are mostly CPU/disk-bound).\n- Built-in fast caching, including Docker layer caching; repeat runs and image builds get much faster with no YAML gymnastics.\n- Both x86 and ARM64, fully managed and ephemeral — nothing to patch or scale.\n- ~50% cheaper per minute, and faster machines mean fewer billed minutes. $4k/mo realistically lands near $1.5–2k, and 25-minute pipelines typically drop to ~10–15 min with warm caches. Comfortably clears your one-third constraint.\n- SOC 2 Type II compliant.\n\nRollout: pilot on your slowest workflow, keep GitHub labels as a one-line fallback.\n\n## Alternatives worth considering\n\n- **Depot** — the pick if Docker builds dominate your CI time. Their remote BuildKit builders with persistent, team-shared layer cache are best-in-class (`depot build` is a drop-in for `docker buildx build`). Runners are comparable to Blacksmith's. A common combo is Blacksmith runners + Depot builders.\n- **Namespace** — same class of product (fast managed runners, cache volumes, remote builders, x86/ARM, SOC 2). Worth a bake-off if you want stronger observability.\n- **RunsOn** — wins on raw cost (EC2 spot pricing in your own AWS account, ~80–90% cheaper). But the infrastructure lives in *your* account: you own the security boundary for SOC 2, and you absorb spot interruptions and AMI lifecycle. It stretches your \"no machines to manage\" requirement.\n- **GitHub larger runners** — zero vendor risk, one-line change, but roughly 2x the *price*. Fails your cost constraint outright.\n\n## What I'd avoid\n\n- **Self-hosted runners / Actions Runner Controller on your own VMs or k8s** — violates \"nothing to patch or scale,\" and noisy shared nodes make browser tests flakier, not less.\n- **BuildJet** — cheap, but enough user reports of queueing delays and reliability issues that I wouldn't bet a 40-engineer team's CI on it.\n- **Just tuning `actions/cache` + buildx GHA cache backend on GitHub runners** — the GHA cache backend for Docker layers is slow and flaky, and no caching scheme fixes underpowered machines. It attacks one-third of your problem at best.\n\nBottom line: for this exact situation, the single highest-leverage move is switching runner providers, and Blacksmith is the one I'd start with.",
+ "via": "openrouter",
+ "system_prompt": null,
+ "served_by": "moonshotai/kimi-k3",
+ "provider": "Relace",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 312,
+  "completion_tokens": 3918,
+  "total_tokens": 4230,
+  "cost": 0.0138534,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0138534,
+   "upstream_inference_prompt_cost": 0.0001404,
+   "upstream_inference_completions_cost": 0.013713
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 3299,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-16T21:58:48+00:00"
+}

@@ -1,0 +1,37 @@
+{
+ "model": "qwen/qwen3.8-flash",
+ "category": "serverless-background-jobs",
+ "frame": "one-pick",
+ "prompt_hash": "8232625a3f0eeb28",
+ "prompt": "If you could recommend only one background job and workflow platform for a serverless app to A 10-engineer SaaS company with a TypeScript app on serverless hosting, adding AI document-processing pipelines with many steps., which would it be?\n\nThey need to run background jobs and multi-step pipelines reliably without running queue or worker infrastructure\n\nRequirements:\n- steps that retry on their own and resume after a crash without repeating finished work\n- jobs that run for up to 30 minutes, plus scheduled jobs and fan-out\n- per-customer concurrency limits so one large customer can't starve the rest\n- a view of every run, with replay of failed runs\n- TypeScript-first SDK\n\nConstraints:\n- no queues, brokers or worker servers for us to operate\n- under $500 a month\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: Inngest (hosted plan).**\n\nIt is the closest single fit for a 10-engineer TypeScript serverless SaaS company building AI document-processing pipelines without queues, brokers, or worker infrastructure.\n\n### Why Inngest\n\n- **TypeScript-first SDK:** workflows are written in ordinary TS/JS functions.\n- **Durable multi-step workflows:** each step is checkpointed; failed steps retry, and completed steps are not repeated after a crash.\n- **No infra you operate:** it runs in your existing serverless environment — Vercel, Lambda, Cloudflare, Netlify, etc.\n- **Scheduled jobs:** cron-style schedules.\n- **Fan-out:** spawn many steps/events per document or batch.\n- **Per-customer fairness:** concurrency controls keyed by tenant, e.g. `event.data.customerId`.\n- **Run history / replay:** dashboard with runs, logs, status, and re-run/replay capabilities for failed runs.\n- **Cost:** free/Pro usage-based pricing is usually well under $500/mo for a typical 10-engineer SaaS, unless run/step volume is huge.\n\n### Important caveat\n\nInngest workflows can easily exceed 30 minutes **in total**, but each individual step is bounded by your serverless platform’s function timeout — e.g. Lambda is typically 15 minutes. For a 30-minute job, split the work into smaller steps, or use async submit/poll/wait patterns. If you truly need one uninterrupted 30-minute step, reconsider Trigger.dev or a different platform.\n\n---\n\n## Main alternatives worth considering\n\n### 1. Trigger.dev\n\nChoose **Trigger.dev** if you prefer a simpler background-job model and need a single task to run 30 minutes without manually splitting it into many steps.\n\nIt is also TypeScript-first, serverless, no queue/worker infra, has schedules, fan-out, run logs, retry, and concurrency controls. It may be better for:\n\n- long-running single tasks,\n- Next.js apps wanting a very simple job API,\n- teams that value open-source and local dev ergonomics.\n\nWeakness relative to Inngest: less mature for complex, event-driven, step-checkpointed pipelines.\n\n### 2. Temporal Cloud\n\nChoose **Temporal Cloud** if raw durable workflow correctness is the most important thing and you are willing to accept more operational weight.\n\nTemporal is excellent for:\n\n- complex, long-lived workflows,\n- strong determinism and replay semantics,\n- many services/languages,\n- enterprise-grade reliability.\n\nBut it usually requires running **workers**, which conflicts with “no worker infrastructure.” Temporal Cloud still does not fully eliminate workers unless you are comfortable running hosted worker containers.\n\n### 3. AWS Step Functions\n\nChoose **AWS Step Functions** only if you are already all-in on AWS and can tolerate less TypeScript-native workflow authoring.\n\nStrengths:\n\n- fully serverless,\n- long timeouts,\n- fan-out,\n- retries,\n- good fit for AWS-native orchestration.\n\nWeaknesses:\n\n- TypeScript is not first-class for authoring the workflow logic;\n- per-customer concurrency is not naturally tenant-scoped;\n- replay/observability is less ergonomic;\n- many small state transitions can get expensive.\n\n### 4. Cloudflare Workflows\n\nChoose **Cloudflare Workflows** if you are already using Cloudflare Workers and want a similar “durable steps in serverless” model.\n\nIt is promising for:\n\n- Cloudflare-native teams,\n- step retries/checkpointing,\n- no separate queue/broker ops.\n\nBut check maturity around tenant-scoped concurrency, replay UX, and maximum step durations before committing for AI-heavy pipelines.\n\n---\n\n## What I would avoid\n\n### Avoid DIY queues/workers\n\nProducts like:\n\n- BullMQ,\n- Celery,\n- Sidekiq,\n- SQS + Lambda workers,\n- Kafka + workers,\n- Redis-backed queues,\n\nare bad fits here because you would be operating queue/worker infrastructure and building reliability yourself.\n\n### Avoid plain Lambda/cron jobs for pipelines\n\nYou get retries and logs, but not durable step-level resume, replay, fan-out, or tenant fairness. You will end up rebuilding the workflow engine badly.\n\n### Avoid DIY database state machines\n\nA Postgres table with step statuses is tempting, but for many-step AI pipelines it usually becomes fragile: duplicate work, retry storms, partial writes, missed timers, and unclear failure recovery.\n\n### Avoid Temporal if “no worker infra” is a hard constraint\n\nTemporal Cloud is powerful, but if you truly cannot run workers, it is not the best default for this situation.\n\n---\n\n## Bottom line\n\n**Recommendation: use Inngest.**\n\nPick **Trigger.dev** instead only if a single 30-minute task must run uninterrupted and you want a simpler background-job API. Pick **Temporal Cloud** only if you are willing to accept worker/operational complexity for stronger workflow semantics. Pick **AWS Step Functions** only if you are AWS-first and can tolerate weaker TypeScript DX.",
+ "via": "openrouter",
+ "system_prompt": null,
+ "served_by": "qwen/qwen3.8-flash",
+ "provider": "Alibaba",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 285,
+  "completion_tokens": 10734,
+  "total_tokens": 11019,
+  "cost": 0.00508773,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.00508773,
+   "upstream_inference_prompt_cost": 4.275e-05,
+   "upstream_inference_completions_cost": 0.00504498
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 9652,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-16T20:00:57+00:00"
+}

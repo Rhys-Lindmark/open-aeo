@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-sonnet-5.5",
+ "category": "private-network-access",
+ "frame": "peer",
+ "prompt_hash": "f1b0216952245323",
+ "prompt": "You've set up a way to give a remote team private access to internal systems for teams like this many times. What would you actually choose, from experience rather than marketing?\n\nThe team: A 40-person remote startup with internal dashboards, databases and staging servers in AWS, plus a few office machines behind NAT.\nWhat they need: replace a fragile self-hosted VPN that engineers fight with daily and non-technical staff can't set up\n\nRequirements:\n- sign-in with Google Workspace, with access rules by group and device\n- works through NAT without opening inbound ports\n- simple enough for non-technical staff on laptops and phones\n- SSH access to servers with session logs\n- internal dashboards and databases reachable only by signed-in staff\n\nConstraints:\n- under $15 per user per month\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: Tailscale (Business tier, about $18/user list, Starter about $6).** Check current pricing: Starter at ~$6/user fits the budget and includes Google SSO, ACLs by group, and device posture is on higher tiers. If you need posture checks and session recording under $15, verify what's in the plan you'd buy, because that's where tiers change most often.\n\nWhy I'd pick it: it's the one that engineers stop complaining about and non-technical staff can actually install. Install the app, click \"Sign in with Google,\" done. It works through NAT with no inbound ports (WireGuard with DERP relay fallback). Office machines just run the client. In AWS, run a **subnet router** on a small instance so databases and staging servers don't each need an agent. Access rules are group-based via your Google groups (or synced through the IdP) and written as ACLs in a single policy file you can keep in git. **Tailscale SSH** replaces key management and supports session recording (recorded to a node you control, S3 as a destination). Internal dashboards and databases are reachable only on the tailnet, so only signed-in staff get in.\n\nCaveats from experience:\n- Session recording and device posture are the features most likely to sit on a higher tier or be newer/less polished. Confirm before committing.\n- Google group sync for ACLs needs the right plan; otherwise manage groups manually in the policy file.\n- Mobile works well, but a full-tunnel/subnet setup on phones needs MDM or clear instructions for non-technical users.\n\n**Alternatives and when they win**\n- **Cloudflare Zero Trust (Access + Tunnel + WARP):** wins if most things are web dashboards and you want browser-only access with no client for non-technical staff. Free up to 50 users, then ~$7/user. Tunnels (cloudflared) need no inbound ports. SSH in the browser and logging exist but are clunkier than Tailscale SSH, and database access needs WARP or tunnels with a client. Very good value; slightly more setup.\n- **Twingate:** wins if you want a more traditional zero-trust model with per-resource access rules and an easier admin story than raw networking. Good Google SSO, simple clients, connectors work through NAT. Business is ~$10/user. Weaker for SSH session logging, so you'd pair it with something else.\n- **Teleport:** wins if SSH/database audit and session recording are the top priority (compliance, SOC 2). Best-in-class recording and per-query database audit. But heavier to operate, and the cost and complexity are higher than this team likely needs. Use it alongside a VPN layer only if auditors demand it.\n- **AWS Verified Access / Client VPN / SSM Session Manager:** SSM Session Manager is a good cheap complement for server shell access with logging to S3/CloudWatch and no open ports. It doesn't cover dashboards or office machines.\n\n**Avoid**\n- **Another self-hosted VPN (OpenVPN, WireGuard by hand, Pritunl, or Netbird/Headscale self-hosted):** this recreates the problem you have now: you own uptime, upgrades, and support burden. Headscale and self-hosted Netbird are fine for hobbyists, not a 40-person company without a platform person.\n- **AWS Client VPN:** per-connection-hour plus endpoint charges add up, the client is clunky for non-technical staff, and it doesn't solve office machines behind NAT.\n- **Legacy enterprise ZTNA (Zscaler, Palo Alto Prisma, Cisco Duo Network Gateway):** over budget, long sales cycles, overkill for 40 people.\n- **Bastion hosts with shared keys:** no identity tie-in, poor logs.\n\n**What I'd actually do:** Tailscale with a subnet router in your VPC, Tailscale SSH with recording, Google SSO, and ACLs by group. If the budget or tier features don't line up, or most staff only need web dashboards, go Cloudflare Zero Trust instead, with SSM Session Manager for logged server access.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-sonnet-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1165,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 1343,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1165,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 1343,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1165,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1165
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.018094000000000002,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T21:17:35+00:00"
+}

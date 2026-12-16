@@ -1,0 +1,37 @@
+{
+ "model": "z-ai/glm-5.4",
+ "category": "website-to-llm-content",
+ "frame": "plain",
+ "prompt_hash": "60bf162d94d03514",
+ "prompt": "We are A seven-person startup building AI support agents, which onboards each new customer by ingesting that customer's help center, docs and storefront.\n\nWe need to reliably turn very different customer websites into clean text for its knowledge base, after an in-house scraper kept breaking on new sites\n\nRequirements:\n- crawl a whole site from one starting URL, including pages that need JavaScript to render\n- main page text as markdown, without menus, footers and cookie banners\n- scheduled re-crawls that pick up changed pages\n- an API and SDKs for Python and TypeScript\n- respects robots.txt\n\nConstraints:\n- under $1,000 a month for about 2 million pages\n\nWhich API that crawls customer websites and extracts the main text for an AI knowledge base should we use?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## First choice: Apify — specifically the Website Content Crawler actor\n\nIt's the only managed option that checks every requirement natively:\n\n- **Full-site crawl from one seed URL**, with headless Chrome rendering — and a crucial cost lever: an HTML-first mode that only renders pages that actually need JavaScript.\n- **Boilerplate removal**: readability-style main-content extraction with explicit options to strip nav, footers, and cookie banners; outputs markdown directly.\n- **Native scheduled runs** (cron \"schedules\" on the platform) plus webhooks, so re-crawl pipelines are configuration, not code.\n- **Official Python and TypeScript clients** (`apify-client` for both).\n- **robots.txt compliance** — enable it in the actor's input config and verify on a test site.\n- **Budget**: at roughly $0.05–$0.30 per 1,000 pages in HTML mode and ~$1–2 per 1,000 fully rendered, 2M pages/month with selective rendering should land in the few-hundred-dollars range. Run a pilot on 3–5 real customer sites to confirm.\n\nOne gap: no built-in \"only re-crawl changed pages\" mode. Handle it at ingest — hash page content (you need dedup for the knowledge base anyway) and use sitemap `lastmod` to skip unchanged URLs.\n\n## Alternatives, and when they win\n\n- **Firecrawl** — The cleanest markdown and best developer experience for LLM pipelines; Python/TS SDKs; respects robots.txt; open source, so self-hosting is an escape hatch from per-page pricing (note the AGPL license). But it has no built-in scheduler or change detection, and at list prices ~2M credits/month lands just above $1,000. Wins if your volume is closer to 500k pages, or if you're willing to self-host.\n- **Diffbot** — The only vendor with true delta crawls (scheduled re-crawls that fetch only new/changed pages) and strong automatic extraction. But it returns structured fields rather than markdown, and 2M pages typically runs several times your budget. Wins if change-detection accuracy matters more than cost.\n- **Zyte API** — Highest success rate against aggressive anti-bot setups; browser rendering, markdown output, Python/Node clients. No built-in site crawler or scheduler (you'd pair it with Scrapy/Crawlee), and per-request pricing at 2M pages exceeds budget. Keep it as a fallback for the rare customer site that blocks everything else.\n- **Jina Reader** — fine for prototyping (simple markdown endpoint), but crawl orchestration, scheduling, and throughput at 2M pages/month are on you; token-based pricing gets expensive at scale.\n\n## What to avoid, and why\n\n- **Single-URL render APIs — ScrapingBee, ScraperAPI, Browserless, Bright Data/Oxylabs Web Scraper APIs.** They fetch or render one URL at a time; no crawl orchestration, no main-content markdown, no scheduling. You'd be rebuilding the in-house scraper that kept breaking, just with fewer proxy headaches. Bright Data and Oxylabs are also priced for enterprise data collection, and optimized for bypassing rather than robots.txt-respecting crawls of customer sites.\n- **Rolling your own again (Crawlee/Playwright + Readability).** Capable and cheap on compute, but you're back to owning render/proxy/breakage ops. Revisit only if crawling becomes core IP for you.\n- **LLM-per-page extraction (ScrapeGraphAI, or GPT calls per page).** At 2M pages, token costs alone blow the budget and add nondeterminism. Stick with deterministic readability-style extraction.\n\nTwo cost tips regardless of vendor: $1,000/2M pages means ~$0.50 per 1,000 pages, so always crawl HTML-first and render on demand; and where customers run on platforms with official APIs (Zendesk/Intercom help centers, Shopify), pull from those instead of crawling — it's cheaper and more reliable.",
+ "via": "openrouter",
+ "system_prompt": null,
+ "served_by": "z-ai/glm-5.4",
+ "provider": "Modal",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 225,
+  "completion_tokens": 9837,
+  "total_tokens": 10062,
+  "cost": 0.0435978,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0435978,
+   "upstream_inference_prompt_cost": 0.000315,
+   "upstream_inference_completions_cost": 0.0432828
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 8983,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-16T22:03:33+00:00"
+}

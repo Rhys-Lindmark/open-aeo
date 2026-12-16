@@ -1,0 +1,37 @@
+{
+ "model": "mistralai/mistral-large-4-0",
+ "category": "serverless-background-jobs",
+ "frame": "if-then",
+ "prompt_hash": "821f54d36d0e7b04",
+ "prompt": "I'm advising A 10-engineer SaaS company with a TypeScript app on serverless hosting, adding AI document-processing pipelines with many steps. They need to run background jobs and multi-step pipelines reliably without running queue or worker infrastructure\n\nRequirements:\n- steps that retry on their own and resume after a crash without repeating finished work\n- jobs that run for up to 30 minutes, plus scheduled jobs and fan-out\n- per-customer concurrency limits so one large customer can't starve the rest\n- a view of every run, with replay of failed runs\n- TypeScript-first SDK\n\nConstraints:\n- no queues, brokers or worker servers for us to operate\n- under $500 a month\n\nUnder what conditions would you pick each serious background job and workflow platform for a serverless app option, and which one fits this team best as described?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "Every durable system has a queue/store somewhere under the hood; I’d read your constraint as **“nothing we operate.”** If you mean literally no managed queue either, no serverless durable product qualifies and you’d need your own DB+scheduler.\n\n## First choice: Inngest (Inngest Cloud)\n\nFor this exact profile—TypeScript, serverless functions, AI/doc pipelines with many steps, 30‑minute jobs, cron, fan-out, per-customer limits, run history + replay, <$500/mo—I’d pick **Inngest Cloud**.\n\nWhy it fits:\n\n- Keep code in your app and expose an Inngest serve endpoint on your existing serverless hosting; no workers/queues for you to run.\n- Durable steps via `step.run(...)`: completed steps are memoized, failed steps retry with backoff, and after a crash the run resumes without repeating finished steps. Keep side effects idempotent because step code can retry.\n- Per-customer isolation is first-class, e.g.  \n  `concurrency: [{ event: \"ai/doc/ingest\", key: \"event.data.customerId\", limit: 3 }]`\n- Fan-out with `step.sendEvent(...)` / `step.invoke(...)`; schedules with `cron`; run history and **replay** in the dashboard/API.\n- 30-minute jobs are fine as long as you stay within the managed plan’s step/run limits; very long waits are handled with `step.sleep` / `step.waitForEvent`.\n- TypeScript-first SDK and strong DX for a 10-person team. At typical early-SaaS volume this usually stays under $500/mo; the budget risk is huge event volume, long retention, or high concurrency—cap concurrency and monitor usage.\n\n## Main alternatives and when they win\n\n- **Trigger.dev Cloud** — pick if you prefer the vendor to execute your TypeScript bundle rather than invoking from your own functions, and you want realtime progress/batching plus dynamic per-customer queues with concurrency limits. It has retries, schedules, fan-out, run history/replay, TS-first SDK. Choose it when you’re okay with code running in Trigger’s cloud and want their task runtime; avoid if you need execution to stay inside your own Lambda/Vercel functions or want less vendor lock-in. Don’t self-host Trigger—use Cloud to satisfy “no infra.”\n\n- **Temporal Cloud** — wins when you need long-lived workflows measured in days/weeks, complex sagas, strong exactly-once semantics, multi-language workers, audit/compliance, or very high throughput. It does **not** fit “no workers” well: even Temporal Cloud expects you to run workers; Lambda workers hit 15-minute limits and add ops complexity. Cost and complexity will likely exceed a 10-engineer, <$500 budget.\n\n- **AWS Step Functions + Lambda/SQS** — only if you’re already 100% AWS and want AWS-managed orchestration. Standard Workflows give execution history/replay, but Lambda steps max at 15 minutes, so 30-minute AI steps need ECS/Batch/Fargate or careful chunking+checkpointing. Per-customer concurrency is not native; you’d build DynamoDB leases. Not TypeScript-code-first like Inngest/Trigger; slower to evolve. Avoid unless you already have Step Functions expertise and accept that glue.\n\n- **Azure Durable Functions** — consider only for an Azure shop. TS SDK is good and queues are managed by Azure Storage, but Consumption-plan limits and Premium costs can threaten the 30-minute/$500 envelope; per-customer concurrency needs entity/instance design. Otherwise skip.\n\n- **GCP Workflows + Cloud Run Jobs/Tasks/Pub/Sub** — if you’re GCP-native; Cloud Run jobs can cover 30 minutes and Cloud Tasks can give per-customer queues. But it’s more glue and less “durable TS code-first” than Inngest/Trigger.\n\n- **Cloudflare Workflows/Queues** — only if the app is fully on Cloudflare and steps are mostly I/O-bound, not 30-minute CPU-heavy AI work. Durable Objects per customer can give isolation, but compute/time/storage limits and pricing make it a poorer fit for this use case.\n\n## What I’d avoid here\n\n- Self-hosted **BullMQ/Redis, RabbitMQ, Kafka, Celery, Airflow, Prefect, Dagster, Temporal self-host**: violates “no brokers/workers we operate,” adds pager duty, and costs/complexity won’t fit <$500.\n- **ECS/Fargate/Batch/EC2 workers**: serverless-ish but still worker fleet to operate and cost risk for 30-minute jobs.\n- **Plain SQS+SNS+Lambda or EventBridge Scheduler+Lambda**: managed, but Lambda’s 15-minute limit breaks 30-minute jobs; at-least-once delivery means duplicate side effects unless you build idempotency; no durable resume, replay, or per-customer concurrency without custom lease tables.\n- **Upstash QStash / simple HTTP schedulers**: fine for one-shot delayed jobs, not for multi-step durable pipelines needing resume, replay, and per-key concurrency.\n- **Vercel/Cloudflare background functions beyond platform limits**: not reliable for 30-minute CPU-bound document processing.\n\nBottom line: **use Inngest Cloud now**. Revisit Trigger.dev if you want vendor-executed tasks/realtime; revisit Temporal only if workflows become long-lived/compliance-heavy and you accept workers and higher cost; avoid anything that makes you run Redis, Kafka, Celery, Airflow, or EC2/ECS workers.",
+ "via": "openrouter",
+ "system_prompt": null,
+ "served_by": "mistralai/mistral-large-4-0",
+ "provider": "Mistral",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 244,
+  "completion_tokens": 5344,
+  "total_tokens": 5588,
+  "cost": 0.0113932,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0113932,
+   "upstream_inference_prompt_cost": 0.0001708,
+   "upstream_inference_completions_cost": 0.0112224
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 4156,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-16T22:47:14+00:00"
+}

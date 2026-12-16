@@ -1,0 +1,23 @@
+{
+ "model": "openai/gpt-6.2-sol",
+ "category": "serverless-background-jobs",
+ "frame": "compare",
+ "prompt_hash": "4426ae895d1f9a7f",
+ "prompt": "Compare the leading options for a background job and workflow platform for a serverless app for this team, then pick one.\n\nTeam: A 10-engineer SaaS company with a TypeScript app on serverless hosting, adding AI document-processing pipelines with many steps.\nGoal: run background jobs and multi-step pipelines reliably without running queue or worker infrastructure\n\nMust have:\n- steps that retry on their own and resume after a crash without repeating finished work\n- jobs that run for up to 30 minutes, plus scheduled jobs and fan-out\n- per-customer concurrency limits so one large customer can't starve the rest\n- a view of every run, with replay of failed runs\n- TypeScript-first SDK\n\nConstraints:\n- no queues, brokers or worker servers for us to operate\n- under $500 a month\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**Pick Trigger.dev Cloud.** It runs TypeScript tasks on managed compute, so a 30-minute document job doesn’t depend on your web host’s request timeout. It supports schedules, fan-out, per-customer concurrency through keyed queues, and a dashboard for inspecting and replaying runs. You don’t operate a broker or worker fleet.\n\nThe key design choice: **make each pipeline stage a child task, not just a function call inside one long task.** Give each stage its own retry policy and a stable idempotency key so an orchestration retry can reuse completed work. Make external writes idempotent too: a crash can happen after a write but before success is recorded. A dashboard replay is a new run, so don’t assume it automatically skips completed stages.\n\n| Alternative | When it wins |\n|---|---|\n| **Inngest Cloud** | Best if the pipeline runs for 30 minutes *in total* but each step fits your serverless host’s timeout. Its TypeScript SDK gives you durable, independently retried steps and tenant-keyed concurrency with less orchestration code. A single 30-minute step is the catch: with HTTP-based execution, the host’s timeout still applies. |\n| **Temporal Cloud** | Worth it for more complex, long-lived workflows where durable execution is central to the product. Temporal Cloud manages the orchestration service, but you still need somewhere to run and operate your TypeScript workers. That’s a mismatch here. |\n\n**Avoid BullMQ + Redis and queue-plus-cron setups.** They leave you operating workers or building checkpointing, tenant limits, and replay yourself.\n\n**Before committing:** load-test a representative month against the **$500 cap**, including fan-out and retries. Also test a large customer’s burst alongside small-customer jobs: a per-customer cap limits that customer’s parallelism, but doesn’t by itself guarantee capacity for everyone else.",
+ "via": "codex",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "gpt-6.2-sol",
+ "provider": "OpenAI (ChatGPT subscription via Codex CLI)",
+ "finish_reason": "stop",
+ "usage": {
+  "input_tokens": 702,
+  "cached_input_tokens": 0,
+  "cache_write_input_tokens": 0,
+  "output_tokens": 501,
+  "reasoning_output_tokens": 106,
+  "cost": 0.0,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T19:22:57+00:00"
+}

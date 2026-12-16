@@ -1,0 +1,37 @@
+{
+ "model": "z-ai/glm-5.4",
+ "category": "typescript-agent-framework",
+ "frame": "tradeoffs",
+ "prompt_hash": "0e106ff25d6384ec",
+ "prompt": "Walk me through the tradeoffs and risks first, then recommend a agent framework for a TypeScript team.\n\nContext: A 12-engineer product team whose whole stack is TypeScript (Next.js and Node), building customer-facing AI agents.\nGoal: pick a framework for agents and multi-step AI workflows without adding Python to the stack\n\nRequirements:\n- written in TypeScript, with good type safety\n- tool calling (including MCP tools) and multi-step workflows, with memory built in or easy to add\n- easy switching between model providers\n- works with common tracing and eval tools\n- deploys to our own serverless and Node infrastructure\n\nConstraints:\n- open source\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## Tradeoffs and risks to weigh (any candidate)\n\n- **Batteries vs. control.** Full frameworks (Mastra, LangGraph.js) bundle memory, workflows, and tracing hooks — fast start, but you adopt their abstractions and churn. Thin toolkits (Vercel AI SDK) keep you close to the metal, but you build durable state, memory, and retries yourself.\n- **Churn.** Every TS agent framework is young with breaking releases. Mitigation: keep your core (model I/O, zod tool schemas) on a stable substrate so it survives a framework swap.\n- **Leaky model abstraction.** Provider-agnostic APIs flatten real differences (reasoning models, tool-calling quirks, structured-output quality). Switching works, but it's not free.\n- **Serverless vs. long workflows.** Customer-facing multi-step flows hit function timeouts, deploys, and human-in-the-loop waits. You need checkpoint/suspend-resume or a durable job layer. Also: stdio-based MCP servers don't work in serverless — use HTTP (streamable) MCP servers.\n- **\"Built-in memory\" is oversold.** It's usually vector recall + summarization. Insist on pluggable storage (Postgres) so your data outlives the framework.\n- **Observability lock-in.** Prefer OpenTelemetry-based tracing (Langfuse — self-hostable OSS; Braintrust; OpenLLMetry) over proprietary-only instrumentation.\n- **License drift.** Several projects in this category have relicensed. Verify before committing.\n\n## First choice: **Mastra**\n\n- TypeScript-native, built **on top of Vercel AI SDK** — so you get best-in-class provider switching and zod-typed tools, and your model layer stays portable even if you outgrow Mastra.\n- Agents + workflows with **suspend/resume** (fits serverless), built-in memory with pluggable storage (Postgres), and **MCP client and server support**.\n- Integrations for Langfuse, LangSmith, Braintrust, and OTel; eval/scoring hooks built in.\n- Runs as a library or Node server — deploys to your infra as-is.\n- Risks: young project, API churn, smaller community than LangChain; double-check the current license.\n\n## Alternatives — and when they win\n\n- **Vercel AI SDK alone (+ Inngest or Trigger.dev for durable steps):** wins if the team wants minimal dependencies and is comfortable owning the agent loop. Best streaming and provider abstraction in TS; memory/workflows are on you.\n- **LangGraph.js:** wins when workflows are genuinely complex — branching state machines, checkpointing, human-in-the-loop at scale, or you want LangSmith. Costs: heavier abstractions, steeper learning curve, JS lags the Python version.\n- **OpenAI Agents SDK (TypeScript):** fine if you're effectively all-OpenAI and want handoffs/guardrails with a small surface. Weaker on provider neutrality and durable workflows.\n\n## Avoid for this situation\n\n- **LangChain.js \"classic\" chains** (pre-1.0 abstractions): churny and over-abstracted. If you go LangChain at all, use LangGraph / the 1.0 agent API only.\n- **CrewAI, AutoGen/AG2, LlamaIndex, Semantic Kernel:** Python-first; their TS stories are second-class or dead ends (Semantic Kernel's TS SDK never matured). Adopting them pulls Python into the stack.\n- **Cloudflare Agents SDK:** good, but tied to Workers/Durable Objects — conflicts with your own serverless/Node requirement unless you're already on Cloudflare.\n- **Very young frameworks** (VoltAgent and similar) as a foundation: fine to watch, too early to bet a product team on.\n\n**Guardrails regardless of choice:** zod tool schemas via AI SDK, OTel-based tracing into Langfuse or Braintrust, HTTP-based MCP servers, Postgres as the memory/checkpoint store.",
+ "via": "openrouter",
+ "system_prompt": null,
+ "served_by": "z-ai/glm-5.4",
+ "provider": "Modal",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 198,
+  "completion_tokens": 5618,
+  "total_tokens": 5816,
+  "cost": 0.0249964,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0249964,
+   "upstream_inference_prompt_cost": 0.0002772,
+   "upstream_inference_completions_cost": 0.0247192
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 4781,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-16T22:05:04+00:00"
+}

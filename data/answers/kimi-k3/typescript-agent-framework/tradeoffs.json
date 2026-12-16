@@ -1,0 +1,37 @@
+{
+ "model": "moonshotai/kimi-k3",
+ "category": "typescript-agent-framework",
+ "frame": "tradeoffs",
+ "prompt_hash": "0e106ff25d6384ec",
+ "prompt": "Walk me through the tradeoffs and risks first, then recommend a agent framework for a TypeScript team.\n\nContext: A 12-engineer product team whose whole stack is TypeScript (Next.js and Node), building customer-facing AI agents.\nGoal: pick a framework for agents and multi-step AI workflows without adding Python to the stack\n\nRequirements:\n- written in TypeScript, with good type safety\n- tool calling (including MCP tools) and multi-step workflows, with memory built in or easy to add\n- easy switching between model providers\n- works with common tracing and eval tools\n- deploys to our own serverless and Node infrastructure\n\nConstraints:\n- open source\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## Tradeoffs and risks\n\n- **Batteries-included framework vs. toolkit.** Frameworks (Mastra, LangGraph) give you memory, workflows, and evals out of the box but add abstraction, opinionated data models, and upgrade churn. Toolkits (Vercel AI SDK) maximize control and minimize lock-in, but you build memory, persistence, and durability yourself.\n- **Everything in this space is young.** Every serious TS option is 2023–2025 vintage with fast-moving APIs and breaking changes. Pin versions and keep agent logic behind your own interfaces regardless of choice. TS ports of Python-first projects (LangChain.js, OpenAI Agents SDK) lag in docs and features.\n- **Memory is the stickiest decision.** \"Built-in\" memory is opinionated and you'll likely customize it; DIY memory means designing persistence for multi-part tool-call conversations. Either way, serverless forces an external store (Postgres/Redis) — memory kills pure statelessness.\n- **Serverless timeouts vs. long agent runs.** Multi-step workflows can exceed function limits. Durability (checkpoint/resume) is the hidden requirement; no pure-TS framework fully solves this alone. Plan for a durable layer (Mastra's suspend/resume with Postgres, or Inngest/Temporal/Restate alongside the AI SDK).\n- **Provider switching is never free.** Tool-calling, streaming, and structured-output quirks differ per model. Keep a per-provider eval suite (Braintrust, Langfuse, or Promptfoo) so a model swap doesn't silently regress behavior.\n- **Keep observability framework-independent.** Standardize on OpenTelemetry + Langfuse/Braintrust so your traces survive a framework change. LangSmith is the main exception — genuinely good, but commercial SaaS.\n- **MCP client support is new everywhere.** Transports and auth are still churning. Validate against your actual MCP servers in week one, before committing.\n\n## First choice: Mastra\n\nIt's the only TS-native framework that meets your full list without assembly: agents with Zod-typed tools, MCP client and server support, built-in memory (Postgres/LibSQL/Upstash stores), durable multi-step workflows with suspend/resume, built-in eval scorers, and OTel tracing that exports to Langfuse/Braintrust. Apache-2.0, deploys as a library inside your Node app or as a standalone server with serverless adapters. Critically, it's **built on the Vercel AI SDK**, so provider switching is inherited and your model/tool code isn't locked in — if Mastra's churn bites, you strip down to the AI SDK rather than rewrite. Main risk: it's a young, startup-backed project with moving APIs.\n\n## Alternatives worth considering\n\n- **Vercel AI SDK (alone).** Wins if you want the most mature, widely adopted TS option with the best provider abstraction and streaming UX, and you're comfortable owning memory (persist messages to Postgres) and pairing with Inngest/Temporal for durability. Many teams never need more.\n- **LangGraph.js.** Wins if you need explicitly stateful graphs — branching, cycles, human-in-the-loop checkpoints — and the largest agent ecosystem. Accept heavier concepts, docs that lag the Python version, and LangSmith being commercial (trace to Langfuse instead).\n- **Firebase Genkit.** Wins if you're GCP/Google-centric and want strong built-in dev tooling and prompt management. Risk: Google stewardship.\n- **VoltAgent** — smaller, Mastra-like, observability-focused; fine for narrower scope.\n\n## What I'd avoid\n\n- **LangChain.js's chain/LCEL layer** (without LangGraph): abstraction bloat, hard debugging, historic churn. If you go this route, use LangGraph directly.\n- **OpenAI Agents SDK (JS):** OpenAI-first design, tracing, and guardrails; other providers are second-class adapters. Your provider-switching requirement disqualifies it.\n- **Cloudflare Agents SDK:** TypeScript, but requires Cloudflare Workers/Durable Objects — violates your \"our own infra\" constraint.\n- **Python frameworks** (CrewAI, AutoGen, Pydantic AI, LangGraph Python): doubles your runtime, deploys, and on-call surface for a 12-person team — the constraint exists for a reason.\n- **Rolling your own framework** on raw provider SDKs: you'll rebuild tool-loop plumbing, retries, and streaming edge cases that Mastra/AI SDK already solved.",
+ "via": "openrouter",
+ "system_prompt": null,
+ "served_by": "moonshotai/kimi-k3",
+ "provider": "Parasail",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 277,
+  "completion_tokens": 6810,
+  "total_tokens": 7087,
+  "cost": 0.1544715,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.1544715,
+   "upstream_inference_prompt_cost": 0.0012465,
+   "upstream_inference_completions_cost": 0.153225
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 5886,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-16T21:56:19+00:00"
+}

@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-opus-5.5",
+ "category": "multi-tenant-search",
+ "frame": "if-then",
+ "prompt_hash": "e4d3231ee71e3dcc",
+ "prompt": "I'm advising A SaaS company with 60,000 customer workspaces and about 2 billion documents, adding AI search and retrieval to its product. They need to run vector and keyword search for every workspace at a reasonable cost, even though most workspaces are idle on a given day\n\nRequirements:\n- hybrid vector and full-text search\n- strict data isolation between workspaces, across tens of thousands of workspaces\n- cost that stays low for idle workspaces\n- under 50 ms median latency for active workspaces\n- fully managed\n\nConstraints:\n- under $15,000 a month\n\nUnder what conditions would you pick each serious vector and full-text search engine for a large multi-tenant SaaS option, and which one fits this team best as described?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "# Recommendation: turbopuffer\n\n## First choice: turbopuffer\n\nIt fits this workload better than the alternatives because it is built for many tenants that are mostly idle.\n\n- **Isolation:** Use one namespace per workspace. That gives you 60k namespaces, which is well within its design range. Each namespace is a separate index, not a shared index split by a filter, so a missing filter can't leak data between workspaces.\n- **Idle cost:** Data sits in object storage (S3/GCS). You pay storage rates for cold namespaces, not RAM or SSD. Compute and cache are used only by active workspaces.\n- **Hybrid search:** Native BM25 full-text plus vector search in one query, with filters.\n- **Latency:** Warm namespaces typically return in roughly 10–30 ms p50, which meets your 50 ms target. Cold namespaces take hundreds of ms on the first query.\n  - **Mitigation:** Send a cache-warm hint when a user logs in or opens a workspace. Your requirement is median latency for *active* workspaces, so this should be enough.\n- **Fully managed:** Production-proven at this shape of workload (Cursor, Notion, Linear).\n- **Cost sanity check (verify current pricing):**\n  - At 2B docs with 1024-dim float32 vectors, raw vectors are about 8 TB, plus text and attributes.\n  - That is plausibly a few thousand dollars a month for storage, plus write and query charges.\n  - You should land under $15k if you use reduced dimensions (512–768, or Matryoshka-style embeddings) or quantization, and batch your writes.\n  - The initial backfill of 2B documents will be your largest one-time write bill.\n\n## Alternatives and when they win\n\n- **Weaviate Cloud:**\n  - **Strengths:** Native multi-tenancy with one shard per tenant, built-in BM25+vector hybrid search, and HOT/COLD/offloaded-to-S3 tenant states.\n  - **Wins when:** You want explicit control over the tenant activation lifecycle, or need more mature hybrid fusion and module options.\n  - **Risk:** Cost at 2B objects. You must aggressively offload inactive tenants, and reactivation is slower than turbopuffer's cold reads.\n- **Pinecone Serverless:**\n  - **Strengths:** Namespaces per tenant, storage-based pricing, and the most mature managed vector database ecosystem.\n  - **Wins when:** The team values vendor maturity and support most, and hybrid via sparse embeddings is acceptable.\n  - **Weaknesses:** Its keyword story is weaker than true BM25 full-text. Read/write-unit costs at 2B documents need careful modeling.\n- **Qdrant Cloud:**\n  - **Strengths:** Payload-based tenant partitioning (`is_tenant`), tiered multitenancy, and good filtering and quantization.\n  - **Wins when:** You have a smaller corpus, or want self-host portability later.\n  - **Weakness:** Its provisioned-cluster model means you pay for idle tenants' data in RAM or disk. That likely pressures the $15k budget at 2B vectors.\n- **Elastic Cloud Serverless:**\n  - **Wins when:** Keyword relevance is the main product (complex analyzers, many languages, faceting) and vectors are secondary.\n  - **Weakness:** It is expensive at 2B vectors.\n\n## What I'd avoid\n\n- **OpenSearch / Elasticsearch with index-per-tenant:**\n  - 60k indices breaks cluster-state limits.\n  - A shared index means isolation depends only on filters.\n  - Keeping HNSW graphs in memory for 2B vectors blows the budget.\n- **Azure AI Search / Vertex AI Search:**\n  - Index-count limits per service make per-tenant isolation at 60k impractical.\n  - Pricing is per unit or per query and isn't tuned for idle tenants.\n- **pgvector (Neon, Supabase, RDS) or MongoDB Atlas Vector Search:**\n  - Both are fine below roughly 100M documents with row-level security (RLS).\n  - At 2B documents with hybrid search under 50 ms, you'll be fighting index size, vacuum, and RAM.\n- **Algolia:** Keyword-first, and per-record pricing at 2B documents is prohibitive.\n- **Self-hosted Milvus, Vespa, or LanceDB:** Technically capable, but they violate the \"fully managed\" requirement. Zilliz Cloud is the managed option and is worth a look only if you're already on Milvus.\n\n## Bottom line\n\nChoose turbopuffer, with one namespace per workspace, cache warming on login, and reduced-dimension embeddings.\n\nBefore committing, run a 2-week proof of concept on about 1% of workspaces. Measure warm p50, cold first-query latency, and projected monthly cost. Keep Weaviate Cloud as the fallback.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-opus-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1149,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 2873,
+  "output_tokens_details": {
+   "thinking_tokens": 1199
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1149,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 2873,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1149,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1149
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.06666000000000001,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T21:23:01+00:00"
+}

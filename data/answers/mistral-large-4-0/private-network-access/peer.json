@@ -1,0 +1,37 @@
+{
+ "model": "mistralai/mistral-large-4-0",
+ "category": "private-network-access",
+ "frame": "peer",
+ "prompt_hash": "f1b0216952245323",
+ "prompt": "You've set up a way to give a remote team private access to internal systems for teams like this many times. What would you actually choose, from experience rather than marketing?\n\nThe team: A 40-person remote startup with internal dashboards, databases and staging servers in AWS, plus a few office machines behind NAT.\nWhat they need: replace a fragile self-hosted VPN that engineers fight with daily and non-technical staff can't set up\n\nRequirements:\n- sign-in with Google Workspace, with access rules by group and device\n- works through NAT without opening inbound ports\n- simple enough for non-technical staff on laptops and phones\n- SSH access to servers with session logs\n- internal dashboards and databases reachable only by signed-in staff\n\nConstraints:\n- under $15 per user per month\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: Tailscale (Starter plan, ~$6/user/mo billed annually — 40 users ≈ $240/mo).**\n\nIt’s the product I’d actually reach for to replace a self‑hosted VPN for this exact profile, because it meets the hard constraints with one tool:\n\n- **NAT / no inbound ports:** peers and subnet routers make outbound WireGuard connections (with DERP relays when needed). Nothing to port‑forward; office machines behind NAT just run a subnet router outbound.\n- **Google Workspace SSO + groups:** SAML SSO on Starter+, ACLs keyed to Google groups (`@eng`, `@all-staff`, `@contractors`).\n- **Device rules:** identity‑bound devices with device approval/tagging and key expiry, so a laptop that leaves the company stops working when its key expires. Honest caveat: this is device *identity/approval*, not deep posture (disk encryption/EDR) — if you need compliance‑grade posture, see Cloudflare below.\n- **Simple for non‑technical staff:** one app, one “Connect,” Google sign‑in; works on Mac/Windows laptops and iOS/Android. Internal dashboards are then reachable by MagicDNS name (e.g. `http://grafana.tailnet`) and are default‑deny by ACL, so only signed‑in, ACL‑permitted devices can route to them.\n- **SSH with session logs:** use **Tailscale SSH** (short‑lived certs, no passwords), enable **session recording**, and ship recordings to S3/CloudWatch. Restrict by group in the ACL. This is the bullet where Tailscale uniquely wins among sub‑$15 SaaS options — Cloudflare/Twingate give you access *logs*, not replayable terminal sessions.\n- **Databases/dashboards private:** default‑deny ACLs; expose Postgres/MySQL/Redis over the tailnet to `@eng` only. For AWS boxes specifically, you can additionally use **SSM Session Manager + CloudTrail** as native AWS SSH audit, but keep Tailscale as the unifying layer for non‑AWS/office and web apps.\n\nIf pure **clientless web access** for non‑tech staff matters more than SSH replay, my runner‑up becomes Cloudflare (below).\n\n**Main alternatives, and when they win**\n\n- **Cloudflare Zero Trust (Access + Tunnel + WARP):** **free for up to 50 seats** (you have 40), so effectively $0; Business ≈ $7/user/mo if you want deeper posture — still under $15. Wins when most “internal systems” are **web dashboards**: staff open a URL in a browser, get Google sign‑in, no client needed. `cloudflared`/WARP are outbound‑only (NAT‑friendly), Google groups map cleanly to Access policies, and audit logs are exportable. **Loses on:** true SSH terminal session replay (you get connection/access logs, not keystroke capture) and full device posture is gated behind paid tiers. Use it as the front door for web apps; keep SSH on Tailscale/Teleport if replay matters.\n- **Twingate (Core ≈ $5, Enterprise ≈ $10/user/mo):** wins when you want a polished ZTNA for **databases and TCP services** with a very light Connector (outbound‑only), Google SSO, group + device posture, and per‑resource access logs. Simpler admin UX than Cloudflare for non‑web protocols. Same caveat as Cloudflare: SSH “session logs” are access logs, not replay.\n- **Teleport (Gravitational):** best‑in‑class for **replayable SSH sessions + proxied databases (Postgres/MySQL) + web apps**, SSO, RBAC, NAT‑friendly via reverse tunnels. But Teleport **Cloud is typically above $15/user**, so at your cap it only makes sense as the **open‑source self‑hosted** edition — which means running one control plane, i.e. partially reintroducing the ops burden you’re trying to escape. I’d only choose it if SSH/DB audit is the crown jewel and someone owns the control plane.\n- **Google IAP / BeyondCorp Enterprise:** tempting since you’re on Workspace, but your workloads are on **AWS**, so IAP would need a GCP relay hop; it’s cleanest when apps live in GCP. On AWS I’d not force it.\n\n**What I’d avoid here, and why**\n\n- **More self‑hosted VPNs** — OpenVPN Access Server, raw WireGuard/pfSense/Algo, **Headscale, Firezone/NetBird self‑hosted control planes**. These are the fragile, inbound‑port, split‑tunnel‑hell setup you’re replacing; they lack per‑app SSO/device rules and SSH session recording.\n- **StrongDM:** excellent SSH/DB session logging and proxying, but pricing is typically **~$30+/user** — blows the $15 cap at 40 seats.\n- **Zscaler Private Access, Palo Alto Prisma Access, Cisco Secure Access, enterprise Perimeter 81/Check Point Harmony SASE:** capable, but enterprise pricing/contracts and procurement overhead; usually well above $15/user and overkill for 40 people.\n- **Duo/Umbrella alone:** MFA and device trust, but not private‑app access or SSH session logs — insufficient by itself.\n- **“Tunnel without auth” mistake:** exposing `cloudflared`/Tailscale hostnames publicly without an Access policy/ACL — you’ll end up with signed‑out dashboards on the internet. Default‑deny everything; publish per group.\n\n**How I’d wire it in week one:** create Google groups → map to Tailscale ACLs (default deny) → turn on device approval + key expiry → enable Tailscale SSH with session recording to S3 for `@eng` → put one office subnet router outbound for the NAT machines → put web dashboards in front of **Cloudflare Access (free)** only if you want zero‑client browser access for non‑tech staff, otherwise keep them on the tailnet. That lands well under $15/user/mo and removes the inbound‑port problem entirely.",
+ "via": "openrouter",
+ "system_prompt": null,
+ "served_by": "mistralai/mistral-large-4-0",
+ "provider": "Mistral",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 233,
+  "completion_tokens": 9266,
+  "total_tokens": 9499,
+  "cost": 0.0196217,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0196217,
+   "upstream_inference_prompt_cost": 0.0001631,
+   "upstream_inference_completions_cost": 0.0194586
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 7944,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-16T22:07:42+00:00"
+}

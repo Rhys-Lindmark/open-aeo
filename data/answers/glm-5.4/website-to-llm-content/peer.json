@@ -1,0 +1,37 @@
+{
+ "model": "z-ai/glm-5.4",
+ "category": "website-to-llm-content",
+ "frame": "peer",
+ "prompt_hash": "2ee90bb8ade22ad2",
+ "prompt": "You've set up a API that crawls customer websites and extracts the main text for an AI knowledge base for teams like this many times. What would you actually choose, from experience rather than marketing?\n\nThe team: A seven-person startup building AI support agents, which onboards each new customer by ingesting that customer's help center, docs and storefront.\nWhat they need: reliably turn very different customer websites into clean text for its knowledge base, after an in-house scraper kept breaking on new sites\n\nRequirements:\n- crawl a whole site from one starting URL, including pages that need JavaScript to render\n- main page text as markdown, without menus, footers and cookie banners\n- scheduled re-crawls that pick up changed pages\n- an API and SDKs for Python and TypeScript\n- respects robots.txt\n\nConstraints:\n- under $1,000 a month for about 2 million pages\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: Firecrawl (cloud API).** It's built for exactly this use case. `/map` finds every URL from one start URL, `/crawl` walks the site with headless-browser rendering, and output is main-content markdown with nav/footer/cookie banners stripped — the best out-of-box extraction I've seen for LLM pipelines. Python and TypeScript SDKs, respects robots.txt by default, and it has change-tracking plus a `maxAge` cache that makes re-crawls cheap (you skip pages that haven't changed). One caveat: at list pricing it's roughly $0.50–0.70 per 1,000 pages at volume tiers, so 2M pages lands around $1,000–1,400/month. In practice you fix that by negotiating volume pricing (normal at this scale) and because change detection means you're not re-scraping all 2M every cycle. No native cron — you trigger crawls from your own scheduler, which a multi-tenant product needs anyway.\n\n**Main alternative: Apify's Website Content Crawler.** Pick it if the budget is hard at list price, or if you want scheduling built in. It's the cheapest credible option: static HTML pages cost pennies per thousand and only JS-rendered pages cost real money — and most help centers and docs (Zendesk, Intercom, Docusaurus, Mintlify) serve real HTML, so a 2M-page mix typically lands $400–900. It has native actor schedules and webhooks for recrawls, Python/TS clients, markdown output, and a robots.txt setting (verify it's enabled). Downsides: extraction is slightly noisier than Firecrawl, and you implement change detection yourself (hash the output, diff on ingest).\n\n**Also worth knowing:**\n- Before crawling anything, detect the platform. Zendesk, Intercom, Freshdesk, GitBook, ReadMe, Notion and Shopify all have official APIs or exports — ingest those natively and only crawl the long tail. This cuts both cost and noise substantially.\n- Self-hosted open-source Firecrawl is a legitimate middle ground if cost pressure grows and one engineer owns it — but note it pulls you back toward the in-house scraper you just escaped.\n- Jina Reader is a cheap markdown-per-URL fallback, but it's not a site crawler.\n\n**Avoid for this situation:**\n- **Zyte API, Diffbot** — excellent extraction, but per-page pricing at 2M pages is five figures a month. Only worth it for a handful of nightmare sites, if ever.\n- **ScrapingBee, ScraperAPI, ScrapingAnt, Crawlbase** — these are rendering/proxy APIs that hand you HTML, not a crawl-plus-extraction pipeline. At this volume with JS rendering they blow the budget, and you'd be rebuilding the extraction layer that already broke on you once.\n- **Bright Data, Oxylabs** — great at defeating anti-bot defenses, which is the wrong problem: your customers' public help centers *want* to be indexed. Opaque pricing and enterprise sales motions, overkill for seven people.\n- **Full DIY (Scrapy/Crawlee + Playwright + Readability)** — the thing you just ran away from.\n\nPractical last step: run Firecrawl and the Apify crawler against 15–20 real customer sites for a week and score the markdown for junk (menus, cookie text, token bloat) — not just crawl success rate. That test decides it faster than any pricing page, and pricing in this category changes every few months, so verify current numbers before committing.",
+ "via": "openrouter",
+ "system_prompt": null,
+ "served_by": "z-ai/glm-5.4",
+ "provider": "Modal",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 246,
+  "completion_tokens": 6925,
+  "total_tokens": 7171,
+  "cost": 0.0308144,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0308144,
+   "upstream_inference_prompt_cost": 0.0003444,
+   "upstream_inference_completions_cost": 0.03047
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 6175,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-16T21:10:38+00:00"
+}

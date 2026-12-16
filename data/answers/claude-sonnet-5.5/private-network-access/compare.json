@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-sonnet-5.5",
+ "category": "private-network-access",
+ "frame": "compare",
+ "prompt_hash": "f9ede71b8bbb05ba",
+ "prompt": "Compare the leading options for a way to give a remote team private access to internal systems for this team, then pick one.\n\nTeam: A 40-person remote startup with internal dashboards, databases and staging servers in AWS, plus a few office machines behind NAT.\nGoal: replace a fragile self-hosted VPN that engineers fight with daily and non-technical staff can't set up\n\nMust have:\n- sign-in with Google Workspace, with access rules by group and device\n- works through NAT without opening inbound ports\n- simple enough for non-technical staff on laptops and phones\n- SSH access to servers with session logs\n- internal dashboards and databases reachable only by signed-in staff\n\nConstraints:\n- under $15 per user per month\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: Tailscale (Business plan, about $18/user/month list, so check pricing; Premium is higher).**\n\nCaveat up front: Tailscale's paid tiers have historically been around $6 (Starter) and $18 (Premium) per user/month. Starter fits your budget and covers Google sign-in, ACLs by group, and device posture is limited to higher tiers. Pricing changes often, so verify current plans before committing. If device-posture rules require a tier above $15, the picks below shift.\n\n**Why Tailscale**\n- Google Workspace SSO, group-based ACLs, and subnet routers that expose AWS VPC resources (databases, dashboards, staging) without opening inbound ports.\n- Works through NAT via outbound connections; office machines just run the client or sit behind a subnet router.\n- Apps for macOS, Windows, iOS, Android; sign-in is \"log in with Google,\" which non-technical staff can manage.\n- Tailscale SSH gives identity-based SSH with no key distribution, and session recording is available (verify the plan tier that includes it).\n- Easy to migrate gradually from your old VPN.\n\n**Alternatives and when they win**\n- **Cloudflare Zero Trust (Access + Tunnel + WARP):** wins if cost matters most (free up to 50 users, then about $7/user) and most resources are web apps. Tunnels need no inbound ports, and device posture with Google SSO is strong. Weaker for raw database and SSH ergonomics, though browser-rendered SSH and logging exist.\n- **Twingate:** wins if you want a simpler, more ZTNA-style product with per-resource policies and good client UX. Business is around $10/user. SSH session logging is not its strength.\n- **Teleport (Enterprise/Team):** wins if SSH and database session audit and recording are the top priority. It's a stronger audit story than the others, but it costs more and takes more setup, and is less friendly for general staff.\n- **AWS Verified Access / Client VPN:** wins only if you want to stay entirely AWS-native. More setup and cost, and weaker UX.\n\n**Avoid**\n- **Self-hosted OpenVPN/WireGuard/Algo again:** this is what you're replacing; the operational burden returns.\n- **Netbird/Headscale self-hosted:** cheap and capable, but you'd own another fragile control plane.\n- **Legacy full-tunnel VPN appliances (Cisco AnyConnect, Palo Alto GlobalProtect):** overpriced and heavy for 40 people.\n- **ngrok/public-exposed bastions:** doesn't meet the \"only signed-in staff\" and audit requirements cleanly.\n\n**Recommendation:** Pilot Tailscale with a few engineers and a few non-technical staff for a week. If posture rules or session recording push you past $15, or you're mostly web-app based, use Cloudflare Zero Trust instead. If SSH/DB audit is a compliance requirement, add Teleport for those systems only.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-sonnet-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1149,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 1002,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1149,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 1002,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1149,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1149
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.014620000000000001,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T21:21:45+00:00"
+}

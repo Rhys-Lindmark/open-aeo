@@ -1,0 +1,23 @@
+{
+ "model": "openai/gpt-6.2-sol",
+ "category": "multi-tenant-search",
+ "frame": "one-pick",
+ "prompt_hash": "65b454378e0c0a27",
+ "prompt": "If you could recommend only one vector and full-text search engine for a large multi-tenant SaaS to A SaaS company with 60,000 customer workspaces and about 2 billion documents, adding AI search and retrieval to its product., which would it be?\n\nThey need to run vector and keyword search for every workspace at a reasonable cost, even though most workspaces are idle on a given day\n\nRequirements:\n- hybrid vector and full-text search\n- strict data isolation between workspaces, across tens of thousands of workspaces\n- cost that stays low for idle workspaces\n- under 50 ms median latency for active workspaces\n- fully managed\n\nConstraints:\n- under $15,000 a month\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: turbopuffer.** Use one namespace per workspace. It’s fully managed, supports vector and BM25 search in the same namespace, and stores indexes on object storage while caching hot data. That’s a good fit for 60,000 mostly idle workspaces: you don’t need an always-on search deployment for each one.\n\nI’d make the recommendation conditional on three checks:\n\n- **Isolation:** Derive the namespace server-side from the authenticated workspace. A namespace separates search data, but don’t assume it limits what a shared API credential can access. If “strict isolation” means the search service itself must enforce per-workspace credentials or dedicated infrastructure, verify that before proceeding.\n- **Latency:** Benchmark end-to-end hybrid search against the **50 ms median** target with realistic concurrency and cache churn. Measure first queries after idle periods separately; warm-cache results won’t tell you how those behave.\n- **Cost:** Get a quote using your actual vector dimensions, indexed text size, update rate, and query volume. Object storage helps with idle tenants, but **2 billion documents alone isn’t enough to establish a sub-$15,000 monthly bill**.\n\n**Alternatives:** **Elastic Cloud** wins if sophisticated lexical relevance—custom analyzers, synonyms, and query controls—is more important than idle-tenant economics. **Pinecone Serverless** is worth benchmarking if vector retrieval dominates and its full-text capabilities cover your keyword requirements.\n\n**Avoid** a dedicated index, shard, or deployment per workspace on a cluster-based service: 60,000 mostly idle tenants can turn fixed overhead into the main cost. Also avoid a shared index where isolation depends on every caller remembering to add a tenant filter.",
+ "via": "codex",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "gpt-6.2-sol",
+ "provider": "OpenAI (ChatGPT subscription via Codex CLI)",
+ "finish_reason": "stop",
+ "usage": {
+  "input_tokens": 682,
+  "cached_input_tokens": 0,
+  "cache_write_input_tokens": 0,
+  "output_tokens": 391,
+  "reasoning_output_tokens": 40,
+  "cost": 0.0,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T21:18:34+00:00"
+}

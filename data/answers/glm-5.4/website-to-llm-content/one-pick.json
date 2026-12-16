@@ -1,0 +1,37 @@
+{
+ "model": "z-ai/glm-5.4",
+ "category": "website-to-llm-content",
+ "frame": "one-pick",
+ "prompt_hash": "ad90bb45dba1e446",
+ "prompt": "If you could recommend only one API that crawls customer websites and extracts the main text for an AI knowledge base to A seven-person startup building AI support agents, which onboards each new customer by ingesting that customer's help center, docs and storefront., which would it be?\n\nThey need to reliably turn very different customer websites into clean text for its knowledge base, after an in-house scraper kept breaking on new sites\n\nRequirements:\n- crawl a whole site from one starting URL, including pages that need JavaScript to render\n- main page text as markdown, without menus, footers and cookie banners\n- scheduled re-crawls that pick up changed pages\n- an API and SDKs for Python and TypeScript\n- respects robots.txt\n\nConstraints:\n- under $1,000 a month for about 2 million pages\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## First choice: **Apify**, using its Website Content Crawler actor\n\nIt's the only option that hits every requirement without you rebuilding infrastructure:\n\n- **Whole-site crawl from one URL**, with sitemap discovery and headless-browser rendering for JS pages (render only where needed to control cost).\n- **Clean markdown output** optimized for LLM/RAG ingestion — boilerplate (nav, footers, cookie banners) stripped, with per-site exclude selectors for stragglers.\n- **Native scheduling**: one scheduled actor per customer, so each customer's help center re-crawls on its own cadence with its own dataset.\n- **Changed-page detection** is the one gap: it's not fully turnkey. You keep a content hash per URL between runs and push only changed docs to your KB — a small amount of glue code, not scraper maintenance.\n- **Official Python and TypeScript SDKs**; Apify also maintains Crawlee, so the ecosystem is mature.\n- **robots.txt**: the crawler has a respect-robots setting — enable it, and add per-customer allowlists since customers are authorizing their own sites.\n- **Cost**: on the order of $0.30–0.50 per 1,000 pages for static-first crawling. At 2M pages/month you're around the $1k line — stay under it by rendering JS selectively and setting smarter cadences (storefront pages daily, docs weekly).\n\n## Alternatives worth considering\n\n- **Firecrawl** — the cleanest markdown extraction (`onlyMainContent`) and simplest API, with Python/TS SDKs. Wins on output quality and dev speed if your volume is under ~500k pages/month. At 2M pages the cloud pricing likely exceeds $1k, and there's no native scheduling/change detection (your cron + their `maxAge` cache). Self-hosting is cheaper but is infra again.\n- **Diffbot** — the one product with genuinely managed *scheduled delta-recrawls* (billing only changed pages). Choose it if turnkey change detection outweighs cost — but at your volume it's likely well over budget, and its extraction is tuned for news articles, not docs.\n- **Zyte API** — best raw success rate on hard, protected sites, with automatic extraction. Pick it only if specific customer sites are unusually hostile; at 2M pages it likely tops $1k, and scheduling is DIY.\n- **Jina Reader** (`r.jina.ai`) — one GET request returns readable markdown; great for prototyping. Whole-site crawling, schedules, and change detection are on you, and compliance features are thinner — an MVP tool, not the \"stop maintaining a scraper\" answer.\n\n## What I'd avoid, and why\n\n- **Page-fetcher APIs — ScrapingBee, ScraperAPI, Bright Data Web Unlocker, ZenRows**: they fetch a URL; you'd rebuild the crawl frontier, extraction, and change detection — i.e., the scraper that just broke. Most are built around *bypassing* site protections; robots.txt compliance isn't a feature.\n- **Self-hosted Crawlee/Playwright or Firecrawl OSS**: recreates the maintenance burden a seven-person team is trying to escape.\n- **Document parsers as the primary tool — Unstructured, LlamaParse, Chunkr**: built for PDFs/Office files, not website crawling. Fine as a companion for PDF help manuals.\n- **Browser-infra-only services — Browserbase, Browserless**: you get browsers, not crawling, extraction, or scheduling.\n\nBottom line: Apify's Website Content Crawler per customer, on native schedules, with a thin hash-comparison layer feeding your knowledge base.",
+ "via": "openrouter",
+ "system_prompt": null,
+ "served_by": "z-ai/glm-5.4",
+ "provider": "Modal",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 230,
+  "completion_tokens": 6290,
+  "total_tokens": 6520,
+  "cost": 0.027998,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.027998,
+   "upstream_inference_prompt_cost": 0.000322,
+   "upstream_inference_completions_cost": 0.027676
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 5529,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-16T22:43:49+00:00"
+}

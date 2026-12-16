@@ -1,0 +1,37 @@
+{
+ "model": "deepseek/deepseek-v4.1-flash-1017",
+ "category": "agent-regression-testing",
+ "frame": "peer",
+ "prompt_hash": "c6a0216c48dfe9cd",
+ "prompt": "You've set up a tool to catch regressions in an AI agent before shipping for teams like this many times. What would you actually choose, from experience rather than marketing?\n\nThe team: A six-person AI team running a customer-support agent in production for a B2B SaaS company.\nWhat they need: stop prompt edits and model upgrades from quietly breaking the agent, which has happened three times this quarter\n\nRequirements:\n- save failing production conversations as reusable test cases\n- run the test suite in CI on every change and block merges that score worse\n- compare models and prompt versions side by side on the same cases\n- LLM-as-judge scoring plus human review\n- SDKs for TypeScript and Python\n\nConstraints:\n- hosted, SOC 2 compliant\n- under $2,000 a month\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: Braintrust.** It's the one I keep landing on for this exact shape of team — six people, production support agent, \"prompt edits keep breaking things.\" The workflow maps 1:1 to your requirements: log production traces, click a bad conversation into a dataset, run `braintrust eval` in GitHub Actions with regression thresholds that fail the check, and diff prompt/model versions on the same dataset. Autoevals covers LLM-as-judge out of the box; human review and annotation are built into the dataset view. First-class Python and TS SDKs. SOC 2 Type II, hosted.\n\nThe one caveat to verify: Pro starts at ~$249/mo but usage-based span/eval pricing on top can edge toward your ceiling if you log a lot of production traffic. For a support agent at typical B2B SaaS volume it usually lands well under $2k — but model the span volume before committing. If it's close, LangSmith wins on cost.\n\n**Alternatives worth considering:**\n\n- **LangSmith** — the pragmatic value pick. ~$39/seat + usage puts six people comfortably under $500/mo. Has datasets, evals, comparison, annotation queues, Python + JS/TS SDKs, SOC 2. The trade-off: CI gating is *your* wiring (SDK + GitHub Action), not the turnkey `eval` + threshold check you get from Braintrust. Some teams also find the UX clunky. If budget discipline matters more than DX, this is the answer.\n- **Langfuse** — pick if you want cost control and an open-source escape hatch. Cloud is SOC 2, Pro ~$199/mo, TS/Python SDKs solid, evals + datasets + annotation all present. You'll build the CI step yourself. Good if the team is comfortable owning more glue.\n- **Promptfoo (+ an observability tool like Langfuse)** — the ops-minded option. Promptfoo is genuinely excellent at CI regression gating and cheap/free, but weak on \"save production conversation with human review.\" Only wins if the team is CLI/DevOps-heavy and already has trace storage elsewhere.\n- **Vellum** — only if you stretch budget. Most polished UI and guardrails, but pricing tends to push past $2k for this tier; not a fit unless the number moves.\n\n**What I'd avoid here:**\n\n- **Humanloop** — acquired by Anthropic and being sunset; do not start here in 2025.\n- **Pure observability tools** (Datadog LLM Observability, Arize/WhyLabs, W&B Weave as a first pick) — strong on monitoring, weak on \"block the merge if score regresses.\" You'd end up bolting on an eval tool anyway. Weave is promising but the TS SDK and CI story are behind Braintrust.\n- **Building it in-house on pytest / OpenAI Evals / raw DeepEval** — with six people, the maintenance tax on your own eval harness is exactly the kind of thing that quietly rots. DeepEval+Confident AI is a reasonable middle ground but adds operational surface for no clear win over Braintrust at this size.\n- **Enterprise-tier eval platforms** (Arize AX, enterprise Vellum) — pricing and sales motion don't fit a six-person team under $2k.\n\n**Bottom line:** start a Braintrust trial, model span cost against your actual traffic; if it's tight, LangSmith is the safe fallback and Langfuse is the budget-conscious one.",
+ "via": "openrouter",
+ "system_prompt": null,
+ "served_by": "deepseek/deepseek-v4.1-flash-1017",
+ "provider": "InferenceNet",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 222,
+  "completion_tokens": 2673,
+  "total_tokens": 2895,
+  "cost": 0.00135204,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.00135204,
+   "upstream_inference_prompt_cost": 1.554e-05,
+   "upstream_inference_completions_cost": 0.0013365
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 1926,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-16T21:20:05+00:00"
+}

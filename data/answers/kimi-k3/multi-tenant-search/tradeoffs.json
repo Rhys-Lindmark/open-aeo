@@ -1,0 +1,37 @@
+{
+ "model": "moonshotai/kimi-k3",
+ "category": "multi-tenant-search",
+ "frame": "tradeoffs",
+ "prompt_hash": "ee808519af302e29",
+ "prompt": "Walk me through the tradeoffs and risks first, then recommend a vector and full-text search engine for a large multi-tenant SaaS.\n\nContext: A SaaS company with 60,000 customer workspaces and about 2 billion documents, adding AI search and retrieval to its product.\nGoal: run vector and keyword search for every workspace at a reasonable cost, even though most workspaces are idle on a given day\n\nRequirements:\n- hybrid vector and full-text search\n- strict data isolation between workspaces, across tens of thousands of workspaces\n- cost that stays low for idle workspaces\n- under 50 ms median latency for active workspaces\n- fully managed\n\nConstraints:\n- under $15,000 a month\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## Tradeoffs and risks first\n\n- **The budget eliminates hot in-memory ANN.** 2B docs at 768-dim fp32 ≈ 6TB of vectors (12TB at 1536-dim). Keeping that in RAM for HNSW means 50+ large memory nodes ≈ $40–80k/mo. Under $15k, you are forced into quantization, disk-based ANN, or object-storage-backed engines — regardless of preference. This pre-selects your candidate list.\n- **Idle-cheap ↔ cold-start latency.** Any design that makes 60k mostly-idle tenants cheap (S3-backed, tenant offload) pays with slow first queries when a tenant wakes up (hundreds of ms to seconds). Define the 50ms SLA as *engine latency for warm/active tenants*, and add warm-on-login prefetch.\n- **Isolation is a spectrum.** True index-per-tenant is impossible at 60k tenants on most engines (shard/index limits kill Elasticsearch, OpenSearch, Azure AI Search). Practical middle: native namespaces/partition keys (turbopuffer, Weaviate, Milvus). Weakest: shared index + `tenant_id` filter — leaks on bugs, complicates GDPR deletion, and **filtered ANN degrades recall** when filters are highly selective. Namespace-per-tenant sidesteps that entirely.\n- **Vendor maturity vs. cost fit.** The engines whose pricing rewards idle tenants are the youngest (turbopuffer) or the features are newest (Weaviate offloading, Milvus BM25). Mitigate by keeping raw docs and re-embedding capability in your own object storage behind an internal search API.\n- **Skew and ingestion.** 60k tenants / 2B docs is an average of ~33k docs — if one tenant holds 100M, you need per-tenant quotas and possibly a cell architecture. Initial bulk load of 2B docs is a project in itself (weeks, write costs).\n- **The 50ms budget is mostly not the engine.** API-based query embedding runs 50–200ms. Assume 50ms = engine-only, cache hot query embeddings, run BM25 + vector legs in parallel, and don't put a cross-encoder reranker in the default path.\n\n## First choice: **Turbopuffer**\n\nIt is the only fully managed engine architected for exactly this shape: namespace-per-workspace (60k+ is routine; Notion runs this pattern on them at larger scale), data lives in object storage so **idle tenants cost ~storage only**, native BM25 + dense vector hybrid in one query, and namespace-level isolation/deletion. Warm p50 is in the tens of ms for tenant-sized namespaces. Rough cost sketch (768-dim, ~1KB text/doc, ~2–4TB stored): **low-to-mid single-digit $k/mo**, well under budget — verify with a POC at 100M+ vectors.\n\nRisks: young vendor (founded 2023); cold first-query on idle namespaces (hundreds of ms — warm asynchronously on user activity); near-real-time write visibility (confirm against your freshness SLA); thinner ecosystem. All survivable given your data stays canonical in your own S3.\n\n## Alternatives, and when they win\n\n- **Weaviate Cloud** — native multi-tenancy with idle-tenant offload to S3, mature BM25+vector hybrid, OSS exit ramp. Wins if you want explicit tenant lifecycle APIs and an open-source fallback. Watch: reactivation takes seconds-to-minutes, and pricing scales with dimensions — 60k tenants and 2B docs need a real quote.\n- **Qdrant Cloud** — wins if latency control matters most and *logical* isolation (multitenancy partition keys) is acceptable. Only fits budget with binary quantization + on-disk rescoring (~$5–10k/mo); validate recall.\n- **Zilliz Cloud** — wins if individual tenants are huge (DiskANN/mmap at billion-scale) and you accept partition-key isolation. Milvus 2.5's native BM25 is new; cost is borderline vs. budget.\n- **Cell architecture** — a real option regardless: top ~1% whale tenants on dedicated clusters, long tail on turbopuffer.\n\n## Avoid, and why\n\n- **Algolia** — per-record pricing makes 2B documents cost hundreds of $k/mo. Wrong cost model entirely.\n- **Elasticsearch / OpenSearch (incl. Serverless)** — 60k tenants means shard/role explosion or weak filter-based isolation; 2B docs with vectors lands at $20–50k/mo even with BBQ quantization.\n- **Pinecone serverless** — attractive ops model, but native keyword search is weak (sparse vectors, app-side fusion) and read-unit costs at 2B-vector scale are hard to keep under $15k.\n- **Azure AI Search / Vertex AI Vector Search** — index-per-tenant impossible at 60k tenants, expensive at this volume.\n- **pgvector (Neon/Supabase/AlloyDB)** — not a 2B-row, 60k-tenant answer; ops pain and memory costs.\n- **AWS S3 Vectors** — right idea for idle-cheap, but vector-only; you'd need a second system for BM25, violating \"one hybrid engine.\"\n- **Anything self-hosted** (Vespa, Qdrant, Milvus DIY) — Vespa is the best hybrid ranker here but is memory-bound and multiples of your budget managed; self-hosting violates your fully-managed constraint.\n\n**What would change my answer:** if \"strict isolation\" means per-tenant encryption keys contractually, go Weaviate or a cell model; if budget doubles, Qdrant or Zilliz buy you tighter latency.",
+ "via": "openrouter",
+ "system_prompt": null,
+ "served_by": "moonshotai/kimi-k3",
+ "provider": "Relace",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 280,
+  "completion_tokens": 10161,
+  "total_tokens": 10441,
+  "cost": 0.0356895,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0356895,
+   "upstream_inference_prompt_cost": 0.000126,
+   "upstream_inference_completions_cost": 0.0355635
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 8945,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-16T22:01:59+00:00"
+}

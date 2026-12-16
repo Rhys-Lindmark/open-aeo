@@ -1,0 +1,37 @@
+{
+ "model": "mistralai/mistral-large-4-0",
+ "category": "serverless-background-jobs",
+ "frame": "plain",
+ "prompt_hash": "40739c5577b7fac2",
+ "prompt": "We are A 10-engineer SaaS company with a TypeScript app on serverless hosting, adding AI document-processing pipelines with many steps.\n\nWe need to run background jobs and multi-step pipelines reliably without running queue or worker infrastructure\n\nRequirements:\n- steps that retry on their own and resume after a crash without repeating finished work\n- jobs that run for up to 30 minutes, plus scheduled jobs and fan-out\n- per-customer concurrency limits so one large customer can't starve the rest\n- a view of every run, with replay of failed runs\n- TypeScript-first SDK\n\nConstraints:\n- no queues, brokers or worker servers for us to operate\n- under $500 a month\n\nWhich background job and workflow platform for a serverless app should we use?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: Inngest.** It maps almost one‑to‑one onto your list: a TypeScript‑first SDK (`inngest` npm package) where a “function” is a multi‑step workflow made of memoized `step.run()` calls — so retries/crashes resume and **finished steps are not re‑executed**. It has built‑in retry, `step.sleep`, cron (`cron:` in code), fan‑out (`step.invoke` / `Promise.all` of steps), **per‑customer concurrency** via `concurrency: [{ key: \"event.data.customerId\", limit: N }]`, a web UI showing every run, and **Replay** of failed runs. It runs on your existing serverless functions (Vercel/Lambda/etc.) with Inngest Cloud as the managed control plane — no queue/broker/worker you operate. At 10 engineers it fits well under $500/mo.\n\nOne nuance: a *single* step is bounded by your function timeout (e.g. Lambda 15 min), so chunk the 30‑minute job into several `step.run` stages; the *pipeline* can span 30+ min with checkpoints between steps.\n\n**Main alternatives and when they win**\n\n- **Trigger.dev (v3)** — the closest runner‑up. Also TypeScript‑first, durable, retries, cron (`schedules`), fan‑out (`batchTrigger`), **per‑key concurrency** via `concurrencyKey`, dashboard with **Re‑run**, and it can run tasks on Trigger.dev Cloud workers with configurable `maxDuration` (so a single 30‑min task can run there without you hosting workers). Pick it if you want the managed compute to run the long task itself, or you want an open‑source/self‑host escape hatch later.\n- **AWS Step Functions (Express Workflows) + Lambda + EventBridge Scheduler** — pick if you’re all‑in on AWS and want zero third‑party vendors. Native retries/catch, `Map` for fan‑out, cron via Scheduler, **Redrive** = resume a failed execution without re‑running succeeded states, and it’s serverless/pay‑per‑request (fits $500 at moderate volume). TypeScript is via AWS SDK v3 (typed, but not a dedicated workflow SDK). Caveats: each Lambda step ≤15 min (chunk the 30‑min job), and **per‑customer limits aren’t native** — you’d add a DynamoDB token bucket or per‑customer state machines.\n- **Cloudflare Workflows** — pick if you’re on Cloudflare Workers. Durable, TS‑native, cron triggers, fan‑out, sleeps; a Workflow instance can run the full 30 min in one Durable Object, and **one DO per `customerId` gives you per‑customer concurrency almost for free**. Cheapest ($5 + usage). Loses on maturity of the run‑history/replay UI versus Inngest/Trigger.\n\n**Avoid for this setup**\n\n- **BullMQ / Agenda / Resque / pg‑boss / River** — Redis/Postgres queues. You said no queues/brokers to operate; even “queue in Postgres” violates the spirit, and per‑customer limiting/replay get hand‑rolled.\n- **Self‑hosted Temporal, Hatchet engine, Airflow/Dagster/Windmill** — durable, but they need long‑running worker processes/servers you deploy, contradicting “serverless, no workers.” **Temporal Cloud** fixes the control plane but you still run workers (ECS/Fargate = infra) and AI pipelines with many steps get pricey at the per‑Action model — likely over $500 and against the no‑worker constraint.\n- **Raw SQS + Lambda** — Lambda’s 15‑min cap breaks 30‑min jobs, and multi‑step resume/replay/per‑customer throttling would all be DIY.\n- **Vercel cron / bare serverless functions alone** — no durable multi‑step checkpointing, no per‑customer concurrency, no replay.\n\nBudget check: Inngest, Trigger.dev, Cloudflare Workflows, and Step Functions Express all sit comfortably under $500/mo at a 10‑engineer SaaS’s volume; Temporal Cloud is the one to price carefully before committing.",
+ "via": "openrouter",
+ "system_prompt": null,
+ "served_by": "mistralai/mistral-large-4-0",
+ "provider": "Mistral",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 227,
+  "completion_tokens": 6096,
+  "total_tokens": 6323,
+  "cost": 0.0129605,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0129605,
+   "upstream_inference_prompt_cost": 0.0001589,
+   "upstream_inference_completions_cost": 0.0128016
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 5190,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-16T20:46:40+00:00"
+}

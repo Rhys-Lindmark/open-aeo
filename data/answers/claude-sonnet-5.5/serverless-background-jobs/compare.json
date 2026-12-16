@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-sonnet-5.5",
+ "category": "serverless-background-jobs",
+ "frame": "compare",
+ "prompt_hash": "4426ae895d1f9a7f",
+ "prompt": "Compare the leading options for a background job and workflow platform for a serverless app for this team, then pick one.\n\nTeam: A 10-engineer SaaS company with a TypeScript app on serverless hosting, adding AI document-processing pipelines with many steps.\nGoal: run background jobs and multi-step pipelines reliably without running queue or worker infrastructure\n\nMust have:\n- steps that retry on their own and resume after a crash without repeating finished work\n- jobs that run for up to 30 minutes, plus scheduled jobs and fan-out\n- per-customer concurrency limits so one large customer can't starve the rest\n- a view of every run, with replay of failed runs\n- TypeScript-first SDK\n\nConstraints:\n- no queues, brokers or worker servers for us to operate\n- under $500 a month\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: Inngest** (cloud, Pro plan).\n\nWhy it fits:\n- Durable steps (`step.run`) retry independently, and memoized results mean a crash resumes without repeating finished steps.\n- It calls your functions over HTTP on Vercel, Netlify, Cloudflare, and the like, so there are no queues or workers to run.\n- It supports cron, event fan-out, and step-level parallelism.\n- Concurrency limits can be keyed per customer (`concurrency: { key: \"event.data.customerId\", limit: N }`), and there is also throttling and rate limiting.\n- The dashboard shows every run, and you can replay failed runs (individually or in bulk).\n- The SDK is TypeScript-first.\n- Pricing is typically around $75–$150/month at this scale, well under $500 (check current plan limits).\n\nCaveat: each step must fit within your host's function timeout. A 30-minute job has to be split into steps, each shorter than that timeout. For multi-step AI pipelines this is natural, but a single 30-minute LLM or OCR call needs a host that allows long durations (e.g. Vercel Fluid/extended durations) or a split into chunks.\n\n**Alternatives and when they win**\n- **Trigger.dev (v3/v4 cloud):** Wins if you want long-running tasks without timeouts. It runs your code on its own managed compute, so 30-minute jobs run as a single task. It has per-tenant concurrency keys, a good run dashboard with replay, and a TypeScript-first SDK. The trade-off is that your code runs on their infrastructure rather than your serverless host, and compute is billed by usage. This is a close second, and I'd pick it if individual steps (e.g. heavy PDF/OCR processing) can't be chunked.\n- **Temporal Cloud:** Wins for very complex, long-lived workflows needing strict determinism and history. But you must run workers, which violates your constraint, and it is costly and heavy for 10 engineers.\n- **Vercel Workflow / Cloudflare Workflows:** Win if you're all-in on that one host and want the least vendor sprawl. They are newer, with less mature per-customer concurrency controls and observability or replay tooling than Inngest. Verify each against your must-haves before committing.\n- **Upstash QStash / Workflow:** Wins on cost and simplicity for basic retries, scheduling, and fan-out. It has weaker run visibility, replay, and concurrency-key features.\n\n**Avoid**\n- **Self-hosted BullMQ/Redis, Celery-style setups, or SQS plus Lambda glue:** These put you back in queue and worker operations, and you'd have to build the per-customer fairness, run view, and replay yourself.\n- **AWS Step Functions:** Durable and capable, but JSON/ASL-based rather than TypeScript-first, and per-customer concurrency and replay take considerable custom work.\n- **Plain cron or Vercel Cron alone:** No durable steps, no replay, no fairness.\n- **Temporal self-hosted:** Heavy operational burden.\n\n**Decision rule:** Choose Inngest by default. Switch to Trigger.dev if testing shows your document-processing steps can't be kept under your host's function time limit.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-sonnet-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1176,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 1085,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1176,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 1085,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1176,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1176
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.015558,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T19:24:53+00:00"
+}

@@ -1,0 +1,37 @@
+{
+ "model": "moonshotai/kimi-k3",
+ "category": "generative-media-api",
+ "frame": "if-then",
+ "prompt_hash": "b65ff0d4ffcd7acb",
+ "prompt": "I'm advising A consumer photo and video app with 2 million monthly users and a four-person ML team. They need to add AI image and video features without running GPUs: about 40 features, each built on a different open or commercial model\n\nRequirements:\n- API access to a broad, regularly updated catalog of image and video models\n- a few seconds per image at peak traffic\n- host our own fine-tuned models too, billed by usage\n- pay per use, with no reserved capacity\n\nConstraints:\n- no GPU cluster for us to operate\n\nUnder what conditions would you pick each serious API platform for image and video generation models option, and which one fits this team best as described?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## First choice: Replicate\n\nIt maps most cleanly to this team's needs with the least glue code:\n\n- **Breadth:** the largest single catalog of image/video models, including official ones (Google Imagen/Veo, Black Forest Labs Flux, Kling, MiniMax Hailuo, ByteDance Seedance/Seedream) plus a long tail of open models — good odds your 40 features run behind one API and one bill.\n- **Fine-tunes:** train LoRAs in-platform or push fully custom weights via Cog; served and billed per second of usage.\n- **Billing:** pure pay-per-use; nothing reserved by default. Webhooks/queue mode are built in, which you need for video.\n\n## Alternatives and when they win\n\n- **fal.ai** — the strongest challenger; a Replicate+fal hybrid is common in production. fal wins when **latency and unit cost on hot diffusion models are the KPI**: faster cold starts, very fast Flux/SDXL inference, aggressive pricing per second, and fast adoption of new video models (Kling, Veo, Seedance). If your hero features are latency-critical images, consider fal for those and Replicate for the long tail. It also trains and serves LoRAs per-second.\n- **Baseten** — wins later, when 3–5 of your 40 features carry most of the traffic and you want autoscaling production deployments, performance engineering, and stronger enterprise posture. It's overkill as the catalog for a 40-model long tail.\n- **Modal** — wins if features become *pipelines* (chained models, heavy pre/post-processing, batch jobs) rather than single model calls. It's excellent per-second serverless GPU compute, but it's code-first: **you** build and maintain the 40-model catalog. Wrong default for a four-person team today.\n- **Hugging Face Inference Providers** — one bill routing to fal/Replicate/Together/etc. Useful as a procurement umbrella, but coverage gaps (video, private fine-tune serving) make it a supplement, not a base.\n- **Vendor-direct** (Google Gemini/Vertex for Imagen & Veo, OpenAI, Runway, Luma, Ideogram) — only for models the aggregators don't carry, or to renegotiate cost/SLA once a feature hits real volume. Don't integrate ten vendors up front.\n\n## What to avoid, and why\n\n- **RunPod serverless / any \"serverless GPU\" where you own templates, scaling, and cold starts** — this is a GPU cluster in a trench coat. It violates the no-ops constraint in practice.\n- **SageMaker, Vertex/Azure custom endpoints, HF *dedicated* Inference Endpoints, Bedrock as primary** — endpoint-based always-on billing is reserved capacity by another name; catalogs for the open-model long tail are thin; fine-tune hosting is clunky. Vertex is fine *only* for Google's own Imagen/Veo, which you already get via Replicate.\n- **LLM-centric platforms** (Together, Fireworks, OpenRouter) — image support is partial and video is an afterthought.\n- **Small aggregators** (PiAPI, AIMLAPI, Eachlabs, etc.) — fine for prototyping commercial video models cheaply, but I'd not put a 2M-MAU consumer product on them: rate limits, reliability, and compliance risk.\n\n## Two caveats regardless of vendor\n\n1. **Video is async, period.** Expect 30–120s per clip on any platform; design the UX around webhooks and progress states, not request/response.\n2. **Cold starts on your custom fine-tunes** are the one place \"a few seconds\" can break. Keep one warm instance for your 1–2 hottest fine-tunes (small fixed cost, not a cluster) and let the rest scale from zero.",
+ "via": "openrouter",
+ "system_prompt": null,
+ "served_by": "moonshotai/kimi-k3",
+ "provider": "Particle AI",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 278,
+  "completion_tokens": 4410,
+  "total_tokens": 4688,
+  "cost": 0.05086374,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.05086374,
+   "upstream_inference_prompt_cost": 0.00063384,
+   "upstream_inference_completions_cost": 0.0502299
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 3598,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-16T21:55:34+00:00"
+}

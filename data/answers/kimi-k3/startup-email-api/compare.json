@@ -1,0 +1,37 @@
+{
+ "model": "moonshotai/kimi-k3",
+ "category": "startup-email-api",
+ "frame": "compare",
+ "prompt_hash": "e7f0f4a792a0e09a",
+ "prompt": "Compare the leading options for a email sending API for an early-stage SaaS for this team, then pick one.\n\nTeam: A three-engineer SaaS startup with a Next.js app in TypeScript and about 5,000 users.\nGoal: send sign-up, magic-link and receipt emails plus a monthly product update, after a large provider suspended its account during sign-up\n\nMust have:\n- a simple API and a well-maintained TypeScript SDK\n- email templates we can version-control\n- webhooks for bounces, complaints and deliveries\n- quick domain setup with clear DNS instructions\n- product updates to our user list from the same service\n\nConstraints:\n- under $50 a month at our volume\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## First choice: **Resend**\n\nIt maps to your must-haves almost one-for-one:\n\n- **TypeScript-first SDK** (`resend` npm package), built by/for the React + Next.js ecosystem.\n- **Templates as code**: it pairs natively with React Email (same team), so your templates are `.tsx` files in your repo — version-controlled, reviewed in PRs, previewable locally. No other provider makes this as clean.\n- **Webhooks** for delivery, bounce, and complaint events, with signed payloads (Svix) and typed event schemas.\n- **Domain setup** is its signature strength: a few DKIM/SPF records with a clear in-dashboard checklist, typically verified in minutes — the opposite of the opaque review process you just got burned by.\n- **Broadcasts + Audiences** cover the monthly product update from the same account and same per-email pricing.\n- **Cost**: Pro is ~$20/mo for 50k emails. At ~5,000 users (magic links are your volume driver — likely 20–35k/mo), you're comfortably under $50.\n\nHonest caveat: Resend is a younger company (2023), so its deliverability track record is shorter than Postmark's. Mitigate by keeping templates in React Email (portable to any provider) and watching the bounce/complaint dashboards.\n\n## Alternatives and when they win\n\n- **Postmark** — the deliverability gold standard for time-critical transactional mail (magic links that must land in seconds), excellent bounce/complaint webhooks and DNS docs. Wins if auth-email deliverability outranks DX, or later as a failover. Loses here because: templates are hosted (version control means syncing via API — clunky), and pricing (~$15 for 10k, ~$55 for 50k) will likely bust your $50 cap once magic-link volume grows. Broadcasts are allowed but vetted and on a separate stream.\n- **AWS SES** — wins only when volume explodes and cost dominates (100k+ emails/mo ≈ $10). Fails your must-haves today: webhook plumbing via SNS, and no built-in audience/broadcast tooling — you'd be building that yourself, which a three-engineer team shouldn't.\n- **Loops** — wins if the monthly update evolves into real lifecycle marketing (onboarding sequences, segmentation). But hosted templates, contact-based pricing near your cap at 5k users, and thinner transactional webhooks mean it misses your stated must-haves.\n\n## Avoid\n\n- **SendGrid / Mailgun-class legacy providers**: this is the exact \"suspended at signup with no human to talk to\" pattern you just experienced, plus stale SDKs and muddy pricing. SendGrid's TypeScript DX in particular is poor.\n- **Self-hosting (listmonk/Mailtrain + own SMTP)**: IP warm-up and deliverability management is a part-time job you don't have headcount for.\n- **Splitting across two services** (transactional here, newsletter there): unnecessary now that Resend covers both; skip the extra integration and list-syncing.\n\n## Setup notes\n\n- Use **separate subdomains** — e.g., `mail.yourapp.com` for transactional, `updates.yourapp.com` for the monthly send — so broadcast reputation can't hurt your magic links.\n- Set up **DMARC** (p=none to start) alongside DKIM/SPF; Gmail/Yahoo require it for bulk senders and it protects you regardless.\n- Verify domains and send a small broadcast test *before* you're dependent on it — given your history, treat first-week deliverability as a smoke test.\n\nVerify current pricing before committing; all numbers above are approximate as of early 2025.",
+ "via": "openrouter",
+ "system_prompt": null,
+ "served_by": "moonshotai/kimi-k3",
+ "provider": "DeepInfra",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 285,
+  "completion_tokens": 3874,
+  "total_tokens": 4159,
+  "cost": 0.05601675,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.05601675,
+   "upstream_inference_prompt_cost": 0.00081225,
+   "upstream_inference_completions_cost": 0.0552045
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 3086,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-16T22:07:30+00:00"
+}

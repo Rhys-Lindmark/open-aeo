@@ -1,0 +1,37 @@
+{
+ "model": "z-ai/glm-5.4",
+ "category": "startup-email-api",
+ "frame": "peer",
+ "prompt_hash": "06910edd329f8e3f",
+ "prompt": "You've set up a email sending API for an early-stage SaaS for teams like this many times. What would you actually choose, from experience rather than marketing?\n\nThe team: A three-engineer SaaS startup with a Next.js app in TypeScript and about 5,000 users.\nWhat they need: send sign-up, magic-link and receipt emails plus a monthly product update, after a large provider suspended its account during sign-up\n\nRequirements:\n- a simple API and a well-maintained TypeScript SDK\n- email templates we can version-control\n- webhooks for bounces, complaints and deliveries\n- quick domain setup with clear DNS instructions\n- product updates to our user list from the same service\n\nConstraints:\n- under $50 a month at our volume\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## First choice: Resend\n\nFor a three-engineer Next.js shop, this is what I'd set up, and it's what I've watched go smoothest for teams this size:\n\n- **SDK**: `resend` is the best-maintained TypeScript SDK in this space right now — small surface, properly typed, actively developed.\n- **Templates**: build them as React Email components in your repo. They render in CI, preview locally, and you can pass a component straight to `send()`. This is the cleanest answer to \"templates we can version-control\" — no web editor involved.\n- **Webhooks**: delivered, bounced, complained (spam complaints), opened/clicked — signed and delivered with retries (via Svix).\n- **DNS setup**: it shows you the exact SPF/DKIM records to paste in; about five minutes. Also configure the custom tracking domain before your first newsletter, or tracked links will point at Resend and drag down the product update's deliverability.\n- **Product updates**: Audiences + Broadcasts cover a monthly send to 5k users from the same service; sync contacts via API.\n- **Price**: free to 3k emails/month; Pro is ~$20/month for 50k. Well under budget.\n\nCaveat: it's younger than Postmark, which is still the deliverability benchmark. Do SPF/DKIM/DMARC on day one — with any provider, most new-account suspensions happen to accounts that send before verifying a domain, which is likely what bit you last time.\n\n## Alternatives, and when they win\n\n**Postmark** — pick it if magic links and receipts must be the most reliable thing you run. Best-in-class deliverability, the most useful bounce/complaint webhook payloads (hard vs soft, reason codes), real human support, ~$15/mo per 10k, and a Broadcasts stream that explicitly permits product updates to your own users. Downsides: templates live in their dashboard (you can store HTML in your repo and push via API, but it's clunkier than React Email), and the Node SDK feels dated.\n\n**Amazon SES** — wins purely on cost (~$1/month at your volume). But you assemble everything yourself: SNS topics to get bounce/complaint webhooks, templates via API, no useful dashboard. And new SES accounts are notoriously sandboxed or suspended during review — the exact failure you just experienced. Only choose it if someone wants to own deliverability plumbing as a hobby.\n\n## What I'd avoid here\n\n- **SendGrid (Twilio)**: likely who suspended you — new-account suspensions with slow reinstatement are a known pattern, and the API/dashboard feel dated. Nothing it does beats the options above.\n- **Mailgun**: respectable historically, but post-Sinch pricing changes and mixed deliverability reports have knocked it off my default list.\n- **Mandrill/Mailchimp Transactional**: requires a Mailchimp account, awkward pricing, and pushes you into two vendors.\n- **Splitting vendors** (transactional with one, newsletter with another) at your size — one SDK and one dashboard beats \"best of breed\" until you're 10x bigger.\n\nOne practice regardless of vendor: send the newsletter from a separate subdomain (e.g. `update.` vs `mail.`) so a bad broadcast can't hurt your magic-link deliverability.",
+ "via": "openrouter",
+ "system_prompt": null,
+ "served_by": "z-ai/glm-5.4",
+ "provider": "Modal",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 220,
+  "completion_tokens": 4094,
+  "total_tokens": 4314,
+  "cost": 0.0183216,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0183216,
+   "upstream_inference_prompt_cost": 0.000308,
+   "upstream_inference_completions_cost": 0.0180136
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 3396,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-16T20:37:41+00:00"
+}

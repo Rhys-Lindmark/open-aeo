@@ -1,0 +1,37 @@
+{
+ "model": "mistralai/mistral-large-4-0",
+ "category": "website-to-llm-content",
+ "frame": "if-then",
+ "prompt_hash": "811874569be91952",
+ "prompt": "I'm advising A seven-person startup building AI support agents, which onboards each new customer by ingesting that customer's help center, docs and storefront. They need to reliably turn very different customer websites into clean text for its knowledge base, after an in-house scraper kept breaking on new sites\n\nRequirements:\n- crawl a whole site from one starting URL, including pages that need JavaScript to render\n- main page text as markdown, without menus, footers and cookie banners\n- scheduled re-crawls that pick up changed pages\n- an API and SDKs for Python and TypeScript\n- respects robots.txt\n\nConstraints:\n- under $1,000 a month for about 2 million pages\n\nUnder what conditions would you pick each serious API that crawls customer websites and extracts the main text for an AI knowledge base option, and which one fits this team best as described?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "Short version: **First choice: Firecrawl**, *provided you treat “2M pages” as cumulative KB size and use change‑detection so scheduled runs only re‑render pages that actually changed.** If Firecrawl’s volume price for your real monthly render volume can’t get under ~$1k, the only thing that reliably stays under budget is **self‑hosted Crawl4AI (or Scrapy+Playwright) driven by sitemaps** — but that re‑introduces the maintenance burden you’re trying to escape.\n\nThe $1k / 2M pages line is the binding constraint: that’s **$0.50 per 1,000 pages**. Retail pricing for *JS‑rendered whole‑site crawls* at 2M pages/month is normally above that for every hosted vendor. So the winning pattern for this team is: crawl from one seed URL **or** sitemap, render only when needed, store content‑hashes, and re‑fetch changed pages cheaply via `sitemap.xml lastmod` + conditional requests (`ETag`/`If-Modified-Since`). Then 2M is the size of the KB, not the monthly billable render count.\n\n**Pick each product under these conditions**\n\n- **Firecrawl** — pick when you want the shortest path to “seed URL → LLM‑ready markdown,” with JS rendering, boilerplate/cookie‑banner removal, official **Python and TypeScript SDKs**, an API, robots.txt handling, and crawl scheduling/webhooks. Best fit for a 7‑person team that must not maintain scrapers. Caveat: confirm robots.txt is enforced in your plan and don’t disable it; at 2M pages/month negotiate volume credits or reduce billable renders with hashing/change detection.\n- **Apify** — pick when you need maximum flexibility: run an actor such as **Website Content Crawler** (clean markdown/LLM text) or a Playwright/Puppeteer crawler, with built‑in **schedules**, robots.txt options, JS rendering, proxies for hard sites, and `apify-client` for **Python/JS**. Wins for heterogeneous customer sites and when you want to prototype many site‑specific actors. Loses on your budget at 2M JS pages/month unless you keep volume low or use cheaper Cheerio actors where JS isn’t needed.\n- **Zyte (Scrapy Cloud + Zyte API / AutoExtract)** — pick when you already run Scrapy, need enterprise compliance, proxy rotation, Splash/Playwright rendering, and per‑request structured extraction. Good robots.txt posture and mature infra. Usually over $1k at 2M pages and you still wire scheduling/diffing yourself.\n- **Jina AI Reader (`r.jina.ai`)** — pick only as a *per‑URL* extractor inside your own pipeline (sitemap → reader), because it’s cheap and returns markdown. Avoid as the system of record here: robots.txt handling has been controversial, JS rendering is not guaranteed, and it isn’t a full scheduled crawler with official TS/Python SDKs.\n- **ScrapingBee / Scrape.do / Scrapingdog / Bright Data** — pick when the problem is anti‑bot/proxies for specific hard pages, not knowledge‑base ingestion. They return HTML, so you’d still build markdown extraction, crawling, scheduling and diffing. JS‑rendered requests consume many credits, blowing the $1k budget at 2M pages.\n- **Crawl4AI (self‑hosted)** — pick when cost is absolute and you can run Playwright + queues + robots.txt + cron + hashing yourself, enumerating via sitemaps. Excellent markdown/boilerplate removal and free license; Python‑centric (no real hosted TS SDK/API). Wins on price at 2M simple pages; loses on exactly the “keeps breaking on new sites” reliability you want to outsource, unless you only feed it sitemap URLs and treat failures as retries.\n- **Diffbot** — excellent extraction quality and robots compliance, but enterprise pricing; wrong for $1k/2M.\n\n**Avoid for this situation**\n- **Common Crawl**: free but months stale; useless for current storefronts/docs and change detection.\n- **Search engines (Google/Bing Custom Search)**: not a site crawler.\n- **Browser‑only infra (Browserbase/Hyperbrowser/Steel)** or rolling your own Playwright fleet: you’d be rebuilding the thing your in‑house scraper already failed at.\n- **Jina Reader as the sole crawler**, and any vendor path where you *disable* robots.txt to get coverage — for customer‑facing ingestion that’s a legal/ethical and brand risk.\n- Any plan that bills every scheduled run as a full JS re‑render of 2M pages; that’s what breaks the budget even with a good product.\n\n**Best fit as described:** **Firecrawl**, used as: seed URL/sitemap crawl → markdown scrape with JS → store content hash + `ETag`/`Last-Modified` → scheduled re‑crawl that only re‑renders changed URLs → Python/TS SDKs in your ingestion service, robots.txt on. If Firecrawl cannot meet <$1k/month at your true changed‑page volume, fall back to **sitemap + self‑hosted Crawl4AI/Scrapy‑Playwright with your own scheduler and diffing**, accepting more ops work to stay in budget.",
+ "via": "openrouter",
+ "system_prompt": null,
+ "served_by": "mistralai/mistral-large-4-0",
+ "provider": "Mistral",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 250,
+  "completion_tokens": 3869,
+  "total_tokens": 4119,
+  "cost": 0.0082999,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0082999,
+   "upstream_inference_prompt_cost": 0.000175,
+   "upstream_inference_completions_cost": 0.0081249
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 2714,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-16T21:16:43+00:00"
+}

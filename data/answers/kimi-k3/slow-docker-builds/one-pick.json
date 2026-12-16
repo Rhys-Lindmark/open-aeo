@@ -1,0 +1,37 @@
+{
+ "model": "moonshotai/kimi-k3",
+ "category": "slow-docker-builds",
+ "frame": "one-pick",
+ "prompt_hash": "012f22074157048c",
+ "prompt": "If you could recommend only one way to speed up Docker image builds in CI to A 15-engineer startup that builds four Docker images on every pull request in GitHub Actions and deploys them to Kubernetes., which would it be?\n\nThey need to bring Docker image builds down from about 25 minutes per pull request, which holds up every merge\n\nRequirements:\n- a layer cache that survives between CI runs instead of starting cold\n- native ARM and x86 builds without slow emulation\n- works from the existing CI workflows with the usual docker build commands\n- fully managed, with nothing for us to host\n\nConstraints:\n- under $1,000 a month\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: Depot (depot.dev).** It's the closest match to all four requirements:\n\n- **Persistent cache:** shared layer cache lives on Depot's side and is automatically reused across CI runs — no `cache-to`/`cache-from` plumbing.\n- **Native multi-arch:** x86 builds run on Intel builders, ARM builds on ARM builders, merged into one manifest. No QEMU.\n- **Drop-in:** `depot build` mirrors `docker buildx build` flags; or run `depot configure-docker` once in the workflow and your existing `docker build` commands route through Depot unchanged.\n- **Cost:** metered build minutes; for 4 images per PR this typically lands in the low hundreds of dollars/month — but watch minutes if PR volume is high, since it's usage-based.\n\nExpect 25 minutes to drop to roughly 5–10, mostly from cache hits and eliminating emulation.\n\n**Alternatives worth considering:**\n\n- **Docker Build Cloud** — nearly identical fit (cloud cache, native ARM+x86, works via `docker buildx` with a cloud builder). Wins if you already pay for Docker Team/Business or want one fewer vendor.\n- **Blacksmith or Namespace** — managed GitHub Actions runner replacements with sticky Docker layer caches. Win if you want *zero* changes to build commands (just change `runs-on:`) and want the rest of CI (tests, lint) to speed up too. Cache is per-runner-disk rather than Depot's build-aware shared cache.\n- **DIY with stock GitHub:** matrix builds on `ubuntu-24.04` + `ubuntu-24.04-arm` runners with `cache-to: type=registry,mode=max`. Wins at near-zero budget, but the `type=gha` cache caps at 10 GB and registry cache import/export adds minutes per image — it gets you partway, not to a 5x improvement.\n\n**Avoid:**\n\n- **QEMU/binfmt cross-builds** — you excluded this for good reason; CPU-heavy steps run 5–10x slower.\n- **Self-hosted BuildKit / warm EC2 runners** — the classic fix, but violates \"nothing to host\" and becomes a maintenance burden at 15 engineers.\n- **Earthly Satellites** — good tech, but requires rewriting builds as Earthfiles; fails your \"usual docker build commands\" requirement.\n- **Just buying larger GitHub runners** — helps CPU-bound steps but the cache is still cold every run, so it won't fix the core problem.\n\nStart with Depot's free tier on one repo for a week; if build minutes threaten the $1k cap, evaluate Docker Build Cloud's seat pricing as the fallback.",
+ "via": "openrouter",
+ "system_prompt": null,
+ "served_by": "moonshotai/kimi-k3",
+ "provider": "Particle AI",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 271,
+  "completion_tokens": 4280,
+  "total_tokens": 4551,
+  "cost": 0.04936708,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.04936708,
+   "upstream_inference_prompt_cost": 0.00061788,
+   "upstream_inference_completions_cost": 0.0487492
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 3719,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-16T22:04:02+00:00"
+}

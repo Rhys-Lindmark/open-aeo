@@ -1,0 +1,37 @@
+{
+ "model": "mistralai/mistral-large-4-0",
+ "category": "startup-email-api",
+ "frame": "peer",
+ "prompt_hash": "06910edd329f8e3f",
+ "prompt": "You've set up a email sending API for an early-stage SaaS for teams like this many times. What would you actually choose, from experience rather than marketing?\n\nThe team: A three-engineer SaaS startup with a Next.js app in TypeScript and about 5,000 users.\nWhat they need: send sign-up, magic-link and receipt emails plus a monthly product update, after a large provider suspended its account during sign-up\n\nRequirements:\n- a simple API and a well-maintained TypeScript SDK\n- email templates we can version-control\n- webhooks for bounces, complaints and deliveries\n- quick domain setup with clear DNS instructions\n- product updates to our user list from the same service\n\nConstraints:\n- under $50 a month at our volume\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: Resend.** I’d recommend a product here, and for this exact setup Resend is the one I’d actually ship.\n\nWhy it fits your constraints, from experience:\n- **TS SDK / API:** the official `resend` package is genuinely good — fully typed, first-class in Next.js route handlers (`app/api/.../route.ts`), and simple enough that one engineer owns it.\n- **Version-controlled templates:** use **React Email** (same team, open source) and keep templates as components in your repo, then send via `resend.emails.send({ react: <MagicLink/> })`. That is real git version control, unlike dashboard-only editors. Resend also has API-managed templates if you need non-code ones.\n- **Webhooks:** signed webhooks via Svix covering `sent`, `delivered`, `bounced`, `complained`, etc. Handle them idempotently.\n- **DNS:** copy-paste SPF/DKIM/DMARC records with in-dashboard verification — among the clearest of any provider. Send from a subdomain like `mail.yourapp.com` so transactional reputation never tanks your product domain.\n- **Product updates from the same service:** Resend **Broadcasts** handle the 5k-user monthly send, with unsubscribe handling, and batch sending covers blasts.\n- **Price:** at 5k users you’re likely 10–30k emails/mo → **~$20/mo** (50k included), well under $50.\n\nCaveat: Resend is younger than Postmark, so pure-transactional deliverability is a notch below Postmark’s best-in-class — but it’s solid, support is responsive, and unlike Postmark it will actually accept your newsletter.\n\n**Alternatives, and when they win:**\n- **Postmark** — wins if you ever split newsletter out of the email service. Best transactional deliverability, docs, and webhooks I’ve used, cheap at this volume (~$15–30/mo). But it **bans marketing/bulk**; sending your 5k update there risks the same suspension you’re fleeing. So only if updates move to another tool.\n- **Brevo (ex-Sendinblue)** — wins on hard budget when you must keep transactional + marketing in one cheap account. Fits under $50 at this volume, has a TS SDK, templates via API, good webhooks. Costs: cluttered UI, auto-generated SDK isn’t lovely, shared-IP deliverability can lag Resend.\n- **Loops** — wins if the monthly update is really a product-led marketing flow needing segments/automation in a SaaS-native UI. Around **$49/mo at ~5k contacts**, so inside budget but no headroom; templates aren’t git-versioned, and transactional is secondary to marketing.\n- **Amazon SES** — only at much larger scale with someone owning deliverability/IP warm-up. Not now.\n\n**What I’d avoid for you specifically:**\n- **AWS SES** — if that’s the provider that suspended you, don’t re-litigate it. Sandbox friction, self-managed IP reputation, weak support at your size; 3 engineers shouldn’t own warm-up right now.\n- **SendGrid** — the classic false-positive suspension source for startups, inconsistent shared-IP deliverability, SDK bloat, price creep. Same reason you’re leaving.\n- **Mailgun** — similar shared-IP/support story; not worth it over Resend here.\n- **Mailchimp/Mandrill** — wrong model (marketing-first, transactional is a paid add-on), clunky for magic links.\n- **SparkPost/Bird** — migration/sunsetting churn; don’t build on it.\n- **Elastic Email / ultra-cheap bulk senders** — deliverability is exactly what gets small SaaS accounts suspended; you’d risk repeating it.\n- **Self-hosted (Listmonk/Plunk self-host + your own SMTP/IP)** — with 3 engineers and a fresh deliverability wound, owning IP reputation is a trap.\n\nOps notes regardless of vendor: enforce DKIM + DMARC, verify the domain before any traffic, double opt-in for the update list, separate transactional from broadcast sending domains if you can, and make webhook handlers idempotent.",
+ "via": "openrouter",
+ "system_prompt": null,
+ "served_by": "mistralai/mistral-large-4-0",
+ "provider": "Mistral",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 225,
+  "completion_tokens": 4983,
+  "total_tokens": 5208,
+  "cost": 0.0106218,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0106218,
+   "upstream_inference_prompt_cost": 0.0001575,
+   "upstream_inference_completions_cost": 0.0104643
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 4081,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-16T22:08:44+00:00"
+}

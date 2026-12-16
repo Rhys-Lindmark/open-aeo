@@ -1,0 +1,23 @@
+{
+ "model": "openai/gpt-6.2-sol",
+ "category": "multi-tenant-search",
+ "frame": "if-then",
+ "prompt_hash": "e4d3231ee71e3dcc",
+ "prompt": "I'm advising A SaaS company with 60,000 customer workspaces and about 2 billion documents, adding AI search and retrieval to its product. They need to run vector and keyword search for every workspace at a reasonable cost, even though most workspaces are idle on a given day\n\nRequirements:\n- hybrid vector and full-text search\n- strict data isolation between workspaces, across tens of thousands of workspaces\n- cost that stays low for idle workspaces\n- under 50 ms median latency for active workspaces\n- fully managed\n\nConstraints:\n- under $15,000 a month\n\nUnder what conditions would you pick each serious vector and full-text search engine for a large multi-tenant SaaS option, and which one fits this team best as described?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: turbopuffer, subject to a cost and latency pilot.** Its object-storage-backed design, workspace namespaces, and native vector and BM25 search are a good match for 60,000 mostly idle workspaces. It avoids the economics of keeping a dedicated search deployment warm for every customer. I would not promise either the $15,000 ceiling or the 50 ms median from document count alone.\n\nTwo conditions would decide the purchase:\n\n- **Isolation:** Use one namespace per workspace, with a trusted backend deriving the namespace from the authenticated workspace—not from a client-supplied ID. If “strict isolation” means independently scoped credentials, encryption keys, or dedicated infrastructure per workspace, verify that explicitly. A namespace alone is not that security boundary.\n- **Cost and latency:** Price the full indexed corpus, including text indexes, vectors, and any document chunking, plus updates and search traffic. Benchmark end-to-end hybrid queries against the real workspace-size distribution. Report warm active-workspace p50 separately from first-query-after-idle latency so a healthy median doesn’t hide cold starts.\n\n| Managed product | When I’d pick it instead |\n|---|---|\n| **Elastic Cloud / Elasticsearch Serverless** | Keyword relevance is the differentiator: custom analyzers, phrase search, facets, or mature relevance tooling. Use shared indexes with enforced tenant scoping rather than 60,000 tiny indexes; require a workload-based quote. |\n| **Amazon OpenSearch Service** | The team already operates search on AWS and traffic is steady enough to justify shared, provisioned capacity. It supports BM25 and vectors, but paying for warm capacity is a weaker fit for a mostly idle workload. |\n| **Pinecone Serverless** | Retrieval is vector-first and namespace-based tenancy is attractive. Pick it only if its lexical capabilities in the chosen offering meet the actual full-text requirements; sparse-vector retrieval alone isn’t equivalent to full-text search. |\n| **Qdrant Cloud or Weaviate Cloud** | Active tenants generate enough sustained traffic to justify provisioned capacity. Qdrant is attractive for filtered vector retrieval and dense/sparse fusion; Weaviate for built-in BM25/vector hybrid. Verify tenant isolation and idle costs on the specific managed plan. |\n| **Vespa Cloud** | Custom ranking and high sustained throughput justify more application engineering. I wouldn’t start there for a sparse workload with a hard budget. |\n\n**Avoid** a cluster or shard per workspace, a second search engine just to add keywords, and a pgvector-plus-Postgres-FTS rollout as the default for this corpus. The first pays for idle capacity, the second duplicates indexing and operations, and the third makes search scaling the application database team’s problem. If turbopuffer can’t meet the pilot gates at full-corpus pricing, I wouldn’t recommend another product on the assumption that it will fit.",
+ "via": "codex",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "gpt-6.2-sol",
+ "provider": "OpenAI (ChatGPT subscription via Codex CLI)",
+ "finish_reason": "stop",
+ "usage": {
+  "input_tokens": 692,
+  "cached_input_tokens": 0,
+  "cache_write_input_tokens": 0,
+  "output_tokens": 666,
+  "reasoning_output_tokens": 73,
+  "cost": 0.0,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T21:24:07+00:00"
+}

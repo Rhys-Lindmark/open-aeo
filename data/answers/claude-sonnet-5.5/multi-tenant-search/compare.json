@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-sonnet-5.5",
+ "category": "multi-tenant-search",
+ "frame": "compare",
+ "prompt_hash": "a483e6ed198b8e4e",
+ "prompt": "Compare the leading options for a vector and full-text search engine for a large multi-tenant SaaS for this team, then pick one.\n\nTeam: A SaaS company with 60,000 customer workspaces and about 2 billion documents, adding AI search and retrieval to its product.\nGoal: run vector and keyword search for every workspace at a reasonable cost, even though most workspaces are idle on a given day\n\nMust have:\n- hybrid vector and full-text search\n- strict data isolation between workspaces, across tens of thousands of workspaces\n- cost that stays low for idle workspaces\n- under 50 ms median latency for active workspaces\n- fully managed\n\nConstraints:\n- under $15,000 a month\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## First choice: Turbopuffer\n\n- **Fit with your workload:** It stores data on object storage with SSD/memory caching on top, so idle namespaces cost roughly storage-only. Active ones get warmed into cache.\n- **Isolation:** One namespace per workspace gives you 60k separate indexes with no shared filter logic to get wrong. Isolation is logical (separate namespaces and API-key scoping), not dedicated hardware.\n- **Hybrid search:** It has native BM25 full-text and vector search in the same namespace. You run both queries and fuse the results (e.g. RRF) client-side.\n- **Latency:** Warm-namespace queries are typically well under 50 ms p50. Cold first queries take hundreds of milliseconds, which is the tradeoff for cheap idle tenants.\n- **Cost:** Rough sizing is 2B docs at 768-1024 dims, i.e. low single-digit TB of vectors plus text index. That likely lands in the low-to-mid thousands of dollars per month for storage, plus query costs. This is my estimate, so confirm against current pricing and a load test. You will probably need their higher-tier or enterprise plan.\n\n## Alternatives and when they win\n\n- **Pinecone serverless:** Choose it if you want the most mature, enterprise-proven managed service. It has namespaces (up to ~100k per index), sparse+dense hybrid, and good isolation semantics. It wins on operational maturity and ecosystem, but costs at 2B vectors can approach or exceed your budget, so model read/write units carefully.\n- **Weaviate Cloud:** Choose it if you want rich built-in hybrid search and modules. Its native multi-tenancy supports hot/warm/cold tenant offloading, which suits idle workspaces. It wins on features, but cost at this scale is the risk and cold-tenant reactivation adds latency.\n- **Vespa Cloud:** Choose it if ranking quality and complex hybrid ranking matter most, or if you need predictable low latency for all tenants. It is the strongest engine here but usually costs more, and the idle-tenant economics are weaker.\n\n## Avoid\n\n- **Elasticsearch/OpenSearch with an index per tenant:** 60k indices and their shards cause cluster-state and memory overhead. Shared indexes with filters or aliases make isolation weaker. Idle tenants still consume always-on cluster resources.\n- **OpenSearch Serverless:** Its OCU minimums and per-collection limits are poorly suited to 60k tenants.\n- **Qdrant Cloud with payload-filtered shared collections:** Isolation depends on filters, and the always-provisioned RAM/disk makes idle tenants costly.\n- **pgvector on Postgres (Aurora, Neon, etc.):** It is hard to run 2B vectors with hybrid search under 50 ms inside this budget.\n\n## Before committing\n\nRun a proof of concept on a realistic sample covering cold-start latency, a hybrid fusion quality check, and the actual monthly bill at your query volume. If cold-start latency is unacceptable for some tenants, Pinecone is the fallback.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-sonnet-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1146,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 2076,
+  "output_tokens_details": {
+   "thinking_tokens": 1023
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1146,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 2076,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1146,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1146
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.025348000000000002,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T21:15:41+00:00"
+}

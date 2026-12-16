@@ -1,0 +1,37 @@
+{
+ "model": "deepseek/deepseek-v4.1-flash-1017",
+ "category": "multi-tenant-search",
+ "frame": "if-then",
+ "prompt_hash": "e4d3231ee71e3dcc",
+ "prompt": "I'm advising A SaaS company with 60,000 customer workspaces and about 2 billion documents, adding AI search and retrieval to its product. They need to run vector and keyword search for every workspace at a reasonable cost, even though most workspaces are idle on a given day\n\nRequirements:\n- hybrid vector and full-text search\n- strict data isolation between workspaces, across tens of thousands of workspaces\n- cost that stays low for idle workspaces\n- under 50 ms median latency for active workspaces\n- fully managed\n\nConstraints:\n- under $15,000 a month\n\nUnder what conditions would you pick each serious vector and full-text search engine for a large multi-tenant SaaS option, and which one fits this team best as described?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: Turbopuffer** — conditional on a short benchmark of its current BM25/full-text and hybrid fusion behavior and p50 latency for warm active namespaces. It is the best fit because it is fully managed, designed around many namespaces, stores data on object storage, and makes mostly idle workspaces cheap. Use **one namespace per workspace**, server-side auth scoping, quantization, and prewarm only active namespaces. At 768–1536 dims with int8/binary quantization, a ~2B-doc corpus should plausibly fit under $15k; 3072-dim vectors or high query volume can break the budget. If “strict isolation” means physical per-tenant clusters or tenant-owned keys, **no single product fits $15k**.\n\n**Conditions by serious option**\n\n| Product | Pick it when | Fit here |\n|---|---|---|\n| **Turbopuffer** | Many small/mostly idle namespaces; namespace-per-workspace isolation; object-storage economics; native vector + full-text/hybrid is sufficient. | **Best fit.** Confirm BM25/hybrid semantics and warm p50; cold first queries may exceed 50ms. |\n| **Weaviate Cloud** | You want native multi-tenancy with tenant shards and native BM25+vector hybrid; tenant offloading is acceptable. | Strong fallback if Turbopuffer’s hybrid/relevance or latency fails. Risk: 60k tenant/shard overhead and always-on cluster cost. Test tenant offload carefully. |\n| **Qdrant Cloud** | Vector-first latency matters; you can model keyword as sparse vectors/BM25 externally or use full-text filters; collection-per-tenant only for large tenants, payload filtering for the long tail. | Good vector engine, but weaker as a true hybrid/full-text engine unless you build sparse/BM25. Strict isolation at 60k collections is an anti-pattern. |\n| **Elastic Cloud / Elasticsearch** | Full-text relevance, analyzers, aggregations, mature hybrid, and existing Elastic expertise dominate; fewer or larger tenants. | Not ideal at 60k mostly idle tenants. Index-per-workspace causes shard/metadata/idle-cost problems; shared-index filtering weakens strict isolation. |\n| **Amazon OpenSearch Service** | AWS-native, full-text + vector hybrid, and you can use fewer indices/routing or filter-based multi-tenancy. | Similar cost/shard issues as Elastic. OpenSearch Serverless has minimum-capacity economics that hurt many idle tenants. |\n| **Azure AI Search** | Azure-native compliance, hybrid with semantic ranking, fewer indexes/tenants. | Not cost-fit for 60k workspaces if you need per-tenant indexes. Filter-based isolation may be weaker than required. |\n| **Vespa Cloud** | Complex ranking, strict low latency, hybrid at serious scale, and a team able to tune ranking. | Technically excellent but likely over $15k for 2B docs and many tenants; wins only with higher budget or fewer active tenants. |\n| **Zilliz Cloud / Milvus** | Large vector scale, open-source control, hybrid with sparse vectors; database/collection/partition isolation. | Viable if you have a platform team and predictable active load. Not as cheap-idle as object-storage/serverless designs. |\n| **Pinecone** | Simple managed vector search with namespaces; keyword search handled elsewhere or sparse-dense vectors are acceptable. | Do **not** pick as the sole hybrid engine: no native BM25 full-text. Namespaces are useful, but hybrid is not its core. |\n| **Postgres + pgvector/pg_search/ParadeDB, MongoDB Atlas, Redis, Typesense, Algolia** | Niche: existing database, smaller scale, or specific full-text UX. | Avoid for 2B docs + 60k tenants + $15k + <50ms hybrid. Algolia/Typesense cost/scale poorly; one Postgres will not carry this. |\n\n**Avoid**\n- **Pinecone as the only search engine** — vector/namespace fit, but native full-text hybrid is missing.\n- **Elastic/OpenSearch/Azure AI Search with one index per workspace at 60k tenants** — shard, metadata, and always-on cost explosion.\n- **Collection/namespace per workspace on always-on vector DBs without tenant offload** — 60k collections is operationally heavy.\n- **Algolia/Typesense** for 2B docs under this budget.\n- **A single Postgres/pgvector cluster** for 2B docs and 60k tenants unless heavily sharded by tenant and no longer “simple fully managed.”\n- **Physical cluster per workspace** — impossible under $15k; clarify that you mean strict logical isolation with enforced namespace/tenant boundaries.",
+ "via": "openrouter",
+ "system_prompt": null,
+ "served_by": "deepseek/deepseek-v4.1-flash-1017",
+ "provider": "Ambient",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 237,
+  "completion_tokens": 8909,
+  "total_tokens": 9146,
+  "cost": 0.002237915,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.002237915,
+   "upstream_inference_prompt_cost": 1.0665e-05,
+   "upstream_inference_completions_cost": 0.00222725
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 7899,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-16T22:01:32+00:00"
+}

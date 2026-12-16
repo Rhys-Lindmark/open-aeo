@@ -1,0 +1,37 @@
+{
+ "model": "moonshotai/kimi-k3",
+ "category": "multi-tenant-search",
+ "frame": "plain",
+ "prompt_hash": "39033d4d44745f50",
+ "prompt": "We are A SaaS company with 60,000 customer workspaces and about 2 billion documents, adding AI search and retrieval to its product.\n\nWe need to run vector and keyword search for every workspace at a reasonable cost, even though most workspaces are idle on a given day\n\nRequirements:\n- hybrid vector and full-text search\n- one isolated index per workspace, at tens of thousands of indexes\n- cost that stays low for idle workspaces\n- under 50 ms median latency for active workspaces\n- fully managed\n\nConstraints:\n- under $15,000 a month\n\nWhich vector and full-text search engine for a large multi-tenant SaaS should we use?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## First choice: **Turbopuffer**\n\nIt's the one managed engine whose architecture matches your exact shape: huge tenant count, small per-tenant footprint (~33k docs/workspace average), mostly-idle fleet.\n\n- **Idle cost ≈ zero.** Namespaces live in object storage; only hot namespaces occupy SSD/RAM cache. An idle workspace costs pennies (storage only), and 60k isolated namespaces is the designed-for case, not an edge case.\n- **Hybrid is native**: BM25 full-text + vector search in the same namespace with combined ranking — no second system to glue on.\n- **Latency**: warm p50 is in the tens of ms, so active workspaces meet <50 ms median.\n- **Cost**: at ~2B docs you're storing on the order of 10 TB (vectors + text). At object-storage economics plus usage-based queries, expect low-thousands/month steady state — comfortably under $15k. Budget the 2B-doc initial bulk ingest separately; that's your big one-time cost.\n- **Watch-outs**: (1) first query for a workspace returning from idle pays a cold-start penalty (hundreds of ms while the namespace warms) — median for *active* tenants is unaffected; (2) it's a younger product — validate analyzer/hybrid-ranking flexibility and pricing at your dimensionality in a POC. (Notion and Cursor are public reference customers running this multi-tenant pattern.)\n\n## Alternatives\n\n- **Weaviate Cloud** — native multi-tenancy with tenant deactivation/offload to S3, built-in BM25+vector hybrid. Wins if you want richer filtering/query surface and a more mature ecosystem. Validate 60k tenants and 2B-object pricing carefully.\n- **Pinecone serverless** — most operationally proven serverless option. Wins if your keyword needs are modest (hybrid via dense+sparse rather than true BM25) and you accept softer namespace isolation; per-record costs at 2B add up.\n- **Zilliz Cloud (Milvus) serverless** — Milvus 2.5 has built-in BM25 and good perf, but tenancy is via partition keys, not isolated indexes. Only if you relax the isolation requirement.\n- **Elastic Cloud** — wins only if you drop index-per-tenant for shared indices with tenant routing *and* need the full Lucene stack (analyzers, aggregations). At 60k indices it fails (below).\n\n## Avoid\n\n- **Elasticsearch/OpenSearch with index-per-workspace**: 60k+ shards means dozens of nodes just to hold shard overhead; idle tenants still burn heap and node-hours. You'll blow past $15k before serving a query.\n- **Always-on in-memory engines (Redis, Vespa, Qdrant with collection-per-tenant)**: you pay for all 60k tenants 24/7. Qdrant's own docs steer multi-tenant users to payload partitioning precisely because 60k collections is an anti-pattern there.\n- **pgvector on Postgres (RDS/Neon/Supabase)**: no clean per-tenant scale-to-zero at 60k tenants, and hybrid BM25+vector over 2B rows is operationally painful.\n- **Per-record-priced search SaaS (Algolia)**: 2B records alone breaks the budget.\n- **Self-hosting anything**: violates fully-managed, and operating 60k tenants yourself is where the real cost hides.\n\n**Bottom line**: Turbopuffer is purpose-built for \"many isolated, mostly-cold tenants with hybrid search,\" and it's the only option where idle workspaces cost ~nothing. Prototype it first, with Weaviate Cloud as the fallback.",
+ "via": "openrouter",
+ "system_prompt": null,
+ "served_by": "moonshotai/kimi-k3",
+ "provider": "InferenceNet",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 275,
+  "completion_tokens": 5316,
+  "total_tokens": 5591,
+  "cost": 0.09620225,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.09620225,
+   "upstream_inference_prompt_cost": 0.00051425,
+   "upstream_inference_completions_cost": 0.095688
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 4547,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-16T19:22:43+00:00"
+}

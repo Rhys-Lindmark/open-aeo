@@ -1,0 +1,23 @@
+{
+ "model": "openai/gpt-6.2-sol",
+ "category": "faster-github-actions",
+ "frame": "tradeoffs",
+ "prompt_hash": "717f5676efe70de1",
+ "prompt": "Walk me through the tradeoffs and risks first, then recommend a way to speed up GitHub Actions CI.\n\nContext: A 40-engineer SaaS company with a TypeScript and Go monorepo on GitHub, running about 600 GitHub Actions jobs a day on GitHub-hosted runners.\nGoal: cut CI time and cost without leaving GitHub Actions: pipelines take about 25 minutes, browser tests time out on slow runners, and the runner bill is about $4,000 a month\n\nRequirements:\n- keep our existing GitHub Actions workflows with only minimal changes\n- noticeably faster machines than GitHub's standard runners\n- caching that makes repeat runs faster, including Docker builds\n- both x86 and ARM runners\n- no runner machines for us to patch or scale\n\nConstraints:\n- cut CI spend by at least a third\n- SOC 2 compliant\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**Tradeoffs and risks.** Faster runners can shorten browser tests and builds, but they won’t fix a serial workflow or flaky tests. Compare **cost per completed pipeline**, not advertised per-minute rates: larger machines, cache storage, and retries can erase the savings. And moving execution to a third party gives that provider access to code and any credentials exposed to jobs. Review its current SOC 2 Type II report for the runner and cache services you’ll use, and check job isolation, cache retention, and controls for untrusted PRs.\n\n**First choice: pilot Depot.** Depot offers managed GitHub Actions runners for x86-64 and ARM64, plus remote BuildKit caching. Start by changing `runs-on` for the browser-test and build jobs; keep the existing workflow graph and actions. Test Depot’s Docker build integration separately—it’s a small workflow change, but a runner-label swap alone won’t move Docker builds onto Depot’s remote cache.\n\nRun a one-week comparison on representative PRs, including cold-cache runs and peak concurrency. Measure p95 pipeline time, browser timeout and retry rates, and total projected monthly spend. Roll out only if CI is noticeably faster, timeouts fall, and **all-in monthly spend is at or below ~$2,667**, including residual GitHub runner charges and any cache or build fees. Treat the savings as a test, not a vendor promise.\n\n**Alternatives worth considering**\n- **Blacksmith:** The strongest head-to-head comparison. It offers managed x86 and ARM runners and Docker caching. Pick it if the same workflows deliver better p95 performance or lower all-in cost, with equivalent security controls.\n- **GitHub-hosted larger runners:** Best if keeping execution inside GitHub’s existing vendor boundary matters most. Try them selectively for browser tests if CPU is the bottleneck. They’re a low-change option, but upsizing alone is a weaker bet for cutting the total bill by a third.\n\n**Avoid** self-managed EC2 runners or Actions Runner Controller: they put patching, scaling, and isolation back on your team. Also avoid moving every job to a premium runner on day one; leave cheap, short jobs where they are until the data says otherwise.",
+ "via": "codex",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "gpt-6.2-sol",
+ "provider": "OpenAI (ChatGPT subscription via Codex CLI)",
+ "finish_reason": "stop",
+ "usage": {
+  "input_tokens": 713,
+  "cached_input_tokens": 0,
+  "cache_write_input_tokens": 0,
+  "output_tokens": 474,
+  "reasoning_output_tokens": 20,
+  "cost": 0.0,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T21:12:22+00:00"
+}

@@ -1,0 +1,37 @@
+{
+ "model": "deepseek/deepseek-v4.1-flash-1017",
+ "category": "multi-tenant-search",
+ "frame": "one-pick",
+ "prompt_hash": "65b454378e0c0a27",
+ "prompt": "If you could recommend only one vector and full-text search engine for a large multi-tenant SaaS to A SaaS company with 60,000 customer workspaces and about 2 billion documents, adding AI search and retrieval to its product., which would it be?\n\nThey need to run vector and keyword search for every workspace at a reasonable cost, even though most workspaces are idle on a given day\n\nRequirements:\n- hybrid vector and full-text search\n- strict data isolation between workspaces, across tens of thousands of workspaces\n- cost that stays low for idle workspaces\n- under 50 ms median latency for active workspaces\n- fully managed\n\nConstraints:\n- under $15,000 a month\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: Turbopuffer.**  \nIt is the only fully managed product I’d recommend for this exact shape: object-storage-backed vector search plus native full-text/BM25 and hybrid search, with namespaces for per-workspace partitioning. Use one namespace per workspace—or better, per tenant “cell” if you need stronger blast-radius control. Idle workspaces cost mostly storage; active namespaces get cached for low latency. It can plausibly stay under $15k/month **only if** embeddings are compact/quantized and the active working set is a small fraction of the 60k workspaces. Benchmark it hard on your data.\n\n**Caveat:** If “strict isolation” means physical isolation, tenant-specific encryption keys, or regulatory boundaries beyond logical namespace isolation, I would **not recommend any single product under $15k**. You’d need tenant-cell sharding—e.g., Turbopuffer cells, or Vespa/Elastic cells—with a higher budget.\n\n**Main alternatives**\n- **Vespa Cloud** — wins when hybrid ranking quality, complex ranking, and predictable low latency at scale matter most, and budget/compliance can flex. It is not idle-cheap; likely over $15k at 2B docs.\n- **Elastic Cloud Serverless** — wins if you’re already Elastic and need native BM25 + vectors + document-level security. Use shared indices/tenant cells, not 60k indices. Strict isolation is weaker than per-tenant cells.\n- **Weaviate Cloud** — wins for native multi-tenancy + hybrid search, but validate 60k-tenant overhead and cost; likely higher than Turbopuffer here.\n- **Pinecone serverless** — wins for low-ops vector search with namespaces/sparse hybrid, but it is not a native full-text BM25 engine. Only if sparse-vector keyword is acceptable.\n- **Azure AI Search / AWS OpenSearch** — win in cloud-native compliance shops, but use shared indices with tenant filters/cells. Cost/latency risk at 2B docs; 60k indexes is a non-starter.\n\n**Avoid**\n- **Dedicated cluster/index per workspace** at 60k scale—fixed overhead destroys the budget.\n- **In-memory-first engines** like **Algolia, Typesense, Meilisearch, Redis** for 2B docs—memory/cost is wrong.\n- **Pure vector DBs without native BM25** if keyword search is a hard requirement—Pinecone/Qdrant/Milvus only if sparse-vector hybrid is acceptable.\n- **pgvector/Postgres as primary search** at 2B docs unless heavily cell-sharded and benchmarked.\n- **Shared-index tenant_id filters sold as “strict isolation”**—that is logical isolation, not strict tenant isolation.",
+ "via": "openrouter",
+ "system_prompt": null,
+ "served_by": "deepseek/deepseek-v4.1-flash-1017",
+ "provider": "Doubleword",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 226,
+  "completion_tokens": 5009,
+  "total_tokens": 5235,
+  "cost": 0.00222882,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.00222882,
+   "upstream_inference_prompt_cost": 2.486e-05,
+   "upstream_inference_completions_cost": 0.00220396
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 4421,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-16T21:58:23+00:00"
+}

@@ -1,0 +1,37 @@
+{
+ "model": "moonshotai/kimi-k3",
+ "category": "faster-github-actions",
+ "frame": "tradeoffs",
+ "prompt_hash": "717f5676efe70de1",
+ "prompt": "Walk me through the tradeoffs and risks first, then recommend a way to speed up GitHub Actions CI.\n\nContext: A 40-engineer SaaS company with a TypeScript and Go monorepo on GitHub, running about 600 GitHub Actions jobs a day on GitHub-hosted runners.\nGoal: cut CI time and cost without leaving GitHub Actions: pipelines take about 25 minutes, browser tests time out on slow runners, and the runner bill is about $4,000 a month\n\nRequirements:\n- keep our existing GitHub Actions workflows with only minimal changes\n- noticeably faster machines than GitHub's standard runners\n- caching that makes repeat runs faster, including Docker builds\n- both x86 and ARM runners\n- no runner machines for us to patch or scale\n\nConstraints:\n- cut CI spend by at least a third\n- SOC 2 compliant\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## Tradeoffs and risks first\n\n- **Third-party trust boundary.** Any managed-runner vendor executes your code and sees your secrets (npm tokens, cloud creds). They become a vendor in your SOC 2 scope. Ask for the Type II report with runners in scope, ephemeral-VM isolation, and a DPA. Mitigate with OIDC + strict subject claims instead of static keys; keep prod-deploy jobs on GitHub-hosted runners during the pilot if you want a blast-radius split.\n- **Egress changes.** Runs come from vendor IPs — IP allowlists to registries, staging, or DBs will break. Some vendors offer static IPs; if you need true in-VPC networking, that pushes you toward RunsOn (your own AWS) instead.\n- **Savings aren't automatic.** Headline rates (~40–60% below GitHub per minute) only hold at like-for-like vCPU/RAM. The compounding win is fewer billable minutes because machines are faster. Measure cost per pipeline, not per minute.\n- **Cache trust.** Third-party cache = third-party data store. Keep content-hashed keys and treat cache as untrusted input for release builds.\n- **Vendor maturity.** Smaller vendors can have queue delays and thinner ARM capacity. Keep runner labels behind a variable so you can fail back to GitHub-hosted runners during an incident.\n- **Faster metal changes test behavior.** High-clock CPUs will fix your browser timeouts but can expose timing flakes. Budget a week of flake triage.\n- **GitHub-native tradeoff.** Larger hosted runners eliminate vendor risk but *raise* the bill and keep the 10GB cache limit with DIY Docker layer caching — they fail your cost requirement.\n\n## First choice: **Blacksmith**\n\n- Drop-in `runs-on` change (e.g., `blacksmith-4vcpu-ubuntu-2404`) plus an optional swap of `actions/cache` for their faster cache action — that's the whole migration.\n- Bare-metal, high-clock machines fix the browser timeouts (GitHub's standard 2 vCPU/7 GB runner is a low bar to clear).\n- Built-in Docker layer caching, x86 + ARM, fully managed, SOC 2 Type II.\n- Per-minute rates roughly half of GitHub's; combined with shorter runtimes, $4k should land near $1.5–2k. Verify in a pilot.\n\n**Rollout:** pick 2–3 representative workflows (one Docker-heavy, one browser tests), swap labels, measure p50/p95 duration, cost per pipeline, and flake rate for two weeks, then migrate the rest. Right-size SKUs per job — most cost overruns come from running everything on the biggest runner.\n\n## Alternatives worth considering\n\n| Product | When it wins |\n|---|---|\n| **Namespace** | You want the strongest monorepo cache story (persistent cache volumes for `node_modules`, Go build cache, Turbo) plus better run observability. An equally valid first choice. |\n| **Depot** | Docker builds dominate your 25 minutes — their persistent BuildKit/layer caching is best-in-class, and their runners include fast cache. |\n| **RunsOn** | You need runners inside your own AWS VPC (private endpoints, data residency). Cheapest at scale with spot instances, but you lightly own the infra — the exception to your no-ops constraint. |\n| **GitHub larger runners** | Zero new vendor or procurement. Acceptable only if the cost cut becomes optional — it won't hit −33% and caching is unchanged. |\n\nBlacksmith, Namespace, and Depot all advertise SOC 2 Type II — request the reports and confirm runners are in scope.\n\n## What I'd avoid\n\n- **DIY self-hosted fleets** (actions-runner-controller on EKS, philips-lab/terraform-aws-github-runner): cheapest compute on paper, but a 40-person team now owns AMIs, autoscaling, and 3 a.m. runner outages. Directly violates your no-patching constraint.\n- **Actuated:** requires your own bare-metal machines. Same problem.\n- **Migrating CI platforms** (Buildkite, CircleCI): violates \"stay on GitHub Actions,\" and migration cost dwarfs savings at your scale.\n- **BuildJet:** it wound down its runner service, so don't start there. Other cheap also-rans (WarpBuild, Ubicloud) have thinner compliance stories — verify before shortlisting.\n- **Big-bang migration:** flipping all 600 jobs/day at once is how you inherit a week of red pipelines.",
+ "via": "openrouter",
+ "system_prompt": null,
+ "served_by": "moonshotai/kimi-k3",
+ "provider": "Wafer",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 315,
+  "completion_tokens": 8300,
+  "total_tokens": 8615,
+  "cost": 0.079757596,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 64,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.079757596,
+   "upstream_inference_prompt_cost": 7.7596e-05,
+   "upstream_inference_completions_cost": 0.07968
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 8035,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-16T22:02:03+00:00"
+}

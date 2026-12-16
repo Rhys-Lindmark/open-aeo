@@ -1,0 +1,37 @@
+{
+ "model": "qwen/qwen3.8-flash",
+ "category": "website-to-llm-content",
+ "frame": "peer",
+ "prompt_hash": "2ee90bb8ade22ad2",
+ "prompt": "You've set up a API that crawls customer websites and extracts the main text for an AI knowledge base for teams like this many times. What would you actually choose, from experience rather than marketing?\n\nThe team: A seven-person startup building AI support agents, which onboards each new customer by ingesting that customer's help center, docs and storefront.\nWhat they need: reliably turn very different customer websites into clean text for its knowledge base, after an in-house scraper kept breaking on new sites\n\nRequirements:\n- crawl a whole site from one starting URL, including pages that need JavaScript to render\n- main page text as markdown, without menus, footers and cookie banners\n- scheduled re-crawls that pick up changed pages\n- an API and SDKs for Python and TypeScript\n- respects robots.txt\n\nConstraints:\n- under $1,000 a month for about 2 million pages\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "I would choose **Firecrawl**, but specifically the **open-source/self-hosted version**, plus a thin scheduler/change-detection layer. If the team refuses to self-host, I would say plainly: **no managed product I’d recommend meets all these constraints at $1k/2M pages**.\n\n## First choice: self-hosted Firecrawl\n\nFirecrawl fits the brief better than generic “AI scraper” APIs:\n\n- crawl from one seed URL, including JS-rendered pages\n- markdown output for LLM/knowledge-base ingestion\n- hosted/local API with **Python and TypeScript SDKs**\n- configurable robots.txt handling\n- works well as an ingestion API for support docs, help centers, marketing pages\n\nAt **2M pages/month**, self-hosting is what makes the budget plausible: a few Playwright workers, Redis/Postgres, object storage, and polite rate limits can stay under **$1k/month** if the sites are not aggressively anti-bot. Managed Firecrawl at that volume is likely too expensive unless you get enterprise pricing.\n\n**Reality checks from experience:**\n\n- It will not perfectly remove menus/footers/cookie banners on every customer site. You will still need per-customer `include/excludeSelectors`, site profiles, or post-processing.\n- Storefront pages are often not “article text”; product descriptions/specs may need separate schema/selector handling.\n- You need to build the boring control plane yourself: crawl scheduling, URL normalization, dedupe, sitemap/`Last-Modified`/ETag-based change detection, and retry semantics.\n\n## Main alternatives and when they win\n\n### 1. **Crawl4AI** — best if you can own the Python service\nOpen-source, Python-first, very good at LLM-friendly markdown and custom extraction. It may beat Firecrawl on extraction flexibility, but it is not a polished TS SDK product.\n\n**Wins when:** you can self-host, tune extraction aggressively, and wrap your own API/scheduler.  \n**Loses when:** you need a ready-made Python/TS SDK ingestion service with minimal ops.\n\n### 2. **Jina Reader API** — best for managed URL-to-markdown\nGood if the hard part is “turn this URL into clean markdown” rather than managing a full crawl queue.\n\n**Wins when:** you want managed page extraction and can accept building your own site crawl/scheduling/change detection around it.  \n**Loses when:** you need a full site-crawl + re-crawl product with Python/TS SDKs under one roof.\n\n### 3. **Apify / Bright Data / ScrapingBee / Zyte** — best when anti-bot is dominant\nThese are scraping/proxy/JS-rendering infrastructure, not true knowledge-base ingestion services.\n\n**Wins when:** customer sites are behind Cloudflare/Akamai/proxy walls and you are willing to pay for residential/unblockable traffic.  \n**Loses when:** budget is $1k/month for 2M pages and you still need main-content markdown, dedupe, scheduling, and change detection.\n\n### 4. **Crawlee + custom parser**\nOpen-source crawler framework from Apify, with Python/TS support.\n\n**Wins when:** you want production-grade crawl primitives and are prepared to build the extraction/markdown/scheduling layer yourself.  \n**Loses when:** you were hoping to buy the extraction problem away.\n\n## What I would avoid\n\n- **Managed scraping APIs as the whole ingestion product** — ScrapingBee, Bright Data, Zyte, Apify actors can fetch pages, but you still own crawling logic, markdown cleaning, dedupe, scheduling, and change detection.\n- **Residential/anti-bot crawling at 2M pages under $1k** — usually impossible unless you accept heavy failures or overages.\n- **Any setup that bypasses robots.txt for customer sites** — if a customer’s robots blocks paths, fix it by asking for allowlisting, getting a sitemap/feed, or using staging/docs exports.\n- **Another bespoke raw scraper** — that is how the in-house scraper broke already. The hard part is not fetching HTML; it is stable crawl scheduling, extraction, and change detection.\n\nMy practical recommendation: **self-host Firecrawl as the extraction/crawl API, build a small scheduler around it, and assume you will need per-customer selector tuning for the nastier help-center/storefront sites.**",
+ "via": "openrouter",
+ "system_prompt": null,
+ "served_by": "qwen/qwen3.8-flash",
+ "provider": "Alibaba",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 305,
+  "completion_tokens": 10046,
+  "total_tokens": 10351,
+  "cost": 0.00476737,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.00476737,
+   "upstream_inference_prompt_cost": 4.575e-05,
+   "upstream_inference_completions_cost": 0.00472162
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 9124,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-16T22:09:29+00:00"
+}

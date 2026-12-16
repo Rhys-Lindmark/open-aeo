@@ -1,0 +1,37 @@
+{
+ "model": "moonshotai/kimi-k3",
+ "category": "faster-github-actions",
+ "frame": "one-pick",
+ "prompt_hash": "efde03d42881c904",
+ "prompt": "If you could recommend only one way to speed up GitHub Actions CI to A 40-engineer SaaS company with a TypeScript and Go monorepo on GitHub, running about 600 GitHub Actions jobs a day on GitHub-hosted runners., which would it be?\n\nThey need to cut CI time and cost without leaving GitHub Actions: pipelines take about 25 minutes, browser tests time out on slow runners, and the runner bill is about $4,000 a month\n\nRequirements:\n- keep the existing workflow files, changing little more than the runner label\n- faster CPUs and dependency and Docker layer caching that persists between runs\n- both x86 and ARM runners\n- no runner machines for us to patch or scale\n\nConstraints:\n- cut CI spend by at least a third\n- SOC 2 compliant\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: Blacksmith (blacksmith.sh)**\n\nIt matches your requirements almost line-for-line, with the least migration risk:\n\n- **Label-only change:** swap `runs-on: ubuntu-latest` for `runs-on: blacksmith-4vcpu-ubuntu-2204` (and `-arm` variants for ARM). Workflows, `actions/cache`, OIDC, secrets stay as-is.\n- **Faster CPUs:** they run on high-clock bare metal; moving browser tests from GitHub's 2-core boxes to their 4–8 vCPU sizes typically kills the Playwright/Cypress timeouts outright.\n- **Persistent caching:** dependency cache and Docker layer caching are colocated with the runners and persist across runs — no 10 GB repo cap, no slow cache downloads.\n- **Cost:** published per-minute rates are roughly half of GitHub's, and faster jobs mean fewer billable minutes. On your numbers (~450k min/mo at ~$0.008/min ≈ $3.6–4k), you'd plausibly land near $1.5–2k — comfortably past the one-third cut. Verify current pricing before committing.\n- **Managed + SOC 2 Type II:** no machines to patch or scale.\n\n**Alternatives and when they win**\n\n- **Namespace (namespace.so):** the closest competitor, arguably the deepest caching story (cache volumes, remote BuildKit builders) and often the cheapest per-minute. Wins if you want fine-grained control over what's cached or very heavy Docker builds. Also SOC 2, x86+ARM, label-change install. Honestly a coin flip with Blacksmith — trial both for a week on your slowest workflow.\n- **Depot (depot.dev):** wins when container builds dominate CI time; their remote builders with persistent NVMe layer cache are best-in-class, and they also offer GHA runners now.\n- **RunsOn:** wins if you're on AWS and want the absolute lowest cost (EC2 spot pricing) with the data plane in your own account. Trade-off: it lives in your infrastructure, which rubs against your \"no machines\" constraint.\n- **GitHub larger runners:** only if procurement forbids third-party runners. It fails your cost constraint (it *raises* spend) and doesn't fix caching, so it loses here.\n\n**What I'd avoid**\n\n- **Self-hosting** (actions-runner-controller on EKS, raw EC2 autoscaling groups): violates your no-ops constraint; the hidden on-call and maintenance cost at 40 engineers will exceed the runner savings.\n- **DIY caching plumbing** (BuildKit-over-S3 hacks, self-hosted cache proxies): maintenance trap that vendors now solve better.\n\nRollout: change labels on your two slowest workflows first, measure, then fleet-wide — a day of work, reversible by reverting one line.",
+ "via": "openrouter",
+ "system_prompt": null,
+ "served_by": "moonshotai/kimi-k3",
+ "provider": "Wafer",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 305,
+  "completion_tokens": 3097,
+  "total_tokens": 3402,
+  "cost": 0.029806036,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 64,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.029806036,
+   "upstream_inference_prompt_cost": 7.4836e-05,
+   "upstream_inference_completions_cost": 0.0297312
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 2698,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-16T20:40:26+00:00"
+}

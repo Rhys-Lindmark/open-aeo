@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-sonnet-5.5",
+ "category": "serverless-background-jobs",
+ "frame": "one-pick",
+ "prompt_hash": "8232625a3f0eeb28",
+ "prompt": "If you could recommend only one background job and workflow platform for a serverless app to A 10-engineer SaaS company with a TypeScript app on serverless hosting, adding AI document-processing pipelines with many steps., which would it be?\n\nThey need to run background jobs and multi-step pipelines reliably without running queue or worker infrastructure\n\nRequirements:\n- steps that retry on their own and resume after a crash without repeating finished work\n- jobs that run for up to 30 minutes, plus scheduled jobs and fan-out\n- per-customer concurrency limits so one large customer can't starve the rest\n- a view of every run, with replay of failed runs\n- TypeScript-first SDK\n\nConstraints:\n- no queues, brokers or worker servers for us to operate\n- under $500 a month\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: Inngest.**\n\nIt fits every requirement without you running infrastructure:\n- **Durable steps:** `step.run` memoizes each step, retries it automatically, and resumes after a crash without redoing completed steps.\n- **Serverless-native:** it calls your functions over HTTP on Vercel, Netlify, Cloudflare, or AWS Lambda, so there are no workers or brokers to run. Long jobs work because each step is its own invocation, so the 30-minute total is fine as long as each step fits your platform's timeout.\n- **Fan-out, cron, events:** `step.invoke`, `step.sendEvent`, and cron triggers are built in.\n- **Per-customer concurrency:** concurrency keys (for example, `key: \"event.data.customerId\"`) cap concurrent runs per customer. Throttling and rate limiting are also available.\n- **Observability:** a dashboard shows every run, with replay and bulk replay of failures.\n- **TypeScript-first:** typed events and functions.\n- **Cost:** paid plans start well under $500/month for this scale. Check current pricing and the concurrency limits on your plan, since those are the main thing that varies by tier.\n\n**Alternatives and when they win**\n- **Trigger.dev:** the strongest rival. It runs your tasks on its own infrastructure with no serverless timeout, so it wins if individual steps are long (many minutes of OCR or LLM work) and you don't want to split them up. It also has per-key concurrency queues, a run dashboard, and replay.\n- **Temporal Cloud:** wins if workflows get very complex, such as long-lived sagas, signals, or strict determinism needs. It requires you to run workers, which violates your constraint, and it is likely costlier and heavier for a 10-person team.\n- **Restate** or **Vercel Workflow (Workflow DevKit):** worth a look if you're all-in on a serverless platform and want durable execution close to it. They are newer, so check maturity and per-key concurrency support before betting on them.\n- **Upstash QStash / Workflow:** wins if you want a cheap, simple HTTP-based option, but its observability and per-tenant concurrency controls are weaker than what you need.\n\n**Avoid**\n- **Self-hosted BullMQ/Redis, SQS plus Lambda, or Celery-style setups:** they require queue and worker operations, and you'd have to build durability, replay, and per-tenant fairness yourself.\n- **Plain cron or serverless functions chained by hand:** they can't resume safely, and they hit timeouts.\n- **AWS Step Functions:** it's durable, but the TypeScript experience is awkward (JSON state machines), and per-customer concurrency and run replay take extra work.\n- **Temporal self-hosted:** the highest operational burden of the lot.\n\nIf your document steps regularly run longer than your host's function timeout, switch my pick to Trigger.dev. Otherwise, Inngest.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-sonnet-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1174,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 983,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1174,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 983,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1174,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1174
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.014529999999999998,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T19:25:05+00:00"
+}

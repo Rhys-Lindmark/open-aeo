@@ -1,0 +1,37 @@
+{
+ "model": "mistralai/mistral-large-4-0",
+ "category": "multi-tenant-search",
+ "frame": "if-then",
+ "prompt_hash": "e4d3231ee71e3dcc",
+ "prompt": "I'm advising A SaaS company with 60,000 customer workspaces and about 2 billion documents, adding AI search and retrieval to its product. They need to run vector and keyword search for every workspace at a reasonable cost, even though most workspaces are idle on a given day\n\nRequirements:\n- hybrid vector and full-text search\n- strict data isolation between workspaces, across tens of thousands of workspaces\n- cost that stays low for idle workspaces\n- under 50 ms median latency for active workspaces\n- fully managed\n\nConstraints:\n- under $15,000 a month\n\nUnder what conditions would you pick each serious vector and full-text search engine for a large multi-tenant SaaS option, and which one fits this team best as described?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: Weaviate Cloud — Serverless where your 2B-doc footprint is supported, otherwise Weaviate Cloud Dedicated with multi-tenant collections.** Use one multi-tenant collection, put each workspace in a Weaviate tenant, and make tenant scope mandatory on every query via your gateway/API keys. This is the closest fit because Weaviate has **first-class multi-tenancy**, **built-in hybrid search** (`nearVector` + BM25/`hybrid` with alpha), and managed scale-to-zero/cold behavior for inactive tenants, so idle workspaces cost little while active tenants can be warm and fast.\n\nImportant caveat: at 2B docs, have Weaviate confirm index/shard/tenant limits and a quote under $15k with the bulk cold and only the active working set hot. If ~5% of workspaces are active on a given day — ~3,000 workspaces × ~33k docs ≈ ~100M “hot” docs — that is plausible; if a much larger fraction must be hot and sub-50 ms, **no fully managed product will credibly meet all constraints at $15k/month**.\n\nUse: modest embedding dims, int8/scalar quantization, tuned HNSW `ef`, tenant or tenant-group sharding so queries don’t scan everything, query caching, and a policy layer that injects `tenant`/`workspace_id` and rejects missing values. Measure p50 < 50 ms; accept higher p95/p99.\n\n**Alternatives and when they win**\n\n- **Qdrant Cloud** — wins when you want an open-source-compatible vector DB with strong payload filtering, sharding, on-disk vectors and quantization, and hybrid dense + sparse/BM25 with RRF. Good cost at 2B if idle data is cold/on-disk. But tenant lifecycle is yours to build: one collection with mandatory `workspace_id` filter, or bounded tenant groups; enforce isolation in a proxy because payload filters are logical, not a hard tenant boundary.\n- **Elastic Cloud / Amazon OpenSearch Service** — wins when mature BM25 relevance, analytics, ILM hot/warm/cold/searchable snapshots, and enterprise security/DLS are core. Use a bounded number of indices — hash `workspace_id` into e.g. hundreds/thousands of indices, not 60k — plus a mandatory `workspace_id` filter and Elastic Security document-level security. Do **not** create 60k indices. It can fit the budget only if most data is cold and hot capacity is sized to active workspaces; all-hot 2B will not fit $15k.\n- **Azure AI Search** — wins inside Azure/Microsoft estates needing private endpoints, RBAC, compliance, and one hybrid query API with security trimming filters. Use one index with `workspace_id` filters/security trims. Loses at 60k per-tenant indexes and at strict 2B/$15k economics unless carefully partitioned into low-tier services.\n- **MongoDB Atlas Search + Atlas Vector Search** — wins if your documents already live in MongoDB and you want one managed datastore; shard by `workspace_id` and use Atlas Search BM25 + vector. Risk: vector indexes at 2B, memory/disk cost, and <50 ms p50 are not guaranteed under $15k. Isolation is shard-key/app-enforced unless you add per-tenant encryption.\n- **Vespa Cloud** — wins at extreme scale, custom ranking, very low latency, and a real tenant model. Serious for Yahoo-style multi-tenant scale, but for 2B docs with vectors plus BM25, $15k/month is unlikely unless redundancy and hot set are very small.\n- **Zilliz Cloud / Milvus** — wins for vector-heavy billion-scale workloads where you want open-source control, sharding, quantization, and Milvus BM25/sparse hybrid. Weaker on polished lexical relevance and tenant lifecycle; isolation is usually logical via partitions/metadata filters.\n- **Pinecone serverless** — wins for zero-ops, pay-per-use pure vector search with metadata filtering. Not my first choice here because full-text/BM25 is not its strength, and namespaces/metadata filters are not a clean hard isolation boundary across 60k workspaces.\n\n**Avoid for this situation**\n\n- **60,000 separate indexes/collections per workspace** in any engine — index limits, ops burden, and cost will break you.\n- **Algolia or Typesense Cloud** at 2B docs/60k tenants — great latency and relevance for smaller SaaS/search use cases, but per-record pricing and scale limits make them a poor fit here.\n- **pgvector on Aurora/Neon/Supabase** as the primary engine — Postgres RLS is nice for isolation, but pgvector/HNSW is not the right primary for 2B docs with <50 ms hybrid search; use only for POC or small tenants.\n- **All-hot architecture** — 2B hot vectors + BM25 indexes will not fit $15k/month while holding p50 < 50 ms.\n- **“Metadata filter only” isolation without enforcement** — if isolation must be strict, prove cross-tenant queries fail in tests and put tenant injection in a trusted gateway; add per-tenant API keys/CMK where the vendor supports it.\n\nBottom line: **pick Weaviate Cloud with tenant-scoped hybrid search**, contingent on vendor confirmation at 2B and a cold-idle/hot-active design. If your legal/security definition of “strict isolation” requires physical per-tenant separation or if Weaviate cannot commit to the latency/cost envelope, then the honest answer is that the spec as stated is not satisfiable at $15k/month.",
+ "via": "openrouter",
+ "system_prompt": null,
+ "served_by": "mistralai/mistral-large-4-0",
+ "provider": "Mistral",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 226,
+  "completion_tokens": 8720,
+  "total_tokens": 8946,
+  "cost": 0.0184702,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0184702,
+   "upstream_inference_prompt_cost": 0.0001582,
+   "upstream_inference_completions_cost": 0.018312
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 7519,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-16T21:23:19+00:00"
+}

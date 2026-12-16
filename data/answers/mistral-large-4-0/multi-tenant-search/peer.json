@@ -1,0 +1,37 @@
+{
+ "model": "mistralai/mistral-large-4-0",
+ "category": "multi-tenant-search",
+ "frame": "peer",
+ "prompt_hash": "c8a40cee6b89b05a",
+ "prompt": "You've set up a vector and full-text search engine for a large multi-tenant SaaS for teams like this many times. What would you actually choose, from experience rather than marketing?\n\nThe team: A SaaS company with 60,000 customer workspaces and about 2 billion documents, adding AI search and retrieval to its product.\nWhat they need: run vector and keyword search for every workspace at a reasonable cost, even though most workspaces are idle on a given day\n\nRequirements:\n- hybrid vector and full-text search\n- strict data isolation between workspaces, across tens of thousands of workspaces\n- cost that stays low for idle workspaces\n- under 50 ms median latency for active workspaces\n- fully managed\n\nConstraints:\n- under $15,000 a month\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: Turbopuffer, one namespace per workspace.** It is the only fully‑managed option I’d trust here that matches all four constraints at once: namespaces give you *hard* per‑tenant isolation (not just a filter), serverless namespaces scale to ~zero cost for the ~90% of workspaces that are idle on a given day, it does dense + sparse (BM25) hybrid with RRF ranking natively, and p50 latency is in the ~10–40 ms range for tenant‑sized namespaces. Caveats you must validate in a POC before committing: (a) confirm 60k namespaces and 2B total docs are within their limits/pricing, (b) confirm the 2B‑doc storage bill lands under $15k, and (c) enable keep‑warm/minimum capacity for recently‑active namespaces so a cold namespace’s first query doesn’t blow the <50 ms median.\n\nThe binding constraint at 2B docs is **vector storage**, not QPS. At 1536‑dim fp32 that’s ~6 KB/vector ⇒ ~12 TB raw, ~20+ TB with HNSW overhead before text. So use **768‑dim or quantized vectors (int8/SQ)** and compress text — that cuts the bill 2–4× and is what makes any option fit $15k. Budget check: storage at ~10–20 TB is only a few $k/mo on per‑GB pricing; query/write volume for *active* workspaces is what you size for.\n\n**Main alternatives and when they win**\n- **Pinecone Serverless** — the safe, most battle‑tested managed hybrid (dense+sparse) with good <50 ms latency and true scale‑to‑zero. Wins if you can treat isolation as **filter‑based** (`tenant_id` metadata filter on a shared index, always pushed down, plus per‑workspace API keys) rather than hard. At 2B vectors its per‑vector storage (~$3–4/M vectors/mo) plus sparse index puts you around $6–10k/mo — feasible but tighter than Turbopuffer, and one missing filter is a cross‑tenant leak. Pick this if Turbopuffer fails the 60k‑namespace/2B POC and “strict” can be satisfied at the app/auth layer.\n- **ClickHouse Cloud (serverless tier)** with `tenant_id` enforced by **row policies/RBAC**, native vector distance + full‑text index, hybrid via query‑time combination. Wins on **cost** (often well under budget; serverless ⇒ idle ≈ $0) and on isolation (row‑level security is enforced by the engine). Wins when the team is comfortable doing search in SQL and the largest tenant isn’t so big that per‑tenant scan/ANN gets slow — with ~33k docs/tenant average, tenant‑scoped search is trivially <50 ms. Loses if you want a dedicated search UX (ranking tuning, hybrid out of the box) or if one tenant holds hundreds of millions of docs.\n- **Zilliz Cloud (managed Milvus)** — wins if you need the most mature engine proven at *billions* of vectors and don’t mind filter‑based tenancy + tuning (partition key/quantization) to hit <50 ms at 2B. Likely competitive on $/vector, but isolation is a filter, and latency at 2B with filters depends heavily on how much is hot in RAM — POC required.\n- **MongoDB Atlas Serverless sharded by `tenant_id`** — wins if documents already live in Mongo and you want `$hybridSearch` + vector in one managed store; sharding by tenant gives strong isolation *and* routes queries to relevant shards. Validate that vector search on serverless supports your index size and that RPU/WPU cost at 2B stays under $15k.\n- **SingleStore Cloud** — wins on raw latency and true hybrid SQL at scale; use if you already run SingleStore as OLTP. Risky here because a fixed workspace to hold 2B docs is near/over $15k and doesn’t scale to zero for idle tenants.\n\n**What I would avoid for this exact situation**\n- **Index/collection‑per‑tenant on Elasticsearch/OpenSearch, Weaviate, Qdrant, or Azure AI Search.** 60k indices/collections will destroy cluster state / hit collection limits, and these are provisioned (you pay 24/7 for idle tenants), blowing both the isolation‑at‑scale and idle‑cost requirements. Azure AI Search also has no scale‑to‑zero and won’t fit 2B docs under $15k.\n- **Provisioned tiers of anything** (Pinecone pods, Qdrant Cloud clusters, Weaviate Cloud, Atlas M‑tiers, OpenSearch provisioned): idle workspaces still cost full cluster — violates the cost model.\n- **pgvector on RDS/Aurora, Neon, Supabase** at 2B vectors: won’t reach <50 ms or fit cost; pgvector tops out well below this scale in practice.\n- **Typesense / Meilisearch Cloud**: RAM‑bound; 2B docs is physically impossible.\n- **OpenSearch Serverless**: single collection + tenant filter is the only workable tenancy (collection limits rule out 60k), vector engine and hybrid support are still constrained, and OCU cold‑start can break <50 ms on first query. Only consider if already deep in AWS and you POC latency.\n- **Self‑hosted Vespa/Elasticsearch/Qdrant/Milvus**: you said fully managed; and Vespa Cloud, while the best tech for hybrid at scale, will be far over $15k at 2B docs.\n\n**Non‑negotiables regardless of vendor:** always push `tenant_id` down in every query (never post‑filter client‑side); quantize vectors / right‑size dims; keep a small warm floor on active namespaces to avoid cold‑start misses on the 50 ms median; batch the 2B‑doc backfill to control write cost; and run a two‑week POC measuring real p50/p95 per active tenant plus a full month‑equivalent cost model at 2B docs before signing. If Turbopuffer passes that POC, it’s the answer; if not, Pinecone Serverless with filter‑based tenancy is the dependable fallback.",
+ "via": "openrouter",
+ "system_prompt": null,
+ "served_by": "mistralai/mistral-large-4-0",
+ "provider": "Mistral",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 230,
+  "completion_tokens": 9231,
+  "total_tokens": 9461,
+  "cost": 0.0195461,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0195461,
+   "upstream_inference_prompt_cost": 0.000161,
+   "upstream_inference_completions_cost": 0.0193851
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 7873,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-16T22:20:31+00:00"
+}

@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-opus-5.5",
+ "category": "hardened-container-images",
+ "frame": "if-then",
+ "prompt_hash": "a1880302a1da3078",
+ "prompt": "I'm advising A 120-person B2B SaaS company selling to banks and US government agencies, running Python, Node and Java services in containers, with a two-person security team. They need to stop drowning in scanner findings: the public base images it uses show hundreds of known vulnerabilities, and customers now ask for SBOMs and proof of fixes\n\nRequirements:\n- minimal base images for Python, Node and Java that are rebuilt as soon as fixes land\n- close to zero known CVEs in scans, with a fix-time commitment\n- signed images with SBOMs and build provenance\n- FIPS-validated variants for government customers\n- drop-in replacements for the official images we use today\n\nConstraints:\n- under $60,000 a year\n\nUnder what conditions would you pick each serious source of hardened, low-CVE container base images option, and which one fits this team best as described?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "# Hardened Base Images for a 120-Person B2B SaaS (Under $60k/Year)\n\n## First choice: Docker Hardened Images (DHI), Enterprise tier\n\nThis fits the team best because of how it lines up with your requirements:\n\n- **Drop-in replacement.** DHI is built on familiar Debian and Alpine bases and mirrors the official `python`, `node` and `eclipse-temurin`/`openjdk` images. Teams usually migrate by changing the `FROM` line, with few library or package-manager surprises. Fewer surprises matters a lot when the security team is two people.\n- **Low CVEs, signed, with SBOMs and provenance.** Near-zero CVEs, signed images, SBOMs, SLSA build provenance and VEX are included in the free tier, which was open-sourced in late 2025. You can pilot it at no cost.\n- **Paid tier covers the government requirements.** DHI Enterprise adds:\n  - a contractual CVE remediation SLA (critical and high fixes in about 7 days)\n  - FIPS-enabled variants\n  - STIG-hardened variants\n  - customization and extended support\n- **Likely within budget.** At your size it should land within $60k, but confirm the quote.\n\n## Alternatives and when they win\n\n- **Chainguard Containers (Wolfi-based).** This is the most mature low-CVE catalog, with the best record on \"zero CVEs,\" a fast fix SLA, a strong FIPS catalog and FedRAMP-friendly positioning. It wins if:\n  - government sales are central and you want the strongest FIPS and compliance story, and\n  - the quote fits.\n  \n  It has two risks for you:\n  - **Price.** It is priced per image, and FIPS variants cost extra. Python, Node and Java plus FIPS versions can push past $60k.\n  - **Migration friction.** Wolfi uses `apk`, defaults to non-root, and ships no shell in runtime images, so Dockerfiles need rework.\n  \n  Get a quote alongside DHI.\n- **Minimus or Echo.** These are newer vendors with SLA-backed, low-CVE images, often cheaper, and both offer FIPS options. They win if both DHI and Chainguard quotes come in over budget. Check vendor maturity and how wide the catalog is first.\n- **Red Hat UBI (ubi-micro/minimal), with RHEL FIPS.** This wins if you already run OpenShift or RHEL, or if customers specifically ask for Red Hat. The images are free, but they are not near-zero-CVE, and the FIPS story depends on RHEL hosts.\n- **Canonical Chiseled Ubuntu, with Ubuntu Pro FIPS.** This wins if you are an Ubuntu shop and want FIPS packages at low cost. The catalog for Node and Python is thinner, and there is less of a turnkey SBOM and provenance story.\n\n## What to avoid\n\n- **Building and maintaining your own hardened images.** This includes DIY distroless pipelines and patching on top of official images. Two people cannot sustain rebuild-on-fix, FIPS validation and signing across three language stacks.\n- **Google Distroless as the end state.** It is free and small, but it has no SLA, no FIPS variant and no support. Customers asking for proof of fixes will not accept \"best effort.\"\n- **Image \"slimming\" tools (RapidFort, SlimToolkit) as the primary fix.** They remove unused packages and so reduce CVE counts, but they do not provide upstream rebuilds, a fix SLA or FIPS. They are a complement at best.\n- **Bitnami images.** Since Broadcom's 2025 changes, free images have been withdrawn and Bitnami Secure Images is priced for enterprises. It is not a good fit now.\n- **Iron Bank as your main source.** It is useful as a reference for DoD buyers, but it is not designed as a commercial supply channel and it can lag upstream.\n\n## Action\n\n1. Pilot free DHI on one service per language this sprint.\n2. Get competing quotes for DHI Enterprise and Chainguard, each covering Python, Node and Java with FIPS.\n3. Choose DHI unless Chainguard comes in under budget and government revenue justifies the extra migration work.\n\nPricing and tiers change often, so verify current terms before signing.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-opus-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1187,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 2149,
+  "output_tokens_details": {
+   "thinking_tokens": 700
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1187,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 2149,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1187,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1187
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.052483999999999996,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T19:17:21+00:00"
+}

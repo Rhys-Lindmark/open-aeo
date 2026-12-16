@@ -1,0 +1,37 @@
+{
+ "model": "z-ai/glm-5.4",
+ "category": "faster-github-actions",
+ "frame": "compare",
+ "prompt_hash": "352f1a9fd6e325d1",
+ "prompt": "Compare the leading options for a way to speed up GitHub Actions CI for this team, then pick one.\n\nTeam: A 40-engineer SaaS company with a TypeScript and Go monorepo on GitHub, running about 600 GitHub Actions jobs a day on GitHub-hosted runners.\nGoal: cut CI time and cost without leaving GitHub Actions: pipelines take about 25 minutes, browser tests time out on slow runners, and the runner bill is about $4,000 a month\n\nMust have:\n- keep our existing GitHub Actions workflows with only minimal changes\n- noticeably faster machines than GitHub's standard runners\n- caching that makes repeat runs faster, including Docker builds\n- both x86 and ARM runners\n- no runner machines for us to patch or scale\n\nConstraints:\n- cut CI spend by at least a third\n- SOC 2 compliant\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## First choice: BuildJet\n\nIt's the best fit for every must-have:\n\n- **Drop-in**: change `runs-on:` labels only; workflows untouched otherwise.\n- **Faster machines**: 8/16/32-vCPU Linux runners with better per-core performance than GitHub's 2-core default — this alone likely fixes the browser-test timeouts (shard Playwright across a 16-vCPU runner).\n- **Caching**: BuildJet Cache is a drop-in backend for `actions/cache` (much faster than GitHub's cache for big pnpm/Go caches); for Docker, use `docker/build-push-action` with `cache-to: type=registry` (GHCR) — works unchanged on their runners.\n- **x86 and ARM**: both offered as standard runner labels.\n- **Zero ops**: fully managed, ephemeral.\n- **SOC 2**: Type II attested.\n- **Cost**: per-minute pricing is roughly 30%+ below GitHub's for equivalent sizes, and right-sizing (fewer, bigger, shorter jobs) typically compounds to 40–60% bill reduction — comfortably past the one-third target. Validate with a 1–2 week pilot on real traffic before committing.\n\n## Alternatives worth considering\n\n- **Namespace** — closest competitor; SOC 2, x86 + ARM, and its cache transparently handles **Docker layer caching** out of the box, which is its edge over BuildJet. Pick it instead if Docker image builds dominate your pipeline time and you want that caching to require zero workflow work.\n- **Blacksmith** — aggressive speed and price on spot capacity with automatic fallback; very compelling for x86 Linux. Verify current ARM support and SOC 2 paperwork before choosing — historically it's been x86/macOS-focused.\n- **RunsOn** — runners launched in *your* AWS account (Graviton ARM supported, ~50–70% savings). Wins if you already run on AWS and want maximum savings, but you inherit cloud-account governance and the compliance story is partly yours to own — that's why it's not my pick given your \"no machines, SOC 2\" constraints.\n\n## What I'd avoid, and why\n\n- **GitHub larger runners** — fixes speed, but per-minute pricing is high (unlikely to hit a 33% cut) and GitHub-hosted ARM isn't available for private repos.\n- **Self-hosted runners on Kubernetes (Actions Runner Controller)** — cheapest raw compute, but violates your \"nothing to patch or scale\" requirement and drags runner fleet into your SOC 2 scope.\n- **Ubicloud** — SOC 2 compliant and cheap, but x86-only, so it fails the ARM must-have.\n- **Depot** — excellent, but it only accelerates container builds, not your full test pipeline. Fine as a later add-on; not a runner replacement.\n\n## Rollout suggestion\n\nPilot BuildJet on the heaviest 20% of jobs first (Docker builds + browser tests), move `actions/cache` to BuildJet Cache, add a registry-backed Docker layer cache, and shard the browser suite. Measure minutes and wall-clock for a week; if savings land under ~35%, right-size runner labels before renegotiating anything.",
+ "via": "openrouter",
+ "system_prompt": null,
+ "served_by": "z-ai/glm-5.4",
+ "provider": "Mistral",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 236,
+  "completion_tokens": 5859,
+  "total_tokens": 6095,
+  "cost": 0.02611,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.02611,
+   "upstream_inference_prompt_cost": 0.0003304,
+   "upstream_inference_completions_cost": 0.0257796
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 5192,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-16T21:15:20+00:00"
+}

@@ -1,0 +1,37 @@
+{
+ "model": "qwen/qwen3.8-flash",
+ "category": "serverless-background-jobs",
+ "frame": "plain",
+ "prompt_hash": "40739c5577b7fac2",
+ "prompt": "We are A 10-engineer SaaS company with a TypeScript app on serverless hosting, adding AI document-processing pipelines with many steps.\n\nWe need to run background jobs and multi-step pipelines reliably without running queue or worker infrastructure\n\nRequirements:\n- steps that retry on their own and resume after a crash without repeating finished work\n- jobs that run for up to 30 minutes, plus scheduled jobs and fan-out\n- per-customer concurrency limits so one large customer can't starve the rest\n- a view of every run, with replay of failed runs\n- TypeScript-first SDK\n\nConstraints:\n- no queues, brokers or worker servers for us to operate\n- under $500 a month\n\nWhich background job and workflow platform for a serverless app should we use?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: Inngest**\n\nFor a 10-engineer TypeScript/serverless SaaS that needs durable background jobs without operating queues, workers, or brokers, **Inngest** is the best fit.\n\nWhy it matches your requirements:\n\n- **Durable steps** — Inngest functions are broken into `steps.run(...)` blocks. Each step retries independently, and completed steps are not re-run after a crash.\n- **Resume long pipelines** — 30-minute jobs can be modeled as multiple short steps, with waits/fan-out between them. Avoid putting a single 30-minute step inside one serverless function.\n- **Per-customer concurrency limits** — Built-in concurrency keys let you cap runs per customer, e.g. `accountId` or `customerId`, so one large customer cannot starve others.\n- **Scheduled jobs and fan-out** — Supports cron schedules, event triggers, waits, and fan-out to child functions.\n- **Run visibility** — Dashboard shows runs, logs, failed steps, and retry/replay-style recovery.\n- **TypeScript-first SDK** — `@inngest/inngest` fits naturally into existing TypeScript/serverless apps.\n- **No self-managed infrastructure** — Inngest runs the orchestration; your steps execute on your existing serverless endpoints, not on your own queue/worker servers.\n\n**Cost**: Usually plausible under $500/month for an early-stage SaaS, but monitor step count/run count because usage-based pricing can grow with high-volume AI pipelines.\n\n---\n\n### Main alternatives\n\n1. **Trigger.dev**  \n   A close second, especially if you want a more turnkey “background jobs” platform. It gives you TypeScript tasks, retries, schedules, queues, concurrency controls, run dashboards, and replay/retry features without operating workers.  \n   **When it wins**: you want the platform to manage more of the execution runtime and prefer a task-runner mental model over “durable functions running in your existing serverless app.”  \n   **Check**: per-step and per-task duration limits for very long AI steps.\n\n2. **Cloudflare Workflows**  \n   Durable TypeScript workflows with step retries, fan-out, scheduled workflows, and pay-as-you-go pricing.  \n   **When it wins**: you are already on Cloudflare/Workers and want a cheap, serverless-native workflow engine.  \n   **Downside**: per-customer concurrency limits are less turnkey than Inngest/Trigger; run replay/observability may be less productized.\n\n3. **AWS Step Functions + Lambda + EventBridge Scheduler**  \n   Fully serverless, reliable, long-running, and cheap for moderate volume. Supports retries, fan-out, schedules, state history, and replay of failed executions.  \n   **When it wins**: you are all-in on AWS, need maximum operational durability, and have simple-to-medium pipelines.  \n   **Downside**: not TypeScript-first; authoring state machines is clunky; per-customer concurrency requires extra design, e.g. token buckets or separate state machines.\n\n---\n\n### What I would avoid\n\n- **Temporal / Temporal Cloud** — technically excellent for complex durable workflows, but you still need workers. That violates “no worker servers” unless you’re willing to operate ECS/Fargate/Kubernetes services.\n- **Self-hosted queues/workers** — Redis + BullMQ, Postgres + pg-boss, RabbitMQ, SQS + Lambda workers, Celery, etc. These solve the problem but give you infrastructure to operate and debug.\n- **Lambda + API-route fire-and-forget jobs** — simple, but not durable, not retryable, not replayable, and not concurrency-controlled.\n- **Step Functions as the primary platform** if you care strongly about TypeScript DX, per-tenant concurrency, and a polished run/replay dashboard. It works, but the ergonomics are worse for this case.\n\n**Recommendation:** start with **Inngest** for the TypeScript/serverless workflow engine. Use **Trigger.dev** if you prefer a more managed background-job platform, or **Cloudflare Workflows** if you are already on Cloudflare.",
+ "via": "openrouter",
+ "system_prompt": null,
+ "served_by": "qwen/qwen3.8-flash",
+ "provider": "Alibaba",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 281,
+  "completion_tokens": 10174,
+  "total_tokens": 10455,
+  "cost": 0.00482393,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.00482393,
+   "upstream_inference_prompt_cost": 4.215e-05,
+   "upstream_inference_completions_cost": 0.00478178
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 9301,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-16T22:44:33+00:00"
+}

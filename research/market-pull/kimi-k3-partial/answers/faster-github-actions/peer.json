@@ -1,0 +1,37 @@
+{
+ "model": "moonshotai/kimi-k3",
+ "category": "faster-github-actions",
+ "frame": "peer",
+ "prompt_hash": "911e68e497e2a832",
+ "prompt": "You've set up a way to speed up GitHub Actions CI for teams like this many times. What would you actually choose, from experience rather than marketing?\n\nThe team: A 40-engineer SaaS company with a TypeScript and Go monorepo on GitHub, running about 600 GitHub Actions jobs a day on GitHub-hosted runners.\nWhat they need: cut CI time and cost without leaving GitHub Actions: pipelines take about 25 minutes, browser tests time out on slow runners, and the runner bill is about $4,000 a month\n\nRequirements:\n- keep the existing workflow files, changing little more than the runner label\n- faster CPUs and dependency and Docker layer caching that persists between runs\n- both x86 and ARM runners\n- no runner machines for us to patch or scale\n\nConstraints:\n- cut CI spend by at least a third\n- SOC 2 compliant\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: Depot (depot.dev)**\n\nThis profile is basically their target customer. You install their GitHub App, change `runs-on:` to their labels (`depot-ubuntu-22.04-4`, `-arm` variants), and keep everything else. What makes it the right pick here specifically:\n\n- **Persistent Docker layer caching** is their original product, not an add-on. Point `docker/build-push-action` at their builder (one-line swap) and layers persist on NVMe across runs. This is the only non-label change.\n- Their accelerated cache sits next to the runners, so `actions/cache` dependency restores stop being the 2–4 minute WAN download they are on GitHub-hosted runners.\n- x86 and ARM, SOC 2 Type II, per-minute pricing roughly half of GitHub's, plus faster CPUs mean fewer billable minutes. Getting under $2,700/mo from $4,000 is realistic, not marketing math.\n\n**Alternatives and when they win**\n\n- **Blacksmith** — pick this if, after a pilot, Playwright timeouts are still your #1 pain. They run bare-metal high-clock CPUs and single-core performance on browser tests is their edge. Label-only change, sticky-disk Docker layer caching, SOC 2, ARM support. I'd honestly call it a coin flip with Depot; Depot wins on caching breadth, Blacksmith on raw test speed.\n- **Namespace (namespace.so)** — best caching model of the three (persistent cache volumes, remote builders with layer cache), plus ephemeral preview environments if that becomes a need. Slightly more configuration than label-only for the advanced features. Worth piloting alongside Depot.\n- **GitHub larger runners** — only if procurement forbids third parties. But: no persistent Docker layer cache, and per-minute pricing is high enough that your bill stays roughly flat. Fails the \"cut by a third\" constraint.\n- **RunsOn** — cheapest option (~60–70% savings) but runs in your AWS account. It's ephemeral and auto-managed, so patching is minimal, but you do own the data plane and should verify their current SOC 2 report. Fine if \"no machines to manage\" has wiggle room; not what you asked for.\n\n**Avoid**\n\n- **Actions Runner Controller / self-hosted runners on your own VMs.** At 40 engineers you don't have platform capacity for this, and Docker layer caching + browser test performance become your problem forever.\n- **`type=gha` Docker layer caching.** Uploading multi-GB layer blobs through GitHub's cache API is slower than rebuilding. It's the default answer and it's a trap.\n- **Any vendor without a SOC 2 Type II report you can read before signing.** This disqualifies some of the cheapest per-minute options (I'd verify current status before considering Ubicloud, WarpBuild, Cirrus, etc.).\n\n**One caveat marketing won't mention:** at 600 jobs/day, ask any vendor about burst concurrency limits before committing — that's where third-party runners bite people. Run a two-week pilot on your 5 slowest workflows with Depot and Blacksmith side by side. The labels revert in one commit, so the decision is cheap to reverse.",
+ "via": "openrouter",
+ "system_prompt": null,
+ "served_by": "moonshotai/kimi-k3",
+ "provider": "River",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 320,
+  "completion_tokens": 5384,
+  "total_tokens": 5704,
+  "cost": 0.08172,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.08172,
+   "upstream_inference_prompt_cost": 0.00096,
+   "upstream_inference_completions_cost": 0.08076
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 4716,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-16T20:25:51+00:00"
+}

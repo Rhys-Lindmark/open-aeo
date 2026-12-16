@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-opus-5.5",
+ "category": "serverless-background-jobs",
+ "frame": "plain",
+ "prompt_hash": "40739c5577b7fac2",
+ "prompt": "We are A 10-engineer SaaS company with a TypeScript app on serverless hosting, adding AI document-processing pipelines with many steps.\n\nWe need to run background jobs and multi-step pipelines reliably without running queue or worker infrastructure\n\nRequirements:\n- steps that retry on their own and resume after a crash without repeating finished work\n- jobs that run for up to 30 minutes, plus scheduled jobs and fan-out\n- per-customer concurrency limits so one large customer can't starve the rest\n- a view of every run, with replay of failed runs\n- TypeScript-first SDK\n\nConstraints:\n- no queues, brokers or worker servers for us to operate\n- under $500 a month\n\nWhich background job and workflow platform for a serverless app should we use?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: Inngest**\n\nInngest matches your requirements most directly:\n\n- **Durable steps.** Each `step.run()` is memoized and retried on its own. After a crash, the run resumes at the first unfinished step, so finished steps don't repeat.\n- **No infrastructure to run.** Inngest calls your existing serverless functions over HTTP. You need no queue, broker or worker.\n- **Long runs.** A run can last 30+ minutes because each step is a separate invocation. The catch is that **each individual step must fit your platform's function timeout**.\n- **Scheduling and fan-out.** It has cron triggers, fan-out via `step.sendEvent` and `step.invoke`, and `step.waitForEvent` and `step.sleep`.\n- **Per-customer concurrency.** `concurrency: { key: \"event.data.customerId\", limit: N }` caps each customer, and throttling, priority and debounce are also available. This is the clearest built-in answer to the noisy-neighbor problem.\n- **Run visibility.** The dashboard shows every run with per-step traces, plus replay and bulk replay of failed runs.\n- **TypeScript-first.** The SDK has typed events.\n- **Cost.** The paid tiers should land well under $500 a month at typical early AI-pipeline volume. Check current per-step pricing against your expected step count, because AI pipelines with many steps add up.\n\n**Alternatives and when they win**\n\n- **Trigger.dev (v4).** Choose it if single steps are long or heavy, such as OCR on a 500-page PDF, large model calls, or Python/ffmpeg/Puppeteer work that won't fit a serverless timeout. Tasks run on Trigger.dev's managed compute with no timeout. It has checkpoint/resume, queues with `concurrencyKey` for per-customer limits, scheduling, batch triggering, a run dashboard with replay, and a TypeScript SDK. You pay for compute, which is still usually under $500 at your scale. This is the closest runner-up and arguably the better fit if your document processing is compute-bound rather than mostly API calls.\n- **Upstash Workflow (on QStash).** Choose it if you want the cheapest and simplest option and your needs are modest. It offers durable steps over HTTP, a TypeScript SDK and flow control. Its observability and per-tenant controls are less mature than Inngest's.\n- **Vercel Workflow (Workflow DevKit).** Consider it if you're all-in on Vercel and want native integration. It is newer, so check how mature its per-tenant concurrency and replay tooling is first.\n- **AWS Step Functions.** Choose it only if you're already deep in AWS Lambda. It is reliable and cheap, but it is not TypeScript-first, uses a JSON/ASL state-machine definition, offers awkward per-customer concurrency, and gives developers a worse experience.\n\n**Avoid**\n\n- **Temporal (Cloud or self-hosted)** and **Hatchet.** Both are excellent engines, but you must run long-lived worker processes, which breaks your \"no workers to operate\" constraint. Temporal also adds a steep learning curve for 10 engineers.\n- **BullMQ, Graphile Worker or pg-boss.** These need Redis or Postgres plus always-on workers. That is exactly the infrastructure you want to avoid.\n- **Plain SQS/QStash queues plus hand-rolled state.** You would rebuild step memoization, replay and per-tenant fairness yourself.\n- **Defer and Quirrel.** Both are shut down or abandoned.\n\n**Bottom line:** Start with Inngest. Pick Trigger.dev instead if your individual processing steps regularly exceed your serverless function timeout.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-opus-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1160,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 1648,
+  "output_tokens_details": {
+   "thinking_tokens": 396
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1160,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 1648,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1160,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1160
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.042247999999999994,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T19:24:41+00:00"
+}

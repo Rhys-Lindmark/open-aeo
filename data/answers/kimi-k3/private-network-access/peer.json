@@ -1,0 +1,37 @@
+{
+ "model": "moonshotai/kimi-k3",
+ "category": "private-network-access",
+ "frame": "peer",
+ "prompt_hash": "f1b0216952245323",
+ "prompt": "You've set up a way to give a remote team private access to internal systems for teams like this many times. What would you actually choose, from experience rather than marketing?\n\nThe team: A 40-person remote startup with internal dashboards, databases and staging servers in AWS, plus a few office machines behind NAT.\nWhat they need: replace a fragile self-hosted VPN that engineers fight with daily and non-technical staff can't set up\n\nRequirements:\n- sign-in with Google Workspace, with access rules by group and device\n- works through NAT without opening inbound ports\n- simple enough for non-technical staff on laptops and phones\n- SSH access to servers with session logs\n- internal dashboards and databases reachable only by signed-in staff\n\nConstraints:\n- under $15 per user per month\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: Tailscale (Premium, ~$6/user/mo)**\n\nFor this exact profile — 40 people, engineers fighting a VPN daily, non-technical staff — it's the tool I've seen actually stick.\n\n- Google Workspace sign-in with group sync; ACLs by group; device approval and posture checks on Premium.\n- NAT traversal is its core strength — the office machines just run the agent, no inbound ports anywhere, no port forwarding.\n- Non-technical staff: install the app, sign in with Google, done. Same on iOS/Android. This is the part that ends the daily fighting.\n- SSH: enable Tailscale SSH and you get session recording (asciinema-style casts) plus it replaces SSH key management. Caveat: recording requires running a small `tsrecorder` container yourself — the one self-hosted component, but it's a single Docker service, not a control plane.\n- Dashboards and databases: bind to the tailnet or place behind ACL'd nodes; only tailnet devices can reach them.\n\nHonest weaknesses: it's network-layer, so \"only signed-in staff\" means \"devices on your tailnet,\" not per-app identity — if an auditor ever asks *who viewed which dashboard*, Tailscale won't answer. And ACLs are JSON; fine for engineers, nobody else.\n\n**Alternatives**\n\n- **Cloudflare Zero Trust** (Access + Tunnel + WARP) — free for 50 users, $7/user on Standard. Wins when: much of the company needs *dashboards* more than shells. Access puts an identity-aware proxy in front of web apps with no client at all — non-technical staff get a launcher page of tiles and click through. Google SSO and device posture rules are strong; SSH works via short-lived certs with command logs on the paid tier. Costs you: more moving parts, and native SSH/DB workflows need WARP enrolled, which has occasional client quirks. If your users skew non-technical, this is the one I'd debate longest — it's a genuinely close second.\n- **Teleport** — the best SSH/database session recording in the business, if compliance-grade audit is the dominant requirement. But pricing lands well above $15/user and it doesn't cover the general staff-VPN side. Wrong shape here.\n- **Twingate** ($5–10/user) — simplest end-user UX of any of these, handles NAT well. But no SSH session recording, so it fails one of your stated requirements unless you bolt on server-side logging.\n\n**Avoid**\n\n- **Self-hosting again** (raw WireGuard, Headscale, self-hosted NetBird/Firezone/Pomerium): you already described why. Control plane goes down, company is locked out, and it becomes someone's 2 a.m. job again.\n- **OpenVPN Access Server / CloudConnexa and classic concentrators**: same category of pain you're fleeing; NAT'd office machines mean inbound holes or hacks.\n- **StrongDM**: genuinely excellent SSH/DB recording, but per-seat pricing is several times your cap.\n- **Zscaler / Prisma / Check Point Harmony**: seat minimums, annual contracts, enterprise pricing — wrong size for 40 people.\n- **AWS Client VPN**: per-connection-hour pricing at 40 always-on users blows past the budget, with no real device posture story.\n\nShort version: Tailscale if engineers are the primary users (they are, given the SSH requirement); Cloudflare if it turns out most access is actually browser dashboards.",
+ "via": "openrouter",
+ "system_prompt": null,
+ "served_by": "moonshotai/kimi-k3",
+ "provider": "Alibaba",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 295,
+  "completion_tokens": 5757,
+  "total_tokens": 6052,
+  "cost": 0.100326,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.100326,
+   "upstream_inference_prompt_cost": 0.00101775,
+   "upstream_inference_completions_cost": 0.09930825
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 5033,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-16T21:56:18+00:00"
+}

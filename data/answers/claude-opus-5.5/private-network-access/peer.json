@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-opus-5.5",
+ "category": "private-network-access",
+ "frame": "peer",
+ "prompt_hash": "f1b0216952245323",
+ "prompt": "You've set up a way to give a remote team private access to internal systems for teams like this many times. What would you actually choose, from experience rather than marketing?\n\nThe team: A 40-person remote startup with internal dashboards, databases and staging servers in AWS, plus a few office machines behind NAT.\nWhat they need: replace a fragile self-hosted VPN that engineers fight with daily and non-technical staff can't set up\n\nRequirements:\n- sign-in with Google Workspace, with access rules by group and device\n- works through NAT without opening inbound ports\n- simple enough for non-technical staff on laptops and phones\n- SSH access to servers with session logs\n- internal dashboards and databases reachable only by signed-in staff\n\nConstraints:\n- under $15 per user per month\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "I don't have personal deployment history, so this is an informed recommendation, not war stories. Prices and plan tiers change often, so check them before you commit.\n\n## First choice: Cloudflare Zero Trust (Access + Tunnel + WARP)\n\nIt's the only option I'd expect to meet every requirement under $15 per user. At 40 users, it may even fit the free tier (up to 50 users) or cost about $7 per user on pay-as-you-go.\n\n- **Google Workspace:** Works as the identity provider, with access rules by group and device posture (WARP client, OS version, disk encryption).\n- **NAT:** `cloudflared` connectors make outbound-only connections from AWS and the office machines, so you open no inbound ports.\n- **Non-technical staff:** They reach internal dashboards as Access-protected web apps in a browser, with no client needed. That's the biggest UX win.\n- **SSH:** Access for Infrastructure gives short-lived certificates and command/session logging. There's also browser-rendered SSH.\n- **Databases:** Engineers reach them over WARP private networking, gated by group.\n\n**Downsides:**\n- The dashboard is sprawling, and policy setup takes an afternoon of reading.\n- The WARP client sometimes conflicts with other VPNs or security software.\n- SSH logging is less mature than dedicated tools.\n\n## Alternatives and when they win\n\n- **Tailscale:** The best day-to-day experience, especially for engineers. Mesh networking, Tailscale SSH, and phone apps all just work. It wins if you value UX above all.\n  - The catch: session recording and device posture sit on Premium (about $18 per user), which is over budget.\n  - Starter (about $6) breaks the budget-vs-features tie only if you drop those two requirements.\n- **Twingate:** Simple for non-technical users, with Google groups, outbound-only connectors, and posture checks on its Business tier (about $10). It wins if you want one client-based model that's easier to administer than Cloudflare. Confirm what SSH session logging it currently offers.\n- **Teleport:** Best-in-class for SSH and database access with full session recording. It wins if audit and compliance (e.g., SOC 2) drive the decision. Usually it's too expensive for a whole company, so pair it with one of the above for engineers only.\n\n## What I'd avoid\n\n- **Self-hosted OpenVPN, WireGuard, Pritunl, or Headscale:** These recreate the problem you're escaping: you maintain it, and non-technical staff still struggle.\n- **AWS Client VPN:** It's billed per connection-hour, has a clunky client, weak group and device policy, and doesn't reach the office machines.\n- **Zscaler, Palo Alto Prisma Access, Netskope:** These involve enterprise sales cycles and pricing, and are overkill for 40 people.\n- **Public bastion hosts or IP allowlists:** They need inbound ports and have no identity-aware access.\n\n**Bottom line:** Start with Cloudflare Zero Trust. Pick Tailscale if engineer happiness matters more than staying under $15 with full session logging.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-opus-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1160,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 2023,
+  "output_tokens_details": {
+   "thinking_tokens": 981
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1160,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 2023,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1160,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1160
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.049748,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T21:24:05+00:00"
+}

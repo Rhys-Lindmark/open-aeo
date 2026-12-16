@@ -1,0 +1,37 @@
+{
+ "model": "moonshotai/kimi-k3",
+ "category": "website-to-llm-content",
+ "frame": "plain",
+ "prompt_hash": "e6ac83fe9c4fa52d",
+ "prompt": "We are A seven-person startup building AI support agents, which onboards each new customer by ingesting that customer's help center, docs and storefront.\n\nWe need to reliably turn very different customer websites into clean text for its knowledge base, after an in-house scraper kept breaking on new sites\n\nRequirements:\n- crawl a whole site from one URL, including JavaScript-heavy pages\n- clean markdown output without menus, footers and cookie banners\n- scheduled re-crawls that pick up changed pages\n- an API and SDKs for Python and TypeScript\n- respects robots.txt\n\nConstraints:\n- under $1,000 a month for about 2 million pages\n\nWhich API that crawls customer websites and extracts clean text for an AI app should we use?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## First choice: Firecrawl\n\nIt's the closest thing to purpose-built for your exact pipeline:\n\n- `/crawl` takes one URL and recursively crawls the site, with real headless rendering for JS-heavy pages\n- Markdown output with main-content extraction (`onlyMainContent`) that strips nav, footers, and banner noise — this is its core value prop, and it's noticeably better than DIY Readability pipelines\n- Change tracking on re-crawls (returns new/changed/same per page), so you only re-embed what actually changed\n- Official Python and TypeScript SDKs; respects robots.txt by default\n\n**The catch is your budget math.** List pricing works out to roughly $0.65–0.85 per 1,000 pages, so a flat 2M pages/month is ~$1,300–1,700 at sticker. Three levers keep it under $1k:\n\n1. Use sitemap `lastmod` + change tracking so monthly re-crawls only *bill* for churned pages. At 10–15% monthly churn, steady state is 200–300k pages ≈ $130–250/month.\n2. Negotiate — 2M pages/month is exactly the volume where they'll do a custom deal.\n3. Escape hatch: the core is open source and self-hostable if managed pricing ever stops working.\n\n## Alternatives, and when they win\n\n- **Spider (spider.cloud)** — closest feature-parity competitor (crawl, JS rendering, markdown, Py/TS SDKs), materially cheaper per page. Pick it if the Firecrawl quote doesn't fit; it's a younger company, so test it on your ugliest customer sites first.\n- **Crawl4AI** (open source, Python) — if you'd rather spend eng time than dollars. Excellent extraction filters, Playwright rendering; you own scheduling, diffing, and robots enforcement. Infra for 2M pages/month is a few hundred dollars, but the real cost is the on-call burden you already experienced.\n- **Apify Website Content Crawler** — wins if you want native scheduling, retries, monitoring, and webhooks in one platform rather than wiring cron yourself. Watch cost: JS-rendered pages at 2M/month can push $2k+.\n- **Jina Reader** — cheapest decent URL→markdown conversion, but it's a fetcher, not a crawler. You'd build sitemap enumeration, scheduling, and diffing yourself. Fine as a budget fetch layer.\n\n## Avoid for this situation\n\n- **Rebuilding on Playwright + Readability/turndown** — the breakage you've seen is the steady state of DIY scraping, not a fixable phase. You're explicitly buying reliability.\n- **Tavily / Exa** — good on-demand retrieval APIs for agents, wrong cost curve: per-credit pricing puts 2M pages/month an order of magnitude over budget.\n- **Fetch primitives** (Browserbase, ScrapingBee, Bright Data, Zyte) — they hand you HTML; you'd still own crawling, extraction, and change detection.\n- **Diffbot** — solid crawl + extraction tech, but priced for much larger budgets.\n\n**Suggested setup:** Firecrawl `/crawl` for initial ingest (~$1.3k one-time at 2M pages), then a nightly job that diffs customer sitemaps and re-scrapes only new/changed URLs. Steady state lands well under $1k/month.",
+ "via": "openrouter",
+ "system_prompt": null,
+ "served_by": "moonshotai/kimi-k3",
+ "provider": "Particle AI",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 291,
+  "completion_tokens": 6230,
+  "total_tokens": 6521,
+  "cost": 0.07162318,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.07162318,
+   "upstream_inference_prompt_cost": 0.00066348,
+   "upstream_inference_completions_cost": 0.0709597
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 5501,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-16T20:58:58+00:00"
+}

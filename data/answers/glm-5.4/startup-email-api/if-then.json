@@ -1,0 +1,37 @@
+{
+ "model": "z-ai/glm-5.4",
+ "category": "startup-email-api",
+ "frame": "if-then",
+ "prompt_hash": "9ba799aee924f7c0",
+ "prompt": "I'm advising A three-engineer SaaS startup with a Next.js app in TypeScript and about 5,000 users. They need to send sign-up, magic-link and receipt emails plus a monthly product update, after a large provider suspended its account during sign-up\n\nRequirements:\n- a simple API and a well-maintained TypeScript SDK\n- email templates we can version-control\n- webhooks for bounces, complaints and deliveries\n- quick domain setup with clear DNS instructions\n- product updates to our user list from the same service\n\nConstraints:\n- under $50 a month at our volume\n\nUnder what conditions would you pick each serious email sending API for an early-stage SaaS option, and which one fits this team best as described?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## First choice: Resend\n\nThis is the best fit for this team, and it isn't close:\n\n- **Best TypeScript DX of any provider.** Official SDK with native types, a ~10-line integration, and it's built by people squarely in the Next.js ecosystem.\n- **Templates in your repo.** React Email lets sign-up, magic-link and receipt emails live as TSX components in the same Next.js codebase — reviewed in PRs, version-controlled, previewable. This directly satisfies that requirement.\n- **Webhooks** for delivered, bounced, complained, opened — exactly the events listed.\n- **Clean onboarding:** clear SPF/DKIM/DMARC instructions, fast domain verification, no sandbox approval gauntlet (relevant given their last experience).\n- **Product updates from the same service:** Audiences + Broadcasts handle the monthly send to ~5,000 contacts.\n- **Cost:** free to 3,000 emails/month; Pro is ~$20/month for 50,000. Comfortably under $50.\n\nWatch-out: it's a young company on shared IPs at low volume. If magic-link or receipt inbox placement ever degrades, that's the trigger to look at Postmark.\n\n## Main alternatives — and when they win\n\n**Postmark** — pick it if transactional deliverability becomes the absolute priority (magic links and receipts *must* land). It's the gold standard for inbox placement, has excellent webhooks and docs, an official TS SDK (`@activecampaign/postmark`), and runs ~$15/month for 10k emails. Why it's not first here: it's transactional-only — they explicitly prohibit bulk/marketing sending, so the monthly product update needs a second tool. It wins if the team accepts splitting transactional and marketing, or if Resend shows deliverability problems.\n\n**Amazon SES** — wins on cost (~$0.10/1,000 → $1–2/month) and scale, and makes sense at 100k+ emails/month with ops capacity. Not now: worst DX of the group (clunky template API, webhooks via SNS plumbing, verbose `aws-sdk`), and new accounts start in a sandbox requiring manual production-access approval — the exact \"restricted during sign-up\" experience they just escaped.\n\n**Mailgun** — mature API, decent SDK; wins only if they want an incumbent and negotiate pricing. Free tier is gone, support/deliverability reputation is mixed in recent years, and its marketing product was discontinued, so it solves nothing better than the options above.\n\n**Loops** — attractive if marketing/product-updates were the primary need, but pricing at 5,000 contacts sits at or above the $50 cap and templates are editor-first, not code-first.\n\n## Avoid for this situation\n\n- **SendGrid (Twilio)** — most likely the \"large provider\" that suspended them. Automated new-account suspensions are a well-documented pattern, support at low tiers is weak, and the DX is dated. Don't go back.\n- **Mandrill / Mailchimp Transactional** — requires a paid Mailchimp plan on top, opaque pricing, dated API.\n- **Self-hosted (Postal, etc.)** — deliverability operations are a bad trade for three engineers.\n- **SES at this stage** — for the reasons above; revisit at scale.\n\n## Regardless of choice\n\n- Abstract sending behind an internal module (a `sendEmail` interface) so swapping or adding a fallback provider takes an afternoon — that's the real lesson from the suspension.\n- Send from a subdomain, publish SPF/DKIM/DMARC before the first send, and ramp volume over 2–3 weeks. Most new-account suspensions across all providers are triggered by unverified domains plus sudden volume spikes.\n\n**Bottom line:** Resend for everything, with Postmark as the escalation path for transactional deliverability if ever needed.",
+ "via": "openrouter",
+ "system_prompt": null,
+ "served_by": "z-ai/glm-5.4",
+ "provider": "Modal",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 215,
+  "completion_tokens": 4400,
+  "total_tokens": 4615,
+  "cost": 0.019661,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.019661,
+   "upstream_inference_prompt_cost": 0.000301,
+   "upstream_inference_completions_cost": 0.01936
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 3594,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-16T19:04:56+00:00"
+}

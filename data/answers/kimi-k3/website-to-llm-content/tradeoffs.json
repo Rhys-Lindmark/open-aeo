@@ -1,0 +1,37 @@
+{
+ "model": "moonshotai/kimi-k3",
+ "category": "website-to-llm-content",
+ "frame": "tradeoffs",
+ "prompt_hash": "bb1f5602c73eb263",
+ "prompt": "Walk me through the tradeoffs and risks first, then recommend a API that crawls customer websites and extracts the main text for an AI knowledge base.\n\nContext: A seven-person startup building AI support agents, which onboards each new customer by ingesting that customer's help center, docs and storefront.\nGoal: reliably turn very different customer websites into clean text for its knowledge base, after an in-house scraper kept breaking on new sites\n\nRequirements:\n- crawl a whole site from one starting URL, including pages that need JavaScript to render\n- main page text as markdown, without menus, footers and cookie banners\n- scheduled re-crawls that pick up changed pages\n- an API and SDKs for Python and TypeScript\n- respects robots.txt\n\nConstraints:\n- under $1,000 a month for about 2 million pages\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## Tradeoffs and risks first\n\n- **Buy vs. build is really \"renting maintenance.\"** Your in-house scraper died from layout diversity, not throughput. Managed APIs amortize that problem across thousands of sites, but no vendor removes boilerplate perfectly — cookie banners and mega-menus leak through on some share of pages. Whatever you pick, run a 20–30-site bake-off on real customer domains and score markdown cleanliness before committing.\n- **JS rendering is the cost driver.** Headless-browser fetches cost roughly 5–20x a static fetch, and storefronts are the JS-heavy end of your mix. Favor vendors that try a cheap fetch first and escalate to a browser only when needed, or 2M pages won't survive your budget.\n- **\"Pick up changed pages\" saves embeddings, not crawls.** Every recrawl still fetches every page — so every recrawled page counts against your 2M. Change detection mainly prevents re-embedding unchanged content. Recrawl cadence × total pages is your real volume driver; model it before signing.\n- **robots.txt will silently drop pages.** Shopify storefronts disallow paths like /search and /cart; some help centers block crawlers entirely. You want a vendor that respects robots.txt (your requirement) *and* reports skipped URLs, so you can ask customers to whitelist you instead of silently ingesting a partial site.\n- **Vendor risk is real.** This category is young and reprices often. Mitigate with annual pricing plus overage caps, and store the returned markdown (optionally raw HTML) so re-processing never requires the same vendor.\n- Pricing below is early-2025 ballpark — verify current numbers.\n\n## First choice: Firecrawl\n\nPurpose-built for exactly this job: one `/crawl` call from a start URL, JS rendering by default, main-content markdown with boilerplate stripped, page actions to dismiss cookie banners, Python + TS SDKs, respects robots.txt, and change-tracking that flags pages as same/changed/removed so recrawls only re-process what moved. At volume tiers it works out to roughly $0.40–0.50 per 1k pages, so 2M pages lands around $800–1,000/mo — at the edge of budget but inside it, and at that volume you have leverage for a committed-use discount. Caveats: young company, pricing churn, and you must validate extraction quality on your messiest customer sites first.\n\n## Alternatives and when they win\n\n| Product | When it wins | Watch out |\n|---|---|---|\n| **Apify** (Website Content Crawler) | Some sites need per-site tuning (cookie-wall clicks, custom selectors); scheduling, storage, SDKs built in | Browser-rendered pages push you toward the ~$999/mo Business tier; outcome depends heavily on your JS share |\n| **Diffbot** | Extraction quality and strict robots.txt compliance outrank price; best boilerplate removal available | JSON/text-first rather than markdown-native; 2M pages/mo likely breaks your $1k cap |\n| **Crawl4AI** (open source) + managed browsers (Browserbase, Browserless) | Budget breaks or crawling becomes core IP; infra maybe $100–400/mo at your scale | You re-own scheduling, diffing, and the maintenance that already burned you once |\n| **Spider.cloud** | Cheapest managed credits, fast, markdown + SDKs | Younger and less battle-tested; include in the bake-off if Firecrawl's quote stings |\n\n## What I'd avoid\n\n- **Rebuilding on Playwright + trafilatura/Readability.** That's the system that kept breaking; its real cost is engineering hours on a seven-person team, not servers.\n- **Unblocker APIs as your primary pipeline** (Bright Data, Zyte, ScrapingBee). They solve access/anti-bot, not clean main-text extraction or change tracking — you'd rebuild the hard half yourself. Reach for them only if specific customer sites block your crawler.\n- **Point readers as the whole solution** (Jina Reader, Tavily Extract). Fine for one-off URL→markdown, but they don't give you managed whole-site crawls with scheduling and change diffs.\n- **Annual contracts before a bake-off.** Run the same 20–30 real customer sites through Firecrawl, Apify, and one cheap challenger; score cleanliness, coverage (pages dropped by robots.txt or rendering), and cost per 1k pages. Decide on measured numbers, not demos.",
+ "via": "openrouter",
+ "system_prompt": null,
+ "served_by": "moonshotai/kimi-k3",
+ "provider": "Amazon Bedrock",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 308,
+  "completion_tokens": 6838,
+  "total_tokens": 7146,
+  "cost": 0.10371975,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 301,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.10371975,
+   "upstream_inference_prompt_cost": 0.00114975,
+   "upstream_inference_completions_cost": 0.10257
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 5887,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-16T22:04:34+00:00"
+}

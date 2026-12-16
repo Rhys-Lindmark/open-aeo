@@ -1,0 +1,37 @@
+{
+ "model": "deepseek/deepseek-v4.1-flash-1017",
+ "category": "serverless-background-jobs",
+ "frame": "if-then",
+ "prompt_hash": "821f54d36d0e7b04",
+ "prompt": "I'm advising A 10-engineer SaaS company with a TypeScript app on serverless hosting, adding AI document-processing pipelines with many steps. They need to run background jobs and multi-step pipelines reliably without running queue or worker infrastructure\n\nRequirements:\n- steps that retry on their own and resume after a crash without repeating finished work\n- jobs that run for up to 30 minutes, plus scheduled jobs and fan-out\n- per-customer concurrency limits so one large customer can't starve the rest\n- a view of every run, with replay of failed runs\n- TypeScript-first SDK\n\nConstraints:\n- no queues, brokers or worker servers for us to operate\n- under $500 a month\n\nUnder what conditions would you pick each serious background job and workflow platform for a serverless app option, and which one fits this team best as described?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: Inngest** — with one caveat: it fits if the “30 minutes” is the end-to-end pipeline, not a single serverless invocation. Inngest gives TS-first durable steps, automatic retries/resume, cron, fan-out, per-customer concurrency keys, run history, and replay, while keeping execution in your serverless HTTP endpoints. No queues/workers to operate. At modest AI-document volume it should fit under $500/month; model step/execution counts.\n\n**Main alternatives and when they win**\n\n- **Trigger.dev** — closest alternative and may become first choice if a single task/step must run near or beyond your serverless timeout. It provides managed task execution, TS SDK, retries, concurrency, schedules, run view/replay, and is good for AI/background jobs. Pick it when you want a managed worker runtime without operating workers. Check max-duration limits and usage pricing.\n- **Temporal Cloud** — pick when workflow correctness/complexity is the core product requirement and workflows run for hours/days with strong durability and visibility. But you still run workers or serverless workers, so it conflicts with “no worker servers for us to operate” unless carefully architected. Likely overkill and harder to keep under $500 all-in.\n- **AWS Step Functions** — pick if you are AWS-native, can accept JSON/ASL orchestration, need long-running Standard workflows, retries, schedules, and fan-out. It is managed, but not TS-first; per-customer concurrency and replay/observability require extra design.\n- **Cloudflare Workflows** — pick if the app is already on Cloudflare Workers and you want native durable TS workflows with no infra. Verify current limits, per-key concurrency, replay, and maturity for your pipeline complexity.\n- **Upstash Workflow / QStash** — pick for simpler HTTP-step workflows, especially if already on Upstash and cost-sensitive. It can do retries, schedules, and flow control, but is less compelling for complex AI pipelines and rich run/replay observability.\n- **Restate Cloud / Vercel Workflows** — consider only if you are committed to that runtime/ecosystem and have validated concurrency, replay, and limits for your use case.\n\n**Avoid for this situation**\n\n- **BullMQ/Redis, SQS + Lambda, EventBridge + Lambda, Celery** — you end up operating or designing queues/workers, and per-customer concurrency plus replay are DIY.\n- **Self-hosted Temporal, Windmill, Argo, Airflow/Prefect/Dagster** — too much infrastructure/ops for a 10-engineer SaaS and violates the no-worker constraint.\n- **n8n/Zapier/Make** — not app-grade durable execution for this pipeline, with weak concurrency and run/replay guarantees.\n\n**Bottom line:** Pick **Inngest** as the default. Pick **Trigger.dev** instead if any single document-processing task must run continuously for up to 30 minutes or you want a managed long-running task runtime. Avoid queue/worker-centric stacks and heavy data orchestrators.",
+ "via": "openrouter",
+ "system_prompt": null,
+ "served_by": "deepseek/deepseek-v4.1-flash-1017",
+ "provider": "Reka",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 257,
+  "completion_tokens": 6409,
+  "total_tokens": 6666,
+  "cost": 0.0032302,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0032302,
+   "upstream_inference_prompt_cost": 2.57e-05,
+   "upstream_inference_completions_cost": 0.0032045
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 5749,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-16T18:59:25+00:00"
+}

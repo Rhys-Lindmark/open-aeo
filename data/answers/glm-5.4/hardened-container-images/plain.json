@@ -1,0 +1,37 @@
+{
+ "model": "z-ai/glm-5.4",
+ "category": "hardened-container-images",
+ "frame": "plain",
+ "prompt_hash": "917743af24d6bde8",
+ "prompt": "We are A 120-person B2B SaaS company selling to banks and US government agencies, running Python, Node and Java services in containers, with a two-person security team.\n\nWe need to stop drowning in scanner findings: the public base images it uses show hundreds of known vulnerabilities, and customers now ask for SBOMs and proof of fixes\n\nRequirements:\n- minimal base images for Python, Node and Java that are rebuilt as soon as fixes land\n- close to zero known CVEs in scans, with a fix-time commitment\n- signed images with SBOMs and build provenance\n- FIPS-validated variants for government customers\n- drop-in replacements for the official images we use today\n\nConstraints:\n- under $60,000 a year\n\nWhich source of hardened, low-CVE container base images should we use?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## First choice: Chainguard Images (paid production tier)\n\nFor your exact requirement set, **Chainguard Images** (`cgr.dev/chainguard`) is the best fit — it's essentially the product this category was built around:\n\n- **Minimal Python, Node, and Java (JRE) images** built on Wolfi, designed as drop-ins for the official images; use `-dev` variants as build stages in multi-stage builds since runtime tags have no shell or package manager.\n- **Near-zero known CVEs** — typically zero critical/high per image, publicly shown per tag — with continuous rebuilds that typically land within days (often hours) of upstream fixes. Put a contractual fix-time SLA into the enterprise agreement; don't rely on the marketing page.\n- **Signed (Sigstore/cosign), with SPDX SBOMs and SLSA build provenance on every image** — this is exactly the evidence your bank and government customers are asking for.\n- **FIPS variants** (Chainguard Images for FIPS) built on their FIPS 140-3 validated module, aimed at FedRAMP buyers — no competitor pairs FIPS with this CVE profile.\n- **Budget**: annual, quote-based pricing; a scoped set (three stacks plus FIPS variants) for a company your size can plausibly fit under $60k, but confirm the number early — the free tier is not licensed for production.\n\n## Alternatives worth considering\n\n- **Docker Hardened Images** (with a Docker Business/Scout subscription) — best drop-in fidelity (glibc-based, closest behavior to the official images, dev variants included), signed with SBOMs and provenance, and per-seat pricing that comfortably fits your budget. Weaker on \"near-zero CVEs\" (Debian base) and its FIPS coverage is newer — verify current Python/Node/Java FIPS tags. Choose this if the Chainguard quote busts the cap.\n- **Red Hat UBI** (`ubi9` python/nodejs/openjdk) plus a Red Hat subscription — the safe government pedigree, errata-driven rebuilds, VEX data to dismiss \"won't fix\" findings, and Red Hat's FIPS story (note: FIPS validation depends on running on RHEL hosts in FIPS mode — UBI alone doesn't make you compliant). Images are free, so budget is trivial. Scanner counts stay visibly non-zero, though. Wins if you're already a RHEL/OpenShift shop.\n- **SUSE Base Container Images** (`bci/python`, `node`, java; FIPS tags available) — free, signed, with SBOMs; a real SLA only comes with paid SUSE support. A reasonable budget middle ground.\n- **Google Distroless** — free and genuinely minimal, but Debian-based with no fix SLA and no FIPS path. Only viable if budget drops to zero and your government customers relax their demands — which contradicts your requirements.\n\n## What to avoid\n\n- **Staying on official slim images** (`python:3.x-slim`, `node:slim`, `eclipse-temurin`): that's the status quo producing hundreds of findings, with no provenance or FIPS answer.\n- **Alpine or docker-slim-style hand-minimization as \"hardening\"**: fewer packages isn't the same as fixed CVEs — you get no provenance, no SBOM, no FIPS, and musl compatibility quirks.\n- **Buying more scanners (Wiz, Aqua, Snyk) as the fix**: they triage findings; they don't eliminate them or give customers fix evidence. Keep your current scanner and feed it the new SBOMs/VEX data instead.\n- **Building your own images from Wolfi with apko/melange to avoid the license fee**: same end state, but you now own a 24/7 rebuild pipeline — not survivable with a two-person team.\n\n**Bottom line**: negotiate Chainguard's production tier for the three stacks plus FIPS variants; if the quote exceeds ~$60k, use Docker Hardened Images for commercial workloads and UBI (on RHEL hosts) for FIPS/government ones.",
+ "via": "openrouter",
+ "system_prompt": null,
+ "served_by": "z-ai/glm-5.4",
+ "provider": "Modal",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 233,
+  "completion_tokens": 7286,
+  "total_tokens": 7519,
+  "cost": 0.0323846,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0323846,
+   "upstream_inference_prompt_cost": 0.0003262,
+   "upstream_inference_completions_cost": 0.0320584
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 6413,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-16T19:24:03+00:00"
+}

@@ -1,0 +1,37 @@
+{
+ "model": "moonshotai/kimi-k3",
+ "category": "serverless-background-jobs",
+ "frame": "plain",
+ "prompt_hash": "40739c5577b7fac2",
+ "prompt": "We are A 10-engineer SaaS company with a TypeScript app on serverless hosting, adding AI document-processing pipelines with many steps.\n\nWe need to run background jobs and multi-step pipelines reliably without running queue or worker infrastructure\n\nRequirements:\n- steps that retry on their own and resume after a crash without repeating finished work\n- jobs that run for up to 30 minutes, plus scheduled jobs and fan-out\n- per-customer concurrency limits so one large customer can't starve the rest\n- a view of every run, with replay of failed runs\n- TypeScript-first SDK\n\nConstraints:\n- no queues, brokers or worker servers for us to operate\n- under $500 a month\n\nWhich background job and workflow platform for a serverless app should we use?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## First choice: **Inngest**\n\nIt's the closest match to every requirement on your list:\n\n- **Durable steps:** `step.run()` memoizes each step's result. On a crash or retry the function replays from the top, but finished steps return their stored result instead of re-executing — exactly \"resume without repeating finished work.\"\n- **No infra:** Inngest Cloud invokes your functions over HTTPS. Functions live inside your existing app (Next.js/Vercel/Lambda/Cloudflare adapters). No queues, brokers, or workers to run.\n- **Pipelines:** steps, `step.sleep`, `step.waitForEvent` (great for AI doc processing — fire off an OCR/LLM job and await the webhook), fan-out via events or `step.invoke`, `Promise.all` for parallel branches, built-in cron.\n- **Per-customer fairness:** first-class keyed concurrency — `concurrency: { limit: 5, key: \"event.data.customerId\" }` gives each customer their own virtual queue. Plus throttle, rate-limit, debounce, priority.\n- **Observability:** every run and step in the dashboard, one-click and bulk replay of failures.\n- **Cost:** usage-based with a real free tier. Typical SaaS volumes land in the tens-to-low-hundreds/month. Estimate *steps per document × documents per month* — step count is the cost driver.\n\n**One honest caveat:** each step executes as a single invocation on *your* host, so a step is capped by your platform's limit (Lambda 15 min; Vercel ~800s on Pro). A 30-minute *pipeline* of steps is fine; a single atomic 30-minute computation must be chunked or delegated to an async provider API with `step.waitForEvent`.\n\n## Alternatives worth considering\n\n- **Trigger.dev (v3)** — the strongest runner-up, and it *wins* if unchunkable 30-minute tasks are common: they host the compute, so task duration isn't bound by your serverless timeout. TS-first, retries, schedules, queues with concurrency limits, good run dashboard with replay. Trade-offs: task code deploys separately to their infra, and per-tenant fairness / step-level memoization is less turnkey than Inngest's keyed concurrency.\n- **Temporal Cloud** — the heavyweight durable-execution standard. Wins later, if workflows run for weeks/months, volumes get huge, or you go polyglot. Not now: you still operate worker processes yourself, and the learning curve is steep for a 10-person team.\n- **AWS Step Functions + Lambda** — only if procurement or an all-in-AWS posture forces it. Managed and durable, but per-tenant concurrency is DIY, the DX isn't TypeScript-first, and Lambda's 15-minute cap forces the same chunking anyway.\n\n## Avoid\n\n- **BullMQ / pg-boss / self-hosted Hatchet / SQS + Lambda DIY** — all require running workers (plus Redis for BullMQ), which you explicitly ruled out, and you'd hand-build step memoization, fairness, and a replay UI on top.\n- **Homegrown \"Vercel Cron + state machine in Postgres\"** — retries, idempotent step caching, per-tenant queues, and replay tooling are months of undifferentiated engineering that Inngest gives you on day one.\n\n**Bottom line:** pick Inngest, model long work as steps (or async provider calls + `waitForEvent`), and the only limit you'll ever hit is your host's per-invocation duration — not the job platform.",
+ "via": "openrouter",
+ "system_prompt": null,
+ "served_by": "moonshotai/kimi-k3",
+ "provider": "Wafer",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 294,
+  "completion_tokens": 6466,
+  "total_tokens": 6760,
+  "cost": 0.102865208,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 64,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.102865208,
+   "upstream_inference_prompt_cost": 5.5808e-05,
+   "upstream_inference_completions_cost": 0.1028094
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 6273,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-16T19:23:18+00:00"
+}

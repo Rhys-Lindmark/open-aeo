@@ -1,0 +1,37 @@
+{
+ "model": "moonshotai/kimi-k3",
+ "category": "private-network-access",
+ "frame": "if-then",
+ "prompt_hash": "5e467723d991ebd7",
+ "prompt": "I'm advising A 40-person remote startup with internal dashboards, databases and staging servers in AWS, plus a few office machines behind NAT. They need to replace a fragile self-hosted VPN that engineers fight with daily and non-technical staff can't set up\n\nRequirements:\n- sign-in with Google Workspace, with access rules by group and device\n- works through NAT without opening inbound ports\n- simple enough for non-technical staff on laptops and phones\n- SSH access to servers with session logs\n- keeps internal services off the public internet\n\nConstraints:\n- under $15 per user per month\n\nUnder what conditions would you pick each serious way to give a remote team private access to internal systems option, and which one fits this team best as described?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: Tailscale (Starter plan, ~$6/user/mo ≈ $240/mo)**\n\nIt hits every requirement with the least ongoing ops, which matters since you're replacing a fragile DIY setup:\n\n- Native Google Workspace sign-in; ACLs by group (hand-maintained in the policy file is fine at 40 users); device authorization/approval for the \"which device\" part\n- WireGuard-based with NAT traversal and relay fallback — office machines behind NAT just run the client, nothing inbound opened anywhere\n- iOS/Android/macOS/Windows clients where sign-in is literally \"log in with Google\" — non-technical staff can do it unassisted\n- Tailscale SSH replaces key distribution and supports session recording to a self-hosted recorder (store the recordings in S3)\n- Everything stays on the tailnet; nothing needs a public IP (just don't enable Funnel)\n\nOne caveat: advanced device posture checks (disk encryption, OS version as ACL conditions) sit on Premium (~$18/user) — over budget. If \"device rules\" means real posture enforcement rather than device approval, see Cloudflare below.\n\n**Alternatives, and when each wins**\n\n- **Cloudflare Zero Trust** — pick when budget is the binding constraint. Free up to 50 users and covers the whole list: Google SSO, WARP client posture checks, cloudflared tunnels (no inbound ports), browser SSH with command logs. Tradeoffs: a much bigger config surface (Access/Gateway/Tunnel policies), some WARP client quirks, and you fall off the free tier at 51 users (~$7/user after). If posture-at-$0 matters more than admin simplicity, this becomes my first choice.\n- **Twingate** (~$5–10/user) — pick when you want connector-only ZTNA: nothing installed on servers, dead-simple per-resource policies, great staff UX. Loses on SSH: you get connection audit logs, not session content recording.\n- **Teleport** (~$15/user) — pick when SSH/k8s/database session recording and playback is the *dominant* requirement (SOC 2, forensics). It consumes the whole budget alone and isn't a good way to give non-technical staff dashboard access on phones, so it's a complement, not the whole answer, here.\n- **AWS SSM Session Manager + IAM Identity Center (Google SAML)** — pick when everything is AWS and only engineers need shells: nearly free, agent dials out (no inbound), full session logs to S3/CloudWatch. Does nothing for dashboards or phones; viable as a free SSH-audit layer paired with Cloudflare free.\n- **NetBird or Firezone (or Headscale)** — pick when you need open source, a self-hosted control plane, or data-residency guarantees. NetBird's hosted cloud is cheap and Tailscale-like. But self-hosting the control plane reintroduces exactly the maintenance burden they're fleeing.\n- **StrongDM / HashiCorp Boundary** — pick when database access governance with deep audit is the priority and budget is much bigger (StrongDM is several times your cap). Not here.\n\n**Avoid for this team**\n\n- Rebuilding on self-hosted WireGuard/OpenVPN/Pritunl: manual key distribution, inbound ports for the NAT'd office machines, no group/device policy, no session logs — that's your current problem restated.\n- Enterprise SASE (Zscaler, Netskope, Prisma, Harmony/Perimeter 81, Cato): sales-led contracts and features aimed at 2,000-seat orgs; you'd pay for and babysit far more than you need.\n- ZeroTier for this use case: fine L3 overlay, but no IdP-driven onboarding — staff enrollment becomes manual again.\n- Exposing staging via public IP + allowlists/basic auth: violates \"off the public internet\" and breaks for staff on phones and travel networks.\n\n**Suggested rollout:** create the tailnet with your Workspace admin account, enable device approval, write ACLs (eng group → SSH/server tags; staff group → dashboard subnets only), install tailscaled on the servers and office machines (or one subnet router in the VPC), turn on Tailscale SSH with recording, and have staff install the app and sign in with Google. Verify current plan gating for SSH recording/posture at purchase — pricing tiers shift.",
+ "via": "openrouter",
+ "system_prompt": null,
+ "served_by": "moonshotai/kimi-k3",
+ "provider": "Parasail",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 290,
+  "completion_tokens": 8117,
+  "total_tokens": 8407,
+  "cost": 0.122625,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.122625,
+   "upstream_inference_prompt_cost": 0.00087,
+   "upstream_inference_completions_cost": 0.121755
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 7215,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-16T19:50:31+00:00"
+}

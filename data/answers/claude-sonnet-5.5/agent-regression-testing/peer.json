@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-sonnet-5.5",
+ "category": "agent-regression-testing",
+ "frame": "peer",
+ "prompt_hash": "c6a0216c48dfe9cd",
+ "prompt": "You've set up a tool to catch regressions in an AI agent before shipping for teams like this many times. What would you actually choose, from experience rather than marketing?\n\nThe team: A six-person AI team running a customer-support agent in production for a B2B SaaS company.\nWhat they need: stop prompt edits and model upgrades from quietly breaking the agent, which has happened three times this quarter\n\nRequirements:\n- save failing production conversations as reusable test cases\n- run the test suite in CI on every change and block merges that score worse\n- compare models and prompt versions side by side on the same cases\n- LLM-as-judge scoring plus human review\n- SDKs for TypeScript and Python\n\nConstraints:\n- hosted, SOC 2 compliant\n- under $2,000 a month\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: Braintrust.**\n\nIt's the one that covers all five requirements with the least glue work. Production traces can be turned into dataset rows in a couple of clicks, so failing conversations become test cases. The `braintrust eval` CLI plus their GitHub Action runs experiments on every PR and posts score diffs, and you can fail the check on a regression. Side-by-side experiment comparison across models and prompts on the same dataset is its core UI. It supports LLM-as-judge scorers (autoevals or custom) and human review/annotation, with TypeScript and Python SDKs that are both first-class. It's SOC 2 Type II, and the Pro plan (about $249/mo base, usage-based beyond that) should land well under $2,000 for a six-person team unless your trace volume is very large. Verify current pricing and the retention limits on your plan.\n\n**Alternatives and when they win**\n\n- **LangSmith**: Wins if you're already on LangChain/LangGraph. Its datasets, annotation queues, and pairwise comparison are strong, and SOC 2 is in place. Outside that ecosystem it's slightly more friction, and per-seat plus trace pricing can creep up.\n- **Langfuse (Cloud)**: Wins if you want open-source optionality or a possible self-host later, and lower cost. Tracing, datasets, and LLM-as-judge are solid. CI gating is more DIY: you write the pytest/Vitest script and threshold logic yourself. Good if your team is comfortable with that.\n- **Arize Phoenix / Arize AX**: Wins if you have a data-science-heavy team that cares about deeper observability and drift. Heavier than this team needs for the regression-gating problem.\n- **Promptfoo**: Wins as a cheap, excellent CI-first layer for prompt/model matrix comparisons, especially red-teaming. It's mostly config-driven and local, so the production-trace-to-test-case loop and human review are weaker. It pairs well alongside one of the above rather than replacing them.\n\n**What I'd avoid**\n\n- **Building it in-house on pytest plus a spreadsheet**: With three regressions this quarter, you don't want to spend engineer time on review UI, dataset versioning, and diff reporting.\n- **Observability-only tools (Datadog LLM Observability, Helicone alone)**: Great for monitoring, but they don't give you a real eval-gate-in-CI workflow.\n- **Judge-only scoring with no human calibration**: Whatever tool you pick, have people label 50-100 of the failing conversations and check your LLM judge agrees with them. Otherwise the CI gate will be noisy and the team will start ignoring it.\n\n**Practical setup tip**: Start with the three regressions you've already had as the first test cases, then add every escalated or thumbs-down conversation going forward. Set the merge gate on a per-metric threshold (not just an average score) so one dimension, like policy adherence, can't hide behind improvements elsewhere.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-sonnet-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1164,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 992,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1164,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 992,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1164,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1164
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.014580000000000001,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T21:12:03+00:00"
+}

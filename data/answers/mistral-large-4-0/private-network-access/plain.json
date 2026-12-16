@@ -1,0 +1,37 @@
+{
+ "model": "mistralai/mistral-large-4-0",
+ "category": "private-network-access",
+ "frame": "plain",
+ "prompt_hash": "f56f307b0febc025",
+ "prompt": "We are A 40-person remote startup with internal dashboards, databases and staging servers in AWS, plus a few office machines behind NAT.\n\nWe need to replace a fragile self-hosted VPN that engineers fight with daily and non-technical staff can't set up\n\nRequirements:\n- sign-in with Google Workspace, with access rules by group and device\n- works through NAT without opening inbound ports\n- simple enough for non-technical staff on laptops and phones\n- SSH access to servers with session logs\n- internal dashboards and databases reachable only by signed-in staff\n\nConstraints:\n- under $15 per user per month\n\nWhich way to give a remote team private access to internal systems should we use?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: Twingate.** At ~40 users you’d be on roughly $5–$10/user/month (the tier with SSH session recording and device posture is still under your $15 cap). It maps cleanly to every requirement: Google Workspace SSO with Google groups synced into policies, device-posture rules, outbound‑only Connectors (so NAT/office machines need **no inbound ports**), a dead‑simple client on laptop/phone, per‑resource access for HTTP dashboards **and** TCP databases (Postgres/MySQL/etc. via local proxy), and SSH with **recorded, replayable sessions**. Deploy a Connector in each AWS VPC and one on an office box to cover the NAT’d machines.\n\n**Main alternatives and when they win**\n\n- **Cloudflare Zero Trust (Access + Tunnel + WARP)** — wins on price: **free for ≤50 users** (you have 40), and the paid “Standard” tier is ~$7/user, still under $15. Native Google Workspace SSO, group/device policies via WARP posture, `cloudflared` Tunnels are outbound‑only (NAT‑safe), WARP is easy for non‑technical staff, HTTP dashboards and private‑network TCP (DBs) are protected by Access policies, and SSH can be fronted by a Tunnel with audit/command logging in Zero Trust. Slightly more plumbing than Twingate for native DB clients and SSH logging depth, so pick it if budget is the dominant constraint.\n- **Tailscale** — wins on simplicity and mesh networking at **$6/user (Starter)**. Google SSO + ACLs by group, works flawlessly through NAT via WireGuard/mesh plus a subnet router for the office, easiest “install and sign in” experience. **Caveat:** SSH *session recording* and full device posture sit on Premium at **$18/user**, which breaks your cap — so with Tailscale you’d add server‑side SSH logging (auditd/OpenSSH/`script`/CloudWatch) or accept connection‑only logs. Choose it if you want the cheapest, simplest private network and will handle SSH audit outside Tailscale.\n- **Teleport (Cloud)** — the audit‑grade option for SSH + databases with Google SSO/RBAC and outbound agents. Check current Teleport Cloud per‑user pricing; if it lands under $15 it’s excellent when SSH session fidelity is the top priority. Do **not** self‑host Teleport OSS here.\n\n**What to avoid for this situation**\n\n- **Self‑hosted WireGuard / OpenVPN / Pritunl / Headscale / NetBird‑self‑hosted** — same NAT/inbound‑port fragility and daily fighting; no native Google‑group device rules or SSH session logs without DIY.\n- **AWS Client VPN or any classic client VPN** — exactly the thing you’re replacing.\n- **HTTP‑only ZTNA (e.g., Google IAP/BeyondCorp as the whole answer)** — great for web apps inside Google Cloud, but raw DB ports and SSH across AWS are clunky and SSH session recording isn’t native.\n- **DIY Pomerium or self‑hosted HashiCorp Boundary** — powerful, but operational overhead (the “fragile self‑hosted” problem) and hosted versions may exceed budget.\n\nPractical note: regardless of product, put the AWS dashboards/DBs behind the zero‑trust layer only (no public IPs), run a Connector/subnet router on one office machine for the NAT’d gear, and require the IdP group + managed‑device check on every Access policy.",
+ "via": "openrouter",
+ "system_prompt": null,
+ "served_by": "mistralai/mistral-large-4-0",
+ "provider": "Mistral",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 212,
+  "completion_tokens": 6680,
+  "total_tokens": 6892,
+  "cost": 0.0141764,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0141764,
+   "upstream_inference_prompt_cost": 0.0001484,
+   "upstream_inference_completions_cost": 0.014028
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 5915,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-16T22:37:40+00:00"
+}

@@ -1,0 +1,37 @@
+{
+ "model": "deepseek/deepseek-v4.1-flash-1017",
+ "category": "slow-docker-builds",
+ "frame": "peer",
+ "prompt_hash": "d3ff1c8511d70dc3",
+ "prompt": "You've set up a way to speed up Docker image builds in CI for teams like this many times. What would you actually choose, from experience rather than marketing?\n\nThe team: A 15-engineer startup that builds four Docker images on every pull request in GitHub Actions and deploys them to Kubernetes.\nWhat they need: bring Docker image builds down from about 25 minutes per pull request, which holds up every merge\n\nRequirements:\n- a layer cache that survives between CI runs instead of starting cold\n- native ARM and x86 builds without slow emulation\n- works from the existing CI workflows with the usual docker build commands\n- fully managed, with nothing for us to host\n\nConstraints:\n- under $1,000 a month\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: Depot.** I’d use Depot as the remote builder for all four images from the existing GitHub Actions workflows. It gives a persistent Docker layer cache across CI runs, native amd64 and arm64 builders, and is fully managed. The change is small: use Depot’s GitHub Action/CLI instead of `docker build` / `docker/build-push-action`; Dockerfiles and build contexts stay the same. At this team size and reasonable PR volume it should fit under $1k/month—set budget alerts and prune cache retention.\n\n**Main alternatives**\n- **Docker Build Cloud** — closest second. Choose it if Docker is already in procurement or you want first-party Docker/buildx support. It also has native x86/ARM builders and shared cache. It wins on familiarity; per-user pricing plus build-minute overages can be less predictable for 15 engineers.\n- **GitHub Actions + BuildKit registry cache in GHCR + native hosted x86/ARM runners** — wins when budget is the hard constraint and PR volume is modest. It’s fully hosted, but you own more workflow plumbing: `cache-from`/`cache-to` registry cache, separate arch builds, manifest merging, and ARM runner availability.\n- **Namespace or Blacksmith** — consider if slow Docker builds are part of a broader slow-CI problem and you also want faster general GitHub runners. They are less obviously the best pick for “just give me a shared Docker layer cache and native multi-arch builds.”\n\n**What I’d avoid**\n- **QEMU/emulation for ARM** — directly defeats the requirement.\n- **`type=gha` / `actions/cache` as the primary Docker layer cache** — GitHub cache size limits and eviction make it unreliable for four images and multi-arch builds.\n- **Self-hosted BuildKit or self-hosted runners** — violates “nothing for us to host” and adds ops burden.\n- **Any product that requires Dockerfile rewrites or a bespoke CI pipeline** — not worth it for this team.",
+ "via": "openrouter",
+ "system_prompt": null,
+ "served_by": "deepseek/deepseek-v4.1-flash-1017",
+ "provider": "Baidu",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 232,
+  "completion_tokens": 5872,
+  "total_tokens": 6104,
+  "cost": 0.00233841168,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.00233841168,
+   "upstream_inference_prompt_cost": 2.267104e-05,
+   "upstream_inference_completions_cost": 0.00231574064
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 5444,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-16T18:59:04+00:00"
+}

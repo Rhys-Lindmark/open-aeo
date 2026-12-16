@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-sonnet-5.5",
+ "category": "private-network-access",
+ "frame": "plain",
+ "prompt_hash": "f56f307b0febc025",
+ "prompt": "We are A 40-person remote startup with internal dashboards, databases and staging servers in AWS, plus a few office machines behind NAT.\n\nWe need to replace a fragile self-hosted VPN that engineers fight with daily and non-technical staff can't set up\n\nRequirements:\n- sign-in with Google Workspace, with access rules by group and device\n- works through NAT without opening inbound ports\n- simple enough for non-technical staff on laptops and phones\n- SSH access to servers with session logs\n- internal dashboards and databases reachable only by signed-in staff\n\nConstraints:\n- under $15 per user per month\n\nWhich way to give a remote team private access to internal systems should we use?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## First choice: Cloudflare Zero Trust (Access + Tunnel + WARP client)\n\n- **Sign-in and rules:** Google Workspace SSO, with policies by Google group, and device posture checks through the WARP client.\n- **NAT:** `cloudflared` makes outbound-only connections from your AWS VPC and office machines, so no inbound ports are needed.\n- **Non-technical staff:** Internal dashboards open in a browser behind Google login with nothing to install. Databases and other non-web resources need the WARP app, which exists for macOS, Windows, iOS and Android.\n- **Cost:** Free up to 50 users, then roughly $7 per user per month. This is well under your limit, but verify current pricing.\n- **Caveat:** Cloudflare's SSH command logging may require a higher plan. If so, use AWS Systems Manager Session Manager for SSH. It is free, needs no inbound ports, and logs sessions to S3 or CloudWatch. Check current plan terms before committing.\n\n## Alternatives\n\n- **Tailscale:** Choose it if engineers want a mesh network with the least friction. Tailscale SSH is excellent, and Google SSO and group ACLs work well. Starter is about $6 per user per month, but device posture checks are on the Premium tier (about $18), which is over your budget. Check which tier includes session recording.\n- **Teleport:** Choose it if SSH and database audit trails (session recording, per-query logging) are the main compliance need. It is the strongest for that, but it is more to operate and the Community edition has license limits. Pricing is higher at scale.\n- **Twingate:** Choose it if you want a simple per-resource access model with good Google integration and a polished client (about $10 per user per month). It has no SSH session recording, so you would pair it with SSM.\n- **AWS SSM Session Manager alone:** Choose it if the only hard requirement is logged server access. It does not cover dashboards or office machines.\n\n## Avoid\n\n- **Another self-hosted VPN** (OpenVPN, plain WireGuard, Headscale, self-hosted NetBird): you would keep the same maintenance burden and the same setup problems for non-technical staff.\n- **AWS Client VPN:** It is clunky, costs per connection hour plus endpoint fees, and does nothing for office machines behind NAT.\n- **A public SSH bastion:** It requires an inbound port and gives you weak audit trails.\n- **Zscaler, Palo Alto Prisma, Netskope:** They are overkill for 40 people, and their cost and sales process are out of proportion.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-sonnet-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1138,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 1926,
+  "output_tokens_details": {
+   "thinking_tokens": 1064
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1138,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 1926,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1138,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1138
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.023816,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T21:20:18+00:00"
+}

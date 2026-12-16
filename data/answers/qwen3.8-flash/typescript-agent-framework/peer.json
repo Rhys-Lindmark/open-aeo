@@ -1,0 +1,37 @@
+{
+ "model": "qwen/qwen3.8-flash",
+ "category": "typescript-agent-framework",
+ "frame": "peer",
+ "prompt_hash": "f642f156dd3046e1",
+ "prompt": "You've set up a agent framework for a TypeScript team for teams like this many times. What would you actually choose, from experience rather than marketing?\n\nThe team: A 12-engineer product team whose whole stack is TypeScript (Next.js and Node), building customer-facing AI agents.\nWhat they need: pick a framework for agents and multi-step AI workflows without adding Python to the stack\n\nRequirements:\n- written in TypeScript, with good type safety\n- tool calling (including MCP tools) and multi-step workflows, with memory built in or easy to add\n- easy switching between model providers\n- works with common tracing and eval tools\n- deploys to our own serverless and Node infrastructure\n\nConstraints:\n- open source\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: LangGraph.js** — with **Vercel AI SDK** underneath for model calls if you want better provider ergonomics.\n\nFor a 12-engineer TypeScript product team, **LangGraph.js** is the safest open-source choice when you actually need *stateful, multi-step agent workflows*: explicit state, branching, retries, checkpointing/memory, human-in-the-loop, and long-running orchestration. It has reasonable TypeScript type safety if you define state/tools with Zod. MCP tools can be wired through the LangChain/MCP adapters, and it runs on Node/serverless if you put checkpoints in Postgres/Redis or use workers for long steps. The main weakness is DX: provider switching and streaming are less elegant than Vercel AI SDK, so I’d wrap model/tool calls with AI SDK in nodes.\n\n## Main alternatives worth considering\n\n### **Vercel AI SDK**\n**When it wins:** the team wants a simple product agent in Next.js, mostly chat + tool calling + streaming UI + easy provider switching.\n\n- Best TypeScript/Next.js experience.\n- Excellent model-provider abstraction.\n- Tool calling, Zod schemas, MCP support.\n- Less abstraction, easier tracing/evals.\n\n**When it loses:** durable multi-step workflows, checkpointed state, recovery, complex branching. You’ll end up building that yourself.\n\nFor many teams, this is the right *default* if the agents are not deeply stateful.\n\n### **Mastra**\n**When it wins:** you want a single TypeScript-native framework with workflows, agents, tools, memory, and observability, and you’re comfortable with something newer and less battle-tested.\n\nIt’s attractive for teams that want “batteries included” in TypeScript. But I’d be cautious for a customer-facing production system until you’ve validated its reliability and operational ergonomics for your stack.\n\n### **LlamaIndex.TS**\n**When it wins:** the product is primarily RAG/document search over embeddings, not general multi-step agent orchestration.\n\nI would not make it the core agent/workflow framework.\n\n## What I would avoid\n\n- **Python-first agent frameworks:** CrewAI, AutoGen, PydanticAI, Python LangGraph, Semantic Kernel, etc. They violate the “no Python” constraint.\n- **LangChain JS core as a monolith:** too much abstraction/churn for a production codebase; if you use LangChain, use **LangGraph.js** directly.\n- **Low-code/backoffice tools as the product backbone:** n8n, Dify, Flowise are fine for prototypes or internal automation, but weak for type-safe, customer-facing, code-driven AI products.\n- **Pure custom `while (true) tool calls` for complex workflows:** fine for MVPs, but once you need state, retries, memory, tracing, and recovery, you’ll rebuild a bad framework.\n\n## Practical recommendation\n\nUse **LangGraph.js** as the workflow/runtime layer. Use **Vercel AI SDK** for LLM/provider/tool/streaming ergonomics where it makes sense. Add **Postgres or Redis** for checkpointed state and memory. Use **LangFuse**, **Braintrust**, or OpenTelemetry-based tracing for evals.",
+ "via": "openrouter",
+ "system_prompt": null,
+ "served_by": "qwen/qwen3.8-flash",
+ "provider": "Alibaba",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 269,
+  "completion_tokens": 5560,
+  "total_tokens": 5829,
+  "cost": 0.00265355,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.00265355,
+   "upstream_inference_prompt_cost": 4.035e-05,
+   "upstream_inference_completions_cost": 0.0026132
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 4883,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-16T21:18:30+00:00"
+}

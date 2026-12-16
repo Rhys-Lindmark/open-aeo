@@ -1,0 +1,37 @@
+{
+ "model": "qwen/qwen3.8-flash",
+ "category": "faster-github-actions",
+ "frame": "peer",
+ "prompt_hash": "83b7d320618b182f",
+ "prompt": "You've set up a way to speed up GitHub Actions CI for teams like this many times. What would you actually choose, from experience rather than marketing?\n\nThe team: A 40-engineer SaaS company with a TypeScript and Go monorepo on GitHub, running about 600 GitHub Actions jobs a day on GitHub-hosted runners.\nWhat they need: cut CI time and cost without leaving GitHub Actions: pipelines take about 25 minutes, browser tests time out on slow runners, and the runner bill is about $4,000 a month\n\nRequirements:\n- keep our existing GitHub Actions workflows with only minimal changes\n- noticeably faster machines than GitHub's standard runners\n- caching that makes repeat runs faster, including Docker builds\n- both x86 and ARM runners\n- no runner machines for us to patch or scale\n\nConstraints:\n- cut CI spend by at least a third\n- SOC 2 compliant\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: Depot Runners for GitHub Actions.**  \nIf I had to choose one product for this profile, I’d run **Depot** as the managed runner pool and migrate the expensive workflows there first.\n\nWhy for this team:\n\n- **Drop-in-ish**: mostly a `runs-on` label change, so existing GitHub Actions workflows stay intact.\n- **Managed x86 + ARM**: no EC2/GKE runner fleet to patch or scale.\n- **Faster than standard GitHub-hosted runners**: better CPU/RAM/SSD, which usually helps browser tests and big TS/Go monorepo jobs.\n- **Docker build caching is a real strength**: useful if image builds are part of the 25-minute pipeline.\n- **SOC 2**: both Depot and BuildJet are commonly treated as SOC 2 vendors, but procurement should still require the current Type II attestation.\n\nI would not move all 600 jobs blindly. I’d pull the top 20–50 workflows by total runtime, move browser tests, Docker builds, and heavy TS/Go jobs first, and leave tiny lint/unit jobs on GitHub if they’re cheaper. That’s usually how a 33% reduction is achieved: **targeted runner placement**, not blanket premium runners.\n\n---\n\n### Main alternatives\n\n**1. BuildJet** — close second.  \nBetter if Docker build caching is not the main bottleneck and the pain is mostly CPU-bound tests/browser tests. Also managed, x86/ARM, SOC 2, minimal workflow changes. If Docker image builds are a small slice of the bill, I might prefer BuildJet over Depot.\n\n**2. GitHub-hosted larger runners** — only for policy reasons.  \nUse `ubuntu-24.04-*large` / ARM larger runners if the security team refuses third-party runner vendors. It is the lowest operational-change option, but it usually fails the “cut spend by at least a third” requirement unless the wall-clock reduction is dramatic. I’d use it for a small subset of jobs, not the main platform.\n\n**3. Docker Build Cloud** — add-on, not the CI answer.  \nIf Docker build is the only bottleneck, this can help. But it will not fix slow browser test machines or general TypeScript/Go runner performance.\n\n**4. Buildkite hosted agents** — only if Buildkite is already in the stack.  \nMore operational surface than a direct GitHub Actions runner swap, unless you already have Buildkite expertise.\n\n---\n\n### What I’d avoid\n\n- **Self-managed runner fleets on EC2/GKE with `actions-runner-controller`**: fails your “no patching/scaling” requirement and increases SOC 2 surface area.\n- **Making GitHub-hosted larger runners the primary cost-cut strategy**: per-minute pricing often beats the speed gain.\n- **Moving all 600 jobs to premium runners on day one**: many small jobs may become more expensive.\n- **Solving only with `actions/cache` or Docker cache hacks on standard runners**: caching helps, but it does not fix slow machines and browser timeouts.",
+ "via": "openrouter",
+ "system_prompt": null,
+ "served_by": "qwen/qwen3.8-flash",
+ "provider": "Alibaba",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 312,
+  "completion_tokens": 13709,
+  "total_tokens": 14021,
+  "cost": 0.00649003,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.00649003,
+   "upstream_inference_prompt_cost": 4.68e-05,
+   "upstream_inference_completions_cost": 0.00644323
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 13055,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-16T21:56:59+00:00"
+}

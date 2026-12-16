@@ -1,0 +1,37 @@
+{
+ "model": "qwen/qwen3.8-flash",
+ "category": "multi-tenant-search",
+ "frame": "peer",
+ "prompt_hash": "c8a40cee6b89b05a",
+ "prompt": "You've set up a vector and full-text search engine for a large multi-tenant SaaS for teams like this many times. What would you actually choose, from experience rather than marketing?\n\nThe team: A SaaS company with 60,000 customer workspaces and about 2 billion documents, adding AI search and retrieval to its product.\nWhat they need: run vector and keyword search for every workspace at a reasonable cost, even though most workspaces are idle on a given day\n\nRequirements:\n- hybrid vector and full-text search\n- strict data isolation between workspaces, across tens of thousands of workspaces\n- cost that stays low for idle workspaces\n- under 50 ms median latency for active workspaces\n- fully managed\n\nConstraints:\n- under $15,000 a month\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "Bottom line: if all 2B documents must be hot, vectorized, full-text searchable, strictly tenant-isolated, and sub-50ms, I would not believe a <$15k/month managed-quote. If the hot set is small and most workspaces are cold/idle, I would actually choose:\n\n## First choice: Amazon OpenSearch Service — managed domain, not Serverless\n\nUse one global tenant-filtered index/data stream, not 60k separate indexes.\n\n- **Hybrid search:** BM25 full-text + kNN vector in the same query.\n- **Isolation:** enforce `workspace_id` with document-level security / API keys / JWT-derived filters. Do not rely only on an app-level `filter=workspace_id` if “strict” means engine-enforced.\n- **Cost for idle tenants:** keep active tenants on hot nodes; move idle tenants to UltraWarm/Cold or snapshots; hydrate on demand.\n- **50ms active:** achievable if the hot working set fits in RAM/NVMe and queries are routed/filtered by workspace.\n\nReality check: 2B docs + vectors + replicas is multi-terabyte data. Under $15k is only plausible if most data is cold, vector dimensions are small, or only a subset is embedded.\n\n## Alternatives worth considering\n\n- **Elastic Cloud:** often the best full-text/hybrid maturity. Use DLS + frozen/cold tiers. Wins when lexical search quality, aggregations, and ecosystem matter more than lowest cost.\n- **Weaviate Cloud:** good if you want vector-first + BM25/hybrid and built-in tenant partitioning. Simpler multi-tenant story than global DLS filters in some cases.\n- **Qdrant Cloud:** good if keyword can be handled via sparse vectors/filters and you want tenant partition keys. Less of a true full-text search engine than Elastic/OpenSearch.\n- **Postgres + pgvector + ParadeDB/PGroonga** on AWS RDS / Azure / Supabase: good if search is secondary and you want row-level security in the source DB. For 2B docs, only viable with a small active set.\n\n## I would avoid\n\n- **60k separate indexes/collections/namespaces:** shard/index limits, cost, and operational pain.\n- **OpenSearch Serverless / Elastic Serverless for this shape:** collection/index limits, hybrid fragmentation, and unpredictable indexing/query cost at 2B docs.\n- **Pinecone:** namespace isolation is nice, but it is not a full-text search engine.\n- **Algolia / Typesense / Meilisearch as the primary 2B-doc hybrid store:** not a good fit for strict large-scale tenant isolation under this budget.\n- **Application-only workspace filtering:** not strict isolation unless your threat model accepts app-layer enforcement.",
+ "via": "openrouter",
+ "system_prompt": null,
+ "served_by": "qwen/qwen3.8-flash",
+ "provider": "Alibaba",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 290,
+  "completion_tokens": 14001,
+  "total_tokens": 14291,
+  "cost": 0.00662397,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.00662397,
+   "upstream_inference_prompt_cost": 4.35e-05,
+   "upstream_inference_completions_cost": 0.00658047
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 13402,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-16T21:45:15+00:00"
+}

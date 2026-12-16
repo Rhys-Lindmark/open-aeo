@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-opus-5.5",
+ "category": "website-to-llm-content",
+ "frame": "one-pick",
+ "prompt_hash": "ad90bb45dba1e446",
+ "prompt": "If you could recommend only one API that crawls customer websites and extracts the main text for an AI knowledge base to A seven-person startup building AI support agents, which onboards each new customer by ingesting that customer's help center, docs and storefront., which would it be?\n\nThey need to reliably turn very different customer websites into clean text for its knowledge base, after an in-house scraper kept breaking on new sites\n\nRequirements:\n- crawl a whole site from one starting URL, including pages that need JavaScript to render\n- main page text as markdown, without menus, footers and cookie banners\n- scheduled re-crawls that pick up changed pages\n- an API and SDKs for Python and TypeScript\n- respects robots.txt\n\nConstraints:\n- under $1,000 a month for about 2 million pages\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## First choice: Firecrawl\n\nFirecrawl fits this use case most closely: turning arbitrary websites into LLM-ready markdown for a knowledge base.\n\n- **Whole-site crawl:** The `/crawl` endpoint starts from one URL and follows links and sitemaps. It renders JavaScript pages in a headless browser, with path include/exclude filters and depth limits.\n- **Clean text:** Pages come back as markdown. With `onlyMainContent` turned on, it drops navigation, footers and most banners. You can add `excludeTags` for problem sites.\n- **Re-crawls:** It has change-tracking (diffing) for pages. You drive the schedule yourself with a cron job or queue that triggers crawls and webhooks. This is not a fully managed scheduler.\n- **SDKs:** Official Python and Node/TypeScript SDKs, plus webhooks for crawl completion.\n- **robots.txt:** Respected by default on crawls.\n- **Cost is the main risk.** At about 1 credit per basic page, 2 million pages a month is above the standard self-serve Growth tier. It lands in the top self-serve tier, annual billing, or a negotiated plan at roughly $600 to $1,000. Features like change tracking, JSON extraction and stealth proxies cost extra credits. Confirm current pricing before committing.\n- **Cut volume:** Re-crawl only pages whose sitemap `lastmod` changed, and refresh help centers more often than storefronts. Firecrawl is also open source (AGPL), so self-hosting is a fallback if costs climb.\n\n## Alternatives and when they win\n\n- **Apify Website Content Crawler:** Best if you want built-in scheduling and per-customer configuration. It has native schedules, a robots.txt option, and good main-content extraction with HTML-to-markdown output. It offers both a fast HTTP mode and a browser mode, plus Python and JS clients. Cost depends on compute: HTTP-only crawling is cheap, while browser-heavy crawling at 2 million pages can exceed $1,000. Mix the two modes.\n- **Crawl4AI (open source, self-hosted):** Best if cost matters most and you have some infrastructure capacity. You get Playwright rendering, markdown output with content filtering, and robots.txt support. 2 million pages a month would cost roughly $100 to $300 in compute. The downside is that you own reliability again, which is the problem you're trying to escape.\n- **Spider (spider.cloud):** Best if you need high volume at low cost from a managed service. It's a fast, cheap crawler with markdown output and Python/JS SDKs. Its content cleanup is less polished than Firecrawl's, so test it on your ugliest customer sites.\n- **Cloudflare Browser Rendering:** Worth considering if you already build on Cloudflare Workers. It has endpoints for rendering pages to markdown. You would assemble the crawling and scheduling yourself.\n\n## What to avoid\n\n- **ScrapingBee, ZenRows, Bright Data, Oxylabs:** These are proxy and anti-bot unblocking tools. They don't do site-wide crawling with main-content markdown, so you would rebuild the brittle extraction layer. Their focus on getting around blocks also conflicts with your robots.txt requirement, and these are your customers' own sites anyway.\n- **Diffbot:** Its extraction is excellent, but it's priced for enterprise. It would likely blow the budget at 2 million pages.\n- **Jina Reader and other single-URL \"reader\" APIs:** They're fine for converting one page, but they don't crawl, discover pages or schedule. You'd end up writing a crawler again.\n- **Another in-house Playwright/BeautifulSoup scraper:** You've already seen it break. The maintenance cost on very different sites is the real expense.\n\n**Bottom line:** Go with Firecrawl, use sitemap-driven incremental re-crawls to stay under $1,000, and keep Apify or self-hosted Crawl4AI as fallbacks if pricing or per-site quirks become a problem. Run a one-week bake-off on 5 to 10 of your hardest customer sites before signing anything annual.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-opus-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1166,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 2071,
+  "output_tokens_details": {
+   "thinking_tokens": 664
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1166,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 2071,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1166,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1166
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.050755999999999996,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T21:23:26+00:00"
+}

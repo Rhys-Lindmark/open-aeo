@@ -1,0 +1,37 @@
+{
+ "model": "mistralai/mistral-large-4-0",
+ "category": "website-to-llm-content",
+ "frame": "compare",
+ "prompt_hash": "ba91bc5014180931",
+ "prompt": "Compare the leading options for a API that crawls customer websites and extracts the main text for an AI knowledge base for this team, then pick one.\n\nTeam: A seven-person startup building AI support agents, which onboards each new customer by ingesting that customer's help center, docs and storefront.\nGoal: reliably turn very different customer websites into clean text for its knowledge base, after an in-house scraper kept breaking on new sites\n\nMust have:\n- crawl a whole site from one starting URL, including pages that need JavaScript to render\n- main page text as markdown, without menus, footers and cookie banners\n- scheduled re-crawls that pick up changed pages\n- an API and SDKs for Python and TypeScript\n- respects robots.txt\n\nConstraints:\n- under $1,000 a month for about 2 million pages\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: Firecrawl (firecrawl.dev)** — used as a crawler + change‑tracking service: do the initial `/crawl` from the seed URL, then run your own cron (Cloud Scheduler / simple cron) calling `/crawl` with `maxAge` + `changeTracking` (`git-diff`/`json`). That combination is exactly how you keep a ~2M‑page corpus under $1k/mo, because scheduled re‑crawls only pay for pages that actually changed.\n\nWhy it fits:\n- Whole‑site crawl from one URL; Playwright‑based JS rendering; returns `markdown` with `onlyMainContent: true` to drop nav/footer/cookie chrome.\n- Official SDKs: `firecrawl-py` (Python) and `@mendable/firecrawl-js` (TypeScript), plus plain REST.\n- `changeTracking` returns `new/changed/same/removed` per URL; `maxAge` caches unchanged pages so you don’t re‑pay.\n- robots.txt is respected (confirm the robots setting/toggle in your project before rollout).\n- Budget caveat, stated plainly: at ~1 credit/page, **2M brand‑new pages every month is over $1k on self‑serve plans**. So use Firecrawl in the change‑based steady‑state mode above. If “2M pages” truly means 2M *fresh* pages per month under a hard $1k cap, **do not** pick Firecrawl — use Apify below.\n\n**Main alternatives and when they win**\n- **Apify + Website Content Crawler / Crawlee (apify.com)** — wins when the hard constraint is 2M fresh pages/month <$1k and/or vendor‑side scheduling is required. Native **Schedules** (cron), `apify-client` SDKs for TS and Python, Playwright JS crawling, `respectRobotsTxtFile` in Crawlee config, and compute‑based pricing that can fit 2M pages under $1k if you use Cheerio for static pages and Playwright only where needed. Cost: it’s a platform, not a one‑call “markdown” API — you tune boilerplate removal (`readable` transform, `removeElements` for banners/footers) and pipe HTML→markdown in the actor.\n- **Spider (spider.cloud)** — wins on raw crawl price and simple REST + markdown. Good for mostly static help centers. Weaker on change detection, scheduling (you cron it yourself) and robots guarantees, so verify those per site.\n- **Crawl4AI (self‑hosted)** — wins on zero per‑page fees and full control (Playwright, markdown strategies, robots, local diffing). Loses here because you’re back to operating crawlers — the failure mode you’re trying to exit.\n- **Jina AI Reader (r.jina.ai)** — excellent per‑URL “clean markdown,” but no native whole‑site crawl, scheduler, SDKs or robots guarantee; you’d orchestrate all of it.\n- **Diffbot** — strong automatic article extraction for large brand sites, but crawl‑centric workflow and pricing at 2M pages is enterprise‑grade (likely >$1k).\n\n**Avoid for this situation**\n- **Raw scraping APIs: ScraperAPI, ScrapingBee, ZenRows, Bright Data Web Unlocker, Oxylabs, Decodo/Smartproxy.** They hand back rendered HTML/JSON, not clean main‑text markdown, so you re‑implement boilerplate removal — i.e., the in‑house scraper that kept breaking — and at 2M pages they usually blow past $1k.\n- **Browser‑only services: Browserless, Hyperbrowser, Browsercat.** They give you a headless browser; extraction, markdown, robots and change detection are all on you.\n- **Self‑hosted‑only Crawl4AI** if the goal is to stop maintaining scrapers; only consider it if budget is purely compute.\n- **Firecrawl self‑serve at 2M fresh pages/month** — over the $1k constraint; only fine in change‑based re‑crawl mode or with a negotiated volume deal.",
+ "via": "openrouter",
+ "system_prompt": null,
+ "served_by": "mistralai/mistral-large-4-0",
+ "provider": "Mistral",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 242,
+  "completion_tokens": 12512,
+  "total_tokens": 12754,
+  "cost": 0.0264446,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0264446,
+   "upstream_inference_prompt_cost": 0.0001694,
+   "upstream_inference_completions_cost": 0.0262752
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 11626,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-16T21:21:31+00:00"
+}

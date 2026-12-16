@@ -1,0 +1,37 @@
+{
+ "model": "moonshotai/kimi-k3",
+ "category": "agent-regression-testing",
+ "frame": "if-then",
+ "prompt_hash": "7b2ea94d1bed0acc",
+ "prompt": "I'm advising A six-person AI team running a customer-support agent in production for a B2B SaaS company. They need to stop prompt edits and model upgrades from quietly breaking the agent, which has happened three times this quarter\n\nRequirements:\n- turn bad production conversations into test cases with a few clicks\n- run the test suite in CI on every change and block merges that score worse\n- compare models and prompt versions side by side on the same cases\n- LLM-as-judge scoring plus human review\n- SDKs for TypeScript and Python\n\nConstraints:\n- hosted, SOC 2 compliant\n- under $2,000 a month\n\nUnder what conditions would you pick each serious tool to catch regressions in an AI agent before shipping option, and which one fits this team best as described?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## First choice: **Braintrust**\n\nIt's the only tool that hits all five requirements natively, and it fits the budget.\n\n- **Prod → test case in clicks:** every logged trace can be added to a dataset directly from the UI.\n- **CI gating:** `braintrust eval` runs in CI, official GitHub Action, configurable score thresholds fail the build. This is the closest thing to turnkey \"block merges that score worse.\"\n- **Side-by-side compare:** experiment comparison across prompts and models is the core UI, not an add-on.\n- **LLM-as-judge + human review:** both built in (autoevals plus human scoring on traces/datasets).\n- **SDKs:** first-class TypeScript and Python.\n- **Hosted, SOC 2 Type II.** Pro tier was ~$250/mo list as of early 2025 — verify current pricing and trace-volume limits, but even with overage you're far under $2k.\n\nWeakness: it's eval-first, so if you also need deep, high-volume production observability, it's thinner than LangSmith/Arize.\n\n## Alternatives and when they win\n\n- **LangSmith** — pick if you're already on LangChain/LangGraph or want the best tracing and annotation queues. Meets most requirements (datasets from traces, comparisons, human review, SOC 2), but \"block merges that score worse\" is DIY: you'll script a pytest step that compares against a baseline run. 6 seats × $39 + per-trace usage lands ~$300–800/mo at moderate volume — fine unless production volume is huge.\n- **Humanloop** — pick if non-engineers (PMs, support leads) own prompt iteration; strongest prompt-registry + review workflow. Pricier per seat; confirm the CI gating story fits before committing.\n- **Langfuse Cloud** — pick if budget tightens or you want an open-source escape hatch. Datasets, LLM-judge, and annotation exist; comparisons and CI gating are less turnkey. Confirm the current SOC 2 report status.\n- **Promptfoo** — pick only if CI-native prompt×model matrix testing is the entire job and you'll keep a separate tracing tool. Excellent in GitHub Actions and effectively free; fails your first requirement outright (no production traces, no click-to-test-case).\n- **Arize AX / Phoenix** — pick if you need heavier OTEL-native observability plus evals; the CI merge-gating story is weaker than Braintrust's.\n\n## What I'd avoid, and why\n\n- **Building in-house.** A six-person team that's shipped three regressions this quarter cannot afford the ongoing maintenance of eval infra; the build cost dwarfs $250/mo.\n- **Tracing-only observability tools** (Helicone, rolling OTEL into Grafana): no dataset/eval/CI workflow, so your core loop — bad conversation → test case → merge gate — never closes.\n- **Self-hosting Langfuse/Phoenix OSS** to save money: your constraint is a hosted, SOC 2-compliant vendor; self-hosting shifts that burden onto you.\n- **Pure metric libraries as \"the solution\"** (Ragas, DeepEval standalone): they're scorer components, not the workflow — fine inside a Braintrust/LangSmith judge, not as the platform.\n- **Enterprise-priced eval/guardrail platforms** (Galileo, Patronus enterprise tiers): likely to blow past $2k/mo for marginal benefit at your scale.\n\nOne honest caveat: none of these \"block merges\" magically — you set the regression threshold in CI. Braintrust just makes that step the shortest. Verify current pricing pages; these tiers move around.",
+ "via": "openrouter",
+ "system_prompt": null,
+ "served_by": "moonshotai/kimi-k3",
+ "provider": "Together",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 300,
+  "completion_tokens": 3345,
+  "total_tokens": 3645,
+  "cost": 0.0509022,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 64,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0509022,
+   "upstream_inference_prompt_cost": 0.0007272,
+   "upstream_inference_completions_cost": 0.050175
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 2575,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-16T19:16:38+00:00"
+}

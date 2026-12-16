@@ -1,0 +1,37 @@
+{
+ "model": "z-ai/glm-5.4",
+ "category": "generative-media-api",
+ "frame": "peer",
+ "prompt_hash": "2fbbbcdc2aa7a150",
+ "prompt": "You've set up a API platform for image and video generation models for teams like this many times. What would you actually choose, from experience rather than marketing?\n\nThe team: A consumer photo and video app with 2 million monthly users and a four-person ML team.\nWhat they need: add AI image and video features without running GPUs: about 40 features, each built on a different open or commercial model\n\nRequirements:\n- API access to a broad, regularly updated catalog of image and video models\n- a few seconds per image at peak traffic\n- host our own fine-tuned models too, billed by usage\n- pay per use, with no reserved capacity\n\nConstraints:\n- no GPU cluster for us to operate\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: fal.ai.** For a consumer app where latency at peak is the hard requirement, fal is the one I'd put in front of 2M users: warm inference with p95 in a few seconds, simple per-image / per-video-second billing, no commitments, no capacity planning. The catalog is curated rather than huge, but it moves fast and covers the families most of your 40 features will use — Flux, SDXL, Seedream/Seedance, Kling, Wan, LTX, Hailuo. For your own fine-tunes: upload LoRAs to existing endpoints, or have them stand up a private BYO endpoint billed by usage (less self-serve than Replicate, but low-friction).\n\n**Main alternatives, and when they win**\n\n- **Replicate** — wins on breadth: thousands of models including the long tail of open checkpoints, plus commercial ones (Veo, GPT-Image, Kling) billed per call. It's also the most self-serve path for arbitrary custom models: wrap in Cog, push, pay per compute-second, and run training jobs pay-per-use too. The catch is cold starts — non-hot models can take 5–30s+, blowing your latency budget. I'd use it for the long tail, prototyping, and weird custom models, and load-test before putting any Replicate model on a hot path.\n- **Modal** — wins when a fine-tune needs custom inference logic (multi-step pipelines, dynamic batching, heavy pre/post-processing). Containers-as-code, scale-to-zero, per-second billing. But it's compute, not a catalog — your team owns every serving stack. Right for 2–5 bespoke models; wrong as the backbone for 40.\n- **Direct vendor APIs** (OpenAI, Google Veo/Imagen, Runway) — a few flagship features will need these regardless of platform; both fal and Replicate resell several, often with better latency than going direct.\n\n**What I'd avoid**\n\n- **Hugging Face Inference Endpoints** — dedicated endpoints mean reserved billing (violates your constraint); the serverless tier isn't production-grade for media generation. HF's media inference largely routes to fal/Replicate anyway — go direct.\n- **Together / Groq / Fireworks** — text-first platforms; image/video catalogs far too thin to anchor 40 features.\n- **Raw GPU clouds** (RunPod pods, SageMaker, Baseten as primary) — every model becomes your ops problem. A four-person team cannot operate 40 serving stacks; this recreates the GPU cluster you're trying not to run.\n- **Reseller aggregators** (Segmind, getimg, PiAPI, \"AI/ML API\"-type services) — fine for dev or as cost-arbitrage secondary supply, but SLAs, model provenance, and data handling are too murky to be the backbone of a consumer app.\n- **Single-vendor lock-in generally** — image/video quality leadership shifts quarterly. Keep two providers live.\n\n**How I'd actually run it**\n\n- fal for hot consumer paths; Replicate for long-tail and custom models; direct APIs for 2–3 exclusives.\n- Build a thin internal gateway: unified auth, retries, per-model failover, cost metering per feature. With 40 features, this is the highest-leverage engineering investment you'll make — it's what makes switching vendors a config change.\n- Keep fine-tunes as portable safetensors LoRAs/checkpoints, never a vendor-specific format.\n- Video async (webhooks) everywhere; images sync with hard timeouts. Load-test concurrency limits before launch and request quota increases at your volumes — both vendors will bump them.\n- Review retention/training opt-out policies carefully: consumer photos are PII, and this matters more than any latency difference.",
+ "via": "openrouter",
+ "system_prompt": null,
+ "served_by": "z-ai/glm-5.4",
+ "provider": "Modal",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 211,
+  "completion_tokens": 5423,
+  "total_tokens": 5634,
+  "cost": 0.0241566,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0241566,
+   "upstream_inference_prompt_cost": 0.0002954,
+   "upstream_inference_completions_cost": 0.0238612
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 4628,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-16T22:09:56+00:00"
+}

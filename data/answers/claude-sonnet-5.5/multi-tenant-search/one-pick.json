@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-sonnet-5.5",
+ "category": "multi-tenant-search",
+ "frame": "one-pick",
+ "prompt_hash": "65b454378e0c0a27",
+ "prompt": "If you could recommend only one vector and full-text search engine for a large multi-tenant SaaS to A SaaS company with 60,000 customer workspaces and about 2 billion documents, adding AI search and retrieval to its product., which would it be?\n\nThey need to run vector and keyword search for every workspace at a reasonable cost, even though most workspaces are idle on a given day\n\nRequirements:\n- hybrid vector and full-text search\n- strict data isolation between workspaces, across tens of thousands of workspaces\n- cost that stays low for idle workspaces\n- under 50 ms median latency for active workspaces\n- fully managed\n\nConstraints:\n- under $15,000 a month\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: turbopuffer.**\n\n- It stores data on object storage with an SSD/RAM cache, so idle workspaces cost roughly storage prices.\n- Each workspace is its own namespace, which suits 60k tenants and gives hard logical isolation by namespace, with no shared index and no filter-based isolation.\n- It has native BM25 full-text and ANN vector search, and the multi-query API lets you run both in one request and fuse the results with RRF.\n- Warm namespaces typically answer in tens of ms, so under 50 ms median is plausible for active workspaces.\n- A rough sizing: 2B docs at about 768 dims is several TB, which is a few thousand dollars a month in storage plus query and write charges. Chunking, dimensions, and quantization can swing this a lot.\n\n**Caveats to test in a pilot:**\n- Hybrid fusion is on you, because there is no single hybrid score.\n- A cold namespace's first query takes hundreds of ms. Warm-up or caching for workspaces that are about to go active helps.\n- Isolation is logical. If you need dedicated or physical isolation, ask about BYOC or single-tenant options.\n- Check current pricing against your actual chunk count before committing.\n\n**Alternatives and when they win:**\n- **Weaviate Cloud:** it has native hybrid search and first-class multi-tenancy, with hot, warm, and cold tenant states. It wins if you want built-in hybrid fusion and richer features, and can accept a higher bill. Check whether 2B docs fits your budget.\n- **Vespa Cloud:** it has the strongest hybrid and ranking control, and its streaming search mode is very cheap for per-tenant data. It wins if relevance quality matters most and you have the engineering capacity for the learning curve.\n- **Pinecone Serverless:** it has namespaces, low operational burden, and sparse-dense hybrid. It wins if you want the simplest operations and your keyword needs are modest. Its full-text capability is weaker, and costs at this scale need checking.\n\n**Avoid:**\n- **Elasticsearch / OpenSearch (including the serverless variants):** index-per-tenant at 60k tenants strains cluster state. A shared index with filters weakens isolation. Always-on HNSW memory for 2B docs, plus serverless minimums, makes the budget hard to hit and idle tenants expensive.\n- **pgvector (Aurora/RDS):** 2B docs with 50 ms latency and tenant isolation is not realistic at this budget, and the operations burden is high.\n- **Qdrant with a shared collection and payload filtering:** it is cheap, but isolation is only a filter. A collection per tenant at 60k does not scale well.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-sonnet-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1136,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 1943,
+  "output_tokens_details": {
+   "thinking_tokens": 1038
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1136,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 1943,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1136,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1136
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.023978,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T21:11:06+00:00"
+}

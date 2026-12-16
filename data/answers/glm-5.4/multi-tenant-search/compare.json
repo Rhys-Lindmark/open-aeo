@@ -1,0 +1,37 @@
+{
+ "model": "z-ai/glm-5.4",
+ "category": "multi-tenant-search",
+ "frame": "compare",
+ "prompt_hash": "a483e6ed198b8e4e",
+ "prompt": "Compare the leading options for a vector and full-text search engine for a large multi-tenant SaaS for this team, then pick one.\n\nTeam: A SaaS company with 60,000 customer workspaces and about 2 billion documents, adding AI search and retrieval to its product.\nGoal: run vector and keyword search for every workspace at a reasonable cost, even though most workspaces are idle on a given day\n\nMust have:\n- hybrid vector and full-text search\n- strict data isolation between workspaces, across tens of thousands of workspaces\n- cost that stays low for idle workspaces\n- under 50 ms median latency for active workspaces\n- fully managed\n\nConstraints:\n- under $15,000 a month\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## First choice: TurboPuffer\n\nFor this exact profile — 60k tenants, ~2B docs, mostly idle, tight budget — **TurboPuffer** is the best fit:\n\n- **Hybrid search**: native vector + full-text/keyword search in one query, with tunable weighting and metadata filters.\n- **Tenant isolation**: it's explicitly designed for a namespace-per-tenant model. Each workspace gets its own namespace (~33k docs on average here), and queries are scoped to a namespace at the API level — a harder isolation boundary than a `tenant_id` filter on a shared index.\n- **Idle economics**: indexes live on object storage; active namespaces get cached in memory. Idle workspaces cost roughly storage only, so the bill tracks actual usage, not provisioned capacity.\n- **Cost**: a multi-TB corpus at 2B docs typically lands in the low thousands per month at moderate query volume — comfortably under $15k. Run their pricing calculator with your real doc sizes and QPS.\n- **Fully managed**, serverless, no capacity planning.\n\n**Caveats to validate in a PoC**: it's a younger vendor, and while p50 latency is typically tens of milliseconds for in-region queries on warm namespaces, you should prove the <50 ms median on your data before committing. Keep compute and your app in the same region.\n\n## Alternatives worth considering, and when they win\n\n- **Zilliz Cloud (managed Milvus)** — wins if you want a more established vendor with similar pay-per-use economics. Partition-key multitenancy per workspace, native BM25 + vector hybrid (Milvus 2.5+), DiskANN keeps storage costs low. Benchmark hybrid text quality and per-query cost.\n- **Vespa Cloud** — wins if search quality is a core product differentiator. Best-in-class hybrid ranking (true BM25 fused with ANN) and disk-backed scaling to billions of docs. Steep learning curve; price it carefully as the bill can push past $15k at this scale.\n- **Weaviate Cloud** — wins if you value first-class multi-tenancy with tenant offloading (idle tenants' data offloaded to disk — exactly your usage pattern). Validate cost at 2B objects with quantization enabled.\n- **Qdrant Cloud** — wins on latency predictability and developer experience, but at 2B vectors a dedicated cluster (even with aggressive quantization + mmap) tends to overshoot $15k. Tenant isolation is filter-based, which is only \"strict\" if your app never drops the filter. Better fit at ~1/10th this scale.\n- **Elasticsearch (Elastic Cloud Serverless)** — wins if you already have deep Elastic expertise or need its text analytics. But at 2B docs with vectors, serverless pricing very likely exceeds budget, and index-per-tenant is impossible at 60k tenants, leaving document-level security on shared indices — operationally risky.\n\n## What I'd avoid here, and why\n\n- **Algolia, Typesense, Meilisearch** — per-record or in-RAM pricing models. At 2B records these cost hundreds of thousands per month or simply aren't supported. Excellent products at 1–100M records; wrong at this scale.\n- **Pinecone** — strong for vectors, but keyword search is sparse-vector emulation rather than a real inverted index, namespace limits are in the thousands per index (below your 60k, pushing you to metadata filters), and read-unit pricing at 2B-scale filtered scans is unpredictable.\n- **OpenSearch Serverless** — minimum OCU floor (~$700/mo even fully idle), well-documented latency variance that puts a 50 ms median at risk, and collection limits plus document-level security become painful at 60k tenants.\n- **Azure AI Search** — good hybrid search, but 2B docs requires a large partitioned deployment with replicas; the monthly bill typically lands well above $15k, and tenant isolation is filter-based.\n- **Rockset** — no longer available to new customers (acquired by OpenAI in 2024).\n- **DIY Postgres (pgvector + FTS/pg_search)** — not a managed search engine at 2B rows; index maintenance and tuning become your team's problem. Fine below ~50M rows.\n- **Self-hosted anything** (Elasticsearch, Milvus, etc.) — violates your fully-managed requirement.\n\n**Bottom line**: run a two-week TurboPuffer PoC on a sample of ~50 workspaces to verify median latency and hybrid relevance; if latency misses, fall back to Zilliz Cloud serverless.",
+ "via": "openrouter",
+ "system_prompt": null,
+ "served_by": "z-ai/glm-5.4",
+ "provider": "Modal",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 214,
+  "completion_tokens": 10422,
+  "total_tokens": 10636,
+  "cost": 0.0461564,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0461564,
+   "upstream_inference_prompt_cost": 0.0002996,
+   "upstream_inference_completions_cost": 0.0458568
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 9452,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-16T21:17:21+00:00"
+}

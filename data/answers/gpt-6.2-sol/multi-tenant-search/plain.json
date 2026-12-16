@@ -1,0 +1,23 @@
+{
+ "model": "openai/gpt-6.2-sol",
+ "category": "multi-tenant-search",
+ "frame": "plain",
+ "prompt_hash": "53449a790c730c24",
+ "prompt": "We are A SaaS company with 60,000 customer workspaces and about 2 billion documents, adding AI search and retrieval to its product.\n\nWe need to run vector and keyword search for every workspace at a reasonable cost, even though most workspaces are idle on a given day\n\nRequirements:\n- hybrid vector and full-text search\n- strict data isolation between workspaces, across tens of thousands of workspaces\n- cost that stays low for idle workspaces\n- under 50 ms median latency for active workspaces\n- fully managed\n\nConstraints:\n- under $15,000 a month\n\nWhich vector and full-text search engine for a large multi-tenant SaaS should we use?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: turbopuffer**, provided a production-shaped benchmark confirms the $15,000/month budget and sub-50 ms median latency. Use one namespace per workspace. Its object-storage-backed architecture lets idle workspaces avoid paying for dedicated serving capacity, and it supports both vector and full-text search.\n\nTwo things to validate before committing:\n\n- **Cost and latency:** Price the actual number of indexed chunks—not just the 2 billion source documents—including vector dimensions, text, updates, and query volume. Benchmark the full hybrid query on active workspaces, including first queries after idle periods; warm-cache vector-only numbers won’t answer your question.\n- **Isolation:** A namespace is a data boundary, not necessarily an authorization boundary. Resolve the namespace server-side from the authenticated workspace, and verify that the vendor’s access controls meet your isolation requirements. If you require separate infrastructure or encryption keys per workspace, don’t assume namespaces qualify.\n\n**Alternatives worth considering**\n- **Elastic Cloud Serverless** if lexical relevance, analyzers, and search tooling matter most. Benchmark a shared-index design with enforced tenant controls; don’t assume an index per workspace will be economical.\n- **Pinecone Serverless** if vector retrieval is primary. Its namespace model is a natural fit; choose it only if its full-text capabilities in your chosen plan meet your lexical requirements and the full workload prices out better.\n\n**Avoid** dedicated indexes or clusters with reserved capacity per workspace: idle tenants would drive the bill. Also avoid a shared index where a caller-supplied tenant filter is the only isolation control.",
+ "via": "codex",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "gpt-6.2-sol",
+ "provider": "OpenAI (ChatGPT subscription via Codex CLI)",
+ "finish_reason": "stop",
+ "usage": {
+  "input_tokens": 677,
+  "cached_input_tokens": 0,
+  "cache_write_input_tokens": 0,
+  "output_tokens": 357,
+  "reasoning_output_tokens": 33,
+  "cost": 0.0,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T21:14:45+00:00"
+}

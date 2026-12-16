@@ -1,0 +1,37 @@
+{
+ "model": "mistralai/mistral-large-4-0",
+ "category": "generative-media-api",
+ "frame": "peer",
+ "prompt_hash": "2fbbbcdc2aa7a150",
+ "prompt": "You've set up a API platform for image and video generation models for teams like this many times. What would you actually choose, from experience rather than marketing?\n\nThe team: A consumer photo and video app with 2 million monthly users and a four-person ML team.\nWhat they need: add AI image and video features without running GPUs: about 40 features, each built on a different open or commercial model\n\nRequirements:\n- API access to a broad, regularly updated catalog of image and video models\n- a few seconds per image at peak traffic\n- host our own fine-tuned models too, billed by usage\n- pay per use, with no reserved capacity\n\nConstraints:\n- no GPU cluster for us to operate\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "Short answer: no single product meets all of this well, so I’d run **hub-and-spoke**, not one vendor.\n\n**First choice: Fal.ai as the hub.** It has the broadest, freshest image + video catalog behind one API/queue, new open models land there fast, it supports Flux fine-tunes and custom model hosting, bills by usage, and needs no GPU ops. For 40 features on 40 different models this is the closest to “one integration for the long tail.” Caveat: at 2M MAU peak, don’t put your most latency-critical image endpoints only behind a cold queue; keep a warm low-latency path for those.\n\n**Latency-critical backstop: Fireworks AI serverless.** For the few image features where “a few seconds at peak” is hard, Fireworks is usually the most predictable scale-to-zero, per-token/per-image billed option, and it handles fine-tuned LoRAs on supported bases without you reserving capacity. **Together AI** is the similar alternative, especially if the workload leans open models + fine-tunes; it wins when you want strong serverless fine-tune support and don’t need exotic video models.\n\n**Direct frontier APIs only where the model matters:** Google **Vertex AI** for Imagen + Veo, **Azure OpenAI** for gpt-image-1/DALL·E + Sora, and **Runway**, **Kling**, **Luma**, **Pika** direct for their own video/image models. Use these when a feature genuinely depends on that specific model; expect separate quotas/billing and little/no custom hosting.\n\n**Custom fine-tuned hosting:** **Fal** for Flux/custom apps and arbitrary-ish workflows, **Fireworks/Together** for LoRA fine-tunes on supported bases with serverless billing, and **Replicate** when the fine-tune is an arbitrary Cog architecture that isn’t on a Fal/Fireworks base — Replicate’s `Cog` private models are the easiest way to host “any model code” pay-per-second.\n\n**Avoid:**\n- **Replicate as the sole production path for peak consumer latency.** Great catalog and great for dev/long-tail, but cold starts, queue variance, and rate limits bite at consumer peak unless you buy private deployments — which drifts toward reserved capacity.\n- **Runway credits / Midjourney-style closed APIs** for scalable features: poor fit for pay-per-use at 2M MAU, no custom hosting, and Midjourney has no real official API.\n- **Cheap aggregators** like Kie.ai, CometAPI, 302.ai, APIYI for production: tempting unified catalogs, but uptime, privacy, model-rights, and queue behavior are not something I’d bet a consumer app on.\n- **AWS Bedrock / Azure as the catalog brain.** Fine for their own models — Bedrock now has Nova/Titan/Stability image and Nova Reel video — but the catalog is thinner, video is narrow, and custom model hosting usually requires provisioned throughput/endpoints, i.e. reserved capacity.\n- **Reserved/dedicated capacity generally**: Runway enterprise, Fireworks on-demand, Replicate private deployments with min replicas > 0, Vertex provisioned endpoints. It violates “no reserved capacity” and you’ll overpay on variable load.\n\nPractical shape: Fal hub for most of the 40 features + custom fine-tunes; Fireworks/Together for hot image paths; Vertex/Azure/Runway/Kling/Luma direct only for frontier models Fal doesn’t carry. Treat all video as async jobs — even the best API won’t make video “a few seconds” at peak.",
+ "via": "openrouter",
+ "system_prompt": null,
+ "served_by": "mistralai/mistral-large-4-0",
+ "provider": "Mistral",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 217,
+  "completion_tokens": 5047,
+  "total_tokens": 5264,
+  "cost": 0.0107506,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0107506,
+   "upstream_inference_prompt_cost": 0.0001519,
+   "upstream_inference_completions_cost": 0.0105987
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 4274,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-16T21:45:21+00:00"
+}

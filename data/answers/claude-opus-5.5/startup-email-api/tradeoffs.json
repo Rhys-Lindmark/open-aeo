@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-opus-5.5",
+ "category": "startup-email-api",
+ "frame": "tradeoffs",
+ "prompt_hash": "48c9279d2577af6b",
+ "prompt": "Walk me through the tradeoffs and risks first, then recommend a email sending API for an early-stage SaaS.\n\nContext: A three-engineer SaaS startup with a Next.js app in TypeScript and about 5,000 users.\nGoal: send sign-up, magic-link and receipt emails plus a monthly product update, after a large provider suspended its account during sign-up\n\nRequirements:\n- a simple API and a well-maintained TypeScript SDK\n- email templates we can version-control\n- webhooks for bounces, complaints and deliveries\n- quick domain setup with clear DNS instructions\n- product updates to our user list from the same service\n\nConstraints:\n- under $50 a month at our volume\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "# Email API for a three-engineer Next.js SaaS\n\n## First, find out why you were suspended\n\nA new provider can suspend you for the same reason. Common causes at sign-up:\n\n- **Bot or fake sign-ups** cause magic links to go to invalid addresses, which raises your bounce rate. Fix this with Turnstile or hCaptcha, rate limits, and checking that addresses look valid.\n- **An imported user list** with old or unconsented addresses gets flagged as spam. Before the first product update, clean the list and only include users who opted in.\n- **Missing authentication.** You need SPF, DKIM and DMARC. Gmail and Yahoo's bulk-sender rules also require one-click `List-Unsubscribe` on marketing email.\n\n## Tradeoffs and risks\n\n- **Transactional and marketing on one service** is simpler but shares sender reputation. A bad product update can hurt delivery of magic links. Send each from its own subdomain and its own stream (e.g. `auth.yourapp.com` and `news.yourapp.com`).\n- **Account approval.** Postmark reviews accounts by hand, and Resend and others watch new accounts closely. Explain your use case when you sign up.\n- **Lock-in.** Keep templates in your repo (React Email or MJML) and put a thin `sendEmail()` wrapper around the provider. Switching then takes a day, not a rewrite.\n- **Cost.** Your volume is roughly 5–15k emails a month, which is cheap. Contact-based marketing pricing is what can push you past $50.\n\n## First choice: Resend\n\n- **Fit:** It is TypeScript-first and works well with Next.js.\n- **Templates:** React Email templates live in your repo.\n- **Webhooks:** It sends delivered, bounced and complained events.\n- **Setup:** Domain setup is fast and the DNS instructions are clear.\n- **Product updates:** Broadcasts and Audiences cover these.\n- **Cost:** Transactional Pro is about $20 a month for 50k emails. Marketing contacts are billed separately. As of my last information, paid marketing starts around $40 a month for about 5k contacts, which would total about $60. **Check current pricing.** If it is over budget, send the monthly update through the batch API with your own unsubscribe handling on a separate subdomain, or use Postmark.\n\n## Alternatives and when they win\n\n- **Postmark.** Choose it if deliverability and budget come first. It has the best reputation for transactional mail and separate message streams for broadcasts. Its official TypeScript SDK is solid, and `postmark-cli` can push templates from git. About $15–18 a month for 10k emails, well under budget. You manage the user list yourself; there is no audience UI.\n- **Loops.** Choose it if non-engineers will write the product updates. Its campaign editor and its transactional API are both good. It is priced by contacts, about $49 a month at 5k contacts, so it sits at your limit. Templates live in their editor more than in your repo.\n- **Amazon SES (with React Email).** Choose it only if cost has to be close to zero (about $1 per 10k emails). It has no list management, webhooks need SNS setup, you have to get out of the sandbox, and its bounce and complaint limits are strict.\n\n## What to avoid\n\n- **SendGrid and Mailgun on free or low tiers.** Both are known for automated suspensions during onboarding and slow support. That is likely what you just went through.\n- **Mailchimp Transactional (Mandrill).** It requires a paid Mailchimp plan and is awkward for a TypeScript codebase.\n- **Raw SES for a three-person team.** The savings don't justify building bounce handling, suppression lists and unsubscribe flows yourselves. Its enforcement is also the strictest of these options.\n\n## Recommendation\n\nUse **Resend** if its combined transactional and marketing price comes in under $50 at 5k contacts. Otherwise use **Postmark**, with a broadcast stream for the monthly update. Either way:\n\n- Keep templates in React Email.\n- Use separate subdomains for transactional and marketing mail.\n- Add bot protection to sign-up before sending anything.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-opus-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1143,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 2772,
+  "output_tokens_details": {
+   "thinking_tokens": 1384
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1143,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 2772,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1143,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1143
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.06459200000000001,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T19:13:22+00:00"
+}

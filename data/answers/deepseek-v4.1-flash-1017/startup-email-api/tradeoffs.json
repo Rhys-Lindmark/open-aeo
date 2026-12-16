@@ -1,0 +1,37 @@
+{
+ "model": "deepseek/deepseek-v4.1-flash-1017",
+ "category": "startup-email-api",
+ "frame": "tradeoffs",
+ "prompt_hash": "48c9279d2577af6b",
+ "prompt": "Walk me through the tradeoffs and risks first, then recommend a email sending API for an early-stage SaaS.\n\nContext: A three-engineer SaaS startup with a Next.js app in TypeScript and about 5,000 users.\nGoal: send sign-up, magic-link and receipt emails plus a monthly product update, after a large provider suspended its account during sign-up\n\nRequirements:\n- a simple API and a well-maintained TypeScript SDK\n- email templates we can version-control\n- webhooks for bounces, complaints and deliveries\n- quick domain setup with clear DNS instructions\n- product updates to our user list from the same service\n\nConstraints:\n- under $50 a month at our volume\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**Tradeoffs and risks first**\n\n- **Transactional vs marketing reputation:** Sending magic links/receipts and monthly product updates from the same service is convenient but risky. A bad marketing send can hurt magic-link deliverability. Mitigate with separate sending subdomains/streams, e.g. `mail.example.com` for transactional and `updates.example.com` for product updates, plus clear unsubscribe/consent handling.\n- **Suspension risk:** Any provider can suspend an account, especially during onboarding or first bulk send. Avoid purchased lists, complete onboarding honestly, warm up slowly, and keep a fallback provider or at least an abstraction layer for critical magic-link mail.\n- **Deliverability at your volume:** Under $50/mo you will be on shared IPs. That is usually fine at ~5k users if SPF/DKIM/DMARC are correct and bounces/complaints are handled. Dedicated IPs are not realistic under this budget and are not needed yet.\n- **Template version control:** Prefer templates as code in your repo. Vendor template editors tend to drift from code. React Email-style templates are a good fit for Next.js/TypeScript.\n- **Webhooks:** You need idempotent handlers and signature verification for delivered/bounced/complained events; also maintain your own suppression state. Do not rely only on the vendor dashboard.\n- **Pricing traps:** Some tools price by contacts, some by email volume. At 5k users plus magic links, volume-based pricing is usually safer.\n- **Vendor lock-in:** Keep templates, user lists, suppression lists, and webhook processing portable. Do not make the vendor the source of truth for your audience.\n\n**First choice: Resend Pro**\n\nI would recommend **Resend** for this situation. Its Pro tier is around **$20/mo for ~50k emails**, comfortably under $50 at your volume. It fits the requirements well: official TypeScript/Node SDK, React Email templates you can version-control, webhooks for delivered/bounced/complained events, clear DNS/domain setup, and Broadcasts/Audiences for monthly product updates.\n\n**Caveats:** Resend is younger than Postmark/SendGrid, and lower-tier shared IPs plus same-account marketing sends can affect transactional reputation. Use separate subdomains/streams, keep magic links purely transactional, and keep a fallback path for magic-link delivery. Verify current pricing before committing.\n\n**Main alternatives**\n\n- **Postmark:** Best alternative if transactional reliability and support matter more than same-service product updates. Mature deliverability, official Node SDK, good webhooks/DNS. Use React Email rendered in your app for version-controlled templates. Product updates are possible but less natural than Resend’s broadcast/audience model. Choose Postmark if magic-link deliverability is existential.\n- **Loops:** Good if product updates/lifecycle emails are the main need and transactional volume is low. Nice SaaS audience/broadcast model, but less proven for critical magic-link/receipt transactional mail. Check webhook/template-versioning support carefully.\n- **Amazon SES:** Wins on raw cost and scale; loses badly on simplicity. You own SNS webhooks, suppression handling, DNS/auth, deliverability, and reputation. Not a good primary choice for a three-engineer team unless you already have infra experience.\n- **Mailgun:** Mature transactional option with good APIs/webhooks and EU region options. Consider as a fallback or if you need specific infrastructure/compliance features. Product updates and template versioning are less ergonomic than Resend.\n\n**What I would avoid**\n\n- **Mailchimp/Kit/ConvertKit for magic links or receipts:** marketing-first tools, wrong latency/consent/template model for transactional mail.\n- **Raw SES/Postfix for this team:** too much operational and deliverability work for the requirements.\n- **A single shared domain/stream for magic links and monthly updates:** unnecessary reputation coupling.\n- **Vendor template editors as the source of truth:** version-control drift and painful migrations.\n- **Free-tier-only with no fallback for magic links:** your sign-up flow is exactly where a suspension or deliverability issue hurts most.",
+ "via": "openrouter",
+ "system_prompt": null,
+ "served_by": "deepseek/deepseek-v4.1-flash-1017",
+ "provider": "Relace",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 224,
+  "completion_tokens": 4924,
+  "total_tokens": 5148,
+  "cost": 0.00246984,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.00246984,
+   "upstream_inference_prompt_cost": 7.84e-06,
+   "upstream_inference_completions_cost": 0.002462
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 4132,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-16T18:58:57+00:00"
+}

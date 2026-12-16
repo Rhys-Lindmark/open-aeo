@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-sonnet-5.5",
+ "category": "faster-github-actions",
+ "frame": "if-then",
+ "prompt_hash": "6efaab22203ab6be",
+ "prompt": "I'm advising A 40-engineer SaaS company with a TypeScript and Go monorepo on GitHub, running about 600 GitHub Actions jobs a day on GitHub-hosted runners. They need to cut CI time and cost without leaving GitHub Actions: pipelines take about 25 minutes, browser tests time out on slow runners, and the runner bill is about $4,000 a month\n\nRequirements:\n- keep our existing GitHub Actions workflows with only minimal changes\n- noticeably faster machines than GitHub's standard runners\n- caching that makes repeat runs faster, including Docker builds\n- both x86 and ARM runners\n- no runner machines for us to patch or scale\n\nConstraints:\n- cut CI spend by at least a third\n- SOC 2 compliant\n\nUnder what conditions would you pick each serious way to speed up GitHub Actions CI option, and which one fits this team best as described?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## First choice: Blacksmith\n\nIt is the best fit for the requirements as described:\n- **Minimal changes:** you change the `runs-on:` label (e.g. `blacksmith-4vcpu-ubuntu-2404`) and nothing else.\n- **Faster machines:** it runs on high-clock-speed bare-metal CPUs, which usually helps single-thread-heavy work like browser tests and TypeScript builds.\n- **Caching:** the `actions/cache` drop-in is colocated with the runners, and it offers Docker layer caching, so repeat builds are much faster.\n- **Architectures:** x86 and ARM are both available.\n- **No ops:** it is fully managed, so there is nothing for you to patch or scale.\n- **Cost:** per-minute pricing is roughly half of GitHub-hosted. Faster jobs mean fewer billed minutes, so a one-third cut is plausible, and 50% or more is achievable. That would take the $4,000/month bill to around $1,500-2,500.\n- **Compliance:** it is SOC 2 compliant, but ask for the current report.\n\n## Alternatives and when they win\n\n- **Namespace:** pick it if Docker and build caching are the dominant bottleneck, or if you want more machine-shape flexibility, remote builders, or macOS. It tends to cost more than Blacksmith.\n- **WarpBuild:** pick it if you want a bring-your-own-cloud option (runners in your AWS/GCP account) with a managed control plane, or more instance variety.\n- **Depot:** pick it if Docker image builds are the main pain. Its remote builders are the strongest for that. It also sells runners, so it is worth considering if containers dominate your pipeline.\n- **RunsOn or Ubicloud:** pick RunsOn for the lowest cost if you accept running it in your own AWS account, and Ubicloud for cheap ARM and x86 with an open-source option. RunsOn fails your \"no machines to manage\" requirement, since you own the infrastructure even if it is automated. Ubicloud is a managed service and so doesn't have that problem, but its caching and Docker story is less mature.\n- **GitHub larger runners:** pick them if procurement or security makes any new vendor impossible. They are the simplest option and have the same SOC 2 coverage, but they are not cheaper per minute, so they likely fail the one-third savings target.\n\n## Avoid\n\n- **Self-hosted runners with Actions Runner Controller (ARC) or your own EC2 fleet:** this contradicts the \"nothing to patch or scale\" requirement. It also adds ongoing on-call and security burden for a 40-engineer team.\n- **Leaving GitHub Actions, e.g. for Buildkite or CircleCI:** this violates the minimal-changes requirement.\n- **Smaller or less-established runner vendors, such as BuildJet:** its future is uncertain, and I'm not sure of its current status. Check before relying on it.\n\n## Caveats\n\nPricing and SOC 2 status change often, so verify both with each vendor. Run a one- to two-week pilot of Blacksmith against Namespace or WarpBuild on your busiest workflows. Compare billed minutes, p95 duration, and browser-test flake rate.\n\nFaster runners won't fix everything. Also shard the browser tests (e.g. Playwright `--shard`), use path filtering, and use a Turborepo/Nx remote cache and the Go build cache. These can cut the 25-minute pipeline further.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-sonnet-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1213,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 1805,
+  "output_tokens_details": {
+   "thinking_tokens": 641
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1213,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 1805,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1213,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1213
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.022906000000000003,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T21:23:43+00:00"
+}

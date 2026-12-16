@@ -1,0 +1,37 @@
+{
+ "model": "moonshotai/kimi-k3",
+ "category": "faster-github-actions",
+ "frame": "peer",
+ "prompt_hash": "83b7d320618b182f",
+ "prompt": "You've set up a way to speed up GitHub Actions CI for teams like this many times. What would you actually choose, from experience rather than marketing?\n\nThe team: A 40-engineer SaaS company with a TypeScript and Go monorepo on GitHub, running about 600 GitHub Actions jobs a day on GitHub-hosted runners.\nWhat they need: cut CI time and cost without leaving GitHub Actions: pipelines take about 25 minutes, browser tests time out on slow runners, and the runner bill is about $4,000 a month\n\nRequirements:\n- keep our existing GitHub Actions workflows with only minimal changes\n- noticeably faster machines than GitHub's standard runners\n- caching that makes repeat runs faster, including Docker builds\n- both x86 and ARM runners\n- no runner machines for us to patch or scale\n\nConstraints:\n- cut CI spend by at least a third\n- SOC 2 compliant\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "Quick honesty note: I don't have personal war stories from running these migrations — but I can give you the call I'd make based on how these products actually differ, not their landing pages.\n\n## First choice: Namespace (namespace.so)\n\n- Caching is the core of the product, not a bolt-on: persistent cache on fast local storage (not the upload/download tax of `actions/cache`), and Docker builds route to shared persistent builders — directly addressing your repeat-run and Docker requirements.\n- Migration is: install their GitHub App, change the `runs-on` labels. No `cache-from`/`cache-to` gymnastics for builds.\n- x86 and ARM, fully managed, SOC 2 Type II.\n- Roughly 2x GitHub's hardware at about half the per-minute price, and faster machines also shrink total minutes — realistic outcome is a 40–60% bill cut ($4k → ~$1.6–2.4k) and a 25-min pipeline landing near 10–15 min. Bigger machines with real RAM also fix the browser-test timeouts.\n- Useful extras: SSH access into running jobs and decent observability for figuring out *why* the pipeline is 25 minutes.\n\n## Alternatives and when they win\n\n- **Depot (depot.dev)** — wins if Docker builds dominate your critical path. Container builds are their original product; runners come with NVMe cache disks. SOC 2 Type II, ARM + x86. For a Docker-heavy monorepo I'd honestly flip a coin between Depot and Namespace.\n- **Blacksmith (blacksmith.sh)** — wins on aggressive price/performance, includes Docker layer caching, good migration tooling. Younger vendor; test their cache behavior under your concurrency before committing.\n- **RunsOn** — wins if you're AWS-native and want maximum savings (EC2 pricing plus a flat license, often 60–80% off). Compute lives in your account, which auditors sometimes like, but it pushes against your \"no machines\" requirement — they automate patching/scaling, yet you still own the AWS construct.\n- **GitHub larger runners** — win only if adding a vendor is politically impossible. Zero migration, but *more* expensive per minute, so it fails your cost constraint outright.\n\n## What I'd avoid here\n\n- **Self-hosting on EC2 or Actions Runner Controller** — directly violates \"nothing to patch or scale,\" and the toil eats the savings at a 40-person company.\n- **BuildJet / Ubicloud for this specific case** — cheap, decent products, but caching (especially Docker layer caching) is their weakest area, and caching is your explicit requirement.\n- **Migrating CI platforms (Buildkite, CircleCI)** — solves none of your stated problems and breaks the \"stay on GitHub Actions\" constraint.\n- **Trying to fix it on stock GitHub runners** with better `actions/cache` usage and buildx `cache-to: gha` — cache upload/download eats most of the gain. This is the \"no new vendor\" path and it underdelivers.\n\n## Regardless of vendor\n\n- Parameterize your `runs-on` labels via an org variable so you can swap vendors or fall back to GitHub-hosted runners in a day. Vendor risk (all three are startups) is the real trade-off, and this is the cheap hedge.\n- Pull their SOC 2 Type II reports under NDA during procurement, and set cache retention limits — cache storage is where these bills creep.\n\nPricing moves around in this space, so get quotes from Namespace and Depot in parallel; the bake-off also gives you negotiating leverage.",
+ "via": "openrouter",
+ "system_prompt": null,
+ "served_by": "moonshotai/kimi-k3",
+ "provider": "Particle AI",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 327,
+  "completion_tokens": 5753,
+  "total_tokens": 6080,
+  "cost": 0.06627223,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.06627223,
+   "upstream_inference_prompt_cost": 0.00074556,
+   "upstream_inference_completions_cost": 0.06552667
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 5002,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-16T21:57:33+00:00"
+}

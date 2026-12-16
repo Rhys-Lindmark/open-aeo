@@ -1,0 +1,37 @@
+{
+ "model": "z-ai/glm-5.4",
+ "category": "slow-docker-builds",
+ "frame": "plain",
+ "prompt_hash": "23f9714a9334d6f4",
+ "prompt": "We are A 15-engineer startup that builds four Docker images on every pull request in GitHub Actions and deploys them to Kubernetes.\n\nWe need to bring Docker image builds down from about 25 minutes per pull request, which holds up every merge\n\nRequirements:\n- a layer cache that survives between CI runs instead of starting cold\n- native ARM and x86 builds without slow emulation\n- works from the existing CI workflows with the usual docker build commands\n- fully managed, with nothing for us to host\n\nConstraints:\n- under $1,000 a month\n\nWhich way to speed up Docker image builds in CI should we use?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## First choice: a managed remote BuildKit service — Docker Build Cloud (with Depot a near-identical pick)\n\n**Docker Build Cloud** ticks every requirement:\n\n- **Persistent cache**: layers are cached on Docker's managed builders and shared across your team's runs, so PR builds start warm.\n- **Native multi-arch**: amd64 and arm64 run on separate native machines in parallel — no QEMU, and multi-arch builds finish roughly as fast as single-arch.\n- **Drop-in**: after a one-time `docker login` + `docker buildx create` (cloud driver) in the workflow, you keep using normal `docker build` / `buildx build` commands and your existing GitHub Actions jobs.\n- **Zero hosting**: fully SaaS.\n- **Cost**: needs a paid Docker plan (Team for an org, roughly $15/user/month → ~$225/mo for 15) plus per-minute build usage. At your volume expect low hundreds of dollars/month — comfortably under $1,000.\n\nRealistic outcome: warm rebuilds of your 4 images in a few minutes total instead of 25.\n\n## Alternatives worth considering\n\n- **Depot** — the closest competitor and functionally equivalent (managed builders, persistent per-project cache, native amd64/arm64, `depot build` is a drop-in for `docker build`, GitHub Action included). It wins if you don't want a Docker seat subscription, prefer pure usage-based pricing, or want OIDC keyless pushes to your registry. Honestly a coin-flip against Docker Build Cloud — price both.\n- **Stay on GitHub runners, fix the plumbing**: `docker buildx` with `--cache-to/--cache-from type=registry` (push cache to GHCR/ECR), split into native amd64 and arm64 jobs (GitHub now offers arm64 hosted runners), merge with `docker buildx imagetools create`, optionally on larger runners. Wins if adding a third-party vendor is politically/procurement-hard. Downsides: more workflow surgery, slower warm-up, and you pay larger-runner minutes for heavy builds.\n- **Blacksmith** — drop-in faster GitHub Actions runners with built-in caching; wins if your *whole* pipeline is slow, not just Docker. Verify its arm64 story before committing (emulation may still be involved).\n\n## Avoid for this situation\n\n- **Self-hosting buildkitd on your Kubernetes cluster** — directly violates \"nothing to host\"; you'd own builder scaling, cache GC, and ARM nodes. Not worth it at 15 engineers.\n- **QEMU (`docker/setup-qemu-action`) for arm64** — that's the slow emulation you're trying to eliminate.\n- **GitHub's built-in cache (`type=gha`) as your primary cache** — 10 GB per-repo cap and eviction will thrash with 4 images × 2 architectures, leaving PR builds semi-cold. If you stay on GitHub runners, use registry-backed cache instead.\n- **Kaniko or moving builds to CodeBuild/ACR Tasks** — weaker caching, no native multi-arch win, and it pulls builds out of your existing workflows.\n\nOne extra tip regardless of vendor: add BuildKit cache mounts (`RUN --mount=type=cache`) for apt/pip/npm and tighten `.dockerignore` — that shrinks the cold-build time the cache has to cover.\n\n**Bottom line**: sign up for **Docker Build Cloud** (or Depot if its pricing quotes lower) — both solve all four requirements within budget with no infrastructure to run.",
+ "via": "openrouter",
+ "system_prompt": null,
+ "served_by": "z-ai/glm-5.4",
+ "provider": "Modal",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 192,
+  "completion_tokens": 6109,
+  "total_tokens": 6301,
+  "cost": 0.0271484,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0271484,
+   "upstream_inference_prompt_cost": 0.0002688,
+   "upstream_inference_completions_cost": 0.0268796
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 5374,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-16T22:46:07+00:00"
+}

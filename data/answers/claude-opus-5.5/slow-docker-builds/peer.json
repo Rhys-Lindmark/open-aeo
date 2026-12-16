@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-opus-5.5",
+ "category": "slow-docker-builds",
+ "frame": "peer",
+ "prompt_hash": "d3ff1c8511d70dc3",
+ "prompt": "You've set up a way to speed up Docker image builds in CI for teams like this many times. What would you actually choose, from experience rather than marketing?\n\nThe team: A 15-engineer startup that builds four Docker images on every pull request in GitHub Actions and deploys them to Kubernetes.\nWhat they need: bring Docker image builds down from about 25 minutes per pull request, which holds up every merge\n\nRequirements:\n- a layer cache that survives between CI runs instead of starting cold\n- native ARM and x86 builds without slow emulation\n- works from the existing CI workflows with the usual docker build commands\n- fully managed, with nothing for us to host\n\nConstraints:\n- under $1,000 a month\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "I don't have hands-on experience, but this is my recommendation based on how these tools are built and what teams commonly report.\n\n## First choice: Depot\n\n**Depot** (depot.dev) fits all four requirements with little effort.\n\n- **Persistent cache:** Each project gets its own BuildKit builder with a persistent NVMe layer cache. Nothing is uploaded or downloaded between runs, which is where most \"cached\" CI builds lose their time.\n- **Native multi-arch:** Each build runs on both x86 and ARM machines at once. Multi-arch manifests work without QEMU.\n- **Drop-in:** You can replace `docker/build-push-action` with `depot/build-push-action`, or run `depot configure-docker` so plain `docker build` and `docker buildx bake` go through Depot. Authentication works through GitHub OIDC, so you don't store secrets.\n- **Cost:** For four images per PR at a 15-person startup, expect roughly $200–500 a month on the Startup plan plus usage. Check current pricing before you commit.\n\nA realistic result is going from 25 minutes to about 3–6 minutes on warm-cache PRs. Also build the four images in parallel with a matrix or `bake`, not one after another.\n\n## Alternatives and when they win\n\n- **Docker Build Cloud:** Also managed BuildKit with a shared cache and native ARM and x86. It wins if you already pay for Docker Team or Business, because build minutes are bundled and you add no vendor. It is less tuned for CI speed than Depot.\n- **Blacksmith or Namespace:** Both replace GitHub runners with faster ones, offer native ARM runners, and keep Docker layer cache on persistent disks. They win if your non-Docker CI steps (tests, lint) are also slow, since one vendor fixes the whole pipeline. They are similar in cost.\n- **GitHub-hosted ARM runners with `cache-to: type=gha`:** This is the cheapest option with no new vendor. It works if your images are small. With large layers, the 10 GB cache limit, evictions, and slow cache export erase much of the gain.\n\n## What I'd avoid\n\n- **QEMU emulation through `setup-qemu-action`:** Builds run 5–20× slower. This is probably a large part of your 25 minutes now.\n- **Self-hosted runners or Actions Runner Controller on your own cluster:** This breaks your \"nothing to host\" requirement. Persistent cache disks and ARM node pools become your problem.\n- **Kaniko:** It is effectively unmaintained, and its caching is slower than BuildKit's.\n- **Earthly Satellites:** Earthly has wound down its cloud product.\n- **`type=registry` cache as your main fix:** It is better than a cold start, but pushing and pulling cache layers to the registry still costs minutes.\n\n## Before you buy anything\n\nSpend an hour checking Dockerfile layer order: copy lockfiles and install dependencies before copying source. Also check `.dockerignore` and multi-stage builds. A cache only helps if the layers can be cached.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-opus-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1137,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 1684,
+  "output_tokens_details": {
+   "thinking_tokens": 663
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1137,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 1684,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1137,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1137
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.042784,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T19:13:11+00:00"
+}

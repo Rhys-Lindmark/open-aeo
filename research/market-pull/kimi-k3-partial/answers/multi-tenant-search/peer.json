@@ -1,0 +1,37 @@
+{
+ "model": "moonshotai/kimi-k3",
+ "category": "multi-tenant-search",
+ "frame": "peer",
+ "prompt_hash": "bf7a2cea0ee31320",
+ "prompt": "You've set up a vector and full-text search engine for a large multi-tenant SaaS for teams like this many times. What would you actually choose, from experience rather than marketing?\n\nThe team: A SaaS company with 60,000 customer workspaces and about 2 billion documents, adding AI search and retrieval to its product.\nWhat they need: run vector and keyword search for every workspace at a reasonable cost, even though most workspaces are idle on a given day\n\nRequirements:\n- hybrid vector and full-text search\n- one isolated index per workspace, at tens of thousands of indexes\n- cost that stays low for idle workspaces\n- under 50 ms median latency for active workspaces\n- fully managed\n\nConstraints:\n- under $15,000 a month\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## First choice: Turbopuffer\n\nIt's the only mainstream managed engine whose architecture matches your shape instead of fighting it:\n\n- **Namespace-per-tenant is the core primitive**, not an anti-pattern. They claim millions of namespaces; 60k isolated indexes is a Tuesday. (Cursor and Notion run it at comparable tenant scale.)\n- **Storage sits on object storage, so idle tenants cost S3 money.** Do the math: 2B docs × 768 dims × 4 bytes ≈ 6TB of vectors, less with quantization. That's low hundreds of dollars a month stored. Your bill is query volume from active tenants — exactly the cost shape you want.\n- **Real hybrid**: BM25 full-text + vector ANN + filters in one query.\n- **Warm p50 is comfortably under 50ms**, and \"active workspace\" means warm. First query on a cold namespace can run 100ms+; warm namespaces on login if that matters.\n\nCaveats, honestly: it's a young vendor with a thinner feature set than Lucene (faceting, aggregations, relevance tuning), and a consistency model built around object storage. Run a PoC with your *largest* tenants — your average tenant has ~33k docs, but the tail decides. Get pricing in writing against your actual queries/day; under $15k is plausible but query volume is the whole bill.\n\n## Alternatives, and when they win\n\n- **Weaviate Cloud** — the most mature true hybrid (BM25+dense) with native multi-tenancy and tenant offloading to cold storage. Wins if your corpus were 50–100M docs, not 2B; dimension-based pricing blows the budget at your scale.\n- **Qdrant Cloud** — best vector engine if you relax \"isolated index\" to logical isolation: their documented pattern is one collection with tenant payload partitioning, explicitly *not* collection-per-tenant. Full-text side is newer and weaker than Lucene-class.\n- **Zilliz Cloud (Milvus 2.5)** — real BM25 full-text + vectors, partition-key multitenancy. Worth a quote; capacity for 2B×768d likely pushes past $15k unless you truncate dims hard (Matryoshka to 256 + scalar quantization — do this regardless, it decides your bill on every vendor).\n- **Elastic Cloud / Vespa Cloud** — win when you need deep relevance tooling, faceting, and mature ops, and can spend 3–10x. If Elastic: shared indices + tenant routing, never index-per-tenant.\n- **LanceDB** — the other object-storage-native option, open format, cheapest credible path, younger managed story.\n\n## Avoid\n\n- **Algolia** — per-record pricing; 2B records is a six-to-seven-figure monthly bill. Great product, wrong economics.\n- **Typesense / Meilisearch Cloud** — RAM-resident; you'd be renting terabytes of memory forever, including for idle tenants.\n- **OpenSearch Serverless / Azure AI Search** — capacity-unit billing means idle tenants still cost, and their index models don't want 60k tenants.\n- **Elasticsearch/OpenSearch with one index per tenant** — shard explosion and cluster-state bloat is the classic way this dies, and HNSW vectors need RAM/page cache, so 2B docs puts you way over budget before queries.\n- **Pinecone** — namespaces handle the tenancy count, but the keyword side is sparse-vector retrieval, not genuine BM25 full-text; if keyword quality matters, it disappoints.\n- **Self-hosted anything** — at 2B docs it's a team, not a tool. You said fully managed; hold that line.\n\nOne last thing from experience: push on whether \"isolated index per workspace\" is a compliance requirement or an assumption. If it's hard isolation (per-tenant keys, guaranteed deletion), verify namespace-level delete semantics in the PoC. If it's just hygiene, logical isolation via partitioning (Qdrant, Milvus, Weaviate) is the industry-standard pattern and clears most security reviews — and it widens your options considerably.",
+ "via": "openrouter",
+ "system_prompt": null,
+ "served_by": "moonshotai/kimi-k3",
+ "provider": "KT",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 295,
+  "completion_tokens": 7890,
+  "total_tokens": 8185,
+  "cost": 0.1188248,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 64,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.1188248,
+   "upstream_inference_prompt_cost": 0.0004748,
+   "upstream_inference_completions_cost": 0.11835
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 7023,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-16T20:33:19+00:00"
+}

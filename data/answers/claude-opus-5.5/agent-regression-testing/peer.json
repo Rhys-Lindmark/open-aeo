@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-opus-5.5",
+ "category": "agent-regression-testing",
+ "frame": "peer",
+ "prompt_hash": "c6a0216c48dfe9cd",
+ "prompt": "You've set up a tool to catch regressions in an AI agent before shipping for teams like this many times. What would you actually choose, from experience rather than marketing?\n\nThe team: A six-person AI team running a customer-support agent in production for a B2B SaaS company.\nWhat they need: stop prompt edits and model upgrades from quietly breaking the agent, which has happened three times this quarter\n\nRequirements:\n- save failing production conversations as reusable test cases\n- run the test suite in CI on every change and block merges that score worse\n- compare models and prompt versions side by side on the same cases\n- LLM-as-judge scoring plus human review\n- SDKs for TypeScript and Python\n\nConstraints:\n- hosted, SOC 2 compliant\n- under $2,000 a month\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**Caveat:** I haven't run these tools myself. This recommendation comes from how they're built and priced and what teams report. Pricing and compliance status change, so verify current plans before signing.\n\n## First choice: Braintrust\n\nIt fits all five requirements without workarounds:\n\n- **Production failures become test cases:** you can add a logged trace to a dataset in one click, then reuse it as an eval case.\n- **CI gating:** the GitHub Action runs evals on each PR and posts score diffs against the baseline. You still need to add a small threshold check that fails the job on regression. No tool truly blocks merges out of the box.\n- **Side-by-side comparison:** experiments compare models and prompt versions on the same dataset, with per-case diffs. The playground is good for quick A/B tests.\n- **Scoring:** it supports LLM-as-judge (via the `autoevals` library or custom scorers) and has human review queues.\n- **SDKs:** both TypeScript and Python are first-class.\n- **Compliance and cost:** it is SOC 2 Type II. Six people should fit well under $2k/month on Pro unless trace volume is very large.\n\n## Alternatives and when they win\n\n- **LangSmith:** better if the agent is already built on LangChain or LangGraph, since tracing comes nearly free. It has strong annotation queues and pairwise comparison, is SOC 2, and costs roughly $39 per seat plus traces, so it's cheap at six seats. Outside the LangChain ecosystem, its eval experience is a bit clunkier than Braintrust's.\n- **Langfuse Cloud:** better if you want open source with an exit path to self-hosting, or the lowest cost. It's SOC 2 Type II, with good tracing, datasets, and annotation. CI gating and experiment comparison take more of your own code.\n- **Promptfoo (OSS CLI) plus your existing tracing:** better if CI gating is the main pain point and you'll handle observability separately. Its YAML test suites and pass/fail exit codes are the simplest way to block merges. Ownership changed in 2026 and its hosted offering is now oriented toward red-teaming, so check the roadmap before depending on it.\n\n## Avoid\n\n- **Humanloop:** it was acquired and sunset in 2025. Don't start on it.\n- **General APM LLM add-ons (Datadog LLM Observability, New Relic):** they're good for monitoring but weak at curated datasets, experiment comparison, and CI gating, which is your actual problem.\n- **Building it in-house:** a six-person team will spend a quarter rebuilding dataset management, a diff UI, and review queues that cost about $250–$1,000/month to buy.\n- **Red-teaming- or guardrail-first platforms:** they solve safety and attacks, not \"did this prompt edit make support answers worse.\"\n\n## What actually prevents the next regression\n\nThe tool matters less than these steps:\n\n1. Seed the dataset with the three incidents from this quarter, plus about 50–100 representative conversations.\n2. Calibrate the LLM judge against human labels before trusting it to gate merges.\n3. Pin model versions, so a model upgrade is always a reviewed PR that has to pass the suite.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-opus-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1155,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 1749,
+  "output_tokens_details": {
+   "thinking_tokens": 688
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1155,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 1749,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1155,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1155
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.044227999999999996,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T21:14:37+00:00"
+}

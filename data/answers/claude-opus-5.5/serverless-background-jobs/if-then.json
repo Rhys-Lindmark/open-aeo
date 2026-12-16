@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-opus-5.5",
+ "category": "serverless-background-jobs",
+ "frame": "if-then",
+ "prompt_hash": "821f54d36d0e7b04",
+ "prompt": "I'm advising A 10-engineer SaaS company with a TypeScript app on serverless hosting, adding AI document-processing pipelines with many steps. They need to run background jobs and multi-step pipelines reliably without running queue or worker infrastructure\n\nRequirements:\n- steps that retry on their own and resume after a crash without repeating finished work\n- jobs that run for up to 30 minutes, plus scheduled jobs and fan-out\n- per-customer concurrency limits so one large customer can't starve the rest\n- a view of every run, with replay of failed runs\n- TypeScript-first SDK\n\nConstraints:\n- no queues, brokers or worker servers for us to operate\n- under $500 a month\n\nUnder what conditions would you pick each serious background job and workflow platform for a serverless app option, and which one fits this team best as described?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "# Recommendation: Inngest first, Trigger.dev as the close alternative\n\n## First choice: **Inngest**\n\nInngest fits every requirement without adding infrastructure. Your existing serverless functions stay the workers, and Inngest calls them over HTTP.\n\n- **Durable steps:** each `step.run()` retries on its own and saves its result. After a crash, the run resumes at the next unfinished step, so finished LLM or OCR calls aren't repeated or billed again.\n- **Per-customer fairness:** `concurrency: { key: \"event.data.customerId\", limit: N }` is built in. Throttling, rate limits, priority and debounce are also built in. This directly solves the \"one big customer starves the rest\" problem.\n- **Scheduling and fan-out:** cron triggers, fan-out by sending events, `step.waitForEvent`, and `step.sleep` for hours or days.\n- **Observability:** a dashboard shows every run with step-level traces, and you can replay or bulk-replay failed runs.\n- **TypeScript-first:** typed events and a good local dev server.\n- **Cost:** the Pro tier should land well under $500 a month at this scale. Price it against your expected step count, because steps are the billing unit.\n\n**Caveat:** each step runs inside your host's function timeout. A 30-minute pipeline split into many short steps is fine. A single 30-minute step is not, unless your host allows it (for example, Vercel Fluid compute or AWS Lambda's 15-minute limit).\n\n## Alternatives and when they win\n\n- **Trigger.dev (v3/v4):** pick this if individual steps are long or heavy. Examples are one 20-minute PDF parse, big native dependencies like Puppeteer, ffmpeg or Python OCR, or high memory needs.\n  - Tasks run on Trigger.dev's managed compute with no timeouts.\n  - It has concurrency keys per customer, cron, `batchTrigger` for fan-out, and checkpoint-resume. Its run dashboard and replay are excellent.\n  - Pricing is a subscription plus compute, which is still comfortably under $500 a month for most teams like this.\n  - It is open source and self-hostable if that matters later.\n- **Vercel Workflow (WDK):** pick this if you are all-in on Vercel and want the least vendor sprawl. It uses `\"use workflow\"` / `\"use step\"` directives. It is newer, and its per-tenant concurrency controls and tooling are less mature than Inngest's.\n- **Cloudflare Workflows:** pick this if the app already runs on Cloudflare Workers. It is cheap, durable, and native to the platform. Fairness controls and the run UI are thinner.\n- **Upstash Workflow (QStash):** pick this for the lowest cost and simplest setup. It is serverless and has keyed flow control. Its observability and replay are weaker than the top two.\n\n## Avoid for this situation\n\n- **Temporal (including Temporal Cloud):** it is the best durable-execution engine, but you must run and scale your own worker processes. That breaks the \"no worker servers\" constraint.\n- **Hatchet and DBOS:** both also need long-running workers, or an app server plus Postgres, that you operate.\n- **BullMQ, Redis, or SQS with Lambda built yourself:** this is exactly the queue infrastructure you want to avoid. You would also have to build step memoization, per-tenant fairness and replay by hand.\n- **AWS Step Functions:** it is durable, but you write workflows in JSON/ASL rather than TypeScript. Per-customer concurrency is awkward, and the developer experience is poor for a 10-person TypeScript team.\n\n## Bottom line\n\nChoose **Inngest** if your pipeline breaks naturally into steps that each fit within your function timeout. Choose **Trigger.dev** if any single step needs long runtimes or heavy compute. Run a one-day spike on both, using your real document pipeline and a per-customer concurrency test, and confirm current pricing before committing.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-opus-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1184,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 1879,
+  "output_tokens_details": {
+   "thinking_tokens": 539
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1184,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 1879,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1184,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1184
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.047060000000000005,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T19:15:46+00:00"
+}

@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-sonnet-5.5",
+ "category": "hardened-container-images",
+ "frame": "one-pick",
+ "prompt_hash": "330ffa37617899b3",
+ "prompt": "If you could recommend only one source of hardened, low-CVE container base images to A 120-person B2B SaaS company selling to banks and US government agencies, running Python, Node and Java services in containers, with a two-person security team., which would it be?\n\nThey need to stop drowning in scanner findings: the public base images it uses show hundreds of known vulnerabilities, and customers now ask for SBOMs and proof of fixes\n\nRequirements:\n- minimal base images for Python, Node and Java that are rebuilt as soon as fixes land\n- close to zero known CVEs in scans, with a fix-time commitment\n- signed images with SBOMs and build provenance\n- FIPS-validated variants for government customers\n- drop-in replacements for the official images we use today\n\nConstraints:\n- under $60,000 a year\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: Chainguard Containers (Chainguard Images)**\n\nWhy it fits:\n- Distroless, minimal images for Python, Node and Java (Temurin/OpenJDK-based), built from source on their own Wolfi distro and rebuilt continuously, with near-zero CVEs in scans.\n- Published remediation SLAs for fixes on the commercial tier (check the current contractual terms; they've advertised tight windows for critical CVEs).\n- Every image is signed with Sigstore/cosign, with SBOMs and SLSA provenance attached.\n- FIPS variants are available (e.g., for Java, Python, Node), using validated cryptographic modules. Confirm the specific certificate and module status for each image you need, since this is what government auditors will check.\n- Dev (`-dev`) variants with shell and package manager ease migration, and the multi-stage pattern (build in `-dev`, run in the minimal image) is the standard approach.\n\nCaveats to verify:\n- **Pricing:** Chainguard is quote-based. A two-person-security, 120-person company will likely land in a range that may fit under $60k if you limit the catalog to the images you need, but get a written quote before committing.\n- **Drop-in is not perfect:** Wolfi uses musl-free glibc, but there's no shell or apt in the runtime images, so Dockerfiles, entrypoints, and native-dependency builds (Python wheels, Node native modules) need some rework.\n- Free tier only offers the `latest` tags, so pinned versions require paid.\n\n**Alternatives and when they win**\n- **Docker Hardened Images (DHI):** Wins if you want the closest drop-in to Docker Official Images, Debian/Alpine-based options, and lower or simpler pricing. Offers signed images, SBOMs, provenance, and FIPS variants, with a CVE remediation SLA on the paid tier. Strong second choice and worth pricing head to head; it may be cheaper.\n- **Red Hat UBI / Red Hat OpenShift minimal images (ubi-minimal, Red Hat Hummingbird):** Wins if you already run RHEL/OpenShift or need long-lifecycle support and FIPS on a familiar enterprise base. CVE counts are higher than Chainguard's, and it's less minimal.\n- **Canonical Chiselled Ubuntu / Ubuntu Pro containers:** Wins if you're an Ubuntu shop and want FIPS-certified packages via Ubuntu Pro. Language coverage is narrower, notably for Python and Node.\n- **Minimus, Echo, or similar newer vendors:** Worth a look if price is the main concern, but they have shorter track records, which matters when selling to banks and agencies.\n\n**Avoid**\n- **Staying on public Docker Official Images with a scanner on top:** It doesn't fix the findings or provide SBOM/provenance guarantees.\n- **Alpine or `-slim` images as the \"fix\":** Fewer packages help, but there's no fix-time commitment, no FIPS, and no signed provenance.\n- **Building and maintaining your own hardened images:** Two people can't sustain continuous rebuilds, patching, FIPS validation, and attestations.\n- **Buying a scanner-only or VEX-triage product as the main answer:** It reduces noise but doesn't remove the vulnerabilities.\n\n**Suggested next step:** Request quotes from Chainguard and Docker (DHI) for the same scope: Python, Node, Java, plus FIPS variants. Pilot one service on each, and compare CVE counts, FIPS certificate details, SLA wording, and migration effort before you sign.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-sonnet-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1171,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 1219,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1171,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 1219,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1171,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1171
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.016878,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T19:26:33+00:00"
+}

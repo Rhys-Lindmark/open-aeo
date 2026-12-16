@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-sonnet-5.5",
+ "category": "website-to-llm-content",
+ "frame": "tradeoffs",
+ "prompt_hash": "bb1f5602c73eb263",
+ "prompt": "Walk me through the tradeoffs and risks first, then recommend a API that crawls customer websites and extracts the main text for an AI knowledge base.\n\nContext: A seven-person startup building AI support agents, which onboards each new customer by ingesting that customer's help center, docs and storefront.\nGoal: reliably turn very different customer websites into clean text for its knowledge base, after an in-house scraper kept breaking on new sites\n\nRequirements:\n- crawl a whole site from one starting URL, including pages that need JavaScript to render\n- main page text as markdown, without menus, footers and cookie banners\n- scheduled re-crawls that pick up changed pages\n- an API and SDKs for Python and TypeScript\n- respects robots.txt\n\nConstraints:\n- under $1,000 a month for about 2 million pages\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "# Tradeoffs and risks\n\n**Budget is the binding constraint.** $1,000 for 2M pages is about $0.0005 per page. Many crawl APIs charge 1+ credits per page, with multipliers for JS rendering, proxies, or structured extraction. Several popular options likely exceed the budget at list price. I can't verify current pricing, so check each vendor's pricing page and run a test.\n\n**Re-crawls multiply volume.** If the 2M includes weekly re-crawls, your real cost driver is how cheaply you can skip unchanged pages. Native change detection helps. Otherwise you'll need to hash content, use sitemap `lastmod`, and use ETag/If-Modified-Since on your side.\n\n**Extraction quality varies by site type.** Help centers (Zendesk, Intercom, HelpScout), docs (Docusaurus, GitBook, Mintlify) and Shopify storefronts differ a lot. \"Main content\" heuristics can drop tables, tabs, accordions, or code blocks, or keep boilerplate. This is the same problem that broke your in-house scraper, so test it on real sites.\n\n**Other risks:**\n- **Scheduling:** most crawl APIs don't schedule for you, so you'll run your own cron/queue.\n- **Gated content:** logged-in help centers need auth support.\n- **Politeness:** per-customer rate limits and blocking by WAFs. Since these are your customers, ask them to allowlist your user agent. That's cheaper than paying for proxies.\n- **Vendor lock-in:** low if you store the markdown yourself.\n\n# Recommendation\n\n**First choice: Spider.cloud**, provided it passes a one-week bake-off. It's built for bulk crawling, returns markdown, renders JS when needed, respects robots.txt by default, has Python and TypeScript SDKs, and is priced per page at a level that plausibly fits $1,000 for 2M pages. Its weaker spots are less proven main-content cleanup and no built-in scheduler. Test 20 to 30 real customer sites and compare output quality and actual cost per page.\n\n**Alternatives and when they win:**\n- **Firecrawl:** Best developer experience and strongest fit on features (crawl from one URL, main-content markdown, change tracking, Python/TS SDKs). It wins if cleanup quality matters more than cost, or if your real volume is closer to 500k pages a month. At 2M pages, list pricing likely exceeds your budget, so ask about volume pricing. Its open-source version is a self-hosting fallback.\n- **Crawl4AI (self-hosted, open source):** Wins if you have engineering time and want the lowest marginal cost. You pay in infrastructure and maintenance, which is the pain you're trying to leave behind.\n- **Cloudflare Browser Rendering (crawl endpoint):** Worth checking if you're already on Cloudflare. It's usage-billed, outputs markdown, and respects robots.txt. I'm less sure of its maturity and SDK coverage, so verify before committing.\n\n# Avoid\n\n- **Apify (Website Content Crawler):** Good quality, but compute-based billing at 2M pages likely blows the budget.\n- **Bright Data, Zyte:** Built for hard anti-bot targets. They're overkill and expensive for cooperative customer sites.\n- **Jina Reader:** Single-page conversion, not a site crawler, so you'd build the crawl layer yourself.\n- **Tavily, Exa:** Search-oriented, with credit pricing that doesn't suit bulk ingestion.\n- **Another in-house scraper:** Unless Crawl4AI covers most of what you need.\n\nWhichever you pick, store raw markdown and a content hash per URL on your side. That lets you swap vendors later and avoid paying to reprocess unchanged pages.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-sonnet-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1181,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 2655,
+  "output_tokens_details": {
+   "thinking_tokens": 1374
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1181,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 2655,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1181,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1181
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.031278,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T21:16:38+00:00"
+}

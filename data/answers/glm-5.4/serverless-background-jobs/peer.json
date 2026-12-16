@@ -1,0 +1,37 @@
+{
+ "model": "z-ai/glm-5.4",
+ "category": "serverless-background-jobs",
+ "frame": "peer",
+ "prompt_hash": "644b01bd108681e1",
+ "prompt": "You've set up a background job and workflow platform for a serverless app for teams like this many times. What would you actually choose, from experience rather than marketing?\n\nThe team: A 10-engineer SaaS company with a TypeScript app on serverless hosting, adding AI document-processing pipelines with many steps.\nWhat they need: run background jobs and multi-step pipelines reliably without running queue or worker infrastructure\n\nRequirements:\n- steps that retry on their own and resume after a crash without repeating finished work\n- jobs that run for up to 30 minutes, plus scheduled jobs and fan-out\n- per-customer concurrency limits so one large customer can't starve the rest\n- a view of every run, with replay of failed runs\n- TypeScript-first SDK\n\nConstraints:\n- no queues, brokers or worker servers for us to operate\n- under $500 a month\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## First choice: Inngest\n\nThe requirement that actually decides this is \"resume after a crash without repeating finished work.\" Most platforms fake that with whole-job retries. Inngest is built around it: every `step.run()` result is checkpointed server-side, so retries and crash-resume skip completed steps automatically.\n\nIt also covers the rest cleanly:\n\n- **Per-customer concurrency in one line** — `concurrency: { limit: 5, key: \"event.data.customerId\" }`\n- Cron schedules and fan-out (`step.invoke`, batch events) built in\n- Run timeline UI with per-step logs and replay of failed runs\n- Genuinely TypeScript-first SDK, local dev server, attaches to the serverless functions you already deploy — zero infra to run\n\n**The one catch:** steps execute inside your host's function timeout (~5–13 min on Vercel with Fluid compute, 15 min on Lambda). So a \"30-minute job\" must be split into steps. For an AI document pipeline this is natural — chunk documents, make each stage a step — and it's exactly what makes resume-without-repeating possible. If you truly need one uninterrupted 30-minute execution, that's the case for the alternative below.\n\n## Main alternative: Trigger.dev\n\nWins when you have long-running single tasks: you deploy tasks to their cloud and they execute them, so there's no function timeout at all — a 30-minute task just runs. Also very TS-first, managed, with cron, fan-out, keyed queue concurrency, and a good dashboard with reruns.\n\nThe trade-off: durability is coarser. Retries are attempt-level, and step-level checkpointing/idempotency is more your job than Inngest's automatic step memoization. If your pipeline is \"one big task\" rather than \"many discrete stages,\" pick Trigger.dev; if it's genuinely multi-step, pick Inngest.\n\n**Worth a look if the context fits:**\n- **AWS Step Functions** (Lambda + redrive-from-failure): fine if you're all-in on AWS and accept glue code. Per-customer limits need custom semaphores, the DX is far from TS-first, and states cap at 15 minutes.\n- **Cloudflare Workflows**: durable steps, cheap, good if the app already lives on Cloudflare — but younger; verify keyed concurrency and step-time limits before committing.\n- **Restate / Hatchet**: credible newer options (Restate's keyed objects map nicely to per-customer limits), but smaller ecosystems.\n\n## What I'd avoid here\n\n- **Temporal (including Temporal Cloud)**: best-in-class durability, wrong constraints — even with Temporal Cloud you must run worker processes. Revisit only if you're ever willing to operate one worker service.\n- **Homegrown SQS/EventBridge/BullMQ + Redis**: you'll rebuild retries, checkpointing, fairness, and replay yourself. That's the product you're trying to buy.\n- **n8n / Zapier-class tools**: internal automation, not per-tenant product pipelines. No real TS SDK, no concurrency keys.\n- **Azure Durable Functions / GCP Workflows**: only if already committed to that cloud; DX and per-tenant limits lag.\n\n**Cost:** Inngest and Trigger.dev both typically land roughly $50–$300/month at a 10-engineer SaaS's volume — comfortably under budget, but model it against your document volume before signing.",
+ "via": "openrouter",
+ "system_prompt": null,
+ "served_by": "z-ai/glm-5.4",
+ "provider": "Modal",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 241,
+  "completion_tokens": 6316,
+  "total_tokens": 6557,
+  "cost": 0.0281278,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0281278,
+   "upstream_inference_prompt_cost": 0.0003374,
+   "upstream_inference_completions_cost": 0.0277904
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 5600,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-16T21:02:52+00:00"
+}

@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-opus-5.5",
+ "category": "agent-regression-testing",
+ "frame": "tradeoffs",
+ "prompt_hash": "aa5ba7a49d19794b",
+ "prompt": "Walk me through the tradeoffs and risks first, then recommend a tool to catch regressions in an AI agent before shipping.\n\nContext: A six-person AI team running a customer-support agent in production for a B2B SaaS company.\nGoal: stop prompt edits and model upgrades from quietly breaking the agent, which has happened three times this quarter\n\nRequirements:\n- save failing production conversations as reusable test cases\n- run the test suite in CI on every change and block merges that score worse\n- compare models and prompt versions side by side on the same cases\n- LLM-as-judge scoring plus human review\n- SDKs for TypeScript and Python\n\nConstraints:\n- hosted, SOC 2 compliant\n- under $2,000 a month\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "# Catching AI agent regressions before shipping\n\n## Tradeoffs and risks to settle first\n\nThese matter more than which tool you pick.\n\n1. **Noisy gates.** LLM outputs and LLM judges are both nondeterministic. A strict \"block if the score drops at all\" rule will produce flaky CI, and engineers will start ignoring it. Use:\n   - a tolerance band, such as a drop of 2 points or more on the aggregate,\n   - multiple runs per case for borderline scores,\n   - hard pass/fail assertions on a small \"must never break\" set.\n2. **Judge drift.** If the judge model changes, your scores change even when the agent didn't. Pin the judge model and version, and treat any judge upgrade like a migration: re-baseline before trusting the numbers. Periodically check judge scores against human labels.\n3. **Replaying multi-turn and tool-using conversations.** A saved transcript isn't a test until tool calls are mocked or snapshotted. Otherwise results depend on live systems. Budget engineering time for this. It's usually the hardest part of the project.\n4. **PII in test data.** Production support conversations contain customer data, so copying them into a vendor's datasets expands your compliance scope. Add redaction before ingestion and check the vendor's DPA and data-retention terms, not just its SOC 2 report.\n5. **Overfitting and stale datasets.** Prompts can get tuned until they pass the suite rather than until they serve users. Keep a held-out set and keep adding fresh production failures.\n6. **Hidden costs.** Model tokens for CI evals (agent calls plus judge calls) are billed by your model provider, separate from the platform fee. With every-PR runs, they can rival the platform fee.\n7. **Lock-in.** Keep datasets and scorers in code or exportable formats so you can switch vendors.\n\n## First choice: Braintrust\n\nIt meets every requirement:\n\n- **Saving failures as test cases:** production traces can be added to datasets in one click.\n- **Side-by-side comparison:** experiment diffs show prompt and model versions on the same cases, case by case.\n- **Scoring:** the `autoevals` library provides LLM-as-judge scorers, and human review queues are built in.\n- **SDKs:** first-class TypeScript and Python.\n- **CI:** a GitHub Action posts experiment comparisons on pull requests.\n- **Compliance and price:** SOC 2 Type II, and the Pro tier should fit well under $2k/month for six people.\n\nTwo caveats:\n\n- Merge blocking isn't automatic. You'll write a small threshold check against the baseline experiment that fails the CI job.\n- Confirm current pricing and any data-volume limits with sales.\n\n## Alternatives and when they win\n\n- **LangSmith:** best if you're already on LangChain or LangGraph. It has strong tracing, datasets from traces, annotation queues, pairwise comparisons and a pytest/Vitest integration for CI. It is SOC 2 compliant and priced per seat, so it fits the budget.\n- **Langfuse Cloud:** best if open source, self-host portability or cost matter most. It covers datasets, experiments, LLM judges, annotation queues and both SDKs, and Cloud is SOC 2 Type II. CI gating takes a bit more DIY work.\n- **Confident AI (DeepEval):** best if you want pytest-native evals with a large library of prebuilt agent metrics. It is cheaper but less polished for comparing versions side by side.\n\n## What I'd avoid\n\n- **Humanloop:** sunset in 2025 after its team joined Anthropic.\n- **Promptfoo as the primary platform:** it's an excellent CLI for CI evals, but it's self-run and lighter on human review and production ingestion. Its OpenAI ownership is also worth weighing when the job is a neutral comparison of models across vendors. It's fine as a supplement.\n- **Pure observability tools** such as Helicone: they show what happened but don't give you datasets, experiments or CI gating.\n- **Enterprise-only platforms** such as Galileo or Arize AX enterprise: likely over budget for a six-person team, and their strengths overlap with Braintrust's.\n- **Building it in-house:** you'd rebuild comparison UIs and review queues instead of fixing the agent.\n\n## Suggested rollout\n\n1. Seed 50–100 cases from the three regressions this quarter plus recent escalations.\n2. Pin the judge model.\n3. Gate CI on your critical cases plus an aggregate score with a tolerance band.\n4. Have humans review a weekly sample to keep the judge honest.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-opus-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1157,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 2429,
+  "output_tokens_details": {
+   "thinking_tokens": 889
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1157,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 2429,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1157,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1157
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.057844000000000007,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T21:18:52+00:00"
+}

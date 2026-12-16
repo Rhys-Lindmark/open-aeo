@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-sonnet-5.5",
+ "category": "faster-github-actions",
+ "frame": "tradeoffs",
+ "prompt_hash": "717f5676efe70de1",
+ "prompt": "Walk me through the tradeoffs and risks first, then recommend a way to speed up GitHub Actions CI.\n\nContext: A 40-engineer SaaS company with a TypeScript and Go monorepo on GitHub, running about 600 GitHub Actions jobs a day on GitHub-hosted runners.\nGoal: cut CI time and cost without leaving GitHub Actions: pipelines take about 25 minutes, browser tests time out on slow runners, and the runner bill is about $4,000 a month\n\nRequirements:\n- keep our existing GitHub Actions workflows with only minimal changes\n- noticeably faster machines than GitHub's standard runners\n- caching that makes repeat runs faster, including Docker builds\n- both x86 and ARM runners\n- no runner machines for us to patch or scale\n\nConstraints:\n- cut CI spend by at least a third\n- SOC 2 compliant\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "# Tradeoffs and risks\n\n**What you're buying:** a third-party fleet that registers as GitHub Actions runners. You change `runs-on:` labels, and the vendor handles scaling and patching. Because the fleet is the same kind of thing for every vendor, the risks are similar across them.\n\n**Risks**\n- **Security:** Your code and secrets run on a vendor's infrastructure. Their SOC 2 report covers their controls, not your usage. Use OIDC instead of long-lived cloud credentials, avoid running untrusted fork PRs on them, and read the SOC 2 Type II report and the subprocessor list.\n- **Cache lock-in and cold starts:** Caches live at the vendor. Migrating away means rebuilding them, which is cheap but not free. Gains depend on cache hit rates.\n- **Availability:** A vendor outage blocks merges, and you can't fix it yourself. Keep a fallback label pointing to GitHub-hosted runners.\n- **Cost claims:** Vendor claims of \"2x faster, half the price\" are best-case. Your bill depends on minutes saved, and those depend on your workflow structure. Browser test timeouts may also come from resource limits or flaky tests, not just slow CPUs.\n- **Pricing drift:** Prices, GitHub's platform fees for non-GitHub runners, and vendor terms change. I can't verify current numbers, so confirm them in a pilot.\n\n# Recommendation\n\n**First choice: Blacksmith.**\n- Switching is a one-line label change per job (for example `runs-on: blacksmith-4vcpu-ubuntu-2404`).\n- It uses high-clock-speed CPUs, offers x86 and ARM, and has a SOC 2 report.\n- Its cache is colocated with the runners and is a drop-in for `actions/cache`. It also has Docker layer caching through a replacement build-push action.\n- Per-minute pricing is well below GitHub's, and faster jobs use fewer minutes. Together these make a 33% or larger cut realistic from $4,000 a month.\n- It requires no machines for you to patch or scale.\n\n**Pilot plan:** Move your 5 slowest workflows for two weeks and compare wall time and cost. Add `concurrency` cancellation, path filters, and test sharding (especially the browser tests) at the same time. These are free and often cut as much as the hardware.\n\n# Alternatives and when they win\n\n- **Namespace:** Wins if you want stronger cache volumes, very large or custom machine shapes, or better Docker builders. It's likely a bit pricier and a slightly bigger change.\n- **Depot:** Wins if Docker image builds dominate your 25 minutes. Its remote build caching is the best of the group, and it also offers runners.\n- **WarpBuild:** Wins if you need a bring-your-own-cloud option, with runners in your own AWS or GCP account for data residency or compliance reasons.\n- **GitHub larger runners:** Wins only if procurement or security rules out third parties. They're simple and SOC 2 covered, but they are faster at a *higher* price, so they won't meet the one-third cost cut.\n\n# What I'd avoid\n\n- **Self-hosted runners via Actions Runner Controller or EC2 autoscaling:** This breaks your \"no machines to patch or scale\" requirement and adds ongoing ops work. It's not worth it at 600 jobs a day.\n- **RunsOn (self-hosted in your AWS):** It's cheap and good, but you own the AWS account, the stack, and its upgrades. That's only a fit if you accept that work.\n- **Migrating off GitHub Actions (Buildkite, CircleCI):** It violates your constraint and costs far more engineering time than the savings justify.\n- **BuildJet:** I believe it has been winding down. Check its status before considering it.\n- **Newer or small vendors without a SOC 2 Type II report:** Ask for the report, not a \"SOC 2 in progress\" claim.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-sonnet-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1212,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 2261,
+  "output_tokens_details": {
+   "thinking_tokens": 935
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1212,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 2261,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1212,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1212
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.027462,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T21:17:01+00:00"
+}

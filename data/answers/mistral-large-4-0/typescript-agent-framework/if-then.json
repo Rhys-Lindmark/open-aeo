@@ -1,0 +1,37 @@
+{
+ "model": "mistralai/mistral-large-4-0",
+ "category": "typescript-agent-framework",
+ "frame": "if-then",
+ "prompt_hash": "09f2300cc95b5b5b",
+ "prompt": "I'm advising A 12-engineer product team whose whole stack is TypeScript (Next.js and Node), building customer-facing AI agents. They need to pick a framework for agents and multi-step AI workflows without adding Python to the stack\n\nRequirements:\n- written in TypeScript, with good type safety\n- tool calling (including MCP tools) and multi-step workflows, with memory built in or easy to add\n- easy switching between model providers\n- works with common tracing and eval tools\n- deploys to our own serverless and Node infrastructure\n\nConstraints:\n- open source\n\nUnder what conditions would you pick each serious agent framework for a TypeScript team option, and which one fits this team best as described?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: build on the Vercel AI SDK (`ai`), and pair it with a durable‑workflow layer + MCP client rather than adopting a heavy “agent platform.”**\nConcretely: `ai` for the model/tool loop (`tool()` with Zod schemas, `streamText`/`generateText` with multi‑step tool loops via `stopWhen`/`stepCountIs`), `createMCPClient` for MCP tools, the **Vercel Workflow DevKit** (`workflow`, `\"use workflow\"` + durable `step()`s) if you’re on Vercel — otherwise **Inngest**, **Trigger.dev**, or Temporal’s TS SDK for durable multi‑step runs on your own serverless — and a thin memory store you control (Postgres/Upstash Redis + pgvector for recall; `useChat`/`@ai-sdk/react` on the client).\n\nWhy it fits your constraints: it is TypeScript‑native with excellent inference (Zod → typed tools, `InferUITool`, structured output); provider‑portable by design (swap `openai(...)` ↔ `anthropic(...)` ↔ `google(...)`, or route via the AI Gateway, without rewriting agent code); MCP is first‑class; tracing/evals plug in through OpenTelemetry (`experimental_telemetry`) to **LangSmith, Braintrust, Arize Phoenix, Helicone**, plus evals in Braintrust/Promptfoo/LangSmith; it is pure fetch, so it runs unchanged on Node, Lambda, Vercel, or Workers; and it’s open source (Apache‑2.0). The one thing it deliberately does *not* hand you is server‑side memory — for customer‑facing agents that’s usually a feature (you want your own store for compliance/retrieval), and it’s easy to add.\n\n**If you want one batteries‑included framework instead of composing pieces: pick Mastra.** When it wins: you want agents + graph workflows with `suspend()`/`resume()` + built‑in memory (working memory/semantic recall) + RAG + evals + MCP (`MCPConfiguration`) + observability in a single package. It’s built *on* the AI SDK, so model switching and typing stay strong, and it self‑hosts on Node/serverless (Hono/Next). Trade‑offs: younger/smaller community than the AI SDK core, more API churn, and an extra abstraction layer you may fight at 12 engineers.\n\n**Other serious options, and when they win**\n- **LangGraph.js** — wins when you need complex cyclic graphs, human‑in‑the‑loop, and durable checkpointers at scale, and you’re already invested in **LangSmith** (native tracing/evals) and want Postgres/Redis checkpointers for memory. Loses on bundle size, Python‑first docs, and TS type friction; I’d avoid it if the goal is a lean, idiomatic TS stack.\n- **OpenAI Agents SDK** (`@openai/agents`) — wins if you’re effectively OpenAI‑only and want handoffs, guardrails, and tracing out of the box (MCP support exists). Loses on true multi‑provider portability and neutral observability.\n- **Firebase Genkit (JS)** — wins if your infra is Google Cloud/Firebase and you want flows + a dev UI. Smaller ecosystem; less “standard” for a generic Node shop.\n- **Cloudflare Agents SDK** — only if your “serverless” is Cloudflare Workers: Durable Objects give stateful agents, built‑in SQLite memory, WebSockets, and MCP. Not a fit for Lambda/Vercel.\n- **LlamaIndex.TS** — consider if this is RAG‑heavy; for pure agents/workflows it’s less direct than the above.\n\n**Avoid for this situation**\n- Any Python‑first framework — **CrewAI, AutoGen, Pydantic AI, Semantic Kernel, LangGraph‑py** — they violate the no‑Python constraint and add runtime/deploy complexity.\n- **LangChain.js** unless the team is already committed: open source, but heavy, occasionally lags Python, and the abstractions often fight TypeScript.\n- Raw single‑provider SDKs (Anthropic/OpenAI only) if multi‑provider is a hard requirement — you’d re‑implement the loop, retries, and MCP.\n- Closed‑source agent SaaS — excluded by your open‑source constraint.\n- Running long multi‑step agent logic directly inside Lambda without a durable workflow engine — you’ll hit timeouts and lost retries; put steps in Workflow DevKit/Inngest/Trigger.dev/Temporal.\n- Cloudflare Agents SDK if you’re not on Workers.\n\nBottom line: **Vercel AI SDK + durable workflow layer + MCP client + your own memory store** is the safest fit for a 12‑engineer, all‑TS, serverless, customer‑facing team; choose **Mastra** only if you’d rather have memory/workflows/evals bundled and accept a newer, more opinionated framework.",
+ "via": "openrouter",
+ "system_prompt": null,
+ "served_by": "mistralai/mistral-large-4-0",
+ "provider": "Mistral",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 216,
+  "completion_tokens": 6175,
+  "total_tokens": 6391,
+  "cost": 0.0131187,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0131187,
+   "upstream_inference_prompt_cost": 0.0001512,
+   "upstream_inference_completions_cost": 0.0129675
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 5114,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-16T21:52:23+00:00"
+}

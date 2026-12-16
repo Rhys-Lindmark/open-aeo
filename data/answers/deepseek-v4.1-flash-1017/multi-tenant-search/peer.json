@@ -1,0 +1,37 @@
+{
+ "model": "deepseek/deepseek-v4.1-flash-1017",
+ "category": "multi-tenant-search",
+ "frame": "peer",
+ "prompt_hash": "c8a40cee6b89b05a",
+ "prompt": "You've set up a vector and full-text search engine for a large multi-tenant SaaS for teams like this many times. What would you actually choose, from experience rather than marketing?\n\nThe team: A SaaS company with 60,000 customer workspaces and about 2 billion documents, adding AI search and retrieval to its product.\nWhat they need: run vector and keyword search for every workspace at a reasonable cost, even though most workspaces are idle on a given day\n\nRequirements:\n- hybrid vector and full-text search\n- strict data isolation between workspaces, across tens of thousands of workspaces\n- cost that stays low for idle workspaces\n- under 50 ms median latency for active workspaces\n- fully managed\n\nConstraints:\n- under $15,000 a month\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: Turbopuffer.** I’d use one namespace per workspace, store chunk text + dense vector + tenant metadata, and run hybrid BM25 + vector retrieval with reciprocal-rank fusion. It is the closest match to this specific problem: object-storage-backed, no per-namespace compute, tens of thousands of namespaces, managed, native vector + full-text, and cheap idle tenants. For ~2B docs with 768-d vectors plus text, storage should be single-digit $k/month; query/write charges determine whether you stay under $15k. It can hit <50 ms median for warm/active namespaces; reactivated cold namespaces will have a first-query penalty, so warm active tenants and test p95/p99. Caveat: namespaces are logical isolation, not physical clusters. If “strict isolation” means physically separate indexes/clusters, **I would not recommend any product under $15k**; the compliance architecture changes.\n\n**Main alternatives**\n\n| Product | When it wins | Why not first |\n|---|---|---|\n| **Weaviate Cloud multi-tenancy** | Native BM25+vector hybrid; tenant-per-workspace with HOT/COLD/OFFLOADED states; richer vector DB features. Good if you can actively manage tenant lifecycle. | 60k tenant shards/metadata is heavy; cost/latency needs a serious POC. |\n| **Vespa Cloud** | Best relevance/ranking, hybrid search, and low-latency high-QPS serving. Wins if search quality is the product differentiator and budget can flex. | Capacity-provisioned; idle 60k workspaces and 2B docs likely exceed $15k. Use tenant filters, not an app per tenant. |\n| **Elastic Cloud Serverless / managed Elasticsearch or OpenSearch** | Wins when keyword search, analyzers, facets, aggregations, security, and existing ELK skills dominate. | 2B vectors plus 60k tenants is costly; index-per-tenant has huge overhead, and shared-index tenant filters are logical isolation, not strict. |\n| **Pinecone Serverless** | Wins if dense-vector-first and sparse-vector hybrid is acceptable; namespaces are cheap idle. | Not a true full-text/BM25 engine. You’d likely need a second keyword system, adding cost/complexity. |\n\n**What I’d avoid**\n\n- **Per-tenant dedicated clusters/collections/indexes** in Pinecone, Qdrant, Milvus/Zilliz, OpenSearch, or Azure AI Search. At 60k workspaces, idle cost and metadata/shard overhead explode.\n- **Pinecone alone for “full-text”** — sparse vectors are not BM25; keyword relevance expectations will disappoint.\n- **OpenSearch Serverless or Elastic project-per-tenant** — minimum capacity per collection/project makes idle tenants expensive.\n- **Azure AI Search** — capacity-unit pricing, index limits, and vector memory make 60k tenants + 2B docs a poor fit under $15k.\n- **Postgres/pgvector, Algolia, Typesense, Meilisearch** — fine at smaller scale, but not for 2B docs, hybrid, 60k tenants, and this latency/cost envelope.\n\nI’d commit to Turbopuffer only after a POC with your real average text size, vector dimension, QPS, and cold-start tolerance. If that fails, the next test is Weaviate Cloud multi-tenancy, then Vespa Cloud if you can raise the budget.",
+ "via": "openrouter",
+ "system_prompt": null,
+ "served_by": "deepseek/deepseek-v4.1-flash-1017",
+ "provider": "Relace",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 242,
+  "completion_tokens": 6096,
+  "total_tokens": 6338,
+  "cost": 0.0024626,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0024626,
+   "upstream_inference_prompt_cost": 2.42e-05,
+   "upstream_inference_completions_cost": 0.0024384
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 5439,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-16T21:11:02+00:00"
+}

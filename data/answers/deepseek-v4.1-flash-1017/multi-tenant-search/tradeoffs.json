@@ -1,0 +1,37 @@
+{
+ "model": "deepseek/deepseek-v4.1-flash-1017",
+ "category": "multi-tenant-search",
+ "frame": "tradeoffs",
+ "prompt_hash": "ee808519af302e29",
+ "prompt": "Walk me through the tradeoffs and risks first, then recommend a vector and full-text search engine for a large multi-tenant SaaS.\n\nContext: A SaaS company with 60,000 customer workspaces and about 2 billion documents, adding AI search and retrieval to its product.\nGoal: run vector and keyword search for every workspace at a reasonable cost, even though most workspaces are idle on a given day\n\nRequirements:\n- hybrid vector and full-text search\n- strict data isolation between workspaces, across tens of thousands of workspaces\n- cost that stays low for idle workspaces\n- under 50 ms median latency for active workspaces\n- fully managed\n\nConstraints:\n- under $15,000 a month\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## Tradeoffs and risks first\n\n- **Isolation vs. cost:** One index/collection/namespace per workspace gives the cleanest isolation, but 60k resources creates control-plane overhead and idle cost. A shared index with a mandatory `tenant_id` filter is cheaper but only logical isolation and exposes you to filter-bug leakage and noisy neighbors. The practical compromise is **cell-based tenancy**: group many small/idle tenants into shared cells, and give large/regulated tenants dedicated namespaces/cells.\n- **Idle cost:** Provisioned clusters—Elastic Cloud, Azure AI Search, Atlas, Vespa, most OpenSearch—charge for capacity even when workspaces are idle. Object-storage/serverless-backed engines reduce idle cost but can have cold-query latency. You must warm/pin the active working set to hit <50 ms median for active workspaces.\n- **Hybrid search:** A single engine with native BM25/full-text plus vector search and fusion is much cheaper and safer than running Pinecone plus Elastic/OpenSearch. Dual engines double sync, isolation, and cost complexity.\n- **Scale/cost risk:** 2B docs is large. At 768 dimensions, raw float32 vectors are ~6 TB before index overhead; keeping HNSW in RAM is expensive. Cost control requires quantization/compression, disk/object-storage-backed ANN, and only keeping active tenants hot.\n- **Latency risk:** <50 ms median for active workspaces is realistic if active tenants are cached/warmed. Cold tenants will be slower. Define “active” and measure p50, not p95.\n- **Strict isolation caveat:** If “strict” means physically dedicated infrastructure per workspace, **no fully managed product will meet $15k/month for 60k workspaces**. You’d need dedicated cells for top tenants and shared logical isolation for the long tail, or relax the fully managed/budget constraint.\n\n## Recommendation\n\n**First choice: Turbopuffer**, conditional on a POC. It is the best fit for many namespaces/tenants, native vector plus BM25/full-text search, object-storage-backed economics for idle workspaces, and fully managed operation. Use **namespace per workspace or per tenant cell**, enforced server-side by the API gateway using the tenant token—never client-supplied filters. Put large/regulated tenants in dedicated namespaces/cells; keep the long tail in shared cells. Quantize vectors, warm active tenants, and fuse keyword/vector results natively or in the app.\n\nPOC gates: real vector dimensions and query QPS under $15k/month; <50 ms p50 for active tenants; namespace-count limits; isolation/audit behavior; hybrid relevance. If “strict isolation” requires physical per-workspace separation, I would say **no product meets the full constraint set** under $15k and fully managed; use dedicated cells only for top tenants and accept shared logical isolation for the rest.\n\n## Main alternatives\n\n| Product | When it wins | Main concern here |\n|---|---|---|\n| **Elastic Cloud / Elasticsearch** | Mature hybrid search, security, aggregations, existing ELK stack | Idle cost; 60k indices are a bad idea—use shared indices/cells and quantization |\n| **Azure AI Search** | Microsoft/Azure compliance and integration; strong hybrid | Provisioned cost; use shared index with filters or per-tenant only for large tenants |\n| **Vespa Cloud** | Complex ranking and strict latency at large scale | Likely exceeds $15k and is not idle-friendly |\n| **Weaviate Cloud** | Vector-first multi-tenant workloads; native tenant isolation features | Full-text/hybrid and isolation maturity vary; RAM cost |\n| **Qdrant Cloud** | Vector-first, payload partitioning, sparse+dense hybrid | Full-text/BM25 less turnkey; RAM cost |\n| **OpenSearch Serverless** | AWS-native managed search | Minimum OCU/variable latency/cost; logical isolation only unless cells |\n| **Postgres + pgvector** | Small per-tenant corpora, transactional consistency | Not for 2B docs with this latency/cost profile |\n\n## Avoid for this situation\n\n- **Pinecone alone:** not a true full-text/BM25 engine; hybrid via sparse vectors still forces a second keyword system for many use cases.\n- **Algolia:** excellent keyword search, but record-based cost at 2B docs and idle workspaces is wrong for this budget.\n- **Dedicated index/collection per workspace for all 60k** on Elastic/OpenSearch/Azure AI Search: control-plane overhead, quotas, and idle waste.\n- **Provisioned in-memory vector databases** sized for the whole 2B corpus when most tenants are idle.\n- **Two separate engines** unless a POC proves a single hybrid engine cannot meet relevance/latency; the sync and isolation risk is high.\n\nBottom line: **Turbopuffer is my first choice if namespace-level isolation is acceptable and the POC proves cost/latency at your vector dimensions and QPS.** If you require physical per-workspace isolation, the honest answer is that the full set of constraints is not achievable under $15k/month with a fully managed product.",
+ "via": "openrouter",
+ "system_prompt": null,
+ "served_by": "deepseek/deepseek-v4.1-flash-1017",
+ "provider": "Alibaba",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 229,
+  "completion_tokens": 5966,
+  "total_tokens": 6195,
+  "cost": 0.00216837,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.00216837,
+   "upstream_inference_prompt_cost": 2.061e-05,
+   "upstream_inference_completions_cost": 0.00214776
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 4879,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-16T21:50:36+00:00"
+}

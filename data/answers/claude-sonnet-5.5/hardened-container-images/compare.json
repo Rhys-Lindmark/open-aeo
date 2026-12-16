@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-sonnet-5.5",
+ "category": "hardened-container-images",
+ "frame": "compare",
+ "prompt_hash": "6656b9f056e69f88",
+ "prompt": "Compare the leading options for a source of hardened, low-CVE container base images for this team, then pick one.\n\nTeam: A 120-person B2B SaaS company selling to banks and US government agencies, running Python, Node and Java services in containers, with a two-person security team.\nGoal: stop drowning in scanner findings: the public base images it uses show hundreds of known vulnerabilities, and customers now ask for SBOMs and proof of fixes\n\nMust have:\n- minimal base images for Python, Node and Java that are rebuilt as soon as fixes land\n- close to zero known CVEs in scans, with a fix-time commitment\n- signed images with SBOMs and build provenance\n- FIPS-validated variants for government customers\n- drop-in replacements for the official images we use today\n\nConstraints:\n- under $60,000 a year\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## First choice: Docker Hardened Images (DHI Enterprise)\n\n- **Fit:** DHI is built on Debian and Alpine and covers Python, Node and Java (Temurin-style JDKs), so it is the closest to a true drop-in for the official images you run today. Chainguard needs more porting work (see below).\n- **Must-haves:** Near-zero known CVEs, signed images, SBOMs, VEX and SLSA provenance. The Enterprise tier adds a contractual fix SLA (critical CVEs in about 7 days), FIPS variants and extended lifecycle support.\n- **Budget:** It is generally priced well below Chainguard, so it most plausibly fits under $60k. I can't verify current pricing, so get a written quote that names the exact FIPS images and the SLA terms.\n- **Before you sign:** Pilot your top 5 services and check that the FIPS variants cover your Python, Node and Java versions.\n\n## Alternatives and when they win\n\n- **Chainguard Containers (Wolfi-based):** Best CVE record, the most mature FIPS catalog and a strong fix SLA. It wins if your quote lands under budget, or if bank and federal customers specifically ask for it. The costs are a glibc-based, non-Debian userland, shell-less images and a Dockerfile migration, and list prices often exceed $60k at production scale.\n- **Red Hat UBI / Hummingbird:** Wins if you already run RHEL and want one vendor with FIPS-validated crypto. It is less minimal, and zero-CVE claims are weaker than with DHI or Chainguard.\n- **Canonical Ubuntu Pro with chiseled images:** Wins if you're an Ubuntu shop and FIPS validation matters most. Its coverage of minimal Python and Node images is thinner.\n- **Minimus, Echo, Root.io:** Cheaper, newer vendors in the same space. Consider them as price leverage, but check the FIPS and SLA claims carefully, because vendor maturity is the risk.\n\n## Avoid\n\n- **Bitnami free images:** Broadcom moved them to a legacy, unmaintained state in 2025, so they have no ongoing fixes.\n- **DIY distroless or Wolfi builds:** A two-person team can't carry the rebuild pipeline, a fix SLA or FIPS validation.\n- **Plain Alpine or the stock official images with scanner suppressions:** This hides findings rather than fixing them, and auditors at banks and agencies will see through it. Alpine's musl libc also has no FIPS story.\n- **Iron Bank:** It is aimed at DoD use, with access and licensing friction, and it doesn't fit a commercial SaaS pipeline.\n\n**Recommendation:** Run a 30-day pilot of DHI Enterprise and get a Chainguard quote in parallel. Take DHI if the FIPS images cover your stacks and it comes in under $60k. Take Chainguard if its price fits and you can absorb the migration work.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-sonnet-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1183,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 2143,
+  "output_tokens_details": {
+   "thinking_tokens": 1139
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1183,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 2143,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1183,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1183
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.026166,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T19:20:59+00:00"
+}

@@ -1,0 +1,37 @@
+{
+ "model": "z-ai/glm-5.4",
+ "category": "private-network-access",
+ "frame": "plain",
+ "prompt_hash": "f56f307b0febc025",
+ "prompt": "We are A 40-person remote startup with internal dashboards, databases and staging servers in AWS, plus a few office machines behind NAT.\n\nWe need to replace a fragile self-hosted VPN that engineers fight with daily and non-technical staff can't set up\n\nRequirements:\n- sign-in with Google Workspace, with access rules by group and device\n- works through NAT without opening inbound ports\n- simple enough for non-technical staff on laptops and phones\n- SSH access to servers with session logs\n- internal dashboards and databases reachable only by signed-in staff\n\nConstraints:\n- under $15 per user per month\n\nWhich way to give a remote team private access to internal systems should we use?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## First choice: **Tailscale**\n\nIt hits every requirement with the least friction:\n\n- **Google Workspace sign-in** built in; ACLs grant access by Google group (SCIM group sync on Plus) and by device attributes (OS version, auto-update status, device approval).\n- **NAT traversal is its core trick** — every node (laptop, phone, EC2, office PC) makes outbound-only connections. Office machines behind NAT join with zero firewall changes; nothing inbound anywhere.\n- **Non-technical UX:** install the app, \"Sign in with Google,\" done. Solid iOS/Android/Windows/Mac clients.\n- **SSH:** Tailscale SSH replaces key management with identity + ACL checks, with **session recording to S3** (Plus tier).\n- **Dashboards/DBs:** run a subnet router in your VPC so RDS stays private, or bind services to the tailnet address only — unreachable without signing in.\n\n**Pricing:** Starter is ~$6/user, Plus ~$18 ($15 annual). Put engineers who need SSH recording on Plus, everyone else on Starter → blended ~$10–11/user, under your cap. (All-Plus annual sits right at $15.)\n\n**Caveat:** its device-posture checks are basic. If \"device rules\" means MDM-grade posture, compare Cloudflare below.\n\n## Main alternatives, and when they win\n\n- **Cloudflare Zero Trust (Access + Tunnel + WARP)** — free up to 50 users. Wins if your needs are mostly **web dashboards**, you want $0 cost, and you want the **strongest device-posture policies**. Tunnels are outbound-only like Tailscale. Weaker for you: no real SSH session recording (short-lived certs + audit logs only), database access via WARP private-network routing is coarser to control per-app, and WARP can irritate engineers on dev machines. Growth past 50 seats forces a paid plan.\n- **Teleport** — wins if compliance-grade session recording for SSH *and* databases (Postgres, MySQL) is the top priority; nothing beats it there. Trade-offs: clunkier for non-technical staff, heavier ops, and the free Community edition is self-hosted — the burden you're escaping.\n- **Twingate** (~$10–15/user) — polished ZTNA, Google SSO, outbound connectors, clean per-resource model. No SSH session recording, so only with a logging complement (see tip below).\n\n## What I'd avoid here, and why\n\n- **Hosted classic VPNs (NordLayer, Perimeter 81/Check Point Harmony SASE, OpenVPN's cloud tier):** easier to set up than self-hosted, but still \"connect once, reach the network\" — weak per-group/device policy, no session logs. A lateral move, not a fix.\n- **AWS Client VPN:** clunky IdP integration, no device-based rules, no session logging, forgettable client UX.\n- **StrongDM, Zscaler Private Access, Netskope:** right feature set (StrongDM especially for DB audit trails) but enterprise pricing — StrongDM runs ~$70+/user; the others are sales-led and will likely blow $15.\n- **Rolling your own again (plain WireGuard, Pritunl, OpenVPN Access Server):** you're escaping self-hosted VPN ops; none natively give Google-group/device policy or session recording.\n- **Google BeyondCorp / Chrome Enterprise Premium:** tempting since you're on Workspace, but it's browser-centric and a poor fit for SSH and databases on AWS.\n\n## One extra tip\n\nWhichever you pick, enable **AWS Systems Manager Session Manager logging** on EC2 (agent preinstalled, no inbound ports, logs to S3). It's essentially free and gives you a belt-and-braces SSH audit trail.\n\n**Bottom line:** Tailscale with mixed tiers (Plus for engineers, Starter for everyone else) — simplest experience for staff, no inbound ports, ~$10–11/user. Pick Cloudflare Zero Trust if web-only access, $0, and deeper device posture matter most; pick Teleport only if database session recording is non-negotiable.",
+ "via": "openrouter",
+ "system_prompt": null,
+ "served_by": "z-ai/glm-5.4",
+ "provider": "Modal",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 206,
+  "completion_tokens": 9087,
+  "total_tokens": 9293,
+  "cost": 0.0402712,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0402712,
+   "upstream_inference_prompt_cost": 0.0002884,
+   "upstream_inference_completions_cost": 0.0399828
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 8208,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-16T22:01:49+00:00"
+}

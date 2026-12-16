@@ -1,0 +1,37 @@
+{
+ "model": "z-ai/glm-5.4",
+ "category": "multi-tenant-search",
+ "frame": "peer",
+ "prompt_hash": "c8a40cee6b89b05a",
+ "prompt": "You've set up a vector and full-text search engine for a large multi-tenant SaaS for teams like this many times. What would you actually choose, from experience rather than marketing?\n\nThe team: A SaaS company with 60,000 customer workspaces and about 2 billion documents, adding AI search and retrieval to its product.\nWhat they need: run vector and keyword search for every workspace at a reasonable cost, even though most workspaces are idle on a given day\n\nRequirements:\n- hybrid vector and full-text search\n- strict data isolation between workspaces, across tens of thousands of workspaces\n- cost that stays low for idle workspaces\n- under 50 ms median latency for active workspaces\n- fully managed\n\nConstraints:\n- under $15,000 a month\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "At 2B documents with mostly-idle tenants, this is a storage-economics problem before it's a search-quality problem. You need disk-resident indexes with metered compute, not a provisioned fleet whose bill is identical whether zero or ten thousand workspaces are active. That framing drives everything below. (All costs are rough ballparks from production experience — validate with a 100M-doc pilot and each vendor's calculator.)\n\n## First choice: OpenSearch Serverless (AWS), or Elastic Serverless elsewhere\n\n- **Why it fits:** Real Lucene-grade BM25 *and* kNN in one collection, compute autoscales as OCUs with activity (idle workspaces genuinely cost little beyond storage), storage is billed per GB (~$0.11/GB/mo ballpark).\n- **Budget sketch:** ~3–6 TB of inverted index + quantized vectors → roughly $0.5–1.5k/mo storage; search + indexing OCUs for modest aggregate QPS → roughly $1.5–4k/mo steady state. Comfortably under $15k.\n- **Isolation:** shared collections with a mandatory `workspace_id` filter, plus document-level security as defense in depth. The real isolation contract lives in a single tenant-aware query-builder service — test it like it's auth.\n- **Latency:** p50 under 50ms is achievable, but set a minimum floor of 2–4 search OCUs — autoscaling lag is what causes latency spikes, not steady-state performance.\n- **Caveats:** fewer tuning knobs than managed clusters; verify custom analyzer support if you have non-English corpora; **budget separately for the initial 2B-doc backfill** — indexing OCUs during a bulk load can cost as much as months of steady state. Throttle it.\n- **Elastic Serverless** is the sibling choice: better hybrid relevance tooling (RRF, `semantic_text`, learned sparse), slightly higher cost. Pick it if you're not AWS-anchored or relevance polish matters more.\n\n## Alternatives — and when they win\n\n- **Vespa Cloud** — the best actual engine for this problem: true hybrid ranking, disk-resident operation, and grouped distribution that physically partitions by tenant (the only real per-tenant data placement in the market). Wins if search quality is a product differentiator and you have (or will hire) Vespa expertise. Downside: provisioned, so the idle floor is real — roughly $6–12k/mo at this scale, constant regardless of activity. Still under budget, but it doesn't reward idleness.\n- **turbopuffer** — architecturally the exact match: S3-native storage, namespace-per-tenant, pay-per-query, warm/cold namespaces. Cheapest idle cost of any option; potentially $2–5k/mo here. Wins when the workload is retrieval-for-RAG rather than user-facing keyword search — its text side is shallower (analyzers, highlighting, facets are weak vs. Lucene). Risks: young vendor, and cold-namespace warm-up means latency spikes unless you pre-warm active tenants. Spike it for two weeks on real queries before committing.\n- **Pinecone serverless** — metered and dead-simple, namespaces work at 60k tenants, but full-text is bolted on. Fine if you'd accept semantic-dominant retrieval; not for search-UI-grade keyword relevance.\n\n## What I'd avoid, and why\n\n- **Provisioned Elasticsearch/OpenSearch clusters, Zilliz/Weaviate/Qdrant/Milvus (managed):** you pay for peak capacity 24/7. A 2B-doc cluster done properly is $20–60k/mo, and idle tenants cost exactly as much as busy ones — the opposite of the requirement. These win at hundreds of millions of docs, not two billion at this budget.\n- **Postgres + pgvector/tsvector:** HNSW build times and GIN index sizes at 2B rows are non-starters. Great to a few million docs; a fire beyond that.\n- **Typesense/Meilisearch:** RAM-bound economics break at this scale. **Algolia:** per-record/per-request pricing is catastrophic at 2B records. **Vertex Vector Search:** provisioned index-hours, not truly hybrid.\n- **Self-hosted Vespa/OpenSearch on EC2:** cheapest on paper (~$6–10k), but it breaks \"fully managed,\" and the on-call tax is the real cost. Don't hand-run search infrastructure to save $4k/mo.\n\n## Regardless of engine\n\n- Quantize vectors (int8 or PQ) — a 4–16x storage cut with negligible quality loss at RAG scale.\n- Budget the one-time embedding/backfill separately; embedding 2B docs is a five-figure line item outside the search bill.\n- Load-test autoscaling behavior against your p50/p95 targets *before* signing — serverless units scale to traffic with lag, and that lag, not query speed, is where the <50ms median actually dies.",
+ "via": "openrouter",
+ "system_prompt": null,
+ "served_by": "z-ai/glm-5.4",
+ "provider": "Modal",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 226,
+  "completion_tokens": 8446,
+  "total_tokens": 8672,
+  "cost": 0.0374788,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0374788,
+   "upstream_inference_prompt_cost": 0.0003164,
+   "upstream_inference_completions_cost": 0.0371624
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 7390,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-16T21:51:24+00:00"
+}

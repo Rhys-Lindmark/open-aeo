@@ -1,0 +1,37 @@
+{
+ "model": "mistralai/mistral-large-4-0",
+ "category": "generative-media-api",
+ "frame": "one-pick",
+ "prompt_hash": "93192dcff6d58364",
+ "prompt": "If you could recommend only one API platform for image and video generation models to A consumer photo and video app with 2 million monthly users and a four-person ML team., which would it be?\n\nThey need to add AI image and video features without running GPUs: about 40 features, each built on a different open or commercial model\n\nRequirements:\n- API access to a broad, regularly updated catalog of image and video models\n- a few seconds per image at peak traffic\n- host our own fine-tuned models too, billed by usage\n- pay per use, with no reserved capacity\n\nConstraints:\n- no GPU cluster for us to operate\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: Fal.ai.**  \nFor this exact shape — a consumer app, 2M MAU, a 4-person ML team, ~40 features each on a different model, strict “few seconds per image” at peak, no GPUs, no reserved capacity — I’d put almost everything on **Fal** (`fal.ai`): one API key, a very broad and fast-updating catalog of image *and* video models (open + commercially licensed like Flux, Kling, Veo-class, Hailuo/Minimax-class, WAN/Hunyuan, etc.), usage-based pricing with autoscaling/queues instead of reserved capacity, and support for your own fine-tuned/private models (Flux fine-tunes/LoRAs, and custom serverless model deployments) metered the same way. Use the sync endpoints for image features and `fal.queue` for video bursts so peak traffic doesn’t time out.\n\nMain reasons it fits your constraints: lowest-friction way to call 40 different models without operating anything; strong burst/peak latency story (auto-scaling GPU, queues, edge caching); commercial-model licensing handled by the platform; fine-tunes/private models stay in the same billing/API surface.\n\n**Alternatives and when they win**\n- **Replicate** — wins if your 40 features are mostly *open/community* models and you want the easiest fine-tune → private deploy flow (`replicate fine-tunes` + Cog/private deployments, billed per compute second). It has the broadest open-model catalog and dead-simple `replicate.run()`. Caveat: scale-from-zero cold starts can exceed “a few seconds” unless you keep warm workers, which edges toward reserved capacity — so it’s the pick if catalog/flexibility beats strict cold-start p99.\n- **Baseten** — wins if you want a production inference platform rather than a model marketplace: curated “Model APIs” plus **Truss** to package/deploy your own fine-tuned models with autoscaling, usage billing, good observability, and decent latency. Better when your team wants more control over the inference stack; narrower built-in catalog of commercial video models than Fal.\n- **Modal** — wins if you’d rather bring your own inference code for all 40 custom/fine-tuned models on serverless GPUs, pay per second, and handle autoscaling/warm pools yourself. Best for engineering-heavy teams; not turnkey for licensing commercial models like Veo/Kling, so you’d be doing more model integration work.\n- **Together AI / Fireworks** — win on cost for serving open image/video models (Flux-class etc.) with usage billing and fast inference, and both can serve fine-tuned weights. Weaker on the newest commercial video catalog and on hosting arbitrary custom models ergonomically.\n- **AWS Bedrock / Google Vertex AI / Azure AI** — win on procurement, security/compliance, and centralized cloud billing, and give on-demand access to frontier models (Sora/Veo/Imagen-class). But importing/serving 40 arbitrary fine-tuned models is clunkier, and heavy use tends to push you toward provisioned throughput (reserved), which violates your “no reserved capacity” rule.\n\n**What I’d avoid here**\n- **Runway, Midjourney, Leonardo, Ideogram (direct)**: great outputs, but weak/no API for hosting your own fine-tunes, narrow catalogs, and credit/seat-style billing — wrong fit for “40 models + own fine-tunes + pay-per-use.” Midjourney effectively has no production API.\n- **Single frontier vendor only — OpenAI Images/Sora, Google Veo/Imagen direct, Adobe Firefly API**: excellent quality, but you can’t host your own fine-tuned models on them, and they don’t give you 40 interchangeable models under one usage-billed roof.\n- **Cloudflare Workers AI / generic LLM APIs**: cheap and fast for a few image models, but catalog is too small, video is limited, and fine-tune hosting is not robust.\n- **Self-hosting everything on Modal/Baseten for the commercial models**: you’d be re-implementing licensing, queuing, and 40 model integrations with 4 people — high ops cost, and you still don’t get Veo/Kling-class commercial access for free.\n\nPractical note: even on Fal, to guarantee “few seconds per image” at peak from a cold start, keep image calls on the synchronous fast path and push video/heavy jobs through `fal.queue`; avoid any plan feature that requires minimum warm workers, since that becomes reserved capacity.",
+ "via": "openrouter",
+ "system_prompt": null,
+ "served_by": "mistralai/mistral-large-4-0",
+ "provider": "Mistral",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 201,
+  "completion_tokens": 4047,
+  "total_tokens": 4248,
+  "cost": 0.0086394,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0086394,
+   "upstream_inference_prompt_cost": 0.0001407,
+   "upstream_inference_completions_cost": 0.0084987
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 3081,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-16T21:16:10+00:00"
+}

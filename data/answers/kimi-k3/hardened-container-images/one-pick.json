@@ -1,0 +1,37 @@
+{
+ "model": "moonshotai/kimi-k3",
+ "category": "hardened-container-images",
+ "frame": "one-pick",
+ "prompt_hash": "330ffa37617899b3",
+ "prompt": "If you could recommend only one source of hardened, low-CVE container base images to A 120-person B2B SaaS company selling to banks and US government agencies, running Python, Node and Java services in containers, with a two-person security team., which would it be?\n\nThey need to stop drowning in scanner findings: the public base images it uses show hundreds of known vulnerabilities, and customers now ask for SBOMs and proof of fixes\n\nRequirements:\n- minimal base images for Python, Node and Java that are rebuilt as soon as fixes land\n- close to zero known CVEs in scans, with a fix-time commitment\n- signed images with SBOMs and build provenance\n- FIPS-validated variants for government customers\n- drop-in replacements for the official images we use today\n\nConstraints:\n- under $60,000 a year\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## First choice: Chainguard Images (paid catalog with FIPS variants)\n\nIt's the only option that meets every requirement out of the box:\n\n- Minimal, Wolfi-based images for `python`, `node`, `jdk`/`jre`, with the whole catalog rebuilt daily — typically within hours of an upstream fix. Scans genuinely come back at or near zero, which is the actual point (your two-person team stops doing triage).\n- Every image is signed (Sigstore/cosign) with an attached SBOM and SLSA provenance — hand these to customers directly when they ask for SBOMs and proof of fixes.\n- FIPS variants for all three runtimes built on CMVP-validated crypto modules (FIPS 140-3) — this is what the agency customers are really asking for.\n- Drop-in: glibc-based (no Alpine/musl porting pain) with tag parity to the official images. Caveats: production tags have no shell/package manager and run non-root — use the `-dev` variants in build stages. Budget a couple of sprints of boring migration work.\n- Contractual CVE-remediation SLAs exist in paid tiers. Pricing is sales-led; starter catalogs typically land in the tens of thousands, so $60k should work — but get the quote signed before migrating. The free tier (latest tags only, no FIPS) is for evaluation, not prod.\n- Mirror `cgr.dev` into your own registry and pin digests.\n\n## Alternatives, and when they win\n\n- **Docker Hardened Images (DHI)** — free, near-zero CVE, signed with SBOMs, best drop-in story (built around Docker Official Images). DHI Enterprise adds a fix SLA plus FIPS/STIG variants. Wins if the Chainguard quote busts budget or you want to start free today. It launched in 2025 — verify FIPS availability and coverage of your exact tags before betting on it.\n- **Red Hat UBI-minimal** — wins if you already hold RHEL/OpenShift entitlements or an agency demands a RHEL-inherited stack. But it will not get you near-zero scanner findings, so it doesn't solve your core problem.\n- **Bitnami Secure Images** — real claims (near-zero CVE, SBOM, SLSA, FIPS) and a broad app catalog. Wins if you're already a Broadcom/VMware shop; packaging and pricing under Broadcom are the risk.\n- **Google Distroless** — fine free complement for non-FIPS internal workloads; no SLA, no FIPS, no support, thin variant matrix. Fails your stated requirements alone.\n- **RapidFort** — different model (hardens your existing images). Wins only if you can't swap base images wholesale.\n\n## Avoid\n\n- **DIY hardening pipeline** — with two security engineers, you become the CVE-response team. Permanent treadmill.\n- **Alpine as \"the minimal answer\"** — musl quirks, no FIPS-validation story, no fix SLA.\n- **Official images + scanner triage + risk-acceptance workflow** — this is the drowning you're describing, and bank/gov customers increasingly reject it.\n- **Brand-new entrants (Echo, Minimus, etc.)** — interesting tech, but banks and agencies will ask who they are. Vendor longevity is part of your supply-chain story.\n\n**Bottom line:** Chainguard, FIPS variants included, under a negotiated catalog subscription with a written fix SLA. Keep DHI as the price-check lever in negotiation.",
+ "via": "openrouter",
+ "system_prompt": null,
+ "served_by": "moonshotai/kimi-k3",
+ "provider": "Particle AI",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 311,
+  "completion_tokens": 4568,
+  "total_tokens": 4879,
+  "cost": 0.0527386,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0527386,
+   "upstream_inference_prompt_cost": 0.00070908,
+   "upstream_inference_completions_cost": 0.05202952
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 3826,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-16T21:05:59+00:00"
+}

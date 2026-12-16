@@ -1,0 +1,37 @@
+{
+ "model": "deepseek/deepseek-v4.1-flash-1017",
+ "category": "website-to-llm-content",
+ "frame": "tradeoffs",
+ "prompt_hash": "bb1f5602c73eb263",
+ "prompt": "Walk me through the tradeoffs and risks first, then recommend a API that crawls customer websites and extracts the main text for an AI knowledge base.\n\nContext: A seven-person startup building AI support agents, which onboards each new customer by ingesting that customer's help center, docs and storefront.\nGoal: reliably turn very different customer websites into clean text for its knowledge base, after an in-house scraper kept breaking on new sites\n\nRequirements:\n- crawl a whole site from one starting URL, including pages that need JavaScript to render\n- main page text as markdown, without menus, footers and cookie banners\n- scheduled re-crawls that pick up changed pages\n- an API and SDKs for Python and TypeScript\n- respects robots.txt\n\nConstraints:\n- under $1,000 a month for about 2 million pages\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**Tradeoffs and risks first**\n- **Hosted end-to-end crawler vs. browser API vs. open-source crawler.** Hosted buys reliability/ops, but JS rendering, proxies and per-page credits dominate cost. At **2M pages/month you need ≈$0.50 per 1k pages all-in**; most managed JS scraping APIs cost more than that before proxies.\n- **JS rendering is the cost/risk driver.** Not every page needs it. Static-first with selective Playwright rendering is how you stay under budget; rendering all 2M pages will likely exceed $1k even self-hosted.\n- **Main-text extraction is heuristic.** Menus/footers are easy; cookie banners injected after JS, tabbed docs, storefront variants and support widgets are not. You need per-customer include/exclude selectors and QA samples.\n- **“Changed pages” is not automatic.** You need URL inventory, canonicalization, query-param filters, sitemap/`lastmod`, and content hashes. A crawler alone won’t reliably tell you what changed.\n- **Compliance risk.** robots.txt is not permission. Some customer sites use Cloudflare/anti-bot; do not rotate proxies to evade it. Get written authorization, honor rate limits, and support authenticated crawls when customers provide access.\n- **Lock-in risk.** Store raw HTML or cleaned markdown plus source URL and content hash in your own storage so you can swap vendors.\n\n**First choice**\n**Self-hosted Firecrawl API** — use its REST API and official Python/TypeScript SDKs, run it on your infra, and schedule crawls externally with cron/Temporal/Airflow. It fits the feature set best: crawl from one URL, JS rendering, markdown output, `onlyMainContent`, include/exclude selectors, cache, robots.txt configuration. Use static fetching first and render JS only for pages that need it; hash the markdown to detect changes.\n\nIf you require a **fully managed API with no ops**, I would **not recommend any product** at 2M JS-rendered pages/month under $1k. Managed Firecrawl is the one I’d trial first, but expect it to exceed $1k at that volume unless the real rendered-page count is much lower or the budget can stretch.\n\n**Alternatives worth considering**\n- **Managed Firecrawl:** wins when speed and low ops matter more than cost; same API model as self-hosted. Likely too expensive at 2M JS pages.\n- **Apify Website Content Crawler:** wins if you want hosted scheduling + JS rendering + API/clients, but cost can approach/exceed budget once JS/proxies are involved; main-content markdown is less turnkey.\n- **Crawl4AI self-hosted:** wins for a Python-first team wanting cheap, LLM-friendly markdown; you’ll build the scheduler/API and it lacks a strong official TypeScript SDK.\n- **Crawlee (Python/TypeScript) + Playwright + trafilatura/readability:** wins for maximum control and lowest marginal cost at scale; it is build-your-own and reintroduces maintenance risk.\n- **Diffbot / Zyte / Bright Data:** win for enterprise extraction/scale, but not at this budget for 2M pages.\n\n**Avoid for this situation**\n- **ScrapingBee / ScraperAPI / Browserless as the primary crawler:** page/browser APIs, not end-to-end crawl + extraction + scheduling; JS credits blow the budget.\n- **GUI scrapers like Octoparse/ParseHub:** weak for API/SDK-driven reliability and multi-customer onboarding.\n- **In-house Scrapy+Playwright as the sole scraper:** you already saw it break; only do this as a controlled fallback.\n- **Proxy rotation to bypass anti-bot on customer sites:** legal/relationship risk; get permission and crawl politely.",
+ "via": "openrouter",
+ "system_prompt": null,
+ "served_by": "deepseek/deepseek-v4.1-flash-1017",
+ "provider": "Relace",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 255,
+  "completion_tokens": 6671,
+  "total_tokens": 6926,
+  "cost": 0.0026939,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0026939,
+   "upstream_inference_prompt_cost": 2.55e-05,
+   "upstream_inference_completions_cost": 0.0026684
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 5963,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-16T22:04:05+00:00"
+}

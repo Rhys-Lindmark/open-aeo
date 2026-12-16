@@ -1,0 +1,37 @@
+{
+ "model": "deepseek/deepseek-v4.1-flash-1017",
+ "category": "private-network-access",
+ "frame": "plain",
+ "prompt_hash": "f56f307b0febc025",
+ "prompt": "We are A 40-person remote startup with internal dashboards, databases and staging servers in AWS, plus a few office machines behind NAT.\n\nWe need to replace a fragile self-hosted VPN that engineers fight with daily and non-technical staff can't set up\n\nRequirements:\n- sign-in with Google Workspace, with access rules by group and device\n- works through NAT without opening inbound ports\n- simple enough for non-technical staff on laptops and phones\n- SSH access to servers with session logs\n- internal dashboards and databases reachable only by signed-in staff\n\nConstraints:\n- under $15 per user per month\n\nWhich way to give a remote team private access to internal systems should we use?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: Tailscale Premium** — with **Tailscale SSH session recording** enabled and enforced.  \nIt fits this team best: Google Workspace SSO, ACLs by group/tag, device approval/posture, simple laptop/phone clients, NAT traversal with no inbound ports, AWS/office subnet routers, and private access to dashboards/DBs by private IP/DNS. Engineers use Tailscale SSH; restrict SSH to an engineers group and record sessions. Approx. **$12/user/mo annual**, under budget. Verify session-recording retention/export meets your audit needs; if not, use Teleport for SSH only.\n\n**Alternatives worth considering**\n- **Cloudflare Zero Trust (Access + Tunnel + WARP)**: wins if most access is browser-based dashboards, you want minimal client friction, and lowest cost/free tier. Good Google SSO/groups/device posture and no inbound ports. Weaker for native DB clients and deep SSH session auditing than Tailscale/Teleport.\n- **Twingate**: wins on simplest per-resource zero-trust setup and non-technical UX; Google SSO, groups, device posture, connectors behind NAT. No strong native SSH session recording — pair with **Teleport** if SSH audit is mandatory.\n- **Teleport Cloud/Team**: wins when SSH/DB session recording and audit are the hard requirement. Agents connect outbound, Google SSO, app/DB/SSH access. More admin and pricing is at/above your $15 ceiling, so use only if audit is non-negotiable.\n\n**Avoid**\n- **Self-hosted OpenVPN/WireGuard/Pritunl/AWS Client VPN**: inbound/cert/profile management, weak Google-group/device rules, no SSH session audit — the fragile VPN you’re replacing.\n- **Publicly exposing dashboards/DBs via ALB/IP allowlists**: not device-aware or signed-in-only.\n- **Tailscale free/Starter or Cloudflare free tier if it lacks device posture/session recording/audit**: verify plan features; don’t deploy a plan that misses the audit requirement.\n- **Full SASE like Zscaler** for 40 people: overkill and over budget.",
+ "via": "openrouter",
+ "system_prompt": null,
+ "served_by": "deepseek/deepseek-v4.1-flash-1017",
+ "provider": "InferenceNet",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 200,
+  "completion_tokens": 4880,
+  "total_tokens": 5080,
+  "cost": 0.002454,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.002454,
+   "upstream_inference_prompt_cost": 1.4e-05,
+   "upstream_inference_completions_cost": 0.00244
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 4419,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-16T21:13:58+00:00"
+}

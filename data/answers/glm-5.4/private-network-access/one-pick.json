@@ -1,0 +1,37 @@
+{
+ "model": "z-ai/glm-5.4",
+ "category": "private-network-access",
+ "frame": "one-pick",
+ "prompt_hash": "ae7f46ba7733f68a",
+ "prompt": "If you could recommend only one way to give a remote team private access to internal systems to A 40-person remote startup with internal dashboards, databases and staging servers in AWS, plus a few office machines behind NAT., which would it be?\n\nThey need to replace a fragile self-hosted VPN that engineers fight with daily and non-technical staff can't set up\n\nRequirements:\n- sign-in with Google Workspace, with access rules by group and device\n- works through NAT without opening inbound ports\n- simple enough for non-technical staff on laptops and phones\n- SSH access to servers with session logs\n- internal dashboards and databases reachable only by signed-in staff\n\nConstraints:\n- under $15 per user per month\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## First choice: Cloudflare Zero Trust (Access + Tunnel + WARP) + AWS SSM Session Manager for SSH\n\n**Cost: $0 — the Zero Trust free tier covers up to 50 users; ~$7/user if you outgrow it.** Well under budget either way.\n\nWhy it fits every requirement:\n\n- **Google SSO with group and device rules:** Access uses Google Workspace as the IdP, policies reference Google groups, and device posture checks (OS version, disk encryption, enrolled WARP client) gate access. Sensitive apps can require the WARP client; low-risk dashboards can be browser-SSO only.\n- **NAT-friendly, no inbound ports:** Cloudflare Tunnel (`cloudflared`) and WARP make outbound-only connections. Put a connector/WARP Connector in the office to reach the office machines behind NAT — no port forwarding anywhere.\n- **Non-technical staff:** browser-based dashboards need *nothing installed* — they just sign in with Google, including on phones. Only engineers who need databases/SSH install the WARP client.\n- **Databases:** route VPC CIDRs through WARP private networks; databases become reachable only by enrolled, signed-in devices. Close their public access entirely.\n- **SSH with session logs:** close inbound SSH on all instances and use **AWS Systems Manager Session Manager** — outbound-only, IAM-controlled, full session recordings to S3/CloudWatch at negligible cost. (Cloudflare itself doesn't record session contents, so this is the clean way to satisfy the logging requirement.)\n\n## Alternatives worth considering\n\n- **Tailscale (Starter $6/user, Premium $18/user):** Wins on raw simplicity for a technical team — install, sign in with Google, everything just connects. But session recording and device posture rules are Premium-only, which breaks the $15 cap; on Starter you'd pair it with SSM for logs anyway. Choose it if engineers are 80% of the company and everyone is happy running a client.\n- **Twingate ($5–10/user):** The most polished commercial \"VPN replacement\" UX, with resource-level rules by group and trusted devices. Choose it if you want paid support and don't need browser-published apps. No session recording — same SSM story.\n- **Teleport (Community is free):** Wins only if auditors demand *native* full session recording for SSH/databases and you have someone to own it. It's a real ops burden — think hard before self-hosting anything again.\n\n## What I'd avoid\n\n- **AWS Client VPN, OpenVPN, or DIY WireGuard:** you'd be rebuilding the fragile VPN you're escaping — client setup pain, no Google-group or device logic, inbound endpoints to manage.\n- **Office firewall VPNs (UniFi, pfSense):** inbound ports, NAT chores, key sprawl — the exact daily fighting you described.\n- **Bastion hosts with shared SSH keys:** no per-user identity or attribution; a compliance and security liability.\n- **Enterprise SASE (Zscaler ZPA, Prisma Access, Netskope):** typically priced above $15/user and built for 500+ seats with procurement cycles; overkill for 40 people.\n- **Self-hosted Pomerium/Boundary:** you'd be trading one fragile self-hosted system for another unless you have a dedicated platform engineer.\n\nOne caveat: confirm Google-group sync behaves as expected in a one-week trial before committing — it's the one detail that varies most between these products.",
+ "via": "openrouter",
+ "system_prompt": null,
+ "served_by": "z-ai/glm-5.4",
+ "provider": "Modal",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 211,
+  "completion_tokens": 7731,
+  "total_tokens": 7942,
+  "cost": 0.0343118,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0343118,
+   "upstream_inference_prompt_cost": 0.0002954,
+   "upstream_inference_completions_cost": 0.0340164
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 7003,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-16T21:19:40+00:00"
+}

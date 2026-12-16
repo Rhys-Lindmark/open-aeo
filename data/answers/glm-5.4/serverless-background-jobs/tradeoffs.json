@@ -1,0 +1,37 @@
+{
+ "model": "z-ai/glm-5.4",
+ "category": "serverless-background-jobs",
+ "frame": "tradeoffs",
+ "prompt_hash": "f40410f37ad3c065",
+ "prompt": "Walk me through the tradeoffs and risks first, then recommend a background job and workflow platform for a serverless app.\n\nContext: A 10-engineer SaaS company with a TypeScript app on serverless hosting, adding AI document-processing pipelines with many steps.\nGoal: run background jobs and multi-step pipelines reliably without running queue or worker infrastructure\n\nRequirements:\n- steps that retry on their own and resume after a crash without repeating finished work\n- jobs that run for up to 30 minutes, plus scheduled jobs and fan-out\n- per-customer concurrency limits so one large customer can't starve the rest\n- a view of every run, with replay of failed runs\n- TypeScript-first SDK\n\nConstraints:\n- no queues, brokers or worker servers for us to operate\n- under $500 a month\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## Tradeoffs and risks to weigh (for any product here)\n\n- **Checkpoint granularity.** Some platforms memoize every step (only completed work is skipped on resume); others checkpoint only at explicit wait/yield points, so code between checkpoints re-executes on retry. The latter demands idempotent side effects. Your \"resume without repeating finished work\" requirement points to per-step memoization.\n- **Where your code runs.** Either on your existing serverless functions (orchestrator calls your endpoints) or in the vendor's managed containers. Your own functions keep you on familiar infra, but every step must fit your host's function timeout — a 30-minute job must be split into steps. A vendor runtime can run longer unbroken tasks but puts customer document processing in their environment.\n- **Per-customer concurrency semantics.** Check whether limits are keyed (e.g., by `customerId`), whether queued runs count against them, and whether they apply across retries and replays. Products without keyed limits force you to build semaphores yourself.\n- **Cost under fan-out.** Pricing is per invocation/step, so fan-out multiplies cost quickly. Everything below fits under $500/mo at your scale, but model 10× volume before committing.\n- **Vendor lock-in and maturity.** Workflow state isn't portable between platforms, and the best-fit products are startups whose pricing and APIs have shifted. Keep business logic in plain TypeScript functions with a thin wrapper, so the orchestration layer is swappable.\n- **Data exposure.** Step outputs are stored by the vendor for memoization/replay. Store document blobs in your own storage and pass references, and check data-residency terms for customer documents.\n- **Delivery is at-least-once** at step boundaries everywhere — idempotent side effects (writes, charge calls) are still your job.\n\n## First choice: Inngest\n\nThe most literal fit for your requirements:\n\n- **Per-step memoization**: each `step.run` is checkpointed; retries/resumes skip finished work automatically — exactly your first requirement.\n- **Runs on your existing serverless endpoints** (Vercel/Next.js, Lambda, etc.) — no workers, no queues; it's the recommended pattern on Vercel.\n- **Keyed concurrency limits** (`customerId`) are native — solves the starving-neighbor problem directly.\n- **Cron triggers, fan-out via events, sleeps** for long pipelines; a 30-minute job is fine as multiple steps.\n- **Run history with replay** of failed runs (memoized steps skipped).\n- TypeScript-first SDK; pricing fits your budget at this scale.\n\nDesign your pipeline as small steps and validate costs once you see real fan-out volume.\n\n## Alternatives, and when they win\n\n- **Trigger (trigger.dev)** — the closest competitor, arguably nicer DX. Wins if you want fewer, longer unbroken tasks on their managed runtime (no host timeout constraints) and simpler mental model. Tradeoff: checkpoints at `wait`/`yield` only, so code between them re-runs on retry — more idempotency discipline. Also has concurrency keys, reruns, cron. Worth a one-week bake-off against Inngest.\n- **AWS Step Functions + Lambda + EventBridge** — wins if you're all-in on AWS and want boring, battle-tested durability. Redrive-from-failure matches your replay/resume need; Distributed Map handles fan-out. Loses on: keyed concurrency is DIY (DynamoDB semaphores), and authoring is a JSON/CDK DSL, not TypeScript-first.\n- **Cloudflare Workflows** — wins if your app is (or moves to) Cloudflare Workers: step memoization, sleeps, dirt cheap. Keyed concurrency is DIY via Durable Objects, and you're locked to CF.\n- **Restate Cloud** — durable execution with stateless HTTP handlers (fits serverless), TypeScript SDK, and keyed \"virtual objects\" for per-customer serialization. Technically elegant but a smaller ecosystem.\n\n## What I'd avoid, and why\n\n- **Temporal (Cloud or self-hosted) and Hatchet** — excellent durable-execution engines, but both require you to run long-lived worker processes. That directly violates your no-workers constraint.\n- **Plain managed queues (SQS, Cloudflare Queues, Upstash QStash)** — they're managed, but they only deliver messages with retries. No step-level state, resume, or run-level observability — you'd end up building Inngest yourself.\n- **pg-boss / Graphile Worker / BullMQ** — the reflexive TypeScript choices, but all need a persistent worker process (and Redis for BullMQ). That's the infrastructure you're trying to avoid.\n- **Cron-only tools (Vercel Cron, EventBridge Scheduler alone)** — scheduling without state; useless for multi-step pipelines.\n\n**Bottom line:** start with Inngest, run Trigger head-to-head on one real pipeline for a week, and keep step logic in plain functions so you can switch if pricing or the product shifts.",
+ "via": "openrouter",
+ "system_prompt": null,
+ "served_by": "z-ai/glm-5.4",
+ "provider": "Modal",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 228,
+  "completion_tokens": 6806,
+  "total_tokens": 7034,
+  "cost": 0.0302656,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0302656,
+   "upstream_inference_prompt_cost": 0.0003192,
+   "upstream_inference_completions_cost": 0.0299464
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 5760,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-16T22:12:34+00:00"
+}

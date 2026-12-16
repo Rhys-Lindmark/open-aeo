@@ -1,0 +1,37 @@
+{
+ "model": "z-ai/glm-5.4",
+ "category": "slow-docker-builds",
+ "frame": "compare",
+ "prompt_hash": "af75304425b21229",
+ "prompt": "Compare the leading options for a way to speed up Docker image builds in CI for this team, then pick one.\n\nTeam: A 15-engineer startup that builds four Docker images on every pull request in GitHub Actions and deploys them to Kubernetes.\nGoal: bring Docker image builds down from about 25 minutes per pull request, which holds up every merge\n\nMust have:\n- a layer cache that survives between CI runs instead of starting cold\n- native ARM and x86 builds without slow emulation\n- works from the existing CI workflows with the usual docker build commands\n- fully managed, with nothing for us to host\n\nConstraints:\n- under $1,000 a month\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## First choice: Docker Build Cloud\n\nDocker's own managed build service hits every must-have:\n\n- **Persistent, team-wide layer cache** on hosted builders — warm PR builds typically drop to a couple of minutes.\n- **Native arm64 and amd64 runners** (no QEMU).\n- **Drop-in**: one `docker buildx create --driver cloud` step (or via `docker/setup-buildx-action`) in your existing workflows; you keep running `docker build`/`buildx build` as-is.\n- **Fully managed** — no builders, cache storage, or runners to operate.\n- **Cost**: per-seat plans (Pro/Team) with included build minutes. For 15 engineers you're roughly in the low hundreds of dollars per month even with heavy PR volume — comfortably under $1,000. Verify current tiers/concurrency limits before committing.\n\nBonus: build compute moves off GitHub's runners, which also cuts your Actions minutes.\n\nTwo implementation notes: run the four image builds as **parallel jobs**, not a serial loop (this alone often halves wall-clock time), and standardize a shared base image across the four so they all benefit from one warm cache.\n\n## Main alternative: Depot\n\n[Depot](https://depot.dev) is functionally near-identical — managed remote builders, persistent cache, native arm64/amd64, drop-in buildx endpoint, GitHub Actions integration. Choose Depot over Docker Build Cloud when:\n\n- you prefer **per-minute pricing with a small flat plan** over per-seat subscriptions (with 15 seats but modest build volume, it's often cheaper),\n- you also use Bazel or want vendor-neutral remote caching,\n- you're already Docker-subscription-averse.\n\nHonestly, either one satisfies the requirements; the decision is mostly pricing model and vendor preference. (Namespace is a similar service worth a glance if you want a third quote.)\n\n## Viable but DIY: GitHub-native setup\n\nIf you refuse third-party builders: use GitHub's hosted **arm64 runners** plus x64 runners in a job matrix, build each arch natively, merge with `docker buildx imagetools create`, and persist cache with `cache-to/from: type=registry` on GHCR. It's cheap and vendor-free, but it restructures your workflows (no single multi-platform `docker build` command), the `type=gha` cache backend is capped at ~10 GB per repo (use registry cache instead), and you own the complexity. Only pick this if \"no new vendors\" is a hard constraint.\n\n## What I'd avoid, and why\n\n- **QEMU emulation (`docker/setup-qemu-action`)** — the emulation tax is almost certainly a big chunk of your current 25 minutes; it directly violates your native-build requirement.\n- **Self-hosted runners (Actions Runner Controller on your EKS cluster, self-hosted BuildKit)** — you have a cluster, so it's tempting, but runner autoscaling, arm nodes, and cache storage become your ops problem. Violates \"fully managed.\"\n- **Earthly** — managed builders with caching, but it requires adopting Earthfiles; that breaks your \"usual docker build commands\" requirement.\n- **Runner accelerators (Blacksmith, BuildJet)** — they speed up general GitHub Actions jobs, but they don't give you a shared Docker layer cache or a single-command native multi-arch build; you'd still assemble that yourself.\n- **Switching CI entirely (GitLab, CircleCI)** — solves the problem but at the cost of rewriting all your workflows; unnecessary churn.\n\n**Bottom line:** sign up for Docker Build Cloud (or Depot if the pricing model suits better), point buildx at it in your existing workflows, parallelize the four builds — expect PR builds around 2–5 minutes for well under budget.",
+ "via": "openrouter",
+ "system_prompt": null,
+ "served_by": "z-ai/glm-5.4",
+ "provider": "Modal",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 201,
+  "completion_tokens": 5908,
+  "total_tokens": 6109,
+  "cost": 0.0262766,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0262766,
+   "upstream_inference_prompt_cost": 0.0002814,
+   "upstream_inference_completions_cost": 0.0259952
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 5126,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-16T22:10:20+00:00"
+}

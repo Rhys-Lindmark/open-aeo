@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-opus-5.5",
+ "category": "generative-media-api",
+ "frame": "peer",
+ "prompt_hash": "2fbbbcdc2aa7a150",
+ "prompt": "You've set up a API platform for image and video generation models for teams like this many times. What would you actually choose, from experience rather than marketing?\n\nThe team: A consumer photo and video app with 2 million monthly users and a four-person ML team.\nWhat they need: add AI image and video features without running GPUs: about 40 features, each built on a different open or commercial model\n\nRequirements:\n- API access to a broad, regularly updated catalog of image and video models\n- a few seconds per image at peak traffic\n- host our own fine-tuned models too, billed by usage\n- pay per use, with no reserved capacity\n\nConstraints:\n- no GPU cluster for us to operate\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "I haven't personally run these deployments, so this is judgment from how these platforms are built and priced, not hands-on history. Check current pricing and model availability before you commit, since this market changes fast.\n\n## First choice: **fal.ai**\n\n- **Catalog:** It has one of the broadest and fastest-updated image and video catalogs, covering Flux variants, SDXL/SD3.5, Ideogram, Recraft, Kling, Veo, Wan, Hunyuan, Luma, MiniMax and others. New models often appear within days of release, behind one API and one bill. That matters when you have 40 features on different models.\n- **Latency:** Image inference speed is a core focus. Distilled Flux and SDXL-class models typically return in about 1–3 s.\n- **Custom models:** Serverless deployment of your own models is billed per GPU-second. LoRA fine-tunes can run on fal's shared, already-warm base models.\n- **Billing:** Pay per output or per second, with no commitments.\n\n**Key caveat for any vendor:** \"fully custom model, pay per use, and a few seconds at peak\" conflict with each other. Custom weights that scale to zero have cold starts of tens of seconds or more. Avoid this by making most fine-tunes **LoRAs on hosted base models**, which stay fast. For full custom checkpoints, accept a small paid minimum of warm instances on your top one or two features. Also, video takes tens of seconds to minutes on every platform, so design those features as async jobs.\n\n## Alternatives and when they win\n\n- **Replicate** (now part of Cloudflare): Choose it if catalog breadth, including niche and community models, matters more than raw speed. Cog makes packaging custom models easy. Expect more cold-start variance than fal.\n- **Baseten or Modal:** Choose one if several features run fully custom pipelines, such as multi-model chains, custom ComfyUI graphs or unusual architectures. Both are serverless GPUs billed per second with no cluster to run. You write the serving code, so your 4-person team takes on more ops work, but you get more control over latency.\n- **Runware:** Choose it if high-volume image generation cost dominates. It is very cheap and fast for SD/Flux-family models, with a narrower catalog and less custom hosting.\n- **Direct vendor APIs** (Google Veo, OpenAI image, Black Forest Labs, Runway): Use them for the few flagship features where you need the newest version, better rate limits or enterprise terms. Keep them behind your own thin abstraction layer.\n\n**Practical setup:** Build an internal gateway that routes each feature to a model and provider. Start almost everything on fal, put weird custom pipelines on Modal or Baseten, and keep the option to move hot features to whichever provider is cheapest.\n\n## What to avoid\n\n- **AWS SageMaker or Azure ML endpoints:** They are instance-hour billing in practice, and you would effectively be operating GPU capacity. Bedrock's image and video catalog is too narrow for 40 features.\n- **Hugging Face Inference Endpoints:** They are billed per instance-hour, cold starts are slow when they scale to zero, and they are not a usage-priced catalog.\n- **RunPod or Vast.ai pods:** They are cheap, but they are GPU ops in disguise. RunPod Serverless is acceptable for a custom-model fallback, but it is rougher than fal or Modal.\n- **Integrating 15+ vendors directly:** Your team would spend its time on auth, rate limits, billing and breaking changes instead of shipping features.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-opus-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1120,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 1597,
+  "output_tokens_details": {
+   "thinking_tokens": 410
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1120,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 1597,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1120,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1120
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.040908,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T21:14:30+00:00"
+}

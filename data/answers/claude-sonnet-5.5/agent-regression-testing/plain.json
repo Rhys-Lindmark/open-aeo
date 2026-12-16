@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-sonnet-5.5",
+ "category": "agent-regression-testing",
+ "frame": "plain",
+ "prompt_hash": "0d1ced8f6cee27a4",
+ "prompt": "We are A six-person AI team running a customer-support agent in production for a B2B SaaS company.\n\nWe need to stop prompt edits and model upgrades from quietly breaking the agent, which has happened three times this quarter\n\nRequirements:\n- save failing production conversations as reusable test cases\n- run the test suite in CI on every change and block merges that score worse\n- compare models and prompt versions side by side on the same cases\n- LLM-as-judge scoring plus human review\n- SDKs for TypeScript and Python\n\nConstraints:\n- hosted, SOC 2 compliant\n- under $2,000 a month\n\nWhich tool to catch regressions in an AI agent before shipping should we use?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: Braintrust.** It covers all five requirements in one hosted product:\n- **Failing conversations to test cases:** you can add production traces to a dataset straight from the logs UI or the API.\n- **CI gating:** the `braintrustdata/eval-action` GitHub Action runs your evals on every PR and posts score diffs against the base branch. To actually block merges, make the check a required status check and fail the job when scores drop below a threshold you set.\n- **Side-by-side comparison:** experiments run the same dataset across models and prompt versions and show per-case diffs.\n- **Scoring:** the `autoevals` library provides LLM-as-judge scorers plus custom code scorers, and the UI has human review and annotation.\n- **SDKs and compliance:** TypeScript and Python SDKs, and a SOC 2 Type II report.\n- **Cost:** I expect a team your size to land well under $2,000 a month, but check current pricing and usage limits, since they change.\n\n**Alternatives and when they win**\n- **LangSmith:** choose it if your agent is built on LangChain or LangGraph. Tracing and datasets are tighter there, it has annotation queues for human review, and it has pytest/vitest integrations. CI gating is DIY, as with Braintrust.\n- **Langfuse Cloud:** choose it if you want an open-source core with the option to self-host later, or if cost is the priority. Tracing, datasets, and human annotation are solid. CI gating takes more custom work.\n- **Arize (Phoenix or AX):** choose it if you want OpenTelemetry-native tracing and already have an ML-observability practice. Phoenix is open source, and AX is the hosted, SOC 2 option.\n- **Promptfoo:** a good addition, not a replacement. Its CI and config-driven comparison are excellent, and it is strong for red-teaming. Its hosted collaboration and human-review story is thinner than the others.\n\n**Avoid**\n- **Humanloop:** it was wound down after the Anthropic acqui-hire, so don't start a new commitment on it.\n- **Observability-only tools used without eval gating:** you would see regressions after they ship, which is the problem you already have.\n- **A DIY harness (a custom pytest script plus a spreadsheet):** it works for a month, then nobody maintains the dataset, judge calibration, or review workflow, and with six people that cost is real.\n\n**Before buying**\n- Confirm the current SOC 2 report and pricing with the vendor.\n- Run a one-week pilot on the three incidents from this quarter. A good tool should have caught all three as failing cases.\n- Calibrate your LLM judge against human labels on those cases before letting it block merges.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-sonnet-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1134,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 1453,
+  "output_tokens_details": {
+   "thinking_tokens": 558
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1134,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 1453,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1134,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1134
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.019070000000000004,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T21:17:31+00:00"
+}

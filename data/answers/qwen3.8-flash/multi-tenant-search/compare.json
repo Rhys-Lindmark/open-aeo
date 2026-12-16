@@ -1,0 +1,37 @@
+{
+ "model": "qwen/qwen3.8-flash",
+ "category": "multi-tenant-search",
+ "frame": "compare",
+ "prompt_hash": "a483e6ed198b8e4e",
+ "prompt": "Compare the leading options for a vector and full-text search engine for a large multi-tenant SaaS for this team, then pick one.\n\nTeam: A SaaS company with 60,000 customer workspaces and about 2 billion documents, adding AI search and retrieval to its product.\nGoal: run vector and keyword search for every workspace at a reasonable cost, even though most workspaces are idle on a given day\n\nMust have:\n- hybrid vector and full-text search\n- strict data isolation between workspaces, across tens of thousands of workspaces\n- cost that stays low for idle workspaces\n- under 50 ms median latency for active workspaces\n- fully managed\n\nConstraints:\n- under $15,000 a month\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: Weaviate Cloud with multi-tenancy.**  \nIt is the best fit if you accept **active/cold tenant tiering**: keep only recently active workspaces HOT, keep idle workspaces COLD/OFFLOADED in object storage. Weaviate gives you:\n\n- **Hybrid search in one system**: native BM25 full-text + vector search with hybrid ranking.\n- **Tenant isolation**: each workspace can be a separate Weaviate tenant with its own index/shards, plus tenant-scoped API keys or gateway enforcement.\n- **Idle-cost model**: cold tenants are not loaded into memory, so most of the 60k workspaces can cost mostly storage.\n- **Active latency**: warm active tenants can meet **under 50 ms median** if sized properly.\n\n**Important budget caveat:** if “search for every workspace” means all 2 billion documents must be **always hot and queryable under 50 ms at any time**, I would not recommend any fully managed product under $15k/month. Dense vector storage and Lucene-style full-text indexes for 2B docs generally cost far more than that when hot.\n\n---\n\n### Leading options\n\n| Option | Why it fits / when it wins | Why it is risky here | Verdict |\n|---|---|---|---|\n| **Weaviate Cloud** | Native multi-tenancy, hybrid BM25+vector, active/cold tenants, managed. Wins for idle-heavy SaaS tenant model. | First query to a cold tenant may exceed 50 ms. BM25 is good but less mature than Lucene for complex relevance. | **Recommended first choice** |\n| **Elasticsearch Cloud / Amazon OpenSearch Service** | Excellent full-text, mature k-NN vectors, strong security. Wins if keyword relevance dominates. | 60k strict tenant boundaries becomes awkward: many indices/clusters or logical filters. Always-hot 2B docs is expensive. | Alternative if you accept logical isolation and a small active working set |\n| **OpenSearch Serverless** | Managed, auto-scaling, can be cheap for bursty idle traffic. | Tenant model for 60k isolated workspaces is not ideal; vector + full-text at 2B scale can still be costly/latency-variable. | Worth prototyping if AWS-native |\n| **Pinecone Serverless** | Excellent managed vector search, namespaces for tenant isolation, idle-friendly serverless model. | Not a true full-text search engine; “hybrid” is usually sparse-vector-based, not BM25. Storage for 2B vectors is expensive. | Use only if keyword search is secondary or handled separately |\n| **Zilliz Cloud / Milvus** | Strong vector search, partitions/namespaces, hybrid scalar filters, newer full-text/sparse features. | Full-text maturity and strict 60k tenant isolation are weaker than Weaviate/Elastic. | Alternative if vector-first is acceptable |\n| **Azure AI Search / MongoDB Atlas Search** | Integrated full-text + vector, enterprise controls. Wins if you are already on Azure/Mongo and active set is small. | Strict tenant isolation is usually filter/role-based; 2B docs with hot hybrid indexes will strain $15k budget. | Consider only if platform alignment matters |\n| **Vespa Cloud** | Very strong hybrid relevance, full-text + vector in one engine. Wins for relevance quality. | Managed cost and operational complexity are high; not a good fit for $15k with 2B docs. | Avoid unless budget is much larger |\n| **Typesense Cloud / Meilisearch Cloud** | Easy full-text, vector support, cheap for small-to-mid systems. | Not designed for 2B documents with strict large multi-tenant isolation. | Avoid for this scale |\n\n---\n\n### What I would avoid\n\n- **One hot index with only `workspace_id` filters** if strict isolation is required. It can work operationally but is less defensible if compliance/data-boundary requirements are hard.\n- **60k separate managed clusters or deployments**. Too expensive and administratively impractical.\n- **Always-hot full-text + vector indexes for all 2B docs under $15k**. Not realistic for most fully managed offerings.\n- **Pure vector DBs without true BM25** if full-text quality is a must-have.\n- **Self-managed infrastructure** because your requirement includes fully managed.\n\n---\n\n### Practical recommendation\n\nUse **Weaviate Cloud multi-tenant**, with this model:\n\n1. One Weaviate tenant per workspace.  \n2. Tenant-scoped API keys or a query gateway that forces the workspace ID into every search.  \n3. Keep active/recently active tenants HOT.  \n4. Keep idle tenants COLD/OFFLOADED.  \n5. Pre-warm likely active tenants if they need immediate low latency.  \n6. Use quantized vectors, e.g. fp16/binary/8-bit, and store original vectors externally if needed.  \n7. Monitor p50/p95, not just median; active warm queries should be under 50 ms, but cold wake-ups will not be.\n\nIf you cannot tolerate cold-start latency for inactive tenants, then the realistic answer is: **choose Weaviate but keep more tenants hot, and accept that $15k/month may not be enough for 2B documents.**",
+ "via": "openrouter",
+ "system_prompt": null,
+ "served_by": "qwen/qwen3.8-flash",
+ "provider": "Alibaba",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 278,
+  "completion_tokens": 10293,
+  "total_tokens": 10571,
+  "cost": 0.00487941,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.00487941,
+   "upstream_inference_prompt_cost": 4.17e-05,
+   "upstream_inference_completions_cost": 0.00483771
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 9148,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-16T22:48:04+00:00"
+}

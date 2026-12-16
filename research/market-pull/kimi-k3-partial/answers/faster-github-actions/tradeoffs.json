@@ -1,0 +1,37 @@
+{
+ "model": "moonshotai/kimi-k3",
+ "category": "faster-github-actions",
+ "frame": "tradeoffs",
+ "prompt_hash": "1e9cfe91a6d76405",
+ "prompt": "Walk me through the tradeoffs and risks first, then recommend a way to speed up GitHub Actions CI.\n\nContext: A 40-engineer SaaS company with a TypeScript and Go monorepo on GitHub, running about 600 GitHub Actions jobs a day on GitHub-hosted runners.\nGoal: cut CI time and cost without leaving GitHub Actions: pipelines take about 25 minutes, browser tests time out on slow runners, and the runner bill is about $4,000 a month\n\nRequirements:\n- keep the existing workflow files, changing little more than the runner label\n- faster CPUs and dependency and Docker layer caching that persists between runs\n- both x86 and ARM runners\n- no runner machines for us to patch or scale\n\nConstraints:\n- cut CI spend by at least a third\n- SOC 2 compliant\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## Tradeoffs and risks first\n\n- **Trust boundary.** Third-party runners execute your source code and CI secrets on someone else's metal. Mitigations: require SOC 2 Type II (get the actual report), use ephemeral per-job VMs (all vendors below do this), use OIDC to mint short-lived cloud credentials instead of storing secrets, and scope runner groups to specific repos.\n- **Vendor on the critical path.** A runner outage blocks 40 engineers. Your label-only requirement is the mitigation: rollback to GitHub-hosted is a one-line revert. Keep GitHub-hosted labels as a fallback during the pilot.\n- **Persistent caches are a poisoning surface.** Dependency volumes and Docker layers reused across runs can be tainted by a bad or malicious PR. Scope caches per repo/branch and never let PR-built caches feed release jobs — same discipline as `actions/cache` branch scoping.\n- **Savings aren't automatic.** These vendors bill roughly half of GitHub's per-minute rate on faster hardware. If your jobs are network-bound, minutes won't shrink and you'll only get the per-minute delta (still enough to clear your -33% bar, but measure). Cache storage may be billed separately.\n- **GitHub's native path fails your cost constraint.** Larger runners fix the browser-test timeouts but cost ~2× standard per-minute, so your bill stays flat. It's the zero-vendor-risk option, not a savings option.\n- **Label-only swaps won't fix architecture.** At 25 min in a monorepo, test selection/sharding is the bigger long-term lever. Accept it as out of scope now, but note it.\n\n## First choice: Namespace (namespace.so)\n\nFits every requirement: label-only swap (arch and machine size are in the label), x86 + ARM, ephemeral VMs, SOC 2 Type II, no infra for you to operate. Persistent cache volumes cover pnpm/npm/Go module caches and browser binaries; Docker layer caching via their cache volumes/remote builders is the one place you'll add a step beyond the label. Hardware is meaningfully faster than GitHub's (high-clock CPUs, NVMe) — that plus cached browser binaries addresses the timeouts. Per-minute pricing is roughly half of GitHub's; with fewer minutes from speed and cache hits, 40–60% total reduction is realistic. Run observability is a nice bonus at 600 jobs/day.\n\n## Alternatives and when they win\n\n- **Depot** — wins if Docker builds dominate your 25 minutes. Persistent BuildKit layer caching is their core product; their managed runners are SOC 2 Type II, x86 + ARM, label change.\n- **Blacksmith** — wins if you optimize hardest for price/performance. Bare-metal, sticky Docker layer cache, x86 + ARM, SOC 2 Type II.\n- **RunsOn** — wins if \"code never leaves our AWS account\" outweighs \"we never want to see a machine.\" It auto-provisions, patches, and autoscales runners in your VPC (you own the AWS bill and account guardrails, they own the lifecycle). Cheapest option by far with spot instances, and often the easiest compliance story since the code stays in your perimeter.\n- **GitHub larger runners** — only if security review blocks third parties. Timeouts fixed, bill flat-to-up; fails your -33% constraint.\n\n## What I'd avoid, and why\n\n- **ARC on Kubernetes or DIY EC2 runners** — violates \"no machines to patch or scale,\" and you don't have spare platform headcount for fleet ops at 40 engineers.\n- **BuildJet** — attractive pricing but a public history of availability/queueing incidents; if you evaluate it, demand a current SOC 2 Type II report and status history first. For CI on the critical path, I'd spend slightly more for reliability.\n- **Pure spot fleets without on-demand fallback** — cold queues on a blocking CI path erode trust fast.\n- **Tuning `actions/cache` on GitHub-hosted runners** — the 10 GB cap and slow CPUs remain; you'd spend effort and keep both problems.\n\n## Rollout (two weeks)\n\nPilot Namespace on 2–3 representative workflows (the browser-test suite and one Docker-heavy job). Measure p50/p95 wall time, minutes consumed, cache hit rate, and actual bill versus your current ~$3.6–4k. Wire OIDC before enabling on repos with deploy credentials, and confirm concurrency quotas can absorb your merge-hour bursts.",
+ "via": "openrouter",
+ "system_prompt": null,
+ "served_by": "moonshotai/kimi-k3",
+ "provider": "Parasail",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 311,
+  "completion_tokens": 7541,
+  "total_tokens": 7852,
+  "cost": 0.171072,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.171072,
+   "upstream_inference_prompt_cost": 0.0013995,
+   "upstream_inference_completions_cost": 0.1696725
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 6615,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-16T20:18:59+00:00"
+}

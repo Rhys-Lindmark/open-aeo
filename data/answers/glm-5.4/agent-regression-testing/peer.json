@@ -1,0 +1,37 @@
+{
+ "model": "z-ai/glm-5.4",
+ "category": "agent-regression-testing",
+ "frame": "peer",
+ "prompt_hash": "c6a0216c48dfe9cd",
+ "prompt": "You've set up a tool to catch regressions in an AI agent before shipping for teams like this many times. What would you actually choose, from experience rather than marketing?\n\nThe team: A six-person AI team running a customer-support agent in production for a B2B SaaS company.\nWhat they need: stop prompt edits and model upgrades from quietly breaking the agent, which has happened three times this quarter\n\nRequirements:\n- save failing production conversations as reusable test cases\n- run the test suite in CI on every change and block merges that score worse\n- compare models and prompt versions side by side on the same cases\n- LLM-as-judge scoring plus human review\n- SDKs for TypeScript and Python\n\nConstraints:\n- hosted, SOC 2 compliant\n- under $2,000 a month\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "Quick honesty note so you can weight this correctly: I don't personally ship software — \"experience\" here means what's consistently reported by practitioners plus what these products' docs actually support. Pricing and compliance details change; verify before signing. With that said, the shape of this market is stable enough to be opinionated about.\n\n**First choice: Braintrust**\n\nIt's built evals-first, which matches your actual problem (regression gating), rather than tracing-first with evals bolted on. Concretely, it covers every requirement: convert production logs into reusable datasets, run experiments comparing prompt versions and models with side-by-side score diffs, LLM-as-judge via its open-source `autoevals` (plus custom judges), human review in the UI, Python and TypeScript SDKs, SOC 2 Type 2, and a CLI/GitHub Action that runs in CI and fails builds below your thresholds. At six seats and support-agent volumes, you'll typically land in the low hundreds per month — well under budget even after judge-model token costs.\n\n**Alternatives worth considering**\n\n- **LangSmith** — wins if your agent is already on LangChain/LangGraph. Trace capture is automatic and \"save this production trace as a test case\" is one click, which is exactly your workflow. Strong annotation queues for human review. Downside: pricing is tied to trace volume and the UI sprawls; it feels like three products.\n- **Langfuse** — wins on value and cleanliness: solid tracing, trace-to-dataset, experiments, annotation queues, both SDKs, SOC 2 on cloud, and a generous free tier. Best pick if budget sensitivity is high or you want a self-host escape hatch later (though self-hosting breaks your hosted/SOC 2 constraint).\n- **Promptfoo** — wins if you want the most CI-native gate for the least money: open source, runs natively in GitHub Actions with hard pass/fail thresholds, and a genuinely good matrix view for comparing models and prompts side by side. It's weakest exactly where your requirements are strongest, though — capturing production conversations and human review workflows take more assembly.\n\n**What I'd avoid**\n\n- **Building it in-house** (a pytest harness + a spreadsheet). A six-person team maintaining eval infra, judge prompts, and review workflows is how you got three regressions in a quarter. The tool's job is to make the loop cheap.\n- **Observability-first platforms as your primary tool** — Datadog LLM Observability, Helicone. Excellent dashboards, but weak on dataset-driven experiments and merge gating; you'd still not have a regression suite, just nicer alerts after customers complain.\n- **Framework-only options with no hosted service** — e.g., OpenAI Evals. No human review UI, no production capture, and you're back to building infrastructure.\n\n**One practice note that matters more than the vendor:** pin your judge model version, and keep a small human-labeled golden set (~50 cases) that you use to spot-check the judge each month. Judge drift causes silent false-passes on any of these platforms.",
+ "via": "openrouter",
+ "system_prompt": null,
+ "served_by": "z-ai/glm-5.4",
+ "provider": "Modal",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 229,
+  "completion_tokens": 3689,
+  "total_tokens": 3918,
+  "cost": 0.0165522,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0165522,
+   "upstream_inference_prompt_cost": 0.0003206,
+   "upstream_inference_completions_cost": 0.0162316
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 3050,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-16T22:09:37+00:00"
+}

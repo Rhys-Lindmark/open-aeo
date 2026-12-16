@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-opus-5.5",
+ "category": "private-network-access",
+ "frame": "one-pick",
+ "prompt_hash": "ae7f46ba7733f68a",
+ "prompt": "If you could recommend only one way to give a remote team private access to internal systems to A 40-person remote startup with internal dashboards, databases and staging servers in AWS, plus a few office machines behind NAT., which would it be?\n\nThey need to replace a fragile self-hosted VPN that engineers fight with daily and non-technical staff can't set up\n\nRequirements:\n- sign-in with Google Workspace, with access rules by group and device\n- works through NAT without opening inbound ports\n- simple enough for non-technical staff on laptops and phones\n- SSH access to servers with session logs\n- internal dashboards and databases reachable only by signed-in staff\n\nConstraints:\n- under $15 per user per month\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "# Recommendation: Cloudflare Zero Trust (Cloudflare One)\n\n**First choice: Cloudflare Zero Trust.** It is the only option that meets every requirement within budget. The free plan covers up to 50 users, and pay-as-you-go is about $7 per user per month. Confirm current pricing before you commit.\n\nHow it covers each requirement:\n\n- **Google Workspace sign-in with group and device rules:** Google Workspace is a supported identity provider. Access policies can use Google groups and device posture checks through the WARP client, such as OS version, disk encryption or a managed device.\n- **Works through NAT with no inbound ports:** `cloudflared` tunnels make outbound-only connections from your VPCs and from the office machines. You can close your security groups and the office firewall to inbound traffic.\n- **Simple for non-technical staff:**\n  - Dashboards can be reached clientless in a browser. Staff open a URL, sign in with Google, and they're in.\n  - The WARP app on laptops and phones covers private IPs and databases. You can deploy it through MDM so staff never configure anything.\n- **SSH with session logs:** \"Access for Infrastructure\" provides short-lived SSH certificates and per-command and session logging, tied to each user's identity. Browser-rendered SSH is also available.\n- **Dashboards and databases only for signed-in staff:** Use per-application Access policies. Databases are reached over WARP private routing, or through `cloudflared access tcp` for engineers.\n\nCost: $0 at 40 users, or about $280 per month if you go paid for support and log retention.\n\n# Alternatives and when they win\n\n| Product | When it wins | Catch |\n|---|---|---|\n| **Tailscale** | Best day-to-day experience for engineers, a true mesh network, and the easiest setup. Pick it if engineer happiness is the top priority and you can drop or relax the session-recording and posture requirements. | Session recording and device posture sit in the Premium tier at about $18 per user per month, which is over budget. Lower tiers fit the budget but miss those two requirements. |\n| **Twingate** | The cleanest admin and end-user experience for a \"replace the VPN\" project. Business tier is about $10 per user per month and includes Google groups, device posture and outbound-only connectors. | SSH session logging is weak or limited to higher tiers. You would likely need a second tool for it. |\n| **Teleport** | The best SSH, database and Kubernetes access with full session replay. Pick it if auditing servers and databases is a compliance driver. | It is aimed at engineers, priced above budget at the company-wide level, and poor for non-technical staff. It works best alongside one of the products above, used only for engineers. |\n\n# What to avoid\n\n- **AWS Client VPN.** It is still a VPN, with certificates or SAML setup, per-connection-hour charges, and no reach to the office machines behind NAT. It also has no session logs.\n- **Self-hosted OpenVPN Access Server, Pritunl, raw WireGuard or self-hosted Headscale/NetBird.** These keep you running the same fragile infrastructure you are trying to escape.\n- **Zscaler Private Access, Palo Alto Prisma Access or Netskope.** They are enterprise-priced and require a sales-led rollout, which is overkill for 40 people.\n- **ZeroTier.** It handles networking well, but its identity-based policy, device posture and SSH auditing are thin compared with the products above.\n\n**Bottom line:** Choose Cloudflare Zero Trust. If engineers later want better SSH ergonomics, add Teleport or Tailscale for engineers only.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-opus-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1135,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 1927,
+  "output_tokens_details": {
+   "thinking_tokens": 714
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1135,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 1927,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1135,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1135
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.047628,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T21:14:53+00:00"
+}

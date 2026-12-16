@@ -1,0 +1,23 @@
+{
+ "model": "openai/gpt-6.2-sol",
+ "category": "typescript-agent-framework",
+ "frame": "tradeoffs",
+ "prompt_hash": "0e106ff25d6384ec",
+ "prompt": "Walk me through the tradeoffs and risks first, then recommend a agent framework for a TypeScript team.\n\nContext: A 12-engineer product team whose whole stack is TypeScript (Next.js and Node), building customer-facing AI agents.\nGoal: pick a framework for agents and multi-step AI workflows without adding Python to the stack\n\nRequirements:\n- written in TypeScript, with good type safety\n- tool calling (including MCP tools) and multi-step workflows, with memory built in or easy to add\n- easy switching between model providers\n- works with common tracing and eval tools\n- deploys to our own serverless and Node infrastructure\n\nConstraints:\n- open source\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**Tradeoffs and risks**\n\n- **Agent loops and workflows solve different problems.** Use explicit workflows for customer-facing steps that need predictable retries, approvals, or audit trails. Let the model choose tools only where that flexibility helps. On serverless, verify that a run can resume after an invocation dies and that retries won’t repeat side effects.\n- **Provider switching is easier at the API layer than in production.** A shared interface reduces code changes, but tool calling and structured outputs can behave differently across models. Run the same task and tool-use evals against each provider you plan to support.\n- **Memory, MCP, and tracing create data boundaries.** Keep thread state separate from long-term memory, scope both to the tenant, and give MCP tools narrowly scoped credentials. Verify that traces capture model and tool calls without leaking customer data.\n\n**First choice: Mastra.** It’s an open-source, TypeScript-first framework that gives a 12-engineer team typed tools and workflow steps, MCP support, memory, and multi-provider model access without having to assemble the core stack. It also provides tracing and eval capabilities. I’d run short interactions in Next.js and put long-running or resumable workflows on your own Node workers with persistent storage. Before committing, test interruption and resume on your actual infrastructure, switch one tool-heavy flow between two providers, and confirm traces reach your existing observability stack.\n\n| Alternative | When it wins |\n|---|---|\n| **Vercel AI SDK** | Best if most agents are streamed Next.js interactions with short tool loops. It gives you typed tools, MCP, provider adapters, and OpenTelemetry integration with less framework overhead. Choose it if you’re happy to own persistence and durable orchestration separately. |\n| **LangGraph.js** | Best if checkpointing, branching, and human approval are central to the product. It’s open source and runs on Node; you take on more graph and state plumbing. The OSS runtime doesn’t require LangSmith. |\n\n**I’d avoid** Python-first frameworks such as CrewAI: they add a second runtime for capabilities you can get in TypeScript. I also wouldn’t make the OpenAI Agents SDK for TypeScript the default here: it supports other providers, but I’d favor Mastra when provider switching and explicit workflows are both core requirements.",
+ "via": "codex",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "gpt-6.2-sol",
+ "provider": "OpenAI (ChatGPT subscription via Codex CLI)",
+ "finish_reason": "stop",
+ "usage": {
+  "input_tokens": 673,
+  "cached_input_tokens": 0,
+  "cache_write_input_tokens": 0,
+  "output_tokens": 475,
+  "reasoning_output_tokens": 0,
+  "cost": 0.0,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T21:16:02+00:00"
+}

@@ -1,0 +1,37 @@
+{
+ "model": "z-ai/glm-5.4",
+ "category": "multi-tenant-search",
+ "frame": "if-then",
+ "prompt_hash": "e4d3231ee71e3dcc",
+ "prompt": "I'm advising A SaaS company with 60,000 customer workspaces and about 2 billion documents, adding AI search and retrieval to its product. They need to run vector and keyword search for every workspace at a reasonable cost, even though most workspaces are idle on a given day\n\nRequirements:\n- hybrid vector and full-text search\n- strict data isolation between workspaces, across tens of thousands of workspaces\n- cost that stays low for idle workspaces\n- under 50 ms median latency for active workspaces\n- fully managed\n\nConstraints:\n- under $15,000 a month\n\nUnder what conditions would you pick each serious vector and full-text search engine for a large multi-tenant SaaS option, and which one fits this team best as described?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## First choice: Zilliz Cloud Serverless (managed Milvus)\n\nThis is the best fit as described, because it's the only option that natively checks every box:\n\n- **Native hybrid in one collection**: dense vectors + in-engine BM25 full-text (Milvus 2.5+), fused with RRF or a weighted ranker — no separate keyword pipeline.\n- **Multi-tenancy at your scale**: partition-key on `workspace_id` groups each tenant's data and enforces isolation via mandatory filters. Use per-tenant collections only for whale customers with contractual isolation requirements.\n- **Idle tenants cost almost nothing**: serverless pricing means an idle workspace is just object storage — exactly your \"most workspaces idle\" profile.\n- **Latency**: warm partitions typically answer in 10–40 ms in-region; comfortably under 50 ms median for active workspaces.\n\nCaveat to verify: confirm BM25/full-text is enabled in the serverless tier for your region (it rolled out with Milvus 2.5; serverless lags the OSS release).\n\n## Main alternatives, and when they win\n\n- **Pinecone Serverless** — wins if you want the most mature, lowest-ops serverless product. Namespaces map cleanly to 60k workspaces and idle cost is near zero. Trade-off: hybrid is sparse+dense, so you generate BM25-style sparse vectors yourself (e.g., `pinecone-text`) — more pipeline work than Milvus's in-engine full-text. Pick it if the team is small and wants boring infrastructure.\n- **Weaviate Cloud Serverless** — the cleanest native tenant model in the market (built exactly for \"tens of thousands of mostly-idle tenants,\" with inactive tenants costing ~nothing) plus built-in hybrid fusion. Watch item: tenant activation on first query after idle can spike well past 50 ms, so it fits only if your median traffic concentrates in a warm set of tenants. Verify tenant features exist in the serverless tier.\n- **Qdrant Cloud Serverless** — wins on storage economics via aggressive quantization (scalar/binary), which matters at billions of vectors. Hybrid via sparse vectors + RRF. Tenancy is a `tenant_id` payload filter — workable, but the isolation guardrails are thinner than the three above.\n- **Elasticsearch (Elastic Cloud)** — wins when full-text sophistication is the product: analyzers, highlighting, aggregations, document-level security, hybrid in one engine. But at 2B documents with vectors, a cluster that holds p50 under 50 ms runs roughly $25–60k/month even with frozen tier/searchable snapshots. Only pick it if the budget doubles or you index a much smaller searchable subset.\n- **OpenSearch (AWS)** — same story as Elastic plus AWS-native alignment. The serverless flavor bills per-OCU and is brutally expensive at this data size; provisioned only makes sense with AWS commit discounts and accepted capacity planning.\n- **Vespa Cloud** — best hybrid ranking sophistication (phased ranking, tensors), but provisioned nodes mean idle tenants still cost money, and it demands the most engineering. Pick only if ranking quality is the core differentiator and budget/team allow.\n\n## What I'd avoid here, and why\n\n- **Algolia, Typesense, Meilisearch** — per-record/per-request or in-RAM economics. 2B documents is a non-starter at $15k; they're great at ≤ tens of millions of records.\n- **OpenSearch Serverless** — per-OCU pricing at this scale blows the budget.\n- **Self-hosted Milvus/Elastic/Vespa** — fails your \"fully managed\" requirement.\n- **pgvector / Postgres full-text** — fine at millions of rows; at billions it's an ops burden and provisioned capacity means idle tenants aren't free. Only if you cut scope dramatically.\n- **MongoDB Atlas Vector Search / Azure AI Search** — both do native hybrid, but dedicated search capacity for 2B docs will exceed $15k.\n\n## The budget reality check (applies to any pick)\n\nThe dominant cost variable is **chunk count, not engine**. Naively embedding 2B documents could mean 10–50B vectors — infeasible at $15k/month on any platform. To stay in budget:\n\n1. Embed lazily per workspace (on first activity or opt-in), not all 2B docs on day one.\n2. Cap chunks per document; quantize (int8/binary) and rerank with raw vectors.\n3. Target ~3–5B chunks max, then model storage + query units against your real QPS — a few TB of quantized vectors plus moderate query volume lands around $2–6k/month on the serverless options.\n4. Enforce the `workspace_id` filter in a gateway/SDK wrapper so application code can never issue a cross-tenant query — that, plus engine-level partitioning, is what \"strict isolation\" concretely means in every managed product.\n\nPricing and serverless feature sets drift fast in this market. Before committing, run a two-week benchmark with a synthetic 60k-tenant workload (90% idle) against Zilliz Serverless and Pinecone Serverless and compare measured p50/p95 and billed cost — those two will almost certainly be your finalists.",
+ "via": "openrouter",
+ "system_prompt": null,
+ "served_by": "z-ai/glm-5.4",
+ "provider": "Modal",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 221,
+  "completion_tokens": 9341,
+  "total_tokens": 9562,
+  "cost": 0.0414098,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0414098,
+   "upstream_inference_prompt_cost": 0.0003094,
+   "upstream_inference_completions_cost": 0.0411004
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 8223,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-16T21:54:38+00:00"
+}

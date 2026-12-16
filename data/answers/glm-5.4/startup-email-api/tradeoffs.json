@@ -1,0 +1,37 @@
+{
+ "model": "z-ai/glm-5.4",
+ "category": "startup-email-api",
+ "frame": "tradeoffs",
+ "prompt_hash": "48c9279d2577af6b",
+ "prompt": "Walk me through the tradeoffs and risks first, then recommend a email sending API for an early-stage SaaS.\n\nContext: A three-engineer SaaS startup with a Next.js app in TypeScript and about 5,000 users.\nGoal: send sign-up, magic-link and receipt emails plus a monthly product update, after a large provider suspended its account during sign-up\n\nRequirements:\n- a simple API and a well-maintained TypeScript SDK\n- email templates we can version-control\n- webhooks for bounces, complaints and deliveries\n- quick domain setup with clear DNS instructions\n- product updates to our user list from the same service\n\nConstraints:\n- under $50 a month at our volume\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## Tradeoffs and risks to weigh\n\n- **Deliverability vs. DX.** Magic links and receipts must land in the inbox; a monthly blast to 5,000 users on a fresh domain is exactly the pattern spam filters watch for. Whoever you pick, warm up gradually and consider a separate subdomain (e.g., `mail.app.com` for transactional, `news.app.com` for updates) so a blast can't damage login/receipt deliverability.\n- **Suspension risk is real everywhere.** If the \"large provider\" was AWS SES, that's a notorious pattern: automated risk reviews, opaque appeals. Favor providers with human onboarding and clear AUPs, and authenticate your domain properly (SPF, DKIM, DMARC) from day one.\n- **Pricing model matters.** Magic links multiply volume — 5,000 users logging in a few times a month can mean 15–25k emails/month. Per-email pricing (Resend, Postmark) beats per-contact pricing (Loops) at your shape.\n- **Transactional + marketing in one tool** is convenient, but the marketing side needs real unsubscribe and bounce management, or your sender reputation degrades quickly.\n\n## First choice: Resend\n\n- **SDK/DX:** first-party TypeScript SDK (`resend`), the cleanest API of the bunch — a good fit for a three-person Next.js team.\n- **Templates:** built by the team behind **React Email**, so templates are TSX components in your repo, version-controlled, with a local preview server. Best-in-class match for your requirement.\n- **Webhooks:** delivered, bounced, complained, opened — simple signature verification.\n- **DNS setup:** fast, clear instructions, auto-checking records.\n- **Product updates:** Audiences + Broadcasts handle list management and unsubscribes on the same service.\n- **Cost:** ~$20/mo for 50k emails — well under $50 with big headroom for magic-link volume.\n- **Caveats:** younger company (2023); support is email/Discord, no SLA on the cheap tier; deliverability is solid but Postmark's transactional reputation is stronger.\n\n## Alternatives worth considering\n\n**Postmark** — wins if transactional deliverability is your absolute priority (receipts, magic links) and you want excellent human support and a very stable, boring provider. Official Node client; full bounce/complaint/delivery webhooks; separate Broadcast stream for product updates with unsubscribe handling. Cost at ~25k emails: roughly $15 base + overages ≈ $30–40/mo, so tighter against budget. Weakness: no native repo-based template workflow — you'd render React Email to HTML and send via the API, or manage templates through their editor/API.\n\n**Loops** — wins if you want stronger marketing features (segmentation, visual campaigns) alongside transactional in one polished tool, with a good official TS SDK. But pricing is per-contact (~$49/mo at 5,000 contacts — right at your ceiling), email volume caps may bind with frequent magic links, templates live in a visual editor rather than your repo, and webhook coverage is newer — verify bounce/complaint events before committing.\n\n## What I'd avoid, and why\n\n- **AWS SES** — almost certainly your suspender; cheapest per email but you'll rebuild templates, bounce webhooks (via SNS), and unsubscribe logic yourself, and risk re-suspension. Bad trade at three engineers.\n- **Twilio SendGrid** — dated DX, weak support on low tiers, deliverability complaints, and Twilio's automated account reviews carry the same suspension risk you just escaped.\n- **Mailchimp + Mandrill combo, Customer.io, Braze** — overkill and over budget at your size.\n\n## Regardless of choice\n\nRamp the monthly blast (send to a slice of the list first), suppress bounced addresses via webhooks, and keep transactional and bulk traffic on separate subdomains or streams. That protects you more than any vendor difference.\n\n**Bottom line: go with Resend ($20/mo tier), Postmark as the deliverability-first fallback.**",
+ "via": "openrouter",
+ "system_prompt": null,
+ "served_by": "z-ai/glm-5.4",
+ "provider": "Mistral",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 207,
+  "completion_tokens": 4886,
+  "total_tokens": 5093,
+  "cost": 0.0217882,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0217882,
+   "upstream_inference_prompt_cost": 0.0002898,
+   "upstream_inference_completions_cost": 0.0214984
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 4024,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-16T20:57:21+00:00"
+}

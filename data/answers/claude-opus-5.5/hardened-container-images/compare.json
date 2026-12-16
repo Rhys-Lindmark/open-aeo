@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-opus-5.5",
+ "category": "hardened-container-images",
+ "frame": "compare",
+ "prompt_hash": "6656b9f056e69f88",
+ "prompt": "Compare the leading options for a source of hardened, low-CVE container base images for this team, then pick one.\n\nTeam: A 120-person B2B SaaS company selling to banks and US government agencies, running Python, Node and Java services in containers, with a two-person security team.\nGoal: stop drowning in scanner findings: the public base images it uses show hundreds of known vulnerabilities, and customers now ask for SBOMs and proof of fixes\n\nMust have:\n- minimal base images for Python, Node and Java that are rebuilt as soon as fixes land\n- close to zero known CVEs in scans, with a fix-time commitment\n- signed images with SBOMs and build provenance\n- FIPS-validated variants for government customers\n- drop-in replacements for the official images we use today\n\nConstraints:\n- under $60,000 a year\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "# Hardened base images for a 120-person B2B SaaS selling to banks and US government\n\n## First choice: Docker Hardened Images (DHI), Enterprise tier\n\nIt fits this team best on drop-in compatibility and on cost against the $60K cap.\n\n- **Drop-in replacement:** The images are built on Debian and Alpine. They mirror the official `python`, `node` and Java (`eclipse-temurin`/OpenJDK) images. Most Dockerfiles change only the `FROM` line, plus a switch to the `-dev` variant for build stages.\n- **Low CVEs:** The images are minimal, show near-zero CVEs, and are rebuilt continuously.\n  - Since late 2025 the base catalog has been free and open source (Apache 2.0). You can trial it at no cost.\n  - Enterprise adds a contractual fix-time commitment, which Docker has stated as critical/high fixes within 7 days.\n- **Signing and evidence:** Images are signed and ship with SBOMs, SLSA Build Level 3 provenance and VEX. These are the artifacts banks and agencies are asking for.\n- **FIPS:** FIPS-enabled and STIG-hardened variants come with Enterprise.\n- **Fit:** It plugs into Docker Hub and Docker Scout, which the team likely already uses.\n\nCaveat: Enterprise pricing isn't public. Get a written quote for your image count before committing.\n\n## Alternatives and when they win\n\n| Product | When it wins |\n|---|---|\n| **Chainguard Containers** | The most mature option, with the broadest FIPS catalog. Strongest record of zero CVEs and fix SLAs, and widely accepted by FedRAMP auditors. Choose it if a quote for Python, Node, Java and their FIPS variants fits under $60K. Per-image pricing plus FIPS add-ons often exceeds that. It is also less drop-in: it is built on Wolfi and uses `apk` packages rather than `apt`, so Dockerfiles need more rework. |\n| **Minimus** | A newer, cheaper competitor offering minimal images, SBOMs and FIPS variants. Worth a bake-off if both DHI and Chainguard quotes come in high. It has less track record, so check its customer references. |\n| **Echo** | Built specifically as a drop-in, CVE-free rebuild of the official images, with an SLA. A good fit if keeping existing Dockerfiles untouched matters most. Confirm its FIPS coverage first. |\n| **Ubuntu Pro + Chiselled Ubuntu (Canonical)** | Wins if you are already standardized on Ubuntu and need long-term support plus FIPS 140-3 modules at low cost. The images are less minimal and less drop-in for the official language images. |\n\n## What to avoid here\n\n- **Google distroless or Wolfi built in-house.** Neither comes with a fix SLA, distroless has no FIPS variants, and a two-person security team shouldn't run its own image factory.\n- **Red Hat UBI on its own.** It has FIPS through RHEL, but the images are not low-CVE and not drop-in for the official images. It won't stop the scanner noise.\n- **Iron Bank (DoD Platform One).** It is free and accredited, but slow to update, awkward outside DoD programs, and not built for fast iteration on commercial SaaS. Use it only if a specific DoD contract requires it.\n- **Reachability or \"noise-reduction\" scanners as a substitute.** These suppress findings instead of removing them, which won't satisfy customers who want proof of fixes. They are fine as an add-on, not as the answer.\n\n## How to decide in 2–3 weeks\n\n1. Migrate one Python, one Node and one Java service to DHI. If budget allows, do the same with Chainguard.\n2. Scan the results with Trivy and Grype.\n3. Confirm FIPS claims against NIST CMVP certificate numbers, not marketing pages.\n4. Get the fix-time SLA, FIPS coverage and price written into the contract.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-opus-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1178,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 2102,
+  "output_tokens_details": {
+   "thinking_tokens": 750
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1178,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 2102,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1178,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1178
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.051472000000000004,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T19:05:57+00:00"
+}

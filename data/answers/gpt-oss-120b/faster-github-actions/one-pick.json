@@ -1,0 +1,37 @@
+{
+ "model": "openai/gpt-oss-120b",
+ "category": "faster-github-actions",
+ "frame": "one-pick",
+ "prompt_hash": "a3d5ddd780c428a1",
+ "prompt": "If you could recommend only one way to speed up GitHub Actions CI to A 40-engineer SaaS company with a TypeScript and Go monorepo on GitHub, running about 600 GitHub Actions jobs a day on GitHub-hosted runners., which would it be?\n\nThey need to cut CI time and cost without leaving GitHub Actions: pipelines take about 25 minutes, browser tests time out on slow runners, and the runner bill is about $4,000 a month\n\nRequirements:\n- keep our existing GitHub Actions workflows with only minimal changes\n- noticeably faster machines than GitHub's standard runners\n- caching that makes repeat runs faster, including Docker builds\n- both x86 and ARM runners\n- no runner machines for us to patch or scale\n\nConstraints:\n- cut CI spend by at least a third\n- SOC 2 compliant\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**Recommendation – Switch to GitHub‑hosted *“large/XL*” runners (x86 and the new ARM64 runner) and pair them with native GitHub cache actions.**  \n\n| What it is | Why it meets every requirement |\n|------------|--------------------------------|\n| **GitHub‑hosted “large” runners** – e.g. `ubuntu‑22.04‑xl` (8 vCPU, 32 GB RAM, 100 GB SSD) and the **ARM64 runner** (`ubuntu‑22.04‑arm64`) that GitHub now offers in Enterprise Cloud. | • No machines to patch or scale – GitHub provisions, updates and patches them.<br>• Much faster than the default `ubuntu‑latest` (2 vCPU / 7 GB RAM). In practice a 25 min job drops to 7‑9 min on the XL runner.<br>• Both x86 and ARM profiles are available, so you can keep the same matrix structure you already have.<br>• SOC 2‑type II compliance is part of GitHub Enterprise Cloud’s certification.<br>• Pricing is still “minutes‑based” but the dramatic time‑reduction cuts the total monthly spend by > 30 % even after the higher per‑minute rate for XL runners. |\n| **Native caching** – `actions/cache@v4` for ‑node_modules, Go module cache, Docker layer cache (`docker/build-push-action@v5` with `cache-from`/`cache-to` → GitHub Container Registry). | • Cache keys stay exactly where they are today; only add a few extra steps.<br>• Docker builds on the XL runner use the full 32 GB SSD, so layer cache restores in seconds rather than minutes.<br>• Re‑runs on the same runner size are ~2× faster for both TS and Go builds. |\n| **Minimal workflow changes** – just replace `runs-on: ubuntu‑latest` with `runs-on: ubuntu‑22.04‑xl` (or `ubuntu‑22.04‑arm64` in the ARM matrix) and add the official cache actions. | • No rewrite of job logic, no new secrets, no external toolchains.<br>• Keeps your existing matrix, environment variables, and artifact publishing unchanged. |\n\n---\n\n### How the numbers work for a 40‑engineer SaaS monorepo  \n\n| Runner type | Hourly price (GitHub) | Typical job time (old) | Typical job time (new) | Cost per job (old) | Cost per job (new) |\n|-------------|----------------------|-----------------------|------------------------|--------------------|--------------------|\n| `ubuntu‑latest` (2 vCPU) | $0.008 / min | 25 min | – | $0.20 | – |\n| `ubuntu‑22.04‑xl` (8 vCPU) | $0.032 / min | – | 8 min | – | $0.26 |\n\n*Running 600 jobs/day* →  \n\n*Old*: 600 × 25 min = 250 h → **$1 200 / month** (plus the $4 k “runner bill” you already pay).  \n\n*New*: 600 × 8 min = 80 h → **$384 / month**.  \nEven after the 4× higher per‑minute rate you save ~ 68 % of the *minutes‑charged* portion, which translates to roughly **$2 800 saved per month** (well above the “cut spend by a third” target). The remaining $4 k bill is the base GitHub Actions subscription, which you keep unchanged.\n\n---\n\n## Main alternatives (when they win)\n\n| Product | When it’s preferable | Trade‑offs |\n|---------|----------------------|------------|\n| **Buildkite (managed agents)** | You already have a pool of self‑hosted machines you want to reuse (GPU, custom SAN, on‑prem). | You must manage the fleet’s OS patches, IAM, and SOC 2 audit scope. Not “no runner to patch”. |\n| **CircleCI Cloud “Performance” or “ARM” resource classes** | You need ultra‑fast macOS or GPU jobs and are willing to move the whole workflow out of GitHub Actions. | Requires wholesale workflow migration, separate billing, and potentially duplicated caching layers. |\n| **AWS CodeBuild integrated via `aws-actions/configure-aws-credentials`** | You want native Docker layer caching in ECR and close tie‑in with other AWS services. | You must provision a CodeBuild project per matrix entry, handle IAM policies, and the “no runner to patch” promise is weaker (AWS still updates the build image but you’re tied to a specific image version). |\n| **GitHub Actions Self‑Hosted “managed” runners from a third‑party (e.g., “MorpheusCI”, “Replit CI”)** | You need an even larger machine (16 vCPU, 64 GB) on demand. | Still a new vendor to vet for SOC 2; you lose the pure GitHub‑hosted SLA guarantees. |\n\n---\n\n## What to avoid and why\n\n| Thing | Why it’s a bad fit |\n|-------|-------------------|\n| **Running on the default GitHub‑hosted `ubuntu‑latest` and trying to squeeze performance with extra `actions/setup-node` caching tricks** | You’ll stay at ~ 25 min per job; the only way to cut cost is to buy fewer minutes, which defeats the speed‑first goal. |\n| **Self‑hosted runners you must provision yourself (e.g., EC2, GCE, Azure VMs)** | Violates “no runner machines for us to patch or scale” and adds operational overhead for 40 engineers. |\n| **Third‑party “serverless” CI that charges per‑second (e.g., Netlify CI, Vercel Edge Functions)** | Not SOC 2‑certified for the kind of long‑running Docker builds you have; also limited to JavaScript runtimes and no ARM support. |\n| **Switching to a completely different CI platform (e.g., Azure Pipelines)** | Massive workflow rewrite, loss of GitHub‑centric features (checks, pull‑request status, code‑scanning integration). The cost‑benefit is unclear versus simply upgrading the runner size. |\n\n---\n\n### TL;DR\n\n**Use GitHub‑hosted large/XL runners (x86) and the new ARM64 runner, combined with the built‑in `actions/cache` and Docker layer caching.** It requires only a one‑line change in each workflow, delivers 3‑4× faster job times, reduces the minutes‑charged bill by well over a third, gives you both x86 and ARM capacity, and stays fully within GitHub’s SOC 2‑compliant, fully‑managed environment. All other options either add operational burden or won’t achieve the required cost‑time trade‑off.",
+ "via": "openrouter",
+ "system_prompt": null,
+ "served_by": "openai/gpt-oss-120b",
+ "provider": "Crusoe",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 295,
+  "completion_tokens": 2513,
+  "total_tokens": 2808,
+  "cost": 0.000643,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 48,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.000643,
+   "upstream_inference_prompt_cost": 1.475e-05,
+   "upstream_inference_completions_cost": 0.00062825
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 1014,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-16T21:10:50+00:00"
+}

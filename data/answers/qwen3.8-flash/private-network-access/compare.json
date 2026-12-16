@@ -1,0 +1,37 @@
+{
+ "model": "qwen/qwen3.8-flash",
+ "category": "private-network-access",
+ "frame": "compare",
+ "prompt_hash": "f9ede71b8bbb05ba",
+ "prompt": "Compare the leading options for a way to give a remote team private access to internal systems for this team, then pick one.\n\nTeam: A 40-person remote startup with internal dashboards, databases and staging servers in AWS, plus a few office machines behind NAT.\nGoal: replace a fragile self-hosted VPN that engineers fight with daily and non-technical staff can't set up\n\nMust have:\n- sign-in with Google Workspace, with access rules by group and device\n- works through NAT without opening inbound ports\n- simple enough for non-technical staff on laptops and phones\n- SSH access to servers with session logs\n- internal dashboards and databases reachable only by signed-in staff\n\nConstraints:\n- under $15 per user per month\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## First choice: **Tailscale Business**\n\nFor a 40-person startup that wants to replace a fragile VPN, **Tailscale Business** is the best overall fit, assuming “session logs” means audit/connection logs rather than full replayable terminal recordings.\n\n**Why:**\n\n- **Google Workspace sign-in:** Supports SAML/SSO with Google Workspace, plus SCIM/user management. Access can be controlled with ACLs, tags, and device names.\n- **NAT-friendly, no inbound ports:** WireGuard mesh plus DERP relays. AWS instances and office machines can connect outbound; you do not expose ports.\n- **Simple for laptops/phones:** Install the Tailscale app, sign in, and devices get private-network access. MagicDNS makes internal hostnames usable.\n- **SSH with logs:** Use **Tailscale SSH** to give SSH access without managing keys, with tailnet audit logs.\n- **Internal apps/DBs only for signed-in devices:** Dashboards and databases can live on private IPs and be reachable only from the tailnet. ACLs can block non-engineer devices from database hosts while allowing staff to access dashboards.\n- **Budget:** Roughly **$6/user/month** for Business, so 40 users is well under $15/user/month.\n\n**Important caveat:** If you require **full terminal replay** of SSH sessions, or very strict per-app SSO with Google groups/device posture out of the box, Tailscale may be weaker than Cloudflare or Teleport.\n\n---\n\n## Leading alternatives and when they win\n\n| Product | Fit for your situation | When it wins |\n|---|---|---|\n| **Cloudflare Zero Trust** — Access + WARP + Gateway | Managed zero-trust access. Google Workspace SSO, group/device policy, browser-protected dashboards, Access for SSH with command logs. Usually under $15; free tier covers ≤50 users. | Wins if you need stricter **app-level policies** by Google groups and devices, or want dashboards protected by Cloudflare Access instead of network ACLs. Can be less convenient for direct database clients than Tailscale. |\n| **Teleport** — Community or Cloud | Strongest for **SSH/database session recording and replay**, least-privilege access, audited bastion access. Google SSO and group rules are excellent. | Wins if full terminal replay and database session auditing are non-negotiable. Downsides: heavier to run, less simple for non-technical phone use, and full Cloud/Enterprise features can push above $15/user/month. Community is free but still a platform to operate. |\n| **Twingate** | Managed private network with SSO groups/device posture and TCP/HTTP access. Good Cloudflare/Tailscale alternative. | Wins if you prefer a more “zero-trust app network” style product than Tailscale but want simpler setup than Cloudflare/Teleport. Verify SSH session-log requirements before committing. |\n| **NetBird** | Open-source WireGuard-based zero trust, SSO, ACLs, DNS. | Wins if you want open-source/private networking and are comfortable managing it or paying for the managed service. Less polished for non-technical staff than Tailscale. |\n\n---\n\n## What I would avoid here\n\n- **Self-hosted VPN stacks:** OpenVPN, plain WireGuard, IPsec, Pritunl. You are already escaping fragile self-hosted VPN; SSO, device management, NAT traversal, mobile UX, and audit logs become DIY problems.\n- **Shared SSH keys + public bastion IPs:** Does not satisfy Google SSO, device rules, phone simplicity, or good session logs.\n- **Exposing databases or dashboards directly to the internet:** Even “with auth” is worse than keeping them reachable only from an authenticated network or Access layer.\n- **Full enterprise PAM suites:** CyberArk, BeyondTrust, HashiCorp Boundary, etc., are usually more cost and complexity than a 40-person startup needs unless you have formal compliance requirements.\n- **ZeroTier for this use case:** Simple, but weaker fit for enterprise SSO, device policy, group rules, and audited SSH access.\n\n## Bottom line\n\n**Pick Tailscale Business** for fastest adoption across laptops, phones, AWS, and NATed office machines.  \n**Switch to Cloudflare Zero Trust** if strict Google-group/app-level policies and command logs matter more than simple private networking.  \n**Switch to Teleport** if full SSH/database session replay is a hard requirement.",
+ "via": "openrouter",
+ "system_prompt": null,
+ "served_by": "qwen/qwen3.8-flash",
+ "provider": "Alibaba",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 274,
+  "completion_tokens": 14045,
+  "total_tokens": 14319,
+  "cost": 0.00664225,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.00664225,
+   "upstream_inference_prompt_cost": 4.11e-05,
+   "upstream_inference_completions_cost": 0.00660115
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 13085,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-16T21:48:08+00:00"
+}

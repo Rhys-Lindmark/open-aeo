@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-sonnet-5.5",
+ "category": "slow-docker-builds",
+ "frame": "tradeoffs",
+ "prompt_hash": "0b0bd2108fb6377c",
+ "prompt": "Walk me through the tradeoffs and risks first, then recommend a way to speed up Docker image builds in CI.\n\nContext: A 15-engineer startup that builds four Docker images on every pull request in GitHub Actions and deploys them to Kubernetes.\nGoal: bring Docker image builds down from about 25 minutes per pull request, which holds up every merge\n\nRequirements:\n- a layer cache that survives between CI runs instead of starting cold\n- native ARM and x86 builds without slow emulation\n- works from the existing CI workflows with the usual docker build commands\n- fully managed, with nothing for us to host\n\nConstraints:\n- under $1,000 a month\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## Tradeoffs and risks\n\n**Where the 25 minutes likely goes:** a cold cache, QEMU emulation for the non-native architecture, and layers that invalidate too often (for example `COPY . .` before dependency install). A product fixes the first two. Dockerfile ordering is on you, and a persistent cache won't help much if it's wrong.\n\n**Risks of any managed remote builder:**\n- **Availability:** if the vendor has an outage, every merge is blocked. Keep a fallback path to a plain `docker/build-push-action` on a GitHub runner.\n- **Trust:** your source and build secrets go to their builders. Use BuildKit secret mounts, not build args, and review their SOC 2 and isolation story.\n- **Cost surprises:** billing is per build minute or per seat plus usage. Four images times multi-arch times every push can add up, so cancel superseded runs with `concurrency:` groups.\n- **Context upload:** sending a large build context on every run eats the gains. Add a good `.dockerignore`.\n- **Cache poisoning:** a shared cache across PRs from forks is a risk. Don't give fork PRs write access.\n\n## Recommendation: Depot\n\nDepot is my first choice. It's a managed BuildKit service with:\n- **Persistent NVMe layer cache** that survives between runs, with no cache export or import step.\n- **Native ARM and x86 builders**, so no QEMU.\n- **Drop-in usage:** `depot build` or `depot/build-push-action` in place of `docker build`, with the same flags and Dockerfiles.\n- **Nothing to host.**\n\nExpect a typical warm build to drop to a few minutes, with Dockerfile cleanup getting you further. At your scale, the Startup-tier plan should land well under $1,000/month, but verify current pricing and included build minutes before committing. Run a one-week trial on your four images and measure.\n\n## Alternatives and when they win\n\n- **Blacksmith:** wins if the rest of your CI is slow too. It replaces your GitHub runners (one-line `runs-on` change) and adds a persistent Docker layer cache with native ARM. It's cheaper per minute, but it ties you to their runners rather than just the build step.\n- **Docker Build Cloud:** wins if you already pay for Docker Team or Business. It's the most \"official\" option with native multi-arch and shared cache, but the included minutes can run out at your volume.\n- **Namespace:** wins if you want fast runners plus builders from one vendor, with a similar profile to Blacksmith.\n- **GitHub ARM runners with `cache-to type=registry` (GHCR/ECR):** wins if budget or vendor risk matters more than speed. It's cheapest and has nothing extra to trust, but it's slower (cache transfer on every run), and multi-arch needs a matrix build plus a manifest merge step. It only partly meets your \"persistent cache\" requirement in practice.\n\n## What I'd avoid\n\n- **`type=gha` cache:** the 10 GB per-repo limit gets evicted constantly with four multi-arch images, and the upload/download overhead eats the gains.\n- **QEMU emulation:** it's the 5–10x slowdown you're trying to escape.\n- **Self-hosted BuildKit on your Kubernetes cluster:** it works technically, but violates your \"nothing to host\" requirement and adds on-call burden for a 15-person team.\n- **Earthly Satellites:** the product has been wound down, so don't build on it.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-sonnet-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1132,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 1927,
+  "output_tokens_details": {
+   "thinking_tokens": 767
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1132,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 1927,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1132,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1132
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.023802,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T19:28:26+00:00"
+}

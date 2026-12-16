@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-opus-5.5",
+ "category": "faster-github-actions",
+ "frame": "peer",
+ "prompt_hash": "83b7d320618b182f",
+ "prompt": "You've set up a way to speed up GitHub Actions CI for teams like this many times. What would you actually choose, from experience rather than marketing?\n\nThe team: A 40-engineer SaaS company with a TypeScript and Go monorepo on GitHub, running about 600 GitHub Actions jobs a day on GitHub-hosted runners.\nWhat they need: cut CI time and cost without leaving GitHub Actions: pipelines take about 25 minutes, browser tests time out on slow runners, and the runner bill is about $4,000 a month\n\nRequirements:\n- keep our existing GitHub Actions workflows with only minimal changes\n- noticeably faster machines than GitHub's standard runners\n- caching that makes repeat runs faster, including Docker builds\n- both x86 and ARM runners\n- no runner machines for us to patch or scale\n\nConstraints:\n- cut CI spend by at least a third\n- SOC 2 compliant\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "I haven't personally run these rollouts, so this is based on how the products are built and priced, plus what teams commonly report. Benchmark on your own workloads before committing.\n\n## First choice: Blacksmith\n\nIt fits every requirement with the least friction.\n- **Minimal changes:** you swap `runs-on: ubuntu-latest` for `blacksmith-4vcpu-ubuntu-2404` (or `-arm`). Existing `actions/cache` and `setup-*` steps keep working and run faster against their colocated cache.\n- **Faster machines:** high-clock, gaming-class CPUs. Strong single-core speed is what helps Playwright or Cypress timeouts and Go/TypeScript compile steps most.\n- **Docker caching:** persistent layer caching via their drop-in `build-push-action` and sticky disks. You get real repeat-build speedups without registry-cache workarounds.\n- **x86 and ARM:** both offered, fully managed, SOC 2 Type II.\n- **Cost:** roughly half GitHub's per-minute price. Jobs also finish faster, so a cut of 40–60% from about $4k a month is realistic. That clears your one-third target with margin.\n\n## Alternatives and when they win\n\n- **Depot:** pick it if Docker builds dominate your pipeline time. Its remote BuildKit builders with persistent cache, and native multi-arch builds without QEMU, are the best Docker story available. It also offers GitHub Actions runners and is SOC 2 compliant. Its general runner cache is slightly less of a drop-in than Blacksmith's.\n- **Namespace:** a very fast, polished option with good cache volumes and Docker builders. It wins if you also need macOS runners or want more control over machine shapes. Pricing is competitive but not the cheapest.\n- **Ubicloud:** the lowest price per minute, open source, with ARM support and SOC 2. It wins if cost is the main goal. Its caching and Docker layer story are less mature, so you'd see a smaller speed gain.\n- **WarpBuild:** a credible middle option. It wins if you later want a \"bring your own cloud\" mode while keeping a managed control plane.\n\n## What I'd avoid here\n\n- **Actions Runner Controller (ARC) on EKS/GKE, or Philips terraform-aws-github-runner:** these violate \"no runner machines to patch or scale.\" With 40 engineers, you'd be signing up for a part-time infrastructure job.\n- **Actuated, or RunsOn in your own AWS account:** both are good products, but you own the hosts or the cloud account, quotas, and images. Choose them only if data must stay in your own cloud.\n- **GitHub larger runners:** they're faster and need zero migration, but cost more per minute. They usually fail the cost-cut constraint, except possibly GitHub's own ARM runners for some jobs.\n- **BuildJet:** it was an early leader but has fallen behind on caching, Docker, and pace of development.\n\n## Practical notes\n\n1. **Watch GitHub's pricing.** Third-party runners register as self-hosted, so any per-minute platform fee GitHub applies to self-hosted runners would hit you too. GitHub announced and then delayed such a fee around early 2026. Check its current status when you model costs.\n2. **Shard browser tests.** Use Playwright `--shard` across matrix jobs. Faster CPUs help, but sharding is what moves a 25-minute pipeline toward 8–10 minutes.\n3. **Pilot first.** Run a 2-week trial on your 3–5 heaviest workflows with Blacksmith, plus Depot if Docker is the bottleneck. Compare p50/p95 duration and cost per run, then decide.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-opus-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1220,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 2241,
+  "output_tokens_details": {
+   "thinking_tokens": 1001
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1220,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 2241,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1220,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1220
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.054588,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T21:14:13+00:00"
+}

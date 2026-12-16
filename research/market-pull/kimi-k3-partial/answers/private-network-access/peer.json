@@ -1,0 +1,37 @@
+{
+ "model": "moonshotai/kimi-k3",
+ "category": "private-network-access",
+ "frame": "peer",
+ "prompt_hash": "b9b876856495f035",
+ "prompt": "You've set up a way to give a remote team private access to internal systems for teams like this many times. What would you actually choose, from experience rather than marketing?\n\nThe team: A 40-person remote startup with internal dashboards, databases and staging servers in AWS, plus a few office machines behind NAT.\nWhat they need: replace a fragile self-hosted VPN that engineers fight with daily and non-technical staff can't set up\n\nRequirements:\n- sign-in with Google Workspace, with access rules by group and device\n- works through NAT without opening inbound ports\n- simple enough for non-technical staff on laptops and phones\n- SSH access to servers with session logs\n- keeps internal services off the public internet\n\nConstraints:\n- under $15 per user per month\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: Tailscale.** It's the product that most directly kills the pain you described, and it's the one I've seen actually stick at companies this size.\n\n- Google Workspace sign-in on every platform including iOS/Android — non-technical staff click \"Sign in with Google\" once and never think about it again. That alone ends the daily VPN fights.\n- NAT traversal is its core strength (WireGuard mesh with direct connections, relay fallback). Office machines behind NAT: install the agent, done. No inbound ports, nothing exposed publicly.\n- ACLs keyed on Google groups, servers on tags. For device rules at 40 devices, manual device approval is genuinely fine; MDM-grade posture checks are a tier-dependent feature.\n- Tailscale SSH eliminates key distribution. The catch: full session **recording** sits on the Premium tier, which hovers around or above your $15 cap depending on billing. If that busts the budget, run a cheaper tier and route SSH through **AWS SSM Session Manager** — agent dials out, logs sessions to CloudWatch/S3, costs almost nothing. \"Tailscale + SSM\" is a very common, very boring, very working combo at ~$6/user.\n\n**Alternatives and when they win:**\n\n- **Cloudflare Zero Trust** (Access + Tunnel + WARP): wins when budget is the hard line — free up to 50 users, ~$7/user beyond. Google groups in policies, device posture without an MDM, SSH command logs via Access for Infrastructure. Loses to Tailscale on admin complexity (tunnels, routes, Gateway policies are more moving parts) and slightly rougher client UX. If session recording is a hard compliance requirement, verify which plan carries recording vs. command logs.\n- **Twingate**: arguably the simplest client for non-technical staff, per-subnet connectors instead of agents everywhere, good Google group sync, ~$10/user. Loses on SSH (connection metadata, not session logs) and it's not a true mesh. Pick it if SSH auditing lives elsewhere.\n- **Teleport**: best-in-class SSH/database session recording, Google SSO, agents dial out. But it's an engineer tool — weak fit for phones and whole-company access, and device trust is Enterprise-priced. Choose it only if the audit requirement dominates everything else.\n\n**Avoid:**\n\n- **Another self-hosted VPN** (OpenVPN AS, vanilla WireGuard, self-hosted Firezone/NetBird): fine software, wrong operating model. You already know how this ends.\n- **Enterprise ZTNA** (Zscaler Private Access, Palo Alto Prisma): procurement pricing well past $15/user, built for 5,000-seat orgs.\n- **StrongDM / Teleport company-wide**: the audit story is great but per-seat cost blows the budget when it's everyone, not just engineers.\n\nOne caveat: this pricing and tier-gating shifts often — verify the current grids before committing, especially where Tailscale's session recording and Cloudflare's SSH logging sit today.",
+ "via": "openrouter",
+ "system_prompt": null,
+ "served_by": "moonshotai/kimi-k3",
+ "provider": "Makora",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 292,
+  "completion_tokens": 6468,
+  "total_tokens": 6760,
+  "cost": 0.0972536,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0972536,
+   "upstream_inference_prompt_cost": 0.0002336,
+   "upstream_inference_completions_cost": 0.09702
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 5842,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-16T20:01:18+00:00"
+}

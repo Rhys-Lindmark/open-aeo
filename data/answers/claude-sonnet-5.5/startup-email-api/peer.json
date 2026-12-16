@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-sonnet-5.5",
+ "category": "startup-email-api",
+ "frame": "peer",
+ "prompt_hash": "06910edd329f8e3f",
+ "prompt": "You've set up a email sending API for an early-stage SaaS for teams like this many times. What would you actually choose, from experience rather than marketing?\n\nThe team: A three-engineer SaaS startup with a Next.js app in TypeScript and about 5,000 users.\nWhat they need: send sign-up, magic-link and receipt emails plus a monthly product update, after a large provider suspended its account during sign-up\n\nRequirements:\n- a simple API and a well-maintained TypeScript SDK\n- email templates we can version-control\n- webhooks for bounces, complaints and deliveries\n- quick domain setup with clear DNS instructions\n- product updates to our user list from the same service\n\nConstraints:\n- under $50 a month at our volume\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: Resend** (with React Email for templates).\n\nWhy, from experience:\n- The API and the `resend` Node SDK are the simplest I've used. A working send is about five lines in a Next.js route handler.\n- React Email templates are TSX components, so they live in your repo, get code-reviewed, and share types with your app. This is the best fit for your \"version-control templates\" requirement.\n- Domain setup is fast: add the domain, paste the SPF/DKIM (and optional DMARC) records, verify. Instructions are clear and work with Cloudflare, Route 53, and Vercel DNS.\n- Webhooks cover delivered, bounced, complained, and more, signed via Svix, so verification is straightforward.\n- Broadcasts and Audiences handle the monthly product update from the same account, with unsubscribe handling.\n- Pricing: the free tier is tight for 5,000 contacts plus transactional, but the ~$20/month Pro tier fits comfortably under $50. Check current limits before committing, since they change.\n\nCaveats: Resend is younger than the incumbents, so deliverability tooling and analytics are thinner, and broadcast features are simpler than a marketing platform. For one monthly update, that's fine. Also, any provider can flag a new account, so keep sign-up traffic clean, warm up gradually, and set up DMARC from day one. Given your earlier suspension, ask support about their onboarding checks before migrating everything.\n\n**Alternatives and when they win**\n- **Postmark**: Best pure transactional deliverability and a great reputation for magic links and receipts. It wins if inbox placement of auth emails is your top worry. Downsides: broadcasts run through a separate message stream, and templates are less code-native (though versionable via their API/CLI). Cost is around $15–$50 depending on volume.\n- **Loops**: Wins if non-engineers (product/marketing) will own the monthly update and lifecycle emails, since it has a good editor and a decent API and SDK. Weaker as a primary transactional engine, and version-controlled templates are not its strength.\n- **Amazon SES**: Wins on cost (a few dollars a month) and scale. You'd build more yourself: templates, list management, unsubscribe handling, and suppression, with more fiddly setup and sandbox exit. Pick it if you have time and want the lowest long-term bill.\n- **Brevo or MailerSend**: Reasonable budget options, but I'd pick them only if pricing becomes the deciding factor.\n\n**Avoid**\n- **SendGrid**: Its free tier is gone, shared-IP reputation is inconsistent, support and account reviews have been rough, and the dashboard and template system are dated. It also has a history of suspending new accounts, which is the problem you're escaping.\n- **Mailchimp (or Mailchimp Transactional/Mandrill)**: Awkward for developers, an extra add-on, and poor value for this need.\n- **Self-hosting SMTP (Postfix, etc.)**: IP reputation and deliverability work is not worth three engineers' time.\n- **Splitting providers** (e.g., SES for transactional, a separate tool for newsletters): This violates your \"same service\" requirement and adds more webhooks and suppression lists to keep in sync.\n\n**Practical setup tip:** Use a subdomain such as `mail.yourapp.com` for sending, separate transactional from marketing sends (different subdomain or stream if available), and wire webhook bounces and complaints into a suppression table in your DB right away.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-sonnet-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1150,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 1164,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1150,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 1164,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1150,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1150
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.016244,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T19:12:23+00:00"
+}

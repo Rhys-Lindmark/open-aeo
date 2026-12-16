@@ -1,0 +1,37 @@
+{
+ "model": "z-ai/glm-5.4",
+ "category": "private-network-access",
+ "frame": "peer",
+ "prompt_hash": "f1b0216952245323",
+ "prompt": "You've set up a way to give a remote team private access to internal systems for teams like this many times. What would you actually choose, from experience rather than marketing?\n\nThe team: A 40-person remote startup with internal dashboards, databases and staging servers in AWS, plus a few office machines behind NAT.\nWhat they need: replace a fragile self-hosted VPN that engineers fight with daily and non-technical staff can't set up\n\nRequirements:\n- sign-in with Google Workspace, with access rules by group and device\n- works through NAT without opening inbound ports\n- simple enough for non-technical staff on laptops and phones\n- SSH access to servers with session logs\n- internal dashboards and databases reachable only by signed-in staff\n\nConstraints:\n- under $15 per user per month\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "Quick honesty note: I don't rack up deployments, but the picture below reflects how these products actually behave in the field, not pitch decks. Here's what I'd pick.\n\n## First choice: Tailscale (managed, paid plan)\n\n- **Google Workspace sign-in** via OIDC, ACLs keyed to Google groups and device attributes/approval — covers your \"by group and device\" requirement without extra tooling.\n- **NAT is a non-issue.** Office machines connect outbound-only (or one machine becomes a subnet router for the LAN). No inbound ports anywhere.\n- **Best client UX in the category.** Install app → sign in with Google → dashboards resolve via MagicDNS. Solid iOS/Android apps. This is as close to \"non-technical staff can self-setup\" as anything gets.\n- **SSH with logs:** Tailscale SSH with session recording to S3, no bastion, no key sprawl. Then firewall off plain sshd so nobody bypasses recording — that's the step people forget.\n- Databases stay bound to the tailnet; ACLs go down to group → host:port.\n- **Price:** roughly $6/user/month on the mid tier — well under $15. Verify current plan gating for session recording; it's a paid-plan feature.\n\nCaveats: everyone must run the client (no browser-only option for private apps), and the control plane is Tailscale-hosted. If that's unacceptable you're back to self-hosting (Headscale) — i.e., the fragility you're leaving.\n\n## Alternatives worth considering\n\n- **Cloudflare Zero Trust (Access + WARP + Tunnel)** — wins if **cost is the top constraint**: the free tier covers up to 50 users, so your 40 fit at $0 (thin headroom). Also wins if most internal apps are browser-based — Access needs no client for web apps. But databases/SSH require the WARP client plus private network routing through Tunnels — more moving parts to design and debug — and there's **no native SSH session recording**, only audit logs.\n- **Twingate** — clean resource-level permissions, Google SSO, outbound connectors, ~$10/user/month. Wins if you like its admin UX and don't need session recording — because it doesn't have it; you'd pair it with SSM Session Manager or a bastion.\n\n## What I'd avoid here, and why\n\n- **Teleport** — best-in-class SSH recording, but the cloud offering is far over $15/user, and the self-hosted community edition lacks SSO. Recreates your exact current problem.\n- **OpenVPN, Pritunl, Netmaker, Headscale, raw WireGuard** — better than a fragile VPN, but still self-hosted ops with weaker Google-group/device policy.\n- **StrongDM, Zscaler, Perimeter 81/Harmony SASE** — per-seat pricing well above budget at 40 seats.\n- **AWS Client VPN** — clunky clients, thin group/device policy, no session logs. Only if you insist on everything living in the AWS console.\n- **Google BeyondCorp / Chrome Enterprise Premium** — nice device trust for Workspace and web apps, but doesn't solve SSH and database network access.\n\n**Bottom line:** Tailscale for least friction plus session recording in one system; Cloudflare Zero Trust if you want $0 and your access is mostly browser-first.",
+ "via": "openrouter",
+ "system_prompt": null,
+ "served_by": "z-ai/glm-5.4",
+ "provider": "Modal",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 227,
+  "completion_tokens": 5343,
+  "total_tokens": 5570,
+  "cost": 0.023827,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.023827,
+   "upstream_inference_prompt_cost": 0.0003178,
+   "upstream_inference_completions_cost": 0.0235092
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 4628,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-16T22:30:08+00:00"
+}

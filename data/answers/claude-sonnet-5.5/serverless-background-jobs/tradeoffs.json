@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-sonnet-5.5",
+ "category": "serverless-background-jobs",
+ "frame": "tradeoffs",
+ "prompt_hash": "f40410f37ad3c065",
+ "prompt": "Walk me through the tradeoffs and risks first, then recommend a background job and workflow platform for a serverless app.\n\nContext: A 10-engineer SaaS company with a TypeScript app on serverless hosting, adding AI document-processing pipelines with many steps.\nGoal: run background jobs and multi-step pipelines reliably without running queue or worker infrastructure\n\nRequirements:\n- steps that retry on their own and resume after a crash without repeating finished work\n- jobs that run for up to 30 minutes, plus scheduled jobs and fan-out\n- per-customer concurrency limits so one large customer can't starve the rest\n- a view of every run, with replay of failed runs\n- TypeScript-first SDK\n\nConstraints:\n- no queues, brokers or worker servers for us to operate\n- under $500 a month\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## Tradeoffs and risks\n\n**1. Where your code executes.** This decides most of the shortlist.\n- *Platform runs your code* (Trigger.dev): no function timeout, so 30-minute jobs fit. The cost is that you deploy to their build and runtime. Native dependencies for PDF/OCR need build extensions, and your DB access must be reachable from their network.\n- *Platform calls back into your serverless functions* (Inngest, Upstash Workflow, Vercel Workflow): your code stays in your deployment, but every step must finish within your host's function limit. A 30-minute job has to be split into shorter steps, and a single long LLM or OCR call can't be.\n\n**2. Granularity of \"don't repeat finished work.\"**\n- Inngest `step.run` and Temporal activities memoize at the step level inside one function.\n- Trigger.dev memoizes at the task level, so you model each pipeline stage as a child task (`triggerAndWait`). A crash mid-task reruns that task from the start, so use idempotency keys and keep tasks small.\n\n**3. Per-customer fairness.** Few platforms do this natively. Inngest (concurrency `key`) and Trigger.dev (queues with `concurrencyKey`) do. Temporal and Step Functions need you to build it. Check that your plan's global concurrency ceiling is high enough, because it is often the real limit on a budget tier.\n\n**4. Cost.**\n- Per-step or per-run pricing multiplies quickly with many-step pipelines and fan-out.\n- Compute-billed platforms charge for time spent waiting on slow LLM calls.\n- I can't verify current pricing, so model your expected runs × steps on the pricing pages before committing. Both of my top two start well under $500 at typical SaaS volumes, but fan-out-heavy workloads can change that.\n\n**5. Data and lock-in.**\n- Payloads and logs pass through a vendor. Pass document IDs or storage URLs rather than contents, which also avoids payload size limits and keeps customer data out of run history.\n- Both SDKs are proprietary, so switching later means rewriting orchestration code. Keep business logic in plain functions and the orchestration layer thin.\n\n## Recommendation\n\n**First choice: Trigger.dev (cloud).** It's the best fit for your requirements:\n- Long-running tasks with no timeout, which suits 30-minute AI/document work.\n- Automatic retries, checkpointed waits, and child-task fan-out.\n- Cron schedules, per-tenant `concurrencyKey` queues, a run dashboard, and replay of failed runs.\n- A TypeScript-first SDK, with no queues or workers for you to operate.\n\n**Main alternatives**\n- **Inngest** wins if you want code to stay in your own deployment, you prefer fine-grained `step.run` durability, and your steps are comfortably under your host's timeout. Its concurrency keys, throttling, and replay are excellent. It's a very close second, and I'd pick it if your pipeline is many short steps (LLM calls, API calls) rather than heavy compute.\n- **Temporal Cloud** wins if you need the strongest durability guarantees and complex long-lived workflows, and you can accept running workers and building fairness yourself. It violates your no-workers constraint, so it's not a fit today.\n- **Vercel Workflow** or **Cloudflare Workflows** win if you want to stay inside your existing host's ecosystem and can accept less mature per-customer concurrency controls and replay tooling. Check the current state of both before relying on them.\n\n**Avoid**\n- **BullMQ, SQS, or any Redis-backed queue.** It directly violates the no-infrastructure constraint, and you'd have to build the observability and replay yourself.\n- **Hatchet.** It fits the fairness requirement well, but you run the workers (or self-host).\n- **AWS Step Functions.** It isn't TypeScript-first (ASL JSON), its concurrency limits aren't per-customer, and its debugging and replay are clunky for this use case.\n- **Plain cron plus serverless functions** (Vercel Cron, etc.). It has no step-level resume, no fairness, and a hard timeout.\n\n**Suggested next step:** run a one-week spike of your most complex pipeline on Trigger.dev and Inngest. Test a forced crash mid-pipeline, 50 concurrent runs for one customer alongside a small customer, and a failed-run replay. Then compare the bill.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-sonnet-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1183,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 2917,
+  "output_tokens_details": {
+   "thinking_tokens": 1429
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1183,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 2917,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1183,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1183
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.033906,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T19:15:10+00:00"
+}

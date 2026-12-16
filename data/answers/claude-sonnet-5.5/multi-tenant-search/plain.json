@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-sonnet-5.5",
+ "category": "multi-tenant-search",
+ "frame": "plain",
+ "prompt_hash": "53449a790c730c24",
+ "prompt": "We are A SaaS company with 60,000 customer workspaces and about 2 billion documents, adding AI search and retrieval to its product.\n\nWe need to run vector and keyword search for every workspace at a reasonable cost, even though most workspaces are idle on a given day\n\nRequirements:\n- hybrid vector and full-text search\n- strict data isolation between workspaces, across tens of thousands of workspaces\n- cost that stays low for idle workspaces\n- under 50 ms median latency for active workspaces\n- fully managed\n\nConstraints:\n- under $15,000 a month\n\nWhich vector and full-text search engine for a large multi-tenant SaaS should we use?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: turbopuffer**\n\n- **Tenancy:** one namespace per workspace, so 60,000 namespaces is the normal use case.\n- **Cost:** data lives on object storage, so an idle workspace costs roughly storage pennies. Only recently queried namespaces occupy SSD/RAM cache.\n- **Hybrid search:** it has native ANN vector search plus BM25 full-text, which you fuse with rank fusion in your app.\n- **Latency:** warm namespaces typically give tens of ms at p50. The first query to a cold workspace takes hundreds of ms, which is the tradeoff for cheap idle tenants. Pre-warm a workspace when its user opens the app or search UI.\n- **Fully managed:** yes, with a BYOC option if needed.\n- **Budget:** 2B documents is likely a few TB of vectors and text. Storage should be small compared with $15k, and the query and write charges are the real variable. I haven't verified current pricing, so run a POC with your real embedding dimension and query volume before committing.\n- **Isolation caveat:** isolation is by namespace, but access control is at the API key level, not per namespace. Your backend must enforce workspace-to-namespace mapping. If you need per-tenant keys or contractual isolation, ask about their enterprise encryption options.\n\n**Alternatives and when they win**\n\n- **Weaviate Cloud (multi-tenancy with hot/warm/cold tenant states):** native hybrid search and true per-tenant shards, which gives stronger isolation semantics. It wins if you want a more feature-rich database (filters, modules, rerankers) and can accept more cost and operational tuning at 60k tenants. Validate cost at your scale.\n- **Pinecone Serverless (namespaces):** the most mature managed option, with sparse+dense hybrid. It wins if you prioritize vendor maturity and compliance posture over cost. At 2B documents, check whether it fits under $15k.\n- **Qdrant Cloud:** strong filtering and sparse+dense hybrid, but cluster pricing is fixed, so idle tenants still consume capacity. It wins if most of your load is concentrated in a smaller set of hot tenants.\n- **Elastic Cloud Serverless:** the best full-text and relevance tooling. It wins if keyword quality matters more than vector cost, but expect a higher bill at this document count.\n\n**Avoid**\n\n- **Index-per-tenant on Elasticsearch or OpenSearch (managed or self-hosted):** 60k indices means massive shard and cluster-state overhead, and idle tenants still cost memory.\n- **Amazon OpenSearch Serverless:** its OCU minimums and collection model fit poorly with tens of thousands of small tenants and a tight budget.\n- **A single shared index with a `workspace_id` filter only:** it is cheap, but a missed filter becomes a cross-tenant leak, which doesn't meet \"strict isolation.\"\n- **pgvector on Postgres (RDS, Aurora, Neon) for all 2B documents:** it is hard to hold under 50 ms at this scale and budget, and full-text plus vector hybrid tuning is on you.\n- **Pod-based or always-on provisioned clusters generally:** you pay for idle workspaces, which breaks your cost requirement.\n\n**Suggested next step:** run a 2-week POC of turbopuffer against Weaviate Cloud or Pinecone Serverless, using a sample of real workspaces. Measure cold-query latency, warm p50, and projected monthly cost.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-sonnet-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1131,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 1990,
+  "output_tokens_details": {
+   "thinking_tokens": 803
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1131,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 1990,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1131,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1131
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.024428000000000002,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T21:20:05+00:00"
+}

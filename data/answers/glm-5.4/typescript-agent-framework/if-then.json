@@ -1,0 +1,37 @@
+{
+ "model": "z-ai/glm-5.4",
+ "category": "typescript-agent-framework",
+ "frame": "if-then",
+ "prompt_hash": "09f2300cc95b5b5b",
+ "prompt": "I'm advising A 12-engineer product team whose whole stack is TypeScript (Next.js and Node), building customer-facing AI agents. They need to pick a framework for agents and multi-step AI workflows without adding Python to the stack\n\nRequirements:\n- written in TypeScript, with good type safety\n- tool calling (including MCP tools) and multi-step workflows, with memory built in or easy to add\n- easy switching between model providers\n- works with common tracing and eval tools\n- deploys to our own serverless and Node infrastructure\n\nConstraints:\n- open source\n\nUnder what conditions would you pick each serious agent framework for a TypeScript team option, and which one fits this team best as described?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## First choice: Vercel AI SDK\n\nFor an all-Next.js/Node team, this is the default and the best fit as described:\n\n- **TypeScript-native, best-in-class type safety** — Zod-typed tool arguments and results, typed streaming, end-to-end inference.\n- **Provider portability is its core design** — one interface across OpenAI, Anthropic, Google, Bedrock, Groq, and OpenAI-compatible endpoints; switching models is a one-line change.\n- **Agent loops and MCP built in** — multi-step tool calling out of the box; MCP client support included (still labeled experimental in places).\n- **Memory**: not built in, but trivial to add — state is just a messages array, so you own persistence (Postgres + pgvector is the common pattern). For customer-facing agents you'll want to own memory anyway.\n- **Tracing/evals**: OpenTelemetry support, first-class **Langfuse** and **Braintrust** integrations; LangSmith works via OTel.\n- **Deploys as plain stateless functions** — ideal for your serverless/Node infra; despite the name, no Vercel service dependency.\n\nThe cost: you build some plumbing (tool registry, memory, eval harness). At 12 engineers that's fine. Pin versions — majors have brought breaking API changes.\n\n## Alternatives, and when they win\n\n- **Mastra** — batteries-included TS framework (it uses the AI SDK under the hood for models, so provider portability carries over). Ships agent memory (working memory + semantic recall), typed workflows with suspend/resume, MCP client/server, and Langfuse/Braintrust observability. **Wins if** you want memory and durable workflows out of the box rather than building them. Risks: younger project, smaller community, faster API churn; long-running workflows need care on serverless.\n- **LangGraph.js** — graph state machines with checkpointing, human-in-the-loop, resumable execution, and a long-term memory store. **Wins if** workflows are genuinely complex (cycles, approval branches, resume-after-failure) or your org standardizes on LangSmith. Costs: Python-shaped API, weaker TS ergonomics, heavier dependency; requires a checkpoint DB and resumable invocation patterns — friction on short-lived serverless functions. The library is open source; don't assume you need their paid Platform.\n- **OpenAI Agents SDK (TypeScript)** — clean design, MIT, native MCP, built-in tracing, handoffs/guardrails. **Wins only if** you're content being OpenAI-first; multi-provider support exists but is second-class versus the AI SDK.\n\n## Avoid for this situation\n\n- **Python-first frameworks** (LangGraph Python, CrewAI, PydanticAI, AutoGen) — breaks your no-Python constraint. **LlamaIndex.TS** exists but is a second-class port with thin docs.\n- **LangChain.js \"classic\" chains/agents** (pre-LangGraph) — legacy abstractions, historical churn, weaker typing. If you go that direction, it's LangGraph.js only.\n- **Claude Agent SDK** — good, but Claude-only; fails your provider-switching requirement.\n- **Low-code builders** (Flowise, n8n, Voiceflow) — fine for internal prototypes, wrong substrate for product code owned by 12 engineers.\n- **Cloudflare Agents SDK** — only relevant if you're on Cloudflare Durable Objects; you're not.\n\n**Bottom line:** Vercel AI SDK plus a thin internal layer (tool registry, memory in Postgres, Langfuse for tracing/evals). Reach for Mastra if you'd rather have the batteries included; LangGraph.js only if workflow complexity — checkpointing, human-in-the-loop, resumability — dominates your requirements.",
+ "via": "openrouter",
+ "system_prompt": null,
+ "served_by": "z-ai/glm-5.4",
+ "provider": "Modal",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 206,
+  "completion_tokens": 4978,
+  "total_tokens": 5184,
+  "cost": 0.0221916,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0221916,
+   "upstream_inference_prompt_cost": 0.0002884,
+   "upstream_inference_completions_cost": 0.0219032
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 4182,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-16T22:32:47+00:00"
+}

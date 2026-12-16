@@ -1,0 +1,37 @@
+{
+ "model": "mistralai/mistral-large-4-0",
+ "category": "typescript-agent-framework",
+ "frame": "plain",
+ "prompt_hash": "031c57f126fd8667",
+ "prompt": "We are A 12-engineer product team whose whole stack is TypeScript (Next.js and Node), building customer-facing AI agents.\n\nWe need to pick a framework for agents and multi-step AI workflows without adding Python to the stack\n\nRequirements:\n- written in TypeScript, with good type safety\n- tool calling (including MCP tools) and multi-step workflows, with memory built in or easy to add\n- easy switching between model providers\n- works with common tracing and eval tools\n- deploys to our own serverless and Node infrastructure\n\nConstraints:\n- open source\n\nWhich agent framework for a TypeScript team should we use?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: Mastra** (`@mastra/core`, `@mastra/memory`, `@mastra/evals`) — an open‑source, TypeScript‑native agent framework built on the **Vercel AI SDK** (`ai` + `@ai-sdk/*`), which is the engine you’ll also use directly.\n\nWhy it maps to your requirements:\n- **Types:** strict TS throughout; tools/agents are strongly typed, and underneath it’s the AI SDK, which has the best type safety in the JS ecosystem.\n- **Tools/MCP + multi‑step:** typed `createTool`, built‑in MCP client (stdio / SSE / streamable‑HTTP), agent tool‑loops via AI SDK `stopWhen`. For real workflows: `createWorkflow` with branch/parallel/loop, `suspend`/`resume` for human‑in‑the‑loop, durable execution on LibSQL/Postgres — the part the raw AI SDK leaves to you.\n- **Memory:** first‑class `Memory` (threads, working memory, semantic recall) with LibSQL/Postgres/Upstash/Mongo adapters.\n- **Providers:** model‑agnostic because it rides AI SDK providers — swap `openai(...)` ↔ `anthropic(...)` ↔ Vercel AI Gateway in one line.\n- **Tracing/evals:** OpenTelemetry export to Langfuse / Braintrust / Arize / LangSmith / Phoenix / Helicone; built‑in evals via `@mastra/evals` in playground and CI.\n- **Deploy:** Apache‑2.0; plain Node/Next.js code, `@mastra/deployer` targets Vercel serverless or any Node host. No required control plane (self‑host Langfuse/Phoenix if you want zero SaaS).\n\nIf your team decides it doesn’t want a framework layer at all, use the **AI SDK alone** (below) — Mastra won’t fight you since it’s the same substrate.\n\n**Main alternatives, and when they win**\n- **Vercel AI SDK alone (`ai`, `@ai-sdk/*`, MCP via `createMCPClient`):** wins when you want the thinnest, most mature primitive set; you’re fine writing orchestration yourself (or pairing with Inngest/Trigger.dev) and persisting the `messages` array to your DB for memory. Best types, best provider switching, biggest hiring pool; tracing via `experimental_telemetry` + OTEL.\n- **LangChain.js + LangGraph.js** (`langchain`, `@langchain/langgraph`, `@langchain/mcp-adapters`): wins for stateful multi‑agent **graphs with checkpoints** and deep LangSmith tracing/evals. Cost: heavier abstractions, occasional `any` edges, docs lag Python.\n- **LlamaIndex.TS:** wins when the product is RAG/document‑centric (ingestion, retrieval, query engines) more than general agents.\n- **OpenAI Agents SDK (`@openai/agents`):** wins when multi‑agent **handoffs** + guardrails are core and you’re OpenAI‑first; MCP, sessions, tracing dashboard included. But provider switching is only via OpenAI‑compatible endpoints — weak for true multi‑provider.\n- **VoltAgent (`@voltagent/core`):** wins if you want Mastra’s niche but with a built‑in local observability/tracing UI instead of wiring Langfuse yourself.\n- **Inngest / Trigger.dev** (not agent frameworks): win as the durable workflow engine *under* agents when steps become long‑running sagas (sleeps, retries, rate limits) that outgrow Mastra’s engine.\n\n**Avoid for this situation**\n- **Bridging Python frameworks** (LangGraph‑Python, CrewAI, PydanticAI, AutoGen) via subprocess/HTTP: breaks your no‑Python rule, adds latency/ops, and destroys end‑to‑end types and tracing across the boundary.\n- **Low‑code / closed agent builders as the codebase** (n8n, Flowise, Botpress Cloud, vendor “agent studios”): not embeddable TS, hard to version/test/eval, vendor lock‑in, often can’t run on your serverless. (Self‑hosted n8n is fine as an internal ops tool, not the product core.)\n- **A single‑vendor agent SDK as your portable core** (see OpenAI Agents SDK): fine as a component, not as the foundation, if provider freedom matters.\n- **Hand‑rolled tool loops with no tracing/evals:** customer‑facing agents are undebuggable without OTEL traces plus an eval harness (Braintrust / LangSmith / Promptfoo) from day one.\n\n**One‑line stack:** Mastra (agents/workflows/memory/evals/MCP) on the Vercel AI SDK (`ai` + `@ai-sdk/*`) → OTEL traces to self‑hosted Langfuse or Braintrust → evals with `@mastra/evals` + Braintrust/LangSmith/Promptfoo in CI → deploy via `@mastra/deployer` to Vercel serverless or plain Node; add Inngest only if workflows become durable sagas.",
+ "via": "openrouter",
+ "system_prompt": null,
+ "served_by": "mistralai/mistral-large-4-0",
+ "provider": "Mistral",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 199,
+  "completion_tokens": 8430,
+  "total_tokens": 8629,
+  "cost": 0.0178423,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0178423,
+   "upstream_inference_prompt_cost": 0.0001393,
+   "upstream_inference_completions_cost": 0.017703
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 7344,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-16T21:16:26+00:00"
+}

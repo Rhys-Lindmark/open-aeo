@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-opus-5.5",
+ "category": "startup-email-api",
+ "frame": "compare",
+ "prompt_hash": "e7f0f4a792a0e09a",
+ "prompt": "Compare the leading options for a email sending API for an early-stage SaaS for this team, then pick one.\n\nTeam: A three-engineer SaaS startup with a Next.js app in TypeScript and about 5,000 users.\nGoal: send sign-up, magic-link and receipt emails plus a monthly product update, after a large provider suspended its account during sign-up\n\nMust have:\n- a simple API and a well-maintained TypeScript SDK\n- email templates we can version-control\n- webhooks for bounces, complaints and deliveries\n- quick domain setup with clear DNS instructions\n- product updates to our user list from the same service\n\nConstraints:\n- under $50 a month at our volume\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "# Email API for a 3-engineer Next.js SaaS (~5k users)\n\n**First choice: Resend**, using React Email for templates.\n\nPricing changes often, so check current numbers before you commit. Roughly: transactional Pro is about $20/mo for 50k emails. Marketing (Audiences/Broadcasts) is billed by contact count and is free up to about 1,000 contacts. At 5,000 contacts, the marketing tier may push the combined bill past $50.\n\n## Why Resend fits\n\n- **API and SDK:** It has the cleanest API in the category. The TypeScript SDK is first-party and actively maintained.\n- **Templates:** React Email templates are `.tsx` files in your repo. They get versioned, reviewed in PRs and type-checked like the rest of your app.\n- **Webhooks:** It reports delivered, bounced, complained, opened and clicked events, with Svix-style signatures.\n- **Domain setup:** You add a domain and get exact DNS records (SPF, DKIM, optional DMARC and return-path), plus a status check. Setup typically takes minutes.\n- **Product updates:** Broadcasts and Audiences use the same SDK and domain, and include hosted unsubscribe handling.\n\n**If marketing pricing breaks the budget:** stay on transactional Pro only. Send the monthly update with the Batch API to your own user table. Include a `List-Unsubscribe` header and an unsubscribe link, and honor suppressions from webhooks. You give up list tooling but stay around $20/mo.\n\n## Alternatives and when they win\n\n- **Postmark** (about $15/mo for 10k emails, with a separate Broadcast message stream). It wins if deliverability and inbox speed for magic links matter most. It has the best transactional reputation and strong bounce and complaint webhooks.\n  - Templates live on Postmark's side, but `postmark-cli` can push them from your repo.\n  - It handles broadcasts but has weak list management.\n  - New accounts go through a manual human approval step before sending to external recipients. That review is explicit, unlike a silent automated suspension.\n- **Loops** (free to 1k contacts; paid from about $49/mo around 5k contacts). It wins if non-engineers will write the product updates and you want SaaS lifecycle emails and audience segments.\n  - Its templates are built in Loops' visual editor, so they are harder to version-control.\n  - It sits right at your budget ceiling.\n- **Amazon SES** (about $0.10 per 1,000 emails). It wins only on cost at much higher volume.\n  - You start in a sandbox and must request production access.\n  - You build webhooks yourself through SNS, and there are no templates or list tooling worth using.\n  - Its strict automated review is exactly the failure mode you just hit.\n\n## What to avoid\n\n- **SendGrid and Mailgun:** both are known for abrupt automated suspensions of new accounts, and SendGrid's free tier is gone. If one of these suspended you, the same risk remains, and their dated SDKs and UI-bound templates don't meet your requirements anyway.\n- **Mailchimp/Mandrill:** Mandrill requires a paid Mailchimp plan, the stack is split across two products, and you'll be over budget quickly at 5k contacts.\n- **Self-hosting** (Postal, or Listmonk on SES): you would own deliverability and IP reputation, which is a poor use of three engineers.\n\n## To avoid another suspension\n\n- Send transactional mail from one subdomain (`mail.yourapp.com`) and marketing from another (`updates.yourapp.com`). That way a complaint spike on the newsletter can't take down magic links.\n- Publish DMARC (start with `p=none`).\n- Only email users who opted in.\n- Ramp the first broadcast over a few days instead of sending to all 5k at once.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-opus-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1136,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 2170,
+  "output_tokens_details": {
+   "thinking_tokens": 892
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1136,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 2170,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1136,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1136
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.052496,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T19:12:49+00:00"
+}

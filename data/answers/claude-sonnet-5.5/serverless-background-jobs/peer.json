@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-sonnet-5.5",
+ "category": "serverless-background-jobs",
+ "frame": "peer",
+ "prompt_hash": "644b01bd108681e1",
+ "prompt": "You've set up a background job and workflow platform for a serverless app for teams like this many times. What would you actually choose, from experience rather than marketing?\n\nThe team: A 10-engineer SaaS company with a TypeScript app on serverless hosting, adding AI document-processing pipelines with many steps.\nWhat they need: run background jobs and multi-step pipelines reliably without running queue or worker infrastructure\n\nRequirements:\n- steps that retry on their own and resume after a crash without repeating finished work\n- jobs that run for up to 30 minutes, plus scheduled jobs and fan-out\n- per-customer concurrency limits so one large customer can't starve the rest\n- a view of every run, with replay of failed runs\n- TypeScript-first SDK\n\nConstraints:\n- no queues, brokers or worker servers for us to operate\n- under $500 a month\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: Inngest (cloud).**\n\nIt fits your constraints most directly: a TypeScript-first SDK, durable `step.run` steps that memoize on retry and resume without redoing finished work, and functions that run on your existing serverless host (Vercel, Netlify, Lambda, etc.) by being invoked over HTTP. There is no queue or worker for you to operate. It covers the rest of your list natively:\n\n- **Concurrency:** a `concurrency` option with a `key` (e.g. `event.data.customerId`) gives per-customer limits. This is the feature that most often decides the choice, and Inngest does it cleanly.\n- **Fan-out:** `step.invoke`, `step.sendEvent`, and parallel `Promise.all` over steps.\n- **Scheduling:** cron triggers.\n- **Visibility:** a run dashboard with per-step traces, plus replay and bulk replay of failed runs.\n- **Cost:** the Pro tier is likely to fit under $500/month at your size, but check execution and step counts. Many-step AI pipelines inflate step counts, so estimate this before committing.\n\n**Caveat on the 30-minute requirement:** on serverless, each step is bound by your host's function timeout, not by Inngest. The workflow as a whole can run far longer than 30 minutes, but any single step has to fit within the host's limit. Split long AI calls into steps, and use streaming or longer-timeout settings where your host allows it. Verify the current limits on your host.\n\n**Main alternatives and when they win**\n\n- **Trigger.dev (v3/v4):** wins if you want long-running tasks without function timeouts, because it runs your code on its own managed compute rather than your host. It is a strong fit for 30-minute jobs, heavy document processing, or tasks that need system binaries (ffmpeg, Puppeteer, PDF tooling). It has per-key concurrency via queues and good run views and replay. The tradeoff is that your code runs on their infrastructure, not your serverless host. I'd pick it over Inngest if timeouts are your main pain.\n- **Temporal Cloud:** wins if workflows become very complex, long-lived, or compliance-sensitive, and you want the strongest durability model. It is a poor fit here because you must run workers, which violates your constraint, and it is likely to cost more and take more effort to operate.\n- **Restate:** an elegant durable-execution model that works with serverless handlers. It's a reasonable pick if you prefer code-first services, but its ecosystem, dashboard, and per-tenant concurrency story are less mature than Inngest's.\n- **Upstash QStash / Workflow:** wins for simple, cheap, HTTP-based jobs and short pipelines. Fan-out is thinner, and the observability and per-customer fairness controls are weaker than what you need.\n\n**What I'd avoid**\n\n- **BullMQ / Graphile Worker / pg-boss:** all require you to run Redis or workers (or manage Postgres queue load). That breaks your constraint.\n- **AWS Step Functions (plus SQS/Lambda):** very reliable, but you'd be writing JSON state machines instead of TypeScript, per-customer fairness is awkward, and the developer experience is poor for a 10-person team. Costs also rise with many steps.\n- **Vercel Cron or plain serverless functions with hand-rolled retries:** no durable resume, no run history, and no concurrency control. You'd end up rebuilding a worse workflow engine.\n- **Temporal self-hosted:** the most operational burden of anything on the list.\n\n**Decision rule:** start with Inngest. Switch to Trigger.dev if per-step timeouts or heavy binaries become the bottleneck. Before committing, run a one-week proof of concept with a real multi-step document pipeline, and check the step-count pricing and your host's timeout limits against your expected volume.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-sonnet-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1193,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 1290,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1193,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 1290,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1193,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1193
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.017675999999999997,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T19:17:36+00:00"
+}

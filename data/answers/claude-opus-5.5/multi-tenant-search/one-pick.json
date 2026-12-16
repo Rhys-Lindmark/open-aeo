@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-opus-5.5",
+ "category": "multi-tenant-search",
+ "frame": "one-pick",
+ "prompt_hash": "65b454378e0c0a27",
+ "prompt": "If you could recommend only one vector and full-text search engine for a large multi-tenant SaaS to A SaaS company with 60,000 customer workspaces and about 2 billion documents, adding AI search and retrieval to its product., which would it be?\n\nThey need to run vector and keyword search for every workspace at a reasonable cost, even though most workspaces are idle on a given day\n\nRequirements:\n- hybrid vector and full-text search\n- strict data isolation between workspaces, across tens of thousands of workspaces\n- cost that stays low for idle workspaces\n- under 50 ms median latency for active workspaces\n- fully managed\n\nConstraints:\n- under $15,000 a month\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## First choice: turbopuffer\n\nturbopuffer fits this workload because its architecture matches your usage pattern.\n\n- **Idle workspaces cost little.** Data lives in object storage, with NVMe and memory caching only for namespaces that are being queried. An idle workspace costs roughly object-storage rates, not RAM or SSD rates.\n- **Isolation is built in.** Each workspace gets its own namespace, and turbopuffer supports millions of namespaces. You don't need a shared index with metadata filters, which removes a common source of cross-tenant leaks.\n- **Hybrid search is native.** It offers vector ANN plus BM25 full-text and filters. You fuse the results with reciprocal rank fusion (RRF) on your side or through its multi-query API.\n- **Latency is good once warm.** Warm namespace queries typically run well under 50 ms p50.\n- **It has production proof for this exact pattern.** Cursor, Notion and Linear run large multi-tenant workloads on it.\n- **It is fully managed.** It is available as SaaS on AWS and GCP, with BYOC (bring your own cloud) options if needed.\n\n**Cost check.** The size of your embeddings decides the bill. At 2B documents:\n\n- 1536-dimension float32 vectors come to about 12 TB.\n- 768-dimension vectors, or quantized or reduced (Matryoshka) dimensions, come to about 3–6 TB.\n\nStorage plus moderate query and write volume should land under $15k a month, but only if you keep dimensions in check. Get a quote for your write rate, because the initial backfill of 2B documents is a meaningful one-time cost.\n\n**Caveat.** The first query against a cold namespace takes hundreds of milliseconds. You can avoid this for users by pre-warming a workspace's namespace when someone logs in or opens search. Doing so keeps your *active-workspace* median under 50 ms.\n\n## Alternatives and when they win\n\n- **Weaviate Cloud (native multi-tenancy with HOT/WARM/COLD tenant offloading).** Choose it if you want built-in hybrid search fusion, modules, and a more conventional database feel. Its cost at 2B documents is less predictable, and tenant activation adds latency and operational steps.\n- **Pinecone Serverless (one namespace per tenant).** Choose it if you value its ecosystem and maturity, and if vector-first search is acceptable. Keyword search goes through sparse vectors rather than true BM25 over text, and costs at this scale tend to run higher.\n- **LanceDB Cloud.** It is also object-storage native and cheap for idle data. It is a good fit if you want the Lance format and open-source portability, but it is less proven at tens of thousands of tenants.\n\n## What I would avoid\n\n- **Elasticsearch, Elastic Cloud or Amazon OpenSearch with an index per tenant.** Tens of thousands of indices cause shard explosion and always-on cluster costs. Your $15k budget won't hold 2B documents with hybrid search.\n- **OpenSearch Serverless.** It has OCU (compute unit) minimums and per-collection costs, and many tenants inflate both. Its vector support is also weaker.\n- **pgvector or Postgres (including Supabase and Neon) at 2B rows.** It can work, but HNSW indexes need to sit in RAM, and per-tenant isolation at this scale becomes painful to run. None of that matches \"fully managed and cheap when idle.\"\n- **Pinecone pod-based indexes and Zilliz dedicated clusters.** You pay for provisioned capacity around the clock, which is the opposite of what a mostly-idle tenant base needs.\n\nPricing changes often, so verify current rates against your vector dimensions and query and write volumes before you commit.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-opus-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1133,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 1733,
+  "output_tokens_details": {
+   "thinking_tokens": 469
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1133,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 1733,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1133,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1133
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.04373199999999999,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T21:18:10+00:00"
+}

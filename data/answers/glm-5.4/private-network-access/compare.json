@@ -1,0 +1,37 @@
+{
+ "model": "z-ai/glm-5.4",
+ "category": "private-network-access",
+ "frame": "compare",
+ "prompt_hash": "f9ede71b8bbb05ba",
+ "prompt": "Compare the leading options for a way to give a remote team private access to internal systems for this team, then pick one.\n\nTeam: A 40-person remote startup with internal dashboards, databases and staging servers in AWS, plus a few office machines behind NAT.\nGoal: replace a fragile self-hosted VPN that engineers fight with daily and non-technical staff can't set up\n\nMust have:\n- sign-in with Google Workspace, with access rules by group and device\n- works through NAT without opening inbound ports\n- simple enough for non-technical staff on laptops and phones\n- SSH access to servers with session logs\n- internal dashboards and databases reachable only by signed-in staff\n\nConstraints:\n- under $15 per user per month\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## First choice: **Tailscale** (Premium tier, ~$14/user/month)\n\nIt hits every must-have with the least operational burden:\n\n- **Google Workspace SSO** with ACLs that reference Google groups; device approval and device posture checks (posture requires Premium).\n- **Fully NAT-friendly**: every node dials out; no inbound ports, ever. Put Tailscale (or a subnet router) on one office machine to reach the whole office LAN; same pattern in the AWS VPC.\n- **Non-technical staff**: install the app, sign in with Google, done. Solid iOS/Android/Windows/Mac clients.\n- **SSH with session logs**: built-in Tailscale SSH has session recording (Premium feature).\n- **Internal apps/databases**: bind dashboards and DBs to tailnet IPs or route the VPC through a subnet router — reachable only by authenticated devices.\n\nCost: 40 × $14 ≈ $560/month. If you skip session recording and posture checks, the Starter tier (~$6) is even cheaper. Main caveat: the ACL policy file is code-ish (there's a GUI editor, but complex rules still read like config), so budget a day for initial setup.\n\n## Alternatives worth considering\n\n| | Google SSO + rules | NAT, no open ports | Non-tech UX | SSH session logs | Price |\n|---|---|---|---|---|---|\n| **Tailscale** | ✅ groups + device | ✅ | ✅ | ✅ (Premium) | $6–14 |\n| **Cloudflare Zero Trust** | ✅ | ✅ (Tunnel/WARP) | ✅ (browser apps need no client) | ⚠️ access logs, not recording | Free ≤50 users, then ~$7 |\n| **Twingate** | ✅ | ✅ | ✅ best-in-class | ❌ connection audit only | ~$8–14 |\n| **Teleport** | ✅ | ✅ | ⚠️ engineer-oriented | ✅ strongest | Free self-hosted; Enterprise often >$15 |\n\n- **Cloudflare Zero Trust (Access + Tunnel + WARP)** wins on price — the free tier covers all 40 users — and on publishing internal dashboards as browser apps with no client install. Choose it if SSH recording isn't a hard requirement and you're comfortable with more moving parts (Access apps, tunnels, WARP policies).\n- **Twingate** wins on polished end-user and admin UX; it's the easiest to operate. It loses here only because it doesn't record SSH sessions — you'd bolt on server-side audit logging.\n- **Teleport** wins if compliance-grade session recording and infrastructure access is your top priority and someone can run it. It's the heaviest to operate and the weakest for non-technical staff.\n\n## What I'd avoid, and why\n\n- **AWS Client VPN**: clunky client, endpoint hourly charges, no Google-group or device rules, poor phone support — fails your \"simple\" requirement.\n- **Any self-hosted VPN (OpenVPN/WireGuard on an EC2 box, pfSense, UniFi)**: you're escaping exactly this — key management, revocation, and NAT/upgrade fragility become your team's second job.\n- **Hardware VPN appliances / port forwarding**: requires inbound ports, breaks the NAT requirement, and doesn't scale to a remote team.\n- **StrongDM**: excellent product, but list pricing is well above $15/user.\n\n**Bottom line:** Tailscale Premium — same price ceiling as the alternatives, fewest moving parts, and the only option that natively covers Google-group/device rules *and* SSH session recording out of the box.",
+ "via": "openrouter",
+ "system_prompt": null,
+ "served_by": "z-ai/glm-5.4",
+ "provider": "Modal",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 215,
+  "completion_tokens": 4075,
+  "total_tokens": 4290,
+  "cost": 0.018231,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.018231,
+   "upstream_inference_prompt_cost": 0.000301,
+   "upstream_inference_completions_cost": 0.01793
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 3301,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-16T22:21:11+00:00"
+}

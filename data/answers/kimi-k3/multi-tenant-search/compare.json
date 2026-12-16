@@ -1,0 +1,37 @@
+{
+ "model": "moonshotai/kimi-k3",
+ "category": "multi-tenant-search",
+ "frame": "compare",
+ "prompt_hash": "a483e6ed198b8e4e",
+ "prompt": "Compare the leading options for a vector and full-text search engine for a large multi-tenant SaaS for this team, then pick one.\n\nTeam: A SaaS company with 60,000 customer workspaces and about 2 billion documents, adding AI search and retrieval to its product.\nGoal: run vector and keyword search for every workspace at a reasonable cost, even though most workspaces are idle on a given day\n\nMust have:\n- hybrid vector and full-text search\n- strict data isolation between workspaces, across tens of thousands of workspaces\n- cost that stays low for idle workspaces\n- under 50 ms median latency for active workspaces\n- fully managed\n\nConstraints:\n- under $15,000 a month\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## First choice: **turbopuffer**\n\nIt's the only option whose architecture matches your workload shape exactly: namespace-per-workspace on object storage, so idle tenants cost near-nothing and you pay per query for active ones. Against your constraints:\n\n- **Cost for idle tenants:** 2B docs ≈ 6–10TB stored at near-object-storage rates (hundreds of $/mo), plus usage-based queries. Expect low single-digit $k/mo total — large headroom under $15k. Idle workspaces genuinely cost ~$0.\n- **Isolation:** each workspace is its own namespace = separate, individually encrypted index objects, no shared HNSW graph across tenants. Namespace-per-tenant at 60k+ tenants is their canonical deployment pattern.\n- **Hybrid:** native BM25 full-text + dense vector search in a single query with weighted fusion. Not Lucene-grade (limited phrase/analyzer features), but sufficient for product search + RAG.\n- **Latency:** warm p50 in the tens of ms — meets your 50ms median for active workspaces.\n\n**Main risk:** youngest vendor on this list. Mitigations: SOC 2, data sits in open formats on object storage, and the namespace + hybrid-query model re-platforms cleanly to Milvus/Weaviate if you ever need to.\n\n## Alternatives worth considering\n\n- **Pinecone Serverless** — the safe incumbent. Same usage-based economics (fits budget), proven at billion-vector scale. Wins if vendor maturity is your top criterion. Loses to turbopuffer on isolation (namespaces share an index), full-text quality (sparse-vector \"BM25-like,\" English-centric), and per-query cost at volume.\n- **Weaviate Cloud** — best native multi-tenancy (first-class tenant objects with automatic offload of inactive tenants to cheap storage) and the strongest hybrid quality (BM25 + vector + rerankers). Wins if tenant lifecycle management and query richness matter most. Caution: serverless bills per stored dimension; 2B docs × ~768 dims can approach or exceed $15k — size it before committing.\n- **Zilliz Cloud Serverless** — same cost thesis as turbopuffer, with Milvus compatibility and BYOC options. Isolation is partition-key (logical) only.\n- **Elastic Cloud** — only if full-text *is* the product (analyzers, highlighting, phrases, fuzzy). Keeping HNSW hot for 2B vectors realistically costs $20–40k/mo even with quantization, and 60k indices isn't viable, so isolation becomes filter-based. Usually fails your budget.\n\n## Avoid, and why\n\n- **OpenSearch Serverless:** OCU floor plus poor kNN latency (often 200ms+) misses both the latency bar and cost predictability; per-collection index limits complicate 60k tenants.\n- **Algolia:** per-record pricing at 2B records is an order of magnitude over budget; no meaningful tenant isolation.\n- **Meilisearch / Typesense Cloud:** memory-bound engines — 2B docs blows the budget; tenancy is scoped-API-key (logical) only.\n- **MongoDB Atlas Vector Search / Azure AI Search / Vespa Cloud:** capable, but per-GB/per-unit economics don't work for 2B docs at $15k.\n- **Self-hosted Milvus/Qdrant/Elasticsearch:** fails \"fully managed\" and the RAM math (quantized HNSW for 2B vectors still needs ~1–2TB RAM).\n- **Index-per-tenant designs on Lucene engines** at 60k tenants: shard explosion. If you go Elastic/OpenSearch, it's one index + tenant filters — decide explicitly whether that meets your \"strict isolation\" bar.\n\n## One caveat for any pick\n\nObject-storage-backed engines (turbopuffer, Pinecone, Zilliz) all have a cold-start penalty — a tenant's first query of the day can take a few hundred ms. Your *median for active tenants* is unaffected, but if you truly need every query <50ms including first-touch, you need a RAM-resident hot tier (Weaviate dedicated with tenant offload) — and a different budget conversation.",
+ "via": "openrouter",
+ "system_prompt": null,
+ "served_by": "moonshotai/kimi-k3",
+ "provider": "Amazon Bedrock",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 281,
+  "completion_tokens": 11201,
+  "total_tokens": 11482,
+  "cost": 0.1690635,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 274,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.1690635,
+   "upstream_inference_prompt_cost": 0.0010485,
+   "upstream_inference_completions_cost": 0.168015
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 10321,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-16T21:52:55+00:00"
+}

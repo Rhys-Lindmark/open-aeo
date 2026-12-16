@@ -1,0 +1,23 @@
+{
+ "model": "openai/gpt-6.2-sol",
+ "category": "website-to-llm-content",
+ "frame": "tradeoffs",
+ "prompt_hash": "bb1f5602c73eb263",
+ "prompt": "Walk me through the tradeoffs and risks first, then recommend a API that crawls customer websites and extracts the main text for an AI knowledge base.\n\nContext: A seven-person startup building AI support agents, which onboards each new customer by ingesting that customer's help center, docs and storefront.\nGoal: reliably turn very different customer websites into clean text for its knowledge base, after an in-house scraper kept breaking on new sites\n\nRequirements:\n- crawl a whole site from one starting URL, including pages that need JavaScript to render\n- main page text as markdown, without menus, footers and cookie banners\n- scheduled re-crawls that pick up changed pages\n- an API and SDKs for Python and TypeScript\n- respects robots.txt\n\nConstraints:\n- under $1,000 a month for about 2 million pages\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**The main tradeoff is extraction quality versus cost.** At two million pages a month, $1,000 buys just **$0.50 per 1,000 pages**, including retries and re-crawls. Rendering every page in a browser can burn that budget on storefront filters and duplicate URLs. Fetch static HTML by default, render where needed, and cap crawl scope per customer. Also, Markdown isn’t proof of clean extraction: test whether the crawler removes navigation and cookie banners *without* dropping code blocks, tables, or product details. For refreshes, schedule jobs yourself and track content hashes and deleted URLs; “changed since” is an optimization, not a complete sync strategy.\n\n**First choice: Cloudflare Browser Run’s `/crawl` API.** It takes a starting URL, follows links, respects `robots.txt`, and returns Markdown with optional JavaScript rendering. Cloudflare has Python and TypeScript SDKs; use the REST endpoint directly if the SDK version you pin doesn’t expose `/crawl`. Schedule jobs in your own worker. I’d pilot it first because selective rendering gives you a way to control costs, but I wouldn’t commit until a representative crawl confirms both the projected monthly bill and the quality of the extracted text.\n\n**Alternatives worth testing**\n- **Firecrawl** wins if its main-content extraction and Python/TypeScript SDKs save enough engineering time. Get a quote for two million pages **including refreshes and retries** before choosing it; don’t assume a self-serve tier covers that volume under budget.\n- **Apify Website Content Crawler** wins if you need more per-site control over browser fallback, crawl scope, and cleanup. It supports scheduling and Python/JavaScript clients, but benchmark the full cost on your JavaScript-heavy sites and make robots compliance an explicit configuration check.\n\n**Avoid** single-page reader APIs as the primary solution: they leave discovery and refresh logic to you. I’d also avoid rebuilding an all-browser Playwright crawler—the team would own both the maintenance that already hurt it and the most expensive fetch path.",
+ "via": "codex",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "gpt-6.2-sol",
+ "provider": "OpenAI (ChatGPT subscription via Codex CLI)",
+ "finish_reason": "stop",
+ "usage": {
+  "input_tokens": 706,
+  "cached_input_tokens": 0,
+  "cache_write_input_tokens": 0,
+  "output_tokens": 716,
+  "reasoning_output_tokens": 291,
+  "cost": 0.0,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T21:22:16+00:00"
+}

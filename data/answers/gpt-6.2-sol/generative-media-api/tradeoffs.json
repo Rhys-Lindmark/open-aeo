@@ -1,0 +1,23 @@
+{
+ "model": "openai/gpt-6.2-sol",
+ "category": "generative-media-api",
+ "frame": "tradeoffs",
+ "prompt_hash": "d68aa339e0ab184a",
+ "prompt": "Walk me through the tradeoffs and risks first, then recommend a API platform for image and video generation models.\n\nContext: A consumer photo and video app with 2 million monthly users and a four-person ML team.\nGoal: add AI image and video features without running GPUs: about 40 features, each built on a different open or commercial model\n\nRequirements:\n- API access to a broad, regularly updated catalog of image and video models\n- a few seconds per image at peak traffic\n- host our own fine-tuned models too, billed by usage\n- pay per use, with no reserved capacity\n\nConstraints:\n- no GPU cluster for us to operate\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**The main tradeoff: pay-per-use is a good fit for 40 features, but it doesn’t buy predictable peak latency.** A shared GPU pool can queue requests, and your fine-tunes may cold-start. Measure end-to-end p95 image latency under realistic bursts, including queue time and cold starts—not just model runtime. Test with video jobs running concurrently, and give video a separate asynchronous queue so it can’t crowd out images. Two million monthly users won’t tell you how much peak concurrency you need.\n\nA broad catalog also means more pricing, licensing, and version changes. Keep a small internal adapter for job submission and status, pin model versions where possible, and track cost per successful output, including retries. For consumer photos, verify retention, training-use terms, and deletion before sending production traffic.\n\n**First choice: fal.** It’s the best fit to pilot: a broad image and video catalog plus serverless hosting for your own models, without running GPUs or committing to reserved capacity. Before signing, confirm that your fine-tunes can scale to zero on usage billing, what concurrency limits apply, and which commercial models are actually available. Make rollout contingent on the busiest image features hitting your peak p95 target. If they can’t, no-reservation pricing and a hard latency target may be incompatible.\n\n**Alternatives worth testing**\n- **Replicate** — the closest alternative. It wins if packaging and deploying your own model code with Cog is easier for your team, or if it has a must-have model fal lacks. Check cold starts and whether the deployment settings needed for latency incur idle charges.\n- **Runway API or Google Vertex AI (Imagen/Veo)** — use directly when a flagship model’s output quality, availability, or commercial terms justify a second integration. Neither is a complete replacement for a mixed catalog plus arbitrary custom models.\n\n**Avoid** building around GPU rentals such as RunPod Pods or a self-managed Kubernetes stack. They shift scaling and serving work back onto your four-person team. Also avoid integrating 40 model providers directly; add a second provider only where it solves a measured latency, quality, or availability problem.",
+ "via": "codex",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "gpt-6.2-sol",
+ "provider": "OpenAI (ChatGPT subscription via Codex CLI)",
+ "finish_reason": "stop",
+ "usage": {
+  "input_tokens": 666,
+  "cached_input_tokens": 0,
+  "cache_write_input_tokens": 0,
+  "output_tokens": 438,
+  "reasoning_output_tokens": 0,
+  "cost": 0.0,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T21:16:01+00:00"
+}

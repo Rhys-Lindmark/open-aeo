@@ -1,0 +1,23 @@
+{
+ "model": "openai/gpt-6.2-sol",
+ "category": "private-network-access",
+ "frame": "compare",
+ "prompt_hash": "f9ede71b8bbb05ba",
+ "prompt": "Compare the leading options for a way to give a remote team private access to internal systems for this team, then pick one.\n\nTeam: A 40-person remote startup with internal dashboards, databases and staging servers in AWS, plus a few office machines behind NAT.\nGoal: replace a fragile self-hosted VPN that engineers fight with daily and non-technical staff can't set up\n\nMust have:\n- sign-in with Google Workspace, with access rules by group and device\n- works through NAT without opening inbound ports\n- simple enough for non-technical staff on laptops and phones\n- SSH access to servers with session logs\n- internal dashboards and databases reachable only by signed-in staff\n\nConstraints:\n- under $15 per user per month\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**Pick Cloudflare Zero Trust Standard plus server-side SSH recording.** At the advertised $7/user/month, it’s about **$280/month for 40 people**, leaving room in the budget for log storage. Confirm current pricing before buying.\n\n- **Access:** Use Google Workspace sign-in and enforce group and device-posture rules. Give non-technical staff browser access to dashboards and use the Cloudflare One client for private database and SSH access. Pilot the posture rules on both laptops and phones before rollout.\n- **Networking:** Run outbound-only Cloudflare Tunnel connectors in AWS and at the office. Keep dashboards, databases, and SSH off public listeners; restrict private routes to the staff groups that need them.\n- **SSH logs:** Use `tlog` or an equivalent server-side recorder and ship recordings to a restricted central store. Cloudflare access logs tell you who connected; they’re not a substitute for a session transcript. Verify recording coverage and retention in the pilot.\n\n| Alternative | When it wins |\n|---|---|\n| **Tailscale** | Best if engineers mainly want simple private networking through NAT. Its Standard plan is within budget, but native SSH session recording is on Premium, above the cap. Consider Standard with server-side recording if browser-only dashboard access isn’t important. |\n| **Twingate Business** | Worth considering if you prefer client-based, per-resource access for nearly everything. It fits the seat budget and supports device controls, but you’ll still need separate SSH session recording. |\n\n**Avoid another self-hosted WireGuard or OpenVPN rollout.** It can move packets cheaply, but your team would still own the identity, device policy, onboarding, and auditing glue—the work you’re trying to get rid of.",
+ "via": "codex",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "gpt-6.2-sol",
+ "provider": "OpenAI (ChatGPT subscription via Codex CLI)",
+ "finish_reason": "stop",
+ "usage": {
+  "input_tokens": 682,
+  "cached_input_tokens": 0,
+  "cache_write_input_tokens": 0,
+  "output_tokens": 528,
+  "reasoning_output_tokens": 170,
+  "cost": 0.0,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T21:18:58+00:00"
+}

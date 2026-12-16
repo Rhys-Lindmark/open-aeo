@@ -1,0 +1,37 @@
+{
+ "model": "mistralai/mistral-large-4-0",
+ "category": "multi-tenant-search",
+ "frame": "one-pick",
+ "prompt_hash": "65b454378e0c0a27",
+ "prompt": "If you could recommend only one vector and full-text search engine for a large multi-tenant SaaS to A SaaS company with 60,000 customer workspaces and about 2 billion documents, adding AI search and retrieval to its product., which would it be?\n\nThey need to run vector and keyword search for every workspace at a reasonable cost, even though most workspaces are idle on a given day\n\nRequirements:\n- hybrid vector and full-text search\n- strict data isolation between workspaces, across tens of thousands of workspaces\n- cost that stays low for idle workspaces\n- under 50 ms median latency for active workspaces\n- fully managed\n\nConstraints:\n- under $15,000 a month\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: Elastic Cloud Serverless (the serverless “Elasticsearch” project), with a hard tenant filter + document-level security.** If you cannot enforce that pattern, I’d switch to **turbopuffer** rather than abandon the approach — I would not say “no product fits.”\n\nWhy Elastic Serverless fits this exact shape:\n- **Hybrid is native and best-in-class**: one `_search` combining Lucene BM25 on the text field with `knn` on `dense_vector`, merged via an RRF retriever. No separate inference pipeline required for keyword.\n- **Idle ≈ cheap**: serverless bills storage + VCU-hours only when used. 60k mostly-idle workspaces cost little more than storage.\n- **Tenant isolation at 60k tenants**: do **not** make 60k indices. Use one index/data stream with `workspace_id` as a keyword field, always applied via a search template, **plus Document-Level Security / RBAC so a role literally cannot match other workspaces’ docs even if the filter is forgotten**. Reserve dedicated indices/aliases only for your largest tenants.\n- **Latency**: with `workspace_id` as a `filter` inside `knn` (pre-filtering), each active workspace searches only its own slice (~33k docs avg at 2B/60k), so p50 <50 ms is realistic with HNSW.\n\nBudget guardrail (this is what keeps you under $15k/mo): cap embeddings at **≤1536 dims** (ideally 768–1024), use **`int8`/`int4` vector quantization**, exclude vectors from `_source`, and set `best_compression`. At 2B docs that keeps the storage floor in the low single-digit $k/mo when idle; query VCU bursts are the variable cost. **Validate with a ~50M-doc PoC before committing** — if you keep 3072-dim float32 + large payloads, *no* managed product will hold 2B docs under $15k, so reduce dims/quantize first.\n\n**Main alternatives, and when they win**\n- **Pinecone Serverless** — wins if you want the simplest vector-native ops and integrated sparse+dense hybrid (SPLADE) with managed inference, and you accept **metadata-filter isolation** (one namespace, `workspace_id` filter mandatory on every query). Watch read-unit cost at high QPS.\n- **turbopuffer** — wins if *hard per-tenant isolation* is a compliance must: use **one namespace per workspace**; namespaces are cheap at 60k, idle namespaces cost ~$0, and each active tenant queries a tiny namespace (very low latency). Verify hybrid ranking quality and 2B-vector storage cost with dims/quantization.\n- **MongoDB Atlas Serverless + Atlas Search/Vector Search** — wins if documents already live in Mongo and you want app data + BM25 + vector in one query, filtered by `tenant_id`. Needs sharding at 2B; check serverless search-index minimums.\n- **Amazon OpenSearch Serverless** — wins if already on AWS and want neural search + BM25 together; one collection + tenant filter. Caveats: OCU floor means idle isn’t free (but low), and isolation is filter-only.\n- **Zilliz Cloud (Milvus) serverless** — wins on raw vector cost at very large scale (DiskANN/quantization) when mostly idle; Milvus 2.5 has built-in BM25 hybrid. Caveat: isolate via partition/filter, and tune latency at 2B.\n- **Weaviate Cloud serverless** — wins on ergonomics and native BM25+vector hybrid + RBAC; single collection + tenant filter. 2B storage cost is the thing to model.\n\n**What I’d avoid here, and why**\n- **pgvector on managed Postgres (Neon/Supabase/Aurora/RDS)**: at 2B docs, HNSW in Postgres will not reliably hold p50 <50 ms and cost balloons; hybrid ranking is DIY. Prototype/small-scale only.\n- **Memory-resident engines — Redis Cloud, Typesense, Meilisearch, in-memory Qdrant**: 2B dense vectors in RAM is many TB of RAM → far over $15k. Avoid.\n- **Self-hosted Milvus/Qdrant/Weaviate/Elasticsearch, and Vespa Cloud for this load**: self-hosted violates “fully managed” and adds ops burden across 60k tenants; Vespa’s hybrid ranking is excellent but keeping 2B dense vectors RAM-resident for <50 ms likely breaks the budget.\n- **Azure AI Search, Google Vertex AI Vector Search, Snowflake Cortex Search, Databricks Mosaic**: fixed/always-on capacity (idle cost high for Azure/Vertex), or not <50 ms serving / weaker 60k-tenant hybrid isolation. Avoid under the idle + latency constraints.\n- **Qdrant Cloud at 2B for <50 ms, and SingleStore/ClickHouse as the primary vector server**: Qdrant needs RAM for HNSW unless heavily on-disk/quantized (then latency suffers) and its full-text is payload-based; SingleStore/ClickHouse aren’t mature for p50 <50 ms hybrid ANN serving at 2B.\n\nNet: run Elastic Cloud Serverless with mandatory `workspace_id` filtering + DLS, quantized ≤1536-dim vectors, prove cost/latency on a 50M-doc slice — and keep turbopuffer (namespace-per-tenant) as the fallback if isolation must be physical per workspace.",
+ "via": "openrouter",
+ "system_prompt": null,
+ "served_by": "mistralai/mistral-large-4-0",
+ "provider": "Mistral",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 214,
+  "completion_tokens": 8266,
+  "total_tokens": 8480,
+  "cost": 0.0175084,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0175084,
+   "upstream_inference_prompt_cost": 0.0001498,
+   "upstream_inference_completions_cost": 0.0173586
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 7083,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-16T21:24:30+00:00"
+}

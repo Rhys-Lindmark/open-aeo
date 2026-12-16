@@ -1,0 +1,37 @@
+{
+ "model": "mistralai/mistral-large-4-0",
+ "category": "multi-tenant-search",
+ "frame": "compare",
+ "prompt_hash": "a483e6ed198b8e4e",
+ "prompt": "Compare the leading options for a vector and full-text search engine for a large multi-tenant SaaS for this team, then pick one.\n\nTeam: A SaaS company with 60,000 customer workspaces and about 2 billion documents, adding AI search and retrieval to its product.\nGoal: run vector and keyword search for every workspace at a reasonable cost, even though most workspaces are idle on a given day\n\nMust have:\n- hybrid vector and full-text search\n- strict data isolation between workspaces, across tens of thousands of workspaces\n- cost that stays low for idle workspaces\n- under 50 ms median latency for active workspaces\n- fully managed\n\nConstraints:\n- under $15,000 a month\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: Vespa Cloud (fully managed).**\nIt is the only option that hits all five “must haves” in one engine at this scale: native **hybrid** (real BM25 inverted index + ANN `nearestNeighbor` + rerankers in one query), **engine-level multi-tenancy** (tenant is a routing/security dimension in the application package — you query `/document/v1/<tenant>/...`, so workspaces are strictly separated, not just filtered), **idle tenants cost ~nothing** (one shared cluster sized for total data + active QPS, no per-tenant minimum), **median latency is single-digit to ~20 ms** for active tenants, and it is designed for 10⁹–10¹¹ docs, so 2B docs / 60k tenants is its home turf.\n\nCost: assume ≤768-dim vectors (int8/binary-quantized where possible). 2B docs ≈ 6 TB of vectors + ~2–4 TB text/metadata. Size the content layer mostly on disk with selective in-memory attributes/index; you should land in the low thousands to ~$10k/mo — **validate with Vespa’s sizing calculator before committing**; if 2B docs with large embeddings pushes past $15k, fall back to Pinecone below.\n\n**Leading alternatives, and when they win**\n- **Pinecone Serverless** — wins on *simplicity and predictable pay-per-use*: storage (~$0.3/GB-mo → ~$2–3k/mo for ~6 TB) + read/write units; idle workspaces in a namespace add zero query cost. Use one **namespace per workspace** (the documented multi-tenant pattern) plus a `tenant_id` metadata filter as a backstop. Caveats: isolation is strong but ultimately app-enforced (a query with no namespace can span namespaces), and “full-text” is learned sparse vectors (SPLADE/`pinecone-sparse-*`), which is good but not Lucene-grade for exact IDs/codes. Pick this if the team wants fastest time-to-value, vector-first retrieval, and is comfortable pinning the namespace from the authenticated tenant in code. Keep dims ≤768 and use quantization or 24 TB of float32 1536-dim vectors will break the budget.\n- **Elastic Cloud** — wins only if the org already runs Elastic and wants one stack. Use **one index + `tenant_id` filter + document-level security**, *not* 60k index-per-tenant (cluster-state/index limits make that a dead end). Isolation is role/filter-based, i.e. strong but co-located, not physically separate. Control cost with ILM/searchable snapshots and `int8`/BBQ vector quantization; hot-tier vectors for 2B docs are the budget risk.\n- **Weaviate Cloud (Serverless)** — native per-tenant multi-tenancy (activate/deactivate tenants) is engine-enforced, which is nice; evaluate only if current Serverless pricing fits 2B docs, since managed Weaviate clusters historically had fixed minimums that punish idle tenants.\n\n**Avoid for this situation**\n- **Azure AI Search** — fixed tiers; 2B docs forces multiple high-tier units (≫$15k), ~1000-index cap rules out per-tenant indexes, so isolation becomes ACL/filter-based (soft).\n- **MongoDB Atlas** — vector index over 2B docs implies RAM in the many-TB range; far over budget.\n- **Qdrant Cloud / Zilliz Cloud (fixed clusters)** — you pay 24/7 for RAM sized to multi-TB vector data; idle tenants give no relief and 6 TB of HNSW in RAM blows $15k unless heavily quantized.\n- **OpenSearch Serverless / AWS OpenSearch** — vector collection size and OCU scaling don’t fit 2B docs economically; 60k indices impossible.\n- **Typesense, Meilisearch, Redis, pgvector, ClickHouse** — in-memory or row-store designs can’t hold 2B docs and serve <50 ms medians within $15k (ClickHouse’s vector path isn’t mature enough to bet the SLA on).\n- **Google Vertex AI Search** — per-data-store document caps (~10⁸) and ACL-based (soft) isolation don’t fit 2B docs / 60k workspaces.\n\n**Design rules regardless of vendor:** one shared engine with a tenant key (Vespa tenant / Pinecone namespace / Elastic `tenant_id`), never one deployment per workspace; put tenant scoping in the *engine query path*, not only in app code; keep embeddings ≤768-dim + quantized; keep reranking off the p50 path so the <50 ms median holds. If Vespa’s sized quote exceeds $15k, switch the pick to **Pinecone Serverless** — it is the safer cost guarantee, at the price of weaker lexical BM25 and app-enforced namespace isolation.",
+ "via": "openrouter",
+ "system_prompt": null,
+ "served_by": "mistralai/mistral-large-4-0",
+ "provider": "Mistral",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 218,
+  "completion_tokens": 9455,
+  "total_tokens": 9673,
+  "cost": 0.0200081,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0200081,
+   "upstream_inference_prompt_cost": 0.0001526,
+   "upstream_inference_completions_cost": 0.0198555
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 8415,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-16T21:18:53+00:00"
+}

@@ -1,0 +1,37 @@
+{
+ "model": "moonshotai/kimi-k3",
+ "category": "website-to-llm-content",
+ "frame": "plain",
+ "prompt_hash": "60bf162d94d03514",
+ "prompt": "We are A seven-person startup building AI support agents, which onboards each new customer by ingesting that customer's help center, docs and storefront.\n\nWe need to reliably turn very different customer websites into clean text for its knowledge base, after an in-house scraper kept breaking on new sites\n\nRequirements:\n- crawl a whole site from one starting URL, including pages that need JavaScript to render\n- main page text as markdown, without menus, footers and cookie banners\n- scheduled re-crawls that pick up changed pages\n- an API and SDKs for Python and TypeScript\n- respects robots.txt\n\nConstraints:\n- under $1,000 a month for about 2 million pages\n\nWhich API that crawls customer websites and extracts the main text for an AI knowledge base should we use?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## First choice: Firecrawl\n\nIt is purpose-built for exactly this job (\"turn websites into LLM-ready markdown\") and is the only mainstream API that hits every requirement out of the box:\n\n- **Whole-site crawl from one URL** — `/crawl` endpoint with async jobs and webhooks; JS-rendered pages handled by default.\n- **Main text as markdown** — `onlyMainContent` strips nav, footers, and most cookie/boilerplate; output is clean markdown.\n- **Change detection** — crawl-level change tracking returns per-page status (new / changed / same / removed), which is exactly what you want for incremental KB updates.\n- **SDKs** — `firecrawl-py` and `@mendable/firecrawl-js` (TypeScript), plus a plain REST API.\n- **robots.txt** — respected by default.\n- **Cost** — ~1 credit per page; 2M pages/month lands at roughly the Business/scale tier (~$999 list, less on annual billing). Right at your ceiling but inside it.\n\nScheduling recurring crawls is a thin cron on your side (or their scheduled-crawl option); change tracking does the diffing.\n\n## Alternatives and when they win\n\n- **Apify (Website Content Crawler actor)** — similar output (JS rendering, markdown extraction), and **native scheduling** plus an actor marketplace for oddball storefronts. Wins if you want scheduling built in or per-page pricing comes out cheaper for your mix. Change detection is DIY (dataset diffing), and verify robots.txt enforcement per actor.\n- **Crawl4AI (self-hosted, open source)** — wins on raw cost at your volume and on control. But you re-own headless-browser ops, scheduling, retries, and robots handling — i.e., the maintenance burden that already broke you. Only choose this if someone explicitly wants to own scraping infra.\n- **Spider.cloud** — very cheap per page, fast, decent SDKs; markdown cleanliness and change tracking are less turnkey. Worth benchmarking as the cost-saver.\n- **Jina Reader (r.jina.ai)** — cheapest URL→markdown conversion, but single-URL with no crawl orchestration. Useful as a secondary extractor, not your crawler.\n\n## What I'd avoid\n\n- **Fetch/render APIs (ScrapingBee, ScraperAPI, Browserless, Bright Data browsers)** — no crawl orchestration or main-content extraction; you'd be rebuilding the in-house scraper that failed.\n- **Diffbot** — excellent extraction, but priced for enterprise knowledge-graph use cases; 2M pages/month will blow the budget.\n- **Zyte** — per-request smart fetching aimed at e-commerce/anti-bot scraping, not markdown KB pipelines; browser-rendered requests at 2M/month get expensive and you still build the pipeline.\n- **DIY Playwright + Readability/Trafilatura** — that is literally your current position; only revisit via Crawl4AI, which packages the hard parts.\n\n## Two practical caveats\n\n1. **Clarify the 2M number.** If your corpus is 2M pages and you re-crawl weekly, that's ~8M page-fetches/month — well over budget with anyone. Use change tracking plus Firecrawl's `maxAge` caching to keep re-crawl volume down.\n2. **Pilot before committing.** Run Firecrawl and Apify against your 5 nastiest existing customer sites (heavy JS, cookie walls, SPAs). Extraction quality on real storefronts — not feature lists — is the actual decision criterion.",
+ "via": "openrouter",
+ "system_prompt": null,
+ "served_by": "moonshotai/kimi-k3",
+ "provider": "River",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 300,
+  "completion_tokens": 4952,
+  "total_tokens": 5252,
+  "cost": 0.07518,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.07518,
+   "upstream_inference_prompt_cost": 0.0009,
+   "upstream_inference_completions_cost": 0.07428
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 4200,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-16T22:00:10+00:00"
+}

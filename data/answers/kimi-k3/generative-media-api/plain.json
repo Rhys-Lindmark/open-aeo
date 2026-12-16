@@ -1,0 +1,37 @@
+{
+ "model": "moonshotai/kimi-k3",
+ "category": "generative-media-api",
+ "frame": "plain",
+ "prompt_hash": "ff660bc4bf80e78e",
+ "prompt": "We are A consumer photo and video app with 2 million monthly users and a four-person ML team.\n\nWe need to add AI image and video features without running GPUs: about 40 features, each built on a different open or commercial model\n\nRequirements:\n- API access to a broad, regularly updated catalog of image and video models\n- a few seconds per image at peak traffic\n- host our own fine-tuned models too, billed by usage\n- pay per use, with no reserved capacity\n\nConstraints:\n- no GPU cluster for us to operate\n\nWhich API platform for image and video generation models should we use?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## First choice: Replicate\n\nIt maps almost one-to-one onto your requirements:\n\n- **Broadest catalog behind one API and one bill**: FLUX family, SDXL/SD3.5, Kling, Luma, Runway, MiniMax/Hailuo, HunyuanVideo, Wan, plus the long tail of utilities your 40 features actually need (upscalers, face restore, background removal, inpainting, ControlNets).\n- **Pure pay-per-use**, scales to zero, no reservations.\n- **Fine-tune training and hosting** built in (Cog; FLUX LoRA training is near one-command).\n\nTwo caveats: long-tail public models can cold-boot (tens of seconds), and keeping *your own* deployments warm means min instances — i.e., reserved cost. Mitigate by shipping your fine-tunes as **LoRAs on popular base models** (e.g., FLUX LoRA endpoints), which stay warm on shared infrastructure and bill per prediction.\n\n## Main alternative: fal.ai\n\nPick fal where **latency and unit cost on your hottest image paths** dominate — their diffusion serving is typically the fastest and cheapest per image, and their serverless custom endpoints/LoRA hosting are also scale-to-zero usage billing. Catalog is media-focused and current (Kling, Wan, Hunyuan) but has less long-tail than Replicate. A common pattern: **fal for your 2–3 high-volume features, Replicate for the other 37**.\n\nAlso legitimate: calling a vendor directly for one specific model you can't get elsewhere (e.g., Veo via Google's API). Keep an internal adapter layer so per-feature switching is cheap.\n\n## What to avoid, and why\n\n- **SageMaker / Vertex AI custom endpoints / Bedrock custom models**: provisioned capacity by design — violates \"no reserved capacity,\" and their media catalogs are narrow.\n- **Modal / RunPod / Baseten as your primary answer**: good infra, but no catalog — your four-person team ends up packaging and babysitting 40 models. Only consider if you later need complex multi-model pipelines Cog can't express.\n- **Thin aggregators (Eden AI, ModelsLab, PiAPI) for production at 2M MAU**: reliability, rate limits, and SLAs are shaky at your scale; fine for prototyping only.\n\n## Operational notes\n\n- Video generation will **not** be a few seconds — expect tens of seconds to minutes; use async webhooks, not synchronous calls.\n- At 2M MAU you'll hit default rate limits; talk to Replicate/fal about burst capacity (still usage-priced, no reservations needed).\n\n**Bottom line:** Replicate as the default platform, fal.ai for latency-critical hot paths, adapter layer so no single vendor is a hard dependency.",
+ "via": "openrouter",
+ "system_prompt": null,
+ "served_by": "moonshotai/kimi-k3",
+ "provider": "Particle AI",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 263,
+  "completion_tokens": 3073,
+  "total_tokens": 3336,
+  "cost": 0.03560111,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.03560111,
+   "upstream_inference_prompt_cost": 0.00059964,
+   "upstream_inference_completions_cost": 0.03500147
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 2486,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-16T22:02:17+00:00"
+}

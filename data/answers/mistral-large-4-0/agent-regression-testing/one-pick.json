@@ -1,0 +1,37 @@
+{
+ "model": "mistralai/mistral-large-4-0",
+ "category": "agent-regression-testing",
+ "frame": "one-pick",
+ "prompt_hash": "8279dc6baf8bd128",
+ "prompt": "If you could recommend only one tool to catch regressions in an AI agent before shipping to A six-person AI team running a customer-support agent in production for a B2B SaaS company., which would it be?\n\nThey need to stop prompt edits and model upgrades from quietly breaking the agent, which has happened three times this quarter\n\nRequirements:\n- save failing production conversations as reusable test cases\n- run the test suite in CI on every change and block merges that score worse\n- compare models and prompt versions side by side on the same cases\n- LLM-as-judge scoring plus human review\n- SDKs for TypeScript and Python\n\nConstraints:\n- hosted, SOC 2 compliant\n- under $2,000 a month\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: Braintrust.** It maps almost one-to-one to the loop you described: log production traces from the TS/Python SDK → turn failing conversations into dataset examples with a click → score with LLM-as-judge plus heuristics → compare prompt versions and models side-by-side on the same cases in Experiments/Playground → run `braintrust eval` in GitHub Actions so a worse score exits non-zero and blocks the merge → human review queue for edge cases. Hosted, published SOC 2 Type II, and at six people the standard hosted tier should sit well under $2k/mo (confirm current seat pricing).\n\nClose runner-up / co-first if they’re already on LangChain: **LangSmith**. It has datasets, LLM-as-judge/online evaluators, `evaluate()` experiments for prompt/model comparison, human annotation queues, JS+Python SDKs, pytest-based CI gating, hosted SOC 2, and is cheaper (~$39/seat on Plus, so ~$234 for six). LangSmith wins when tracing + evals should live in the same LangChain-native workflow and cost matters most; Braintrust wins when the eval/regression workflow itself is the priority and they don’t want to be framework-locked.\n\n**Alternatives and when they win:**\n- **Galileo** — wins when support answers are factuality/grounding-heavy and they want fast, cheap Luna regression metrics plus prompt-version comparison in Prompt Studio; but prod→dataset capture and hard CI merge-gating are more API-driven/less one-click.\n- **Patronus AI** — wins for rigorous hallucination/factuality judging on support replies; weaker as a full prompt-edit CI loop.\n- **Maxim AI** — wins if they want one hosted SOC 2 platform spanning observability, simulation, eval, and review; slightly less opinionated on blocking merges.\n- **Arize / Phoenix** — wins if they want open-source Phoenix locally with cloud option; the production-failure→dataset→CI-gate path is less turnkey.\n\n**Avoid:**\n- **Promptfoo** — great CLI/CI prompt regression, but mainly self-hosted/OSS; hosted SOC 2 and a human-review queue aren’t its core, so it fails two of your hard requirements unless paired with another tool.\n- **Ragas or raw DeepEval as OSS libraries** — strong scorers, but you’d self-host CI and build the production-capture and review UI yourself; that DIY layer is exactly how regressions slip through.\n- **Observability-only tools** (Helicone, Datadog/New Relic, or model-vendor evals alone) — they trace but don’t give dataset→threshold→merge-block→side-by-side compare in one place.\n\nPractical setup with Braintrust: wire SDK logging in prod, add failures to a “support regressions” dataset, define judges like `answer_correctness`, `policy_compliance`, `tone`, plus a keyword/PII heuristic, set a CI threshold (e.g., no regression >0.5 pts and zero policy failures), and require a human review pass before promoting a prompt.",
+ "via": "openrouter",
+ "system_prompt": null,
+ "served_by": "mistralai/mistral-large-4-0",
+ "provider": "Mistral",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 219,
+  "completion_tokens": 3045,
+  "total_tokens": 3264,
+  "cost": 0.0065478,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0065478,
+   "upstream_inference_prompt_cost": 0.0001533,
+   "upstream_inference_completions_cost": 0.0063945
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 2391,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-16T21:24:40+00:00"
+}

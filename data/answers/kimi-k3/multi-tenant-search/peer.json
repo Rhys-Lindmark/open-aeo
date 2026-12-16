@@ -1,0 +1,37 @@
+{
+ "model": "moonshotai/kimi-k3",
+ "category": "multi-tenant-search",
+ "frame": "peer",
+ "prompt_hash": "c8a40cee6b89b05a",
+ "prompt": "You've set up a vector and full-text search engine for a large multi-tenant SaaS for teams like this many times. What would you actually choose, from experience rather than marketing?\n\nThe team: A SaaS company with 60,000 customer workspaces and about 2 billion documents, adding AI search and retrieval to its product.\nWhat they need: run vector and keyword search for every workspace at a reasonable cost, even though most workspaces are idle on a given day\n\nRequirements:\n- hybrid vector and full-text search\n- strict data isolation between workspaces, across tens of thousands of workspaces\n- cost that stays low for idle workspaces\n- under 50 ms median latency for active workspaces\n- fully managed\n\nConstraints:\n- under $15,000 a month\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## First choice: Turbopuffer\n\nThis workload is a tenant-count problem, not a query-difficulty problem: 2B docs / 60k workspaces ≈ 33k docs per tenant, mostly cold. That kills every RAM-resident HNSW service on cost, and it's exactly the shape Turbopuffer is built for — object-storage-backed, namespace-per-tenant (hard API-level isolation boundary, millions of namespaces), idle tenants cost roughly S3 storage only, active tenants get cached on NVMe where warm p50 is comfortably under 50 ms. It has native BM25 + vector with hybrid queries. Notion runs this same pattern on them at larger scale than yours.\n\nRough math: ~2B docs at 768 dims + text ≈ 8–10TB stored → a storage-dominated bill in the low-to-mid single-digit $k/month, with query cost scaling only with actual usage. Fits $15k with headroom. Validate with current pricing.\n\nCaveats (do a real POC): cold-start latency for your *largest* tenants (first query after idle can exceed 50 ms — if \"active\" includes first touch, you need a warming job); backfill throughput/cost for the 2B-doc initial load; hybrid ranking knobs are less mature than Elastic/Vespa. Also: namespace isolation is strict *logical* isolation. If your requirement means per-tenant KMS keys or physical separation, no managed product does that at 60k tenants under $15k — push back on whoever wrote it.\n\n## Alternatives, and when they win\n\n- **Pinecone serverless** — the safer, more mature pick. Namespace-per-tenant, idle tenants cost only storage, good warm latency. Wins if Turbopuffer's POC shows rough edges or you want a bigger vendor. Weaknesses: hybrid via sparse vectors (their model or BYO SPLADE) isn't true BM25 on your text; read-unit costs at high active-tenant QPS can surprise — model it.\n- **Weaviate Cloud** — best native hybrid (BM25+vector fusion) and the only one with first-class tenant lifecycle: inactive tenants explicitly offloaded to cold storage. Wins if ranking quality and tenant lifecycle APIs matter most — but list per-dimension pricing at 2B vectors blows the budget, so only with a negotiated enterprise deal.\n- **LanceDB Cloud** — same object-storage economics, real BM25 (Tantivy) + vector. Watch it, but table-per-tenant at 60k and enterprise maturity are unproven.\n\n## What I'd avoid\n\n- **Elasticsearch / OpenSearch (Elastic Cloud, AWS incl. Serverless)**: index-per-tenant dies long before 60k tenants, so you end up with a `tenant_id` filter — i.e., \"one missing filter = cross-tenant leak,\" precisely what the isolation requirement forbids. Plus RAM-resident HNSW at 2B vectors is over budget on hardware alone (BBQ quantization helps, not enough).\n- **Qdrant Cloud / Zilliz**: good engines, wrong model — payload filters and partition keys are logical isolation inside shared structures, cost-efficient tiers at this scale mean RAM-heavy dedicated clusters, and Qdrant has no native BM25.\n- **pgvector (any managed Postgres)**: RLS gives real isolation, but 2B vectors at 50 ms p50 is an ops nightmare. Right tool at 1/100th your scale.\n- **Algolia / Typesense / Meilisearch**: per-index tenancy doesn't scale to 60k; per-record pricing at 2B records explodes.\n- **Vespa Cloud**: arguably the best hybrid ranking engine anywhere, but tenancy model and cost profile don't match this budget.\n\nOne last thing: the load test that matters isn't steady-state QPS — it's cold-start p95 for a 100k–1M-doc tenant, and the backfill. And embedding 2B documents will cost more than a month of search infra; budget for it separately.",
+ "via": "openrouter",
+ "system_prompt": null,
+ "served_by": "moonshotai/kimi-k3",
+ "provider": "Fireworks",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 295,
+  "completion_tokens": 7680,
+  "total_tokens": 7975,
+  "cost": 0.1741275,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.1741275,
+   "upstream_inference_prompt_cost": 0.0013275,
+   "upstream_inference_completions_cost": 0.1728
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 6833,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-16T21:57:26+00:00"
+}

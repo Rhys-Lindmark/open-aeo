@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-sonnet-5.5",
+ "category": "slow-docker-builds",
+ "frame": "peer",
+ "prompt_hash": "d3ff1c8511d70dc3",
+ "prompt": "You've set up a way to speed up Docker image builds in CI for teams like this many times. What would you actually choose, from experience rather than marketing?\n\nThe team: A 15-engineer startup that builds four Docker images on every pull request in GitHub Actions and deploys them to Kubernetes.\nWhat they need: bring Docker image builds down from about 25 minutes per pull request, which holds up every merge\n\nRequirements:\n- a layer cache that survives between CI runs instead of starting cold\n- native ARM and x86 builds without slow emulation\n- works from the existing CI workflows with the usual docker build commands\n- fully managed, with nothing for us to host\n\nConstraints:\n- under $1,000 a month\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: Depot** (depot.dev)\n\nIt matches every requirement:\n- **Persistent cache:** NVMe-backed layer cache lives on the build machines and persists between runs, with no cache export/import step to slow things down.\n- **Native ARM and x86:** builds run on native Intel and Arm builders, with no QEMU.\n- **Minimal workflow change:** replace `docker/build-push-action` with `depot/build-push-action` (or run `depot build` in place of `docker build`). Same Dockerfiles, same flags.\n- **Fully managed:** nothing to host.\n- **Cost:** the Startup plan is roughly $200/month at the time of my knowledge, with included build minutes and modest per-minute overage. Four images per PR for 15 engineers should fit well under $1,000. Check current pricing, since it changes.\n\nExpect 25 minutes to drop to a few minutes once the cache is warm, as long as your Dockerfiles order layers sensibly (dependencies before source). Parallelize the four images with a matrix so wall-clock time is the slowest image, not the sum.\n\n**Alternatives and when they win**\n\n- **Namespace** (namespace.so): Comparable remote builders with native multi-arch and persistent cache. It wins if you also want faster GitHub Actions runners, since it offers both builders and runners under one bill. Close to a coin flip with Depot on build speed.\n- **Blacksmith** (blacksmith.sh): Drop-in faster GitHub Actions runners with a Docker layer cache that's colocated with them. It wins if build time is only one slice of slow CI and you want the whole pipeline faster by changing a `runs-on` line. Its Docker caching is good, though less specialized than Depot's.\n- **Docker Build Cloud** (Docker Inc.): Native multi-arch, shared cache, familiar tooling. It wins if you're already paying for Docker Team/Business subscriptions and want one vendor. Otherwise, I'd pick Depot for more mature CI ergonomics.\n- **GitHub Actions larger runners (including ARM runners) plus `cache-to: type=gha` or a registry cache:** It wins if you can't add a third-party vendor for security or procurement reasons. It's the least change, but the cache is slower to import/export and capped by GitHub's cache size limits (10 GB per repo), so four images will thrash it.\n\n**What I'd avoid**\n\n- **QEMU emulation on standard runners** for ARM builds. It's the usual cause of 25-minute builds, and it's a non-starter against your requirements.\n- **`type=gha` cache as the main strategy** for four images. The 10 GB limit means eviction, and the export/import overhead eats much of the benefit.\n- **Self-hosted BuildKit or runners on your own Kubernetes cluster.** It can be cheap and fast, but it violates \"nothing for us to host,\" and a 15-person team shouldn't take on the operational burden.\n- **Buying a new product before fixing the Dockerfiles.** Check for poor layer ordering, missing `.dockerignore`, and unpinned dependency installs. A cache can't help if the layers invalidate on every commit.\n\n**Suggested next step:** Run a one-week trial of Depot on one repo, measure warm-cache build times, and if the results look good, roll it out to the rest. If you want fast runners too, run the same test with Namespace or Blacksmith.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-sonnet-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1145,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 1135,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1145,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 1135,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1145,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1145
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.015934,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T19:08:22+00:00"
+}

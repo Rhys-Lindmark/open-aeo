@@ -1,0 +1,37 @@
+{
+ "model": "mistralai/mistral-large-4-0",
+ "category": "startup-email-api",
+ "frame": "plain",
+ "prompt_hash": "63b024cb453f63a0",
+ "prompt": "We are A three-engineer SaaS startup with a Next.js app in TypeScript and about 5,000 users.\n\nWe need to send sign-up, magic-link and receipt emails plus a monthly product update, after a large provider suspended its account during sign-up\n\nRequirements:\n- a simple API and a well-maintained TypeScript SDK\n- email templates we can version-control\n- webhooks for bounces, complaints and deliveries\n- quick domain setup with clear DNS instructions\n- product updates to our user list from the same service\n\nConstraints:\n- under $50 a month at our volume\n\nWhich email sending API for an early-stage SaaS should we use?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: Resend + React Email.**  \nFor a Next.js/TypeScript team at ~5k users, this is the best fit today.\n\n- **API/SDK:** official, typed `resend` npm SDK; simple `emails.send(...)`.\n- **Templates:** use **React Email** components in your repo (`emails/*.tsx`), so templates are version-controlled, reviewable in PRs, and previewable locally.\n- **Webhooks:** Resend emits `sent`, `delivered`, `delivery_delayed`, `bounce`, `complaint`, `opened`, `clicked` — wire these to a route and suppress bounces/complaints immediately.\n- **DNS/domain:** add your sending domain, then follow the shown SPF/DKIM/Return-Path/DMARC records; also manageable via API.\n- **Product updates:** Resend **Audiences/Contacts + Broadcasts** let you send the monthly update from the same service; at 5k contacts this is small and cheap.\n- **Price:** at 5k users plus transactional email, you are likely well under 50k emails/mo; Resend Pro is around **$20/mo for 50k emails**, so under your $50 cap. Verify current pricing.\n\nBecause a big provider already suspended you once, the important part is process: verify your own domain before volume, send from `app.yourdomain.com` / `mail.yourdomain.com`, keep magic-link emails expected and rate-limited, set DMARC, and process webhooks from day one. Shared IP is fine at this volume; don’t buy a dedicated IP yet.\n\n**Main alternatives**\n- **Postmark** — wins when **deliverability and support** matter most and you don’t need templates in code. Excellent transactional reputation, clear DNS instructions, delivery/bounce/spam webhooks, official Node/TS SDK. Templates are hosted or pushed via API rather than React components; **Broadcasts/segments** can handle product updates. At low volume it is roughly **$15–$35/mo**, under $50.\n- **Brevo** — wins if you want **transactional + marketing/CRM contacts/segments in one product** and cost matters. Has TS SDK and webhooks, but template/version-control ergonomics and shared-IP deliverability are weaker than Resend/Postmark.\n- **Amazon SES** — wins only on raw cost (~$0.10 per 1k emails), but you build bounce/complaint handling via SNS, templates yourself, and list management yourself. Not worth it now given your suspension history and small team.\n- **Loops** — worth a look if product-update broadcasts are a core workflow, but verify it meets magic-link/receipt latency and webhook needs; it is more product-marketing than transactional-first.\n\n**Avoid for this situation**\n- **SendGrid / Mailgun**: especially after an account suspension, avoid providers known for opaque automated risk decisions, variable shared-IP deliverability, weaker low-tier support, and more friction around whitelabel DNS. Their SDKs/webhooks exist, but the operational risk is not what you want at 5k users.\n- **Self-hosted Postfix/PMTA or “free” SMTP relays**: deliverability will likely be worse than a managed provider and will consume engineer time.\n- **Marketing-only tools like Mailchimp for auth emails**: not appropriate for magic links/receipts; latency, deliverability, and terms are wrong for transactional email.\n- **SES right now** unless cost is the only constraint and you have ops capacity; it shifts too much deliverability/webhook burden onto three engineers.\n\nNon-negotiables with any choice: own sending domain, aligned SPF/DKIM/DMARC, webhook-driven suppression of bounces/complaints, unsubscribe + preference center for product updates, and monitoring of bounce rate (<~2–5%), complaint rate (<0.1%), and DMARC alignment.",
+ "via": "openrouter",
+ "system_prompt": null,
+ "served_by": "mistralai/mistral-large-4-0",
+ "provider": "Mistral",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 204,
+  "completion_tokens": 4936,
+  "total_tokens": 5140,
+  "cost": 0.0105084,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0105084,
+   "upstream_inference_prompt_cost": 0.0001428,
+   "upstream_inference_completions_cost": 0.0103656
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 4115,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-16T20:17:57+00:00"
+}

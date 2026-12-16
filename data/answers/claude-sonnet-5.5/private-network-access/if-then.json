@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-sonnet-5.5",
+ "category": "private-network-access",
+ "frame": "if-then",
+ "prompt_hash": "dfd734054b3ea977",
+ "prompt": "I'm advising A 40-person remote startup with internal dashboards, databases and staging servers in AWS, plus a few office machines behind NAT. They need to replace a fragile self-hosted VPN that engineers fight with daily and non-technical staff can't set up\n\nRequirements:\n- sign-in with Google Workspace, with access rules by group and device\n- works through NAT without opening inbound ports\n- simple enough for non-technical staff on laptops and phones\n- SSH access to servers with session logs\n- internal dashboards and databases reachable only by signed-in staff\n\nConstraints:\n- under $15 per user per month\n\nUnder what conditions would you pick each serious way to give a remote team private access to internal systems option, and which one fits this team best as described?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## Recommendation\n\n**First choice: Cloudflare Zero Trust** (Access + Tunnel + WARP client), with **AWS SSM Session Manager** as the fallback or complement for SSH logging.\n\nWhy it fits:\n- **Google Workspace sign-in:** it is a native IdP, and Access policies can match on Google groups.\n- **Device rules:** WARP device posture checks can be required in Access policies. Strong \"managed device\" checks need MDM or certificates.\n- **No inbound ports:** `cloudflared` makes outbound-only tunnels from the AWS VPC and from the office machines.\n- **Non-technical staff:** web dashboards open in a browser with Google login and no client. Only database access needs the WARP app, which has simple iOS, Android, Mac, and Windows versions.\n- **SSH with logs:** Access for Infrastructure and browser SSH support command logging. If that's not enough, SSM Session Manager is free, needs no open ports, and logs sessions to S3 or CloudWatch.\n- **Cost:** about $7/user/month on the pay-as-you-go plan, roughly $280/month for 40 people. There is also a free tier up to 50 seats. Verify current pricing and which plan includes SSH command logging.\n\n## Alternatives and when they win\n\n- **Tailscale** wins if engineers mostly want fast, flat network access to servers, databases, and office machines, and the team is comfortable with a mesh network. It has great UX and Google SSO. Session recording and richer device posture sit on higher tiers, which may break the $15 cap. Check this before committing.\n- **Twingate** wins if you want a simpler, cheaper, ZTNA-style replacement for the VPN (about $5-10/user). It handles Google SSO and groups well, but it has no real SSH session recording, so you would pair it with SSM.\n- **Teleport** wins if SSH and database audit is the main driver, for example SOC 2 pressure, with full session replay and short-lived certs. Its pricing is near or over your cap. It's also heavier to run, and the Community Edition has licensing limits.\n- **AWS-native (SSM + Verified Access)** wins if everything is in AWS and you want minimal vendors. SSM is excellent for SSH. Verified Access for dashboards costs more and is clunkier, and it does nothing for the office machines.\n- **NetBird** wins if you want open-source, self-hostable, and cheap, and accept more operational work.\n\n## Avoid\n\n- **Self-hosted OpenVPN or WireGuard again.** It recreates the fragility and the support burden.\n- **AWS Client VPN.** It's clunky, billed per endpoint association plus per connection, and weak on device rules.\n- **Bastion hosts with open port 22,** or dashboards exposed publicly behind basic auth. They break the no-inbound-ports requirement and give weak auditing.\n- **Zscaler, Netskope, or Palo Alto Prisma.** They are overkill for 40 people, with sales-led pricing and heavy setup.\n\n**Rollout tip:** migrate the web dashboards first, since staff just need a browser. Then move SSH and databases, and keep the old VPN running until those are done.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-sonnet-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1158,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 2080,
+  "output_tokens_details": {
+   "thinking_tokens": 1014
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1158,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 2080,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1158,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1158
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.025436,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T21:25:08+00:00"
+}

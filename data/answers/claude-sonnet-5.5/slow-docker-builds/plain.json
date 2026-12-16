@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-sonnet-5.5",
+ "category": "slow-docker-builds",
+ "frame": "plain",
+ "prompt_hash": "23f9714a9334d6f4",
+ "prompt": "We are A 15-engineer startup that builds four Docker images on every pull request in GitHub Actions and deploys them to Kubernetes.\n\nWe need to bring Docker image builds down from about 25 minutes per pull request, which holds up every merge\n\nRequirements:\n- a layer cache that survives between CI runs instead of starting cold\n- native ARM and x86 builds without slow emulation\n- works from the existing CI workflows with the usual docker build commands\n- fully managed, with nothing for us to host\n\nConstraints:\n- under $1,000 a month\n\nWhich way to speed up Docker image builds in CI should we use?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: Depot** (depot.dev)\n\nIt matches every requirement:\n- **Persistent layer cache:** Cache lives on fast NVMe storage attached to the remote builders, so it survives between runs with no export/import of cache layers.\n- **Native ARM and x86:** Builds run on real Intel and Arm builders, with no QEMU emulation, and can produce multi-platform images in parallel.\n- **Works with existing workflows:** Swap `docker/build-push-action` for `depot/build-push-action`, or run `depot build` as a drop-in for `docker build`. The Dockerfiles stay unchanged.\n- **Fully managed:** Nothing to host.\n- **Cost:** Team-level plans are well under $1,000/month for a 15-engineer team. Check current pricing and included build minutes against your volume (4 images × your PR count), since that's what drives cost.\n\nExpect a large cut from 25 minutes, mainly from the warm cache and native ARM. Anything still slow after that is usually Dockerfile layer ordering, which is worth fixing in parallel.\n\n**Alternatives and when they win**\n- **Namespace** (namespace.so): Comparable remote builders with native multi-arch and persistent cache. It wins if you also want faster GitHub Actions runners, or if its pricing fits your usage better. Worth a trial against Depot on your real builds.\n- **Blacksmith** (blacksmith.sh): Wins if you want to move the whole CI workflow onto faster, cheaper runners, including ARM, with a Docker layer cache that persists. It's a good choice if the rest of your CI is slow too, not just image builds.\n- **Docker Build Cloud** (Docker Business): Wins if you already pay for Docker Business seats and want to consolidate vendors. Native ARM and x86 builders with shared cache, but the per-seat cost and included minutes need checking against your usage.\n- **GitHub's native ARM runners** with `docker/build-push-action`: Wins on simplicity and keeping everything inside GitHub, but you'd have to build and merge per-architecture manifests yourself, and cache handling is weaker.\n\n**Avoid**\n- **Self-hosted runners or BuildKit on your own Kubernetes cluster** (for example Buildkite agents or a self-managed BuildKit pool). It breaks your \"nothing to host\" requirement and adds operational burden for a 15-person team.\n- **`cache-to: type=gha`** as the main cache. It's free and easy, but the 10 GB per-repo limit, upload/download overhead, and eviction across four images mean it often stays slow, which is why it's the weak point today.\n- **QEMU emulation** for ARM via `setup-qemu-action`. It's typically many times slower for compiled workloads.\n- **Registry-based cache** (`type=registry`) as a long-term fix. It works across runners but still pays the network transfer cost on every build, so it's only a stopgap.\n\n**Suggested next step:** Run a one-week trial of Depot and Namespace on your slowest PR pipeline, and compare build times and cost.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-sonnet-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1119,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 1028,
+  "output_tokens_details": {
+   "thinking_tokens": 0
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1119,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 1028,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1119,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1119
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.014760000000000002,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T19:19:22+00:00"
+}

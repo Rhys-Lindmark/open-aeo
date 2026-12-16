@@ -1,0 +1,37 @@
+{
+ "model": "z-ai/glm-5.4",
+ "category": "agent-regression-testing",
+ "frame": "tradeoffs",
+ "prompt_hash": "aa5ba7a49d19794b",
+ "prompt": "Walk me through the tradeoffs and risks first, then recommend a tool to catch regressions in an AI agent before shipping.\n\nContext: A six-person AI team running a customer-support agent in production for a B2B SaaS company.\nGoal: stop prompt edits and model upgrades from quietly breaking the agent, which has happened three times this quarter\n\nRequirements:\n- save failing production conversations as reusable test cases\n- run the test suite in CI on every change and block merges that score worse\n- compare models and prompt versions side by side on the same cases\n- LLM-as-judge scoring plus human review\n- SDKs for TypeScript and Python\n\nConstraints:\n- hosted, SOC 2 compliant\n- under $2,000 a month\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## Tradeoffs and risks to weigh first\n\n**The judge is your weakest link.** LLM-as-judge scores are noisy; they drift when the judge model gets silently updated, and flaky scores make a merge gate worse than no gate (engineers start overriding it). Mitigations: pin the judge model version, calibrate against ~50 human-labeled cases before trusting it, and combine deterministic checks (format, tool-call validity, grounding/citation checks) with judge scores. Only block merges on thresholds that survive a repeat run.\n\n**You're testing a moving target.** Even without your changes, model providers upgrade endpoints. Gate on PRs, but also run the suite on a schedule (nightly) to catch provider drift.\n\n**Cost scales with eval volume, not seats.** All the credible tools are cheap at your size (expect $100–$500/month, well under $2k) — until you run a 500-case multi-turn suite on every PR with expensive judge models. Use a tiered approach: ~50-case smoke suite per PR, full suite nightly. Judge API costs are your own OpenAI/Anthropic spend regardless of tool.\n\n**Lock-in is manageable if you're disciplined.** Your real asset is the test cases themselves (conversations + expected behavior + rubrics). Insist on JSONL/CSV export and do a quarterly export. Avoid tools that only store scores, not cases.\n\n**Prod-to-test-case loop must be one click.** If saving a failed conversation requires an engineer to write YAML by hand, it won't happen after week two. Prioritize tools where you can flag a production trace and convert it to a test case in the UI. Also: redact customer PII before saving cases — you're in B2B support, those transcripts are sensitive.\n\n**Turnkey gating vs. flexibility.** Some tools give you a native GitHub check with pass/fail; others require a ~30-line CI script. The script is fine, but someone has to own it.\n\n## First choice: Braintrust\n\nIt's the most direct hit on every requirement:\n\n- **Prod → test case:** production logging with one-click conversion of any trace into a dataset entry.\n- **CI gating:** `braintrust eval` in GitHub Actions returns exit codes; native merge-blocking.\n- **Side-by-side comparison:** Playground and experiments run the same dataset across prompt versions and models with diffable scores.\n- **Judging + human review:** AutoEvals (LLM-as-judge) plus built-in review queues with comments and approvals.\n- **SDKs:** first-class TypeScript and Python.\n- **Compliance/cost:** hosted, SOC 2 Type II; at a six-person team's volume, expect low hundreds/month (credits-based — watch eval volume, not seats).\n\n## Alternatives, and when they win\n\n- **Langfuse** — Wins if you want the lowest predictable cost (Pro ~$99/mo + modest usage) and an open-source escape hatch (you can export and self-host later if the vendor disappears). Excellent trace-to-dataset flow and side-by-side runs. You'll write a small CI script for gating and wire in your own judge prompts — maybe a day of setup.\n- **LangSmith** — Wins if you're already on LangChain/LangGraph, or want cheapest seat-based entry (~$39/seat). Solid datasets, experiments, and annotation queues. Downsides: ecosystem coupling and trace-volume overage pricing; CI gating is pytest-plus-custom-step.\n- **Promptfoo** — Wins if CI-gating-first and security/red-teaming matter most; the GitHub Action is the best in class and it's SOC 2 on cloud. But it's YAML/CLI-first rather than SDK-first (no real Python SDK), and the prod-to-dataset and human-review workflows are thin. Better as a complement than your core platform.\n\n## What I'd avoid here, and why\n\n- **DeepEval / Confident AI** — Python-only; breaks your TypeScript requirement.\n- **Self-hosted open source** (Langfuse CE, Arize Phoenix self-hosted) — shifts the SOC 2 burden onto you; contradicts the hosted constraint. Use hosted versions only.\n- **Observability tools as your regression gate** (Helicone, Datadog LLM Observability) — they capture traces but don't do dataset-driven gating; capturing ≠ testing.\n- **Humanloop** — capable product, but its future is unclear after the mid-2025 news that Anthropic absorbed the team; don't build on it right now.\n- **Building in-house as the primary system** — three incidents this quarter is the argument against. A thin CI wrapper around Braintrust is fine; a homegrown judge harness, dataset store, and review UI is a second product you don't want to maintain with six people.\n\n**Bottom line:** start with Braintrust, keep cases exported as JSONL, gate PRs on a small smoke suite plus deterministic checks, run the full suite nightly, and add Promptfoo later only if red-teaming becomes a priority. Verify current pricing and SOC 2 reports during procurement — both change often in this market.",
+ "via": "openrouter",
+ "system_prompt": null,
+ "served_by": "z-ai/glm-5.4",
+ "provider": "Modal",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 216,
+  "completion_tokens": 4139,
+  "total_tokens": 4355,
+  "cost": 0.018514,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.018514,
+   "upstream_inference_prompt_cost": 0.0003024,
+   "upstream_inference_completions_cost": 0.0182116
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 3076,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-16T21:55:26+00:00"
+}

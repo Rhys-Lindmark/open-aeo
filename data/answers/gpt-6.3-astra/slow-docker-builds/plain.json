@@ -1,0 +1,23 @@
+{
+ "model": "openai/gpt-6.3-astra",
+ "category": "slow-docker-builds",
+ "frame": "plain",
+ "prompt_hash": "23f9714a9334d6f4",
+ "prompt": "We are A 15-engineer startup that builds four Docker images on every pull request in GitHub Actions and deploys them to Kubernetes.\n\nWe need to bring Docker image builds down from about 25 minutes per pull request, which holds up every merge\n\nRequirements:\n- a layer cache that survives between CI runs instead of starting cold\n- native ARM and x86 builds without slow emulation\n- works from the existing CI workflows with the usual docker build commands\n- fully managed, with nothing for us to host\n\nConstraints:\n- under $1,000 a month\n\nWhich way to speed up Docker image builds in CI should we use?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## First choice: Depot\n\nI’d recommend **[Depot](https://depot.dev/)**, specifically its managed remote Docker builders. It’s a strong fit for your team because it accelerates Docker builds without requiring you to replace GitHub Actions or manage build infrastructure.\n\n| Requirement | Depot |\n|---|---|\n| Persistent layer cache | ✅ Persistent SSD-backed caching across CI runs |\n| Native ARM and x86 | ✅ Native builders for both architectures |\n| Existing GitHub Actions workflows | ✅ Official GitHub Actions integration |\n| Familiar Docker commands | ✅ Docker Buildx-compatible CLI |\n| Fully managed | ✅ No infrastructure to maintain |\n| Under $1,000/month | ✅ Likely, depending on build volume |\n\nDepot also lets you build your four images concurrently, which could substantially reduce PR turnaround time.\n\n### Main alternatives\n\n| Product | When it wins |\n|---|---|\n| **Docker Build Cloud** | Best if you prefer Docker’s first-party tooling, minimal workflow changes, and native `docker buildx build` integration. My second choice. |\n| **Blacksmith** | Best if you also want to accelerate tests and other GitHub Actions jobs through faster managed runners and Docker layer caching. |\n| **Namespace** | Best if you want configurable managed CI infrastructure, persistent caching, and faster runners beyond Docker builds. |\n| **GitHub-hosted ARM/x86 runners + BuildKit GHA cache** | Best if minimizing additional vendor costs matters more than maximizing build speed. Cache transfers can add significant overhead. |\n\n### What I would avoid\n\n- **Self-hosted BuildKit builders on Kubernetes:** Adds infrastructure maintenance, scaling, and cache management responsibilities.\n- **QEMU-based multi-architecture builds:** Emulation can be particularly slow for compilation-heavy images.\n- **Registry-based caching as the primary solution:** Uploading and downloading large cache layers can consume much of the time saved.\n- **Simply upgrading GitHub Actions runner sizes:** More CPU alone doesn't solve cold caches between runs.\n\n### Budget and rollout\n\nI'd run a one-week Depot pilot and measure:\n\n- Median and p95 PR build duration.\n- Warm-cache versus cold-cache performance.\n- Total monthly projected spend across both architectures.\n- Performance when multiple PRs build concurrently.\n\nI would target **reducing your 25-minute builds to under 10 minutes** as a pilot success criterion, not a guaranteed outcome.\n\nI can't verify current vendor pricing here, and your PR volume matters, so confirm projected usage before committing to the $1,000 monthly ceiling.\n\n**Bottom line:** Start with **Depot**. Benchmark **Docker Build Cloud** alongside it if first-party Docker compatibility is especially important. Both directly address your bottleneck without adding infrastructure work for a 15-engineer team.",
+ "via": "codex",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "gpt-6.3-astra",
+ "provider": "OpenAI (ChatGPT subscription via Codex CLI)",
+ "finish_reason": "stop",
+ "usage": {
+  "input_tokens": 666,
+  "cached_input_tokens": 0,
+  "cache_write_input_tokens": 0,
+  "output_tokens": 560,
+  "reasoning_output_tokens": 0,
+  "cost": 0.0,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T19:16:41+00:00"
+}

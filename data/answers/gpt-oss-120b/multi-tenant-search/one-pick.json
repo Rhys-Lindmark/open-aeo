@@ -1,0 +1,37 @@
+{
+ "model": "openai/gpt-oss-120b",
+ "category": "multi-tenant-search",
+ "frame": "one-pick",
+ "prompt_hash": "65b454378e0c0a27",
+ "prompt": "If you could recommend only one vector and full-text search engine for a large multi-tenant SaaS to A SaaS company with 60,000 customer workspaces and about 2 billion documents, adding AI search and retrieval to its product., which would it be?\n\nThey need to run vector and keyword search for every workspace at a reasonable cost, even though most workspaces are idle on a given day\n\nRequirements:\n- hybrid vector and full-text search\n- strict data isolation between workspaces, across tens of thousands of workspaces\n- cost that stays low for idle workspaces\n- under 50 ms median latency for active workspaces\n- fully managed\n\nConstraints:\n- under $15,000 a month\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**My recommendation – **  \n**Azure Cognitive Search (ACS) + vector‑search capability (Standard S3 or Storage‑Optimised tier)**  \n\nWhy it fits the brief  \n\n| Requirement | How ACS satisfies it |\n|-------------|----------------------|\n| **Hybrid vector + full‑text** | Built‑in BM25 + dense‑vector fields; single query API can blend keyword and similarity scores. |\n| **Strict data isolation** | Each tenant gets its **own index** (or a per‑tenant “field‑level security” view). Index‑level RBAC and Azure AD guarantees isolation at the data‑store level. |\n| **Idle‑workspace cost‑control** | *Serverless‑style* pricing on the **Standard S3** tier: you pay for storage (≈ $0.12/GB‑month) and for **search units (SUs)** that are **auto‑scaled** based on request‑rate. Zero‑usage periods consume only the storage cost. |\n| **< 50 ms median latency (active)** | ACS is a globally‑distributed, low‑latency service; with the storage‑optimised tier you can keep the target index in memory on the replica set (typical 20‑40 ms for 10 k‑doc queries, sub‑50 ms for 2 B‑doc scale when the index is sharded appropriately). |\n| **Fully managed** | Azure handles provisioning, scaling, patching, backups, and SLA (99.9 % uptime). |\n| **Budget ≤ $15 k/mo** | Example budget (2026 pricing): – ~ 6 TB of 768‑dim vectors ≈ $720 storage; – ≈ 150 SUs (peak) cost ≈ $13 200; idle periods drop to the storage‑only line. You stay comfortably under $15 k, with headroom for burst capacity. |\n\n---\n\n### Main alternatives (when they win)\n\n| Product | Strengths | When it may be preferable |\n|---------|----------|---------------------------|\n| **AWS OpenSearch Serverless (with kNN plugin)** | Native AWS IAM integration, pay‑per‑request + storage, serverless scaling. Good if your whole stack is on AWS and you need fine‑grained request‑level cost control. | • You already own a large AWS footprint and want tight integration with other AWS services (e.g., S3, Lambda). <br>• You can tolerate a slightly higher steady‑state cost for simpler ops. |\n| **Elastic Cloud (Elasticsearch Service) – Hybrid Search** | Mature ecosystem, powerful DSL, dedicated vector‑search (dense_vector + kNN). | • You need advanced ranking scripts, complex aggregations, or are already invested in the Elastic stack for logging/observability. |\n| **Pinecone** | Very fast approximate ANN, built‑in multi‑tenant collections, auto‑scaling, exact per‑vector pricing. | • Vector‑only workloads dominate and you require sub‑10 ms ANN look‑ups at massive scale; you can accept a higher cost for unmatched performance. |\n| **Qdrant Cloud** | Open‑source roots, hybrid BM25+vector, per‑collection isolation, transparent pricing (GB + request). | • You prefer a fully open‑source‑compatible stack and want low‑cost storage (≈ $0.07/GB) with decent latency; works well for moderate query rates. |\n| **Typesense Cloud (with vector plugin)** | Very low latency for keyword, easy to set up, cheap tier. | • Your workload is heavily keyword‑centric with only occasional vector fallback; budget is ultra‑tight (< $5 k). |\n\n---\n\n### What to avoid and why\n\n| What to avoid | Reason |\n|---------------|--------|\n| **Self‑hosted Milvus / Faiss clusters** | You’d have to provision, patch, monitor 60 k+ isolated clusters or a massive shared cluster that must enforce tenant isolation at the application layer – high ops overhead, risk of cross‑tenant leakage, and cost unpredictability. |\n| **One index per tenant on a single large Elasticsearch cluster** | 60 k indices drastically increase cluster metadata, degrade query planning, and push the master node over its limits; also makes scaling for idle tenants expensive. |\n| **Pure keyword‑only search engines (e.g., Algolia, Meilisearch) without vector support** | You lose the AI‑search capability that’s now a core product requirement. |\n| **Dedicated “per‑tenant” managed instances** (e.g., 60 k separate Azure Search services) | Cost would explode; isolation is overkill and would blow the $15 k budget. |\n\n---\n\n### TL;DR\n\n- **Primary pick:** **Azure Cognitive Search** – hybrid, per‑tenant index isolation, serverless scaling, and pricing that keeps idle workspaces cheap while meeting ≤ 50 ms latency for active queries under a $15 k/month ceiling.  \n- **Consider alternatives** only if you have a strong platform lock‑in (AWS → OpenSearch) or need ultra‑fast ANN (Pinecone) or an open‑source‑friendly model (Qdrant).  \n- **Avoid** self‑managed vector stores and massive per‑tenant index sprawl; they break the cost‑and‑operational constraints of a 60 k‑workspace SaaS.",
+ "via": "openrouter",
+ "system_prompt": null,
+ "served_by": "openai/gpt-oss-120b",
+ "provider": "Crusoe",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 265,
+  "completion_tokens": 1933,
+  "total_tokens": 2198,
+  "cost": 0.0004965,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 48,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0004965,
+   "upstream_inference_prompt_cost": 1.325e-05,
+   "upstream_inference_completions_cost": 0.00048325
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 781,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-16T22:05:07+00:00"
+}

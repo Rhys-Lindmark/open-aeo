@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-opus-5.5",
+ "category": "private-network-access",
+ "frame": "compare",
+ "prompt_hash": "f9ede71b8bbb05ba",
+ "prompt": "Compare the leading options for a way to give a remote team private access to internal systems for this team, then pick one.\n\nTeam: A 40-person remote startup with internal dashboards, databases and staging servers in AWS, plus a few office machines behind NAT.\nGoal: replace a fragile self-hosted VPN that engineers fight with daily and non-technical staff can't set up\n\nMust have:\n- sign-in with Google Workspace, with access rules by group and device\n- works through NAT without opening inbound ports\n- simple enough for non-technical staff on laptops and phones\n- SSH access to servers with session logs\n- internal dashboards and databases reachable only by signed-in staff\n\nConstraints:\n- under $15 per user per month\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "# Private Access for a 40-Person Remote Startup\n\n## First choice: Cloudflare Zero Trust (Access + Tunnel + WARP)\n\nIt meets every must-have within budget.\n\n- **Google Workspace sign-in with group and device rules.** Google Workspace works as an identity provider, and Access policies can use Google groups. WARP device posture checks cover OS version, disk encryption, firewall and managed-device status.\n- **Works through NAT without inbound ports.** `cloudflared` connectors make outbound-only connections. You run one in each AWS VPC and one on the office network.\n- **Easy for non-technical staff.** Dashboards are plain browser apps behind a Google login, with no client required. The WARP app for macOS, Windows, iOS and Android handles private IP and database access, and you can push it out with MDM.\n- **SSH with session logs.** Access for Infrastructure provides short-lived certificates per user, SSH command logging and a browser-based SSH option.\n- **Databases.** Staff reach them over WARP to private network ranges, gated by Access policies.\n- **Price.** The free plan covers up to 50 users, which fits 40 people today. Pay-as-you-go is about $7 per user per month and adds longer log retention and support. Budget for paid, because you will want the logs.\n\n**Tradeoffs.** The admin console is sprawling. Engineers may find WARP less pleasant than a mesh VPN for direct peer-to-peer access between machines.\n\n## Alternatives and when they win\n\n- **Twingate (Business, about $10 per user per month)**\n  - The simplest product for non-technical users, and it has excellent split-tunnel behavior.\n  - It supports Google groups, device posture and outbound-only connectors.\n  - It wins if you care most about end-user simplicity and less about the browser-app gateway.\n  - Weakness: SSH session recording sits in the higher tiers. Check the current tier before buying.\n- **Tailscale**\n  - Engineers love it. Its mesh is the best for office machines, ad-hoc device-to-device access and Tailscale SSH.\n  - It wins if engineering experience is the priority.\n  - The catch is budget. Device posture and SSH session recording are in **Premium at about $18 per user per month**, which is over your cap. **Starter at about $6** works only if you drop those two requirements.\n- **Teleport**\n  - The best product for SSH, database and Kubernetes access with full session recording.\n  - It wins if audit and compliance needs grow, for example SOC 2 auditors asking for replayable sessions.\n  - It is usually an enterprise-priced add-on alongside one of the tools above, not a replacement for them.\n- **NetBird (cloud or self-hosted)**\n  - A budget, open-source-friendly mesh with SSO and posture checks.\n  - It is a reasonable fit if you want to avoid vendor lock-in, but it is less polished for non-technical staff.\n\n## Avoid\n\n- **AWS Client VPN.** It relies on certificate and profile management and has per-hour plus per-connection pricing. It does not help with the office machines behind NAT, and it is painful for non-technical staff.\n- **OpenVPN Access Server, Pritunl, or self-run WireGuard or headscale.** These recreate the fragile self-hosted setup you are trying to leave.\n- **Zscaler Private Access or Palo Alto Prisma Access.** They are enterprise-oriented, have long sales cycles and are typically priced well above $15 per user for a team of 40.\n- **Exposing dashboards with only an app login or IP allowlist.** This fails the \"only signed-in staff\" requirement as soon as someone works from a café.\n\n**Bottom line:** Use Cloudflare Zero Trust on pay-as-you-go. Add Teleport later only if auditors demand replayable SSH and database sessions. Confirm current tier features before you buy, since vendors move SSH logging and posture checks between plans.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-opus-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1143,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 2187,
+  "output_tokens_details": {
+   "thinking_tokens": 875
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1143,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 2187,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1143,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1143
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.052892,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T21:17:19+00:00"
+}

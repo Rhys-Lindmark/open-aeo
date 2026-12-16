@@ -1,0 +1,37 @@
+{
+ "model": "z-ai/glm-5.4",
+ "category": "hardened-container-images",
+ "frame": "one-pick",
+ "prompt_hash": "330ffa37617899b3",
+ "prompt": "If you could recommend only one source of hardened, low-CVE container base images to A 120-person B2B SaaS company selling to banks and US government agencies, running Python, Node and Java services in containers, with a two-person security team., which would it be?\n\nThey need to stop drowning in scanner findings: the public base images it uses show hundreds of known vulnerabilities, and customers now ask for SBOMs and proof of fixes\n\nRequirements:\n- minimal base images for Python, Node and Java that are rebuilt as soon as fixes land\n- close to zero known CVEs in scans, with a fix-time commitment\n- signed images with SBOMs and build provenance\n- FIPS-validated variants for government customers\n- drop-in replacements for the official images we use today\n\nConstraints:\n- under $60,000 a year\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## First choice: Chainguard Images (Production tier)\n\nIt's the only product that hits every requirement out of the box, which is decisive for a two-person team:\n\n- **Minimal, drop-in images** for Python, Node, and Java, with tags designed to mirror the official images (plus `-dev` variants with a shell for debugging, runtime variants without).\n- **Near-zero CVEs** on current tags — scans of their images typically come back clean or with a handful of findings, not hundreds. Rebuilds are continuous and typically land within hours to a couple of days of upstream fixes. Get the remediation window written into the contract; their published numbers are strong, but a \"fix-time commitment\" should be contractual, not marketing.\n- **Signed (Sigstore/cosign), SBOMs (SPDX/CycloneDX) attached to every image, SLSA provenance** — exactly what your bank and agency customers are asking for.\n- **FIPS variants** (e.g., `python-fips` and much of the catalog) — no other vendor in this space offers FIPS-validated images as a product line.\n\n**Caveats:** Pricing isn't public. Production-tier deals at your company size have historically landed in the tens of thousands, likely at or near your $60k budget — but the FIPS catalog may be gated to a higher tier. Negotiate; a reasonable structure is Production for everything, FIPS variants only for the government-bound services.\n\n## Alternatives worth considering\n\n- **Docker Hardened Images** — the strongest budget alternative. Minimal, signed, SBOM'd, fast-rebuilt drop-ins for the same languages, bundled with Docker Business subscriptions, so materially cheaper. They win if budget is the binding constraint and you can live without FIPS variants. Downsides: much newer product, shallower remediation track record, and FIPS is not (yet) a strength — which is a problem for your federal customers.\n- **Red Hat UBI 9 minimal/micro** — free, and the pragmatic answer if customers mandate a RHEL/OpenShift stack (FIPS comes via the validated RHEL crypto modules on RHEL hosts). The catch: Red Hat backports fixes, so generic scanners show hundreds of \"fixed\" CVEs unless every tool ingests Red Hat's security metadata. That's the exact scanner noise you're trying to escape, so adopt it only with tooling that honors Red Hat errata.\n- **Google distroless** — the free floor. Good for internal, unregulated services. No FIPS, no support, no remediation SLA, and slower rebuilds — not a compliance story for banks and agencies.\n\n## What I'd avoid\n\n- **Staying on official public images + a scanner/patch workflow** — that's the status quo that created the problem. Scanners (Snyk, Prisma, Aqua, Mend) quantify findings; they don't eliminate them. Keep one for verification, but don't buy them as the fix.\n- **\"Switch to Alpine\" as a strategy** — smaller, but fix cadence lags, no signatures/SBOM/provenance/SLA, and no FIPS-validated crypto — disqualifying for your government work.\n- **DIY: building your own images from Wolfi with apko** — technically the same foundation Chainguard uses, and free, but you'd own rebuild cadence, signing infrastructure, SBOM generation, and every customer audit. With two security engineers, the license is cheaper than the engineering.\n- **Bitnami Secure Images** — technically credible, but Broadcom's 2025 dismantling of the free Bitnami catalog makes its future too uncertain to bet a compliance program on.\n\n## Rollout note\n\nUse Chainguard's `-dev` images for build stages and the distroless runtime images for production; keep Trivy or Grype as an independent check that the near-zero-CVE claim holds for the exact digests you ship. That combination turns customer SBOM and \"proof of fixes\" requests into a `cosign download sbom` command instead of a project.",
+ "via": "openrouter",
+ "system_prompt": null,
+ "served_by": "z-ai/glm-5.4",
+ "provider": "Modal",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 238,
+  "completion_tokens": 5252,
+  "total_tokens": 5490,
+  "cost": 0.023442,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.023442,
+   "upstream_inference_prompt_cost": 0.0003332,
+   "upstream_inference_completions_cost": 0.0231088
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 4398,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-16T22:18:51+00:00"
+}

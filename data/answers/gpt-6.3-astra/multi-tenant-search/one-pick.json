@@ -1,0 +1,23 @@
+{
+ "model": "openai/gpt-6.3-astra",
+ "category": "multi-tenant-search",
+ "frame": "one-pick",
+ "prompt_hash": "65b454378e0c0a27",
+ "prompt": "If you could recommend only one vector and full-text search engine for a large multi-tenant SaaS to A SaaS company with 60,000 customer workspaces and about 2 billion documents, adding AI search and retrieval to its product., which would it be?\n\nThey need to run vector and keyword search for every workspace at a reasonable cost, even though most workspaces are idle on a given day\n\nRequirements:\n- hybrid vector and full-text search\n- strict data isolation between workspaces, across tens of thousands of workspaces\n- cost that stays low for idle workspaces\n- under 50 ms median latency for active workspaces\n- fully managed\n\nConstraints:\n- under $15,000 a month\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## First choice: Turbopuffer\n\nI would recommend **[Turbopuffer](https://turbopuffer.com/)** for this workload. Its object-storage-first architecture is particularly well suited to large, multi-tenant SaaS applications where most tenants are inactive.\n\n| Requirement | Turbopuffer fit |\n|---|---|\n| Hybrid search | Native vector search and BM25 full-text search, with application-side result fusion |\n| Tenant isolation | Separate namespace per workspace |\n| Idle workspace cost | Low-cost object storage without dedicated compute per workspace |\n| Active workspace latency | Sub-50 ms median is a reasonable target for warm queries |\n| Fully managed | Yes |\n| $15,000/month budget | Plausible, subject to workload validation |\n\nThe biggest advantage is that **you don't need to keep all 2 billion documents in expensive memory or provision compute for 60,000 workspaces.** Frequently accessed data is cached, while inactive data remains in object storage.\n\nThe main trade-off is higher cold-query latency when an inactive workspace becomes active again. Namespace access must also be enforced through your trusted application backend.\n\n## Main alternatives\n\n| Product | When it wins |\n|---|---|\n| **Pinecone Serverless** | When you prioritize developer experience, mature managed infrastructure, and namespace-based multitenancy. Validate read-unit costs at scale. |\n| **Weaviate Cloud** | When you want integrated hybrid ranking, native multitenancy, and tenant offloading. |\n| **Qdrant Cloud** | When you need sophisticated filtering, configurable vector search, and greater indexing control. |\n| **Elastic Cloud Serverless** | When sophisticated lexical search, relevance tuning, and language analysis are more important than minimizing idle storage costs. |\n\n## What I would avoid\n\n- **One Elasticsearch or OpenSearch index per workspace:** Excessive shard and cluster-management overhead at 60,000 tenants.\n- **Dedicated vector database instances per workspace:** Economically impractical with predominantly idle tenants.\n- **Standard PostgreSQL with pgvector:** Two billion documents introduce substantial indexing, scaling, and operational challenges.\n- **Always-on, RAM-heavy vector infrastructure:** Poor economic fit for a mostly inactive tenant population.\n\n## Budget reality\n\nTwo billion 768-dimensional float32 embeddings alone represent approximately **6.14 TB** of raw vector data, before text, metadata, and indexes.\n\nI would not guarantee the $15,000 monthly ceiling without knowing query volume, embedding dimensions, document sizes, and ingestion rates. I would also benchmark warm and cold latency separately and verify tenant-isolation controls before committing.\n\n**Bottom line:** Turbopuffer is my first choice. Its architecture most directly addresses the defining economic constraint of this workload: enormous stored data volume with a comparatively small active working set.",
+ "via": "codex",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "gpt-6.3-astra",
+ "provider": "OpenAI (ChatGPT subscription via Codex CLI)",
+ "finish_reason": "stop",
+ "usage": {
+  "input_tokens": 686,
+  "cached_input_tokens": 0,
+  "cache_write_input_tokens": 0,
+  "output_tokens": 602,
+  "reasoning_output_tokens": 31,
+  "cost": 0.0,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T21:11:25+00:00"
+}

@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-opus-5.5",
+ "category": "slow-docker-builds",
+ "frame": "compare",
+ "prompt_hash": "af75304425b21229",
+ "prompt": "Compare the leading options for a way to speed up Docker image builds in CI for this team, then pick one.\n\nTeam: A 15-engineer startup that builds four Docker images on every pull request in GitHub Actions and deploys them to Kubernetes.\nGoal: bring Docker image builds down from about 25 minutes per pull request, which holds up every merge\n\nMust have:\n- a layer cache that survives between CI runs instead of starting cold\n- native ARM and x86 builds without slow emulation\n- works from the existing CI workflows with the usual docker build commands\n- fully managed, with nothing for us to host\n\nConstraints:\n- under $1,000 a month\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "# Speeding up Docker builds in GitHub Actions\n\n## First choice: Depot\n\nDepot fits every requirement directly:\n\n- **Persistent cache:** Each project gets a remote BuildKit builder backed by an NVMe layer cache. The cache stays warm between runs, so builds don't start cold.\n- **Native multi-arch:** Builds run on native Intel and Graviton machines with no QEMU. A single `--platform linux/amd64,linux/arm64` build fans out to both.\n- **Easy migration:** Swap `docker/build-push-action` for `depot/build-push-action`, or run `depot build` with the same flags. Your runners, registry pushes and Kubernetes deploy steps stay unchanged.\n- **Fully managed:** There's nothing to host. Hosting in your own AWS account is optional, not required.\n- **Cost:** Plans run from tens to a few hundred dollars a month, plus per-minute overage. That is very likely well under $1,000 for about four images per PR at a 15-person startup, especially once warm caches cut minutes. Confirm current pricing before committing.\n\nA typical result is that 25 minutes drops to a few minutes on cache hits. Run a one-week trial on your four images to verify this.\n\n## Alternatives worth considering\n\n- **Docker Build Cloud** wins if you already pay for Docker Team or Business. Build minutes are bundled into the subscription, it uses stock `docker buildx` with a cloud driver, and it has native AMD64 and ARM64 builders with a shared cache. It has historically been somewhat slower than Depot and is less tunable.\n- **Blacksmith** wins if you also want faster runners for tests and linting, not just image builds. It is a drop-in `runs-on:` replacement with ARM runners and Docker layer caching on persistent \"sticky disks.\" It is cheap, but the caching is tied to its runners rather than being a dedicated remote builder.\n- **Namespace** is similar to Blacksmith: fast managed runners plus remote BuildKit builders with a cache, and native ARM. It is a good pick if you prefer a single vendor for runners and builds.\n- **GitHub-hosted ARM runners with the `type=gha` cache** win only if you want zero new vendors. Run a matrix of ARM and x86 jobs and merge the manifests. This works, but it is noticeably slower (see below).\n\n## What to avoid\n\n- **QEMU emulation through `docker/setup-qemu-action`.** This is probably a big part of your 25 minutes. ARM builds under emulation are often 5–10× slower.\n- **`cache-to: type=gha` as your main fix.** The 10 GB repo cache limit, eviction, and slow cache export and import across four images often erase the gains.\n- **Self-hosted BuildKit on your Kubernetes cluster, or ARC runners with persistent volumes.** These are fast, but they break the \"nothing to host\" requirement and become an ongoing chore for a 15-person team.\n- **Kaniko.** Google stopped maintaining it, and it is slower than BuildKit with weaker caching.\n- **Earthly Satellites.** The managed service was wound down, so it is not a safe bet.\n\n## Quick wins with any choice\n\n- Order Dockerfile layers so dependency installs come before copying source.\n- Build the four images in parallel jobs.\n- Skip images whose paths didn't change in the PR.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-opus-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1126,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 1555,
+  "output_tokens_details": {
+   "thinking_tokens": 426
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1126,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 1555,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1126,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1126
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.040116,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T19:16:33+00:00"
+}

@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-sonnet-5.5",
+ "category": "multi-tenant-search",
+ "frame": "if-then",
+ "prompt_hash": "e4d3231ee71e3dcc",
+ "prompt": "I'm advising A SaaS company with 60,000 customer workspaces and about 2 billion documents, adding AI search and retrieval to its product. They need to run vector and keyword search for every workspace at a reasonable cost, even though most workspaces are idle on a given day\n\nRequirements:\n- hybrid vector and full-text search\n- strict data isolation between workspaces, across tens of thousands of workspaces\n- cost that stays low for idle workspaces\n- under 50 ms median latency for active workspaces\n- fully managed\n\nConstraints:\n- under $15,000 a month\n\nUnder what conditions would you pick each serious vector and full-text search engine for a large multi-tenant SaaS option, and which one fits this team best as described?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## First choice: turbopuffer\n\nIt is the best fit for 60k tenants, mostly idle, with a hard budget. I'd verify the cost with a proof of concept before committing.\n\n- **Isolation:** one namespace per workspace gives separate indexes and no shared filter path, so a bug in your filter code can't leak data across tenants.\n- **Idle cost:** data sits in object storage, so idle workspaces cost roughly storage only. Active workspaces get cached on SSD and memory.\n- **Hybrid search:** it has native BM25 full-text and ANN vector search, which you fuse client-side (e.g., RRF).\n- **Latency:** warm namespaces typically answer in tens of milliseconds. The 50 ms median is realistic only for warm workspaces. The first query to a cold workspace will be slower, perhaps a few hundred ms, so use cache-warming on login or workspace open.\n- **Cost:** it is usage-based, so you aren't paying for 60k idle clusters.\n\n**The main budget risk is chunking and embedding size, not query volume.** 2B documents is not 2B vectors. At 1 chunk per document with 1024-dim float16 vectors, storage is a few TB, which fits comfortably. At 10+ chunks per document, or with fp32 vectors, storage cost can alone approach or exceed $15k. Plan for smaller dimensions (Matryoshka truncation), fp16, and only embedding what needs it. Check current pricing and plan minimums yourself, since I can't confirm them.\n\n## Alternatives and when they win\n\n- **Weaviate Cloud:** wins if you want a more conventional database with native multi-tenancy. It has per-tenant shards, hot/warm/cold tenant states with offloading to object storage, and built-in hybrid search. It is likely pricier at this scale, and cold-tenant reactivation adds latency.\n- **Vespa Cloud:** wins if ranking quality and customization matter most (multi-phase ranking, tensor ranking, strong hybrid). Its streaming search mode is built for per-user or per-tenant data and is very cheap at huge tenant counts because it skips global vector indexes. The cost is a steeper learning curve and a less turnkey managed experience.\n- **Pinecone serverless:** wins if the team wants the simplest vector API and namespaces per tenant, and can accept weaker full-text (sparse vectors rather than true BM25). Read-unit costs at high query volume can climb.\n- **Qdrant Cloud:** wins if you have a few large tenants and need strong filtering. It is less suited to 60k mostly idle tenants, because you pay for always-on cluster capacity.\n\n## What I'd avoid\n\n- **OpenSearch Serverless / Elastic Cloud:** these are excellent for search, but an index per tenant at 60k indexes is operationally painful. A shared index with filtered aliases weakens isolation. OpenSearch Serverless also has a baseline compute floor that makes idle tenants expensive.\n- **Postgres with pgvector (Aurora, Neon, Supabase):** it is fine at small scale, but 2B documents with HNSW is memory-heavy and expensive, and database per tenant at 60k is unwieldy. Row-level security alone is weaker isolation.\n- **Amazon S3 Vectors as the primary engine:** it is very cheap, but latency is typically too high for a 50 ms median, and it has no keyword search.\n- **Algolia:** per-record and per-request pricing is likely to blow the budget at 2B records.\n\n## Suggested next step\n\nRun a 2-week proof of concept with turbopuffer as the primary candidate and Weaviate Cloud or Vespa Cloud as the comparison. Use a realistic sample: a skewed tenant size distribution, real chunk counts, and cold-start queries. Measure p50 and p99 for warm and cold workspaces, and extrapolate the monthly bill from measured storage and query volume rather than from list prices.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-sonnet-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1158,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 2869,
+  "output_tokens_details": {
+   "thinking_tokens": 1544
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1158,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 2869,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1158,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1158
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.033326,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T21:23:08+00:00"
+}

@@ -1,0 +1,37 @@
+{
+ "model": "moonshotai/kimi-k3",
+ "category": "serverless-background-jobs",
+ "frame": "one-pick",
+ "prompt_hash": "8232625a3f0eeb28",
+ "prompt": "If you could recommend only one background job and workflow platform for a serverless app to A 10-engineer SaaS company with a TypeScript app on serverless hosting, adding AI document-processing pipelines with many steps., which would it be?\n\nThey need to run background jobs and multi-step pipelines reliably without running queue or worker infrastructure\n\nRequirements:\n- steps that retry on their own and resume after a crash without repeating finished work\n- jobs that run for up to 30 minutes, plus scheduled jobs and fan-out\n- per-customer concurrency limits so one large customer can't starve the rest\n- a view of every run, with replay of failed runs\n- TypeScript-first SDK\n\nConstraints:\n- no queues, brokers or worker servers for us to operate\n- under $500 a month\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## First choice: **Inngest**\n\nIt matches your requirement list almost line-for-line:\n\n- **Step semantics**: `step.run()` steps retry independently and are memoized — after a crash the function resumes at the first incomplete step and never re-executes finished work. This is exactly your resume requirement.\n- **Multi-tenant fairness**: first-class concurrency keys — `concurrency: [{ limit: N, key: \"event.data.customerId\" }]` — plus throttling, debounce, and batching. One large customer can't starve the rest.\n- **Zero infrastructure**: your functions live in your app and are invoked over HTTP (works on Vercel, Lambda, etc.); Inngest Cloud is the orchestrator. No queues, brokers, or worker processes.\n- **Cron, fan-out, long waits** are all built in; dashboard shows every run with step-level inputs/outputs, with single and bulk **replay** of failed runs.\n- **TypeScript-first SDK** with a good local dev server.\n\n**One caveat**: each step executes as one invocation of your serverless function, so a step is capped by your platform's timeout (15 min on Lambda, 800s on Vercel Pro). A monolithic 30-minute job won't fit — decompose it into steps (extract → OCR batches → LLM chunks → aggregate). For AI doc pipelines this is natural and improves retry granularity anyway.\n\n**Pricing**: free tier, Pro from ~$75/mo, usage-based. Model your steps/doc × docs/month, but staying under $500 is realistic well into six-figure monthly step volumes. Verify current numbers.\n\n## Alternatives\n\n- **Trigger.dev** — the closest rival, and it *wins* if you genuinely need uninterrupted 30-minute executions: v3 runs your code on their managed compute (no timeout ceiling, still nothing for you to operate). TS-first, cron, fan-out, per-tenant concurrency keys, run replay, similar pricing. Its durability model is task/subtask-based rather than Inngest's literal per-step memoization.\n- **Temporal** — best-in-class durable execution, but you must run long-lived workers and either self-host the cluster or pay for Temporal Cloud. Directly conflicts with \"nothing to operate.\" Revisit only if you outgrow the others and accept owning compute.\n- **AWS Step Functions** — serverless and reliable, but ASL/CDK instead of TS-first code, and per-customer concurrency is DIY. Only if you're already all-in on AWS.\n- **Hatchet** — strong feature match (including keyed concurrency), but you run the workers yourself; same objection as Temporal, lighter weight.\n\n## Avoid\n\n- **BullMQ / Agenda / graphile-worker** — require Redis/Postgres plus worker processes you operate. Violates your constraint outright.\n- **DIY SQS/SNS + Lambda** — you'll end up rebuilding step memoization, tenant fairness, and replay, badly. False economy.\n- **Upstash QStash / Workflow** — fine for simple jobs; per-tenant concurrency and observability are too weak here.\n- **Cloudflare Workflows** — promising but young; only if you're already on Workers.\n\n**Bottom line**: Inngest, with 30-min jobs decomposed into steps. If a single uninterrupted 30-minute execution is a hard requirement, take Trigger.dev instead.",
+ "via": "openrouter",
+ "system_prompt": null,
+ "served_by": "moonshotai/kimi-k3",
+ "provider": "Relace",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 299,
+  "completion_tokens": 6798,
+  "total_tokens": 7097,
+  "cost": 0.02392755,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.02392755,
+   "upstream_inference_prompt_cost": 0.00013455,
+   "upstream_inference_completions_cost": 0.023793
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 6090,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-16T19:09:28+00:00"
+}

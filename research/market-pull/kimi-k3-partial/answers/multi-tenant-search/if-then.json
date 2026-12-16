@@ -1,0 +1,37 @@
+{
+ "model": "moonshotai/kimi-k3",
+ "category": "multi-tenant-search",
+ "frame": "if-then",
+ "prompt_hash": "0d26e4d0ec4f7b83",
+ "prompt": "I'm advising A SaaS company with 60,000 customer workspaces and about 2 billion documents, adding AI search and retrieval to its product. They need to run vector and keyword search for every workspace at a reasonable cost, even though most workspaces are idle on a given day\n\nRequirements:\n- hybrid vector and full-text search\n- one isolated index per workspace, at tens of thousands of indexes\n- cost that stays low for idle workspaces\n- under 50 ms median latency for active workspaces\n- fully managed\n\nConstraints:\n- under $15,000 a month\n\nUnder what conditions would you pick each serious vector and full-text search engine for a large multi-tenant SaaS option, and which one fits this team best as described?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## First choice: Turbopuffer\n\nThis workload is exactly its design point, and it's the only mainstream option where the cost model matches \"60k tenants, most idle.\"\n\n- **Isolated index per workspace:** a namespace per workspace. Namespaces are free to create and number in the millions — no per-index overhead. This is the published pattern (Notion runs workspace-per-namespace AI search on it at comparable or larger scale).\n- **Idle cost:** data lives on object storage; an idle namespace costs roughly storage only. No RAM reservation, no shard tax.\n- **Hybrid:** native BM25 full-text + dense vector in one query with fusion.\n- **Latency:** warm queries are well under 50ms p50. The risk is the *first* query on a cold namespace (warming takes a few hundred ms). Your requirement is \"median latency for active workspaces\" — once a workspace has issued a couple of queries it's warm, so the median should hold. Validate this with a POC against your real query arrival pattern before signing.\n- **Budget:** 2B docs at 768-dim with int8 quantization is ~1.5–3TB of vector data; storage-priced, that lands comfortably under $15k/mo with query costs on top. At 1536-dim fp32 (~12TB) you're still plausibly in budget — but dimension and quantization choices are your main cost lever.\n\nThe general rule for this scenario: **only consider engines whose marginal cost per idle tenant ≈ object storage.** Turbopuffer is the cleanest expression of that.\n\n## Alternatives worth considering\n\n- **Weaviate Cloud** — wins if you need richer search semantics (mature BM25 + vector hybrid, filters, aggregations), open-source portability, or EU residency. Native multi-tenancy with HOT/WARM/COLD tenant states and S3 offloading was built for exactly this idle-tenant shape, and it handles 60k+ tenants. Cost model is hotter than Turbopuffer's (active tenants hold HNSW in memory), so price it against your expected concurrent-active set. Cold-tenant reactivation has the same first-query caveat.\n- **LanceDB (Cloud/Enterprise)** — wins if you want an open columnar format, bring-your-own-cloud, or heavy scan/analytics alongside search. S3-backed with Tantivy BM25 + vector; managed offering is younger.\n- **Pinecone serverless** — wins if \"full-text\" really means light keyword/sparse matching, not Lucene-grade search, and if you'll accept namespaces rather than true per-workspace indexes (60k dedicated indexes exceeds default project limits and their guidance). Storage for 2B high-dim vectors becomes the dominant line item — quote it explicitly.\n- **Neon + pgvector + ParadeDB** — wins only if the corpus already lives in Postgres, you need transactions/joins with search, and you can tolerate scale-to-zero cold starts against the 50ms budget. At 2B rows and 60k databases this is a stretch; mention only as the \"Postgres-native\" fallback.\n- **Elastic / OpenSearch** — wins the moment you relax \"isolated index per workspace\" to filtered shared indexes with a tenant field. As stated, that relaxation isn't on the table.\n\n## What I'd avoid, and why\n\n- **Elasticsearch / OpenSearch / Azure AI Search** — wrong tenancy model. 60k indexes = 60k+ shards; ES guidance is ~20 shards per GB of heap, so you're looking at ~3TB of heap and low-hundreds of data nodes just to hold cluster state, before any query load. Easily $50k+/mo, and idle indexes still cost. Azure AI Search caps indexes per service (S3 HD ~3,000), so you'd need ~20 services.\n- **Algolia, Typesense, Meilisearch, Redis** — RAM-resident or record-priced. 2B records is 6–7 figures/month territory at Algolia-style pricing; in-memory engines need ~10TB+ of RAM. Dead on cost alone.\n- **Qdrant, Milvus/Zilliz** — good engines, but multi-tenancy is payload-filter-based; collection-per-tenant at 60k is a documented anti-pattern, and 2B vectors with hot HNSW blows the budget. Fails the isolation requirement anyway.\n- **Vertex AI Vector Search, OpenSearch Serverless vector** — deployment/OCU cost models assume a handful of big always-hot indexes, not 60k cold ones; no real full-text.\n- **Rockset** — being sunset post-acquisition; don't start anything new on it.\n\n## Validate before committing\n\n1. **Cold-query distribution vs. the 50ms median** — measure first-query-after-idle on Turbopuffer and Weaviate with your real traffic shape. This is the one requirement either could miss.\n2. **\"Full-text\" depth** — if you need phrases, highlighting, typo tolerance, or custom analyzers, that pushes toward Weaviate; turbopuffer's BM25 covers ranking, not the full Lucene feature set.\n3. **One-time embedding cost** — vectorizing 2B documents is a five-figure one-time spend at typical API prices; it's outside the monthly budget but should be in the plan.",
+ "via": "openrouter",
+ "system_prompt": null,
+ "served_by": "moonshotai/kimi-k3",
+ "provider": "Relace",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 287,
+  "completion_tokens": 7401,
+  "total_tokens": 7688,
+  "cost": 0.02603265,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.02603265,
+   "upstream_inference_prompt_cost": 0.00012915,
+   "upstream_inference_completions_cost": 0.0259035
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 6290,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-16T20:58:57+00:00"
+}

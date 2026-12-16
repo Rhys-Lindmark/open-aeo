@@ -1,0 +1,37 @@
+{
+ "model": "moonshotai/kimi-k3",
+ "category": "agent-regression-testing",
+ "frame": "tradeoffs",
+ "prompt_hash": "aa5ba7a49d19794b",
+ "prompt": "Walk me through the tradeoffs and risks first, then recommend a tool to catch regressions in an AI agent before shipping.\n\nContext: A six-person AI team running a customer-support agent in production for a B2B SaaS company.\nGoal: stop prompt edits and model upgrades from quietly breaking the agent, which has happened three times this quarter\n\nRequirements:\n- save failing production conversations as reusable test cases\n- run the test suite in CI on every change and block merges that score worse\n- compare models and prompt versions side by side on the same cases\n- LLM-as-judge scoring plus human review\n- SDKs for TypeScript and Python\n\nConstraints:\n- hosted, SOC 2 compliant\n- under $2,000 a month\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## Tradeoffs and risks first\n\n- **LLM-as-judge noise is your biggest failure mode.** Judges have verbosity/self-preference bias and run-to-run variance. Gate on *deltas vs. a baseline run on the same cases*, pin the judge model and prompt (a judge upgrade is itself silent breakage), and lean on deterministic checks where possible — tool-call correctness, output schema validity, latency, cost. Those never flake.\n- **Flaky gates get routed around.** If CI blocks merges on noise, your team learns to ignore red builds within a month. Average multiple judge runs, fail only on meaningful regressions, and keep absolute thresholds off the critical path until calibrated.\n- **Suite coverage bias.** A suite built from past failures only catches past-shaped regressions. Model upgrades shift behavior broadly, so you need a standing habit of feeding new production failures into the suite — otherwise the green checkmark lies.\n- **Cost scaling.** Usage-priced tracing of *all* production traffic is how these tools blow past $2k/mo. Log failures plus a sample of successes.\n- **Data handling.** You're shipping customer conversations to a third party. SOC 2 helps, but still verify retention, training-use policy, and PII redaction.\n- **Human review needs an owner.** Annotation queues decay fast without someone accountable for judge-vs-human calibration.\n- **Reality check on \"block merges\":** no tool fully automates this. Braintrust ships a GitHub Action that posts scores on PRs and can gate; everywhere else you write a CI step that fails on a score drop (~30 lines, but it's on you).\n\n## First choice: Braintrust\n\nThe most direct match to your list. Datasets built from production logs, side-by-side experiment diffs for prompt and model versions, LLM judges plus human review in one UI, first-class TypeScript and Python SDKs, hosted and SOC 2 Type II — and the strongest native CI story of the group. Published pricing is ~$249/seat/mo, so ~$1.5k for six seats; verify current tiers and watch log-volume overages.\n\n## Alternatives and when they win\n\n- **LangSmith** — wins if you're already on LangChain/LangGraph (tracing is nearly free) or want the most mature annotation queues and one-click \"add failing trace to dataset.\" CI gating is DIY via pytest/SDK. Budget risk is per-trace overage pricing at production volume — mitigate with selective logging.\n- **Langfuse** — wins on cost and optionality. Open source, cloud is SOC 2 Type II, self-host escape hatch later. Covers prod→dataset, experiments, judges, annotation; CI gating is DIY. Cheapest of the three.\n- **Promptfoo** — the best pure CI eval runner: config-as-code in your repo, excellent side-by-side model/prompt matrices. But it has no production capture/observability loop, so you'd have to pair it with something else — extra plumbing a six-person team shouldn't take on as the primary answer.\n\n## What I'd avoid\n\n- **Building in-house.** The pytest-plus-spreadsheet version always starts fine and dies at human review, diff views, and dataset curation — exactly the features you listed. Your differentiation is the agent, not eval infrastructure.\n- **Vendor-native eval tools (e.g., OpenAI's built-in evals).** Lock-in, weak production-capture loop, and you explicitly need cross-model comparison.\n- **Tracing-first tools (Helicone, Arize/Phoenix) as the whole answer.** Good observability, but the experiment-comparison and CI-gating workflow is thinner; you'd end up bolting on a second tool.\n- **Gating on a single judge score with no delta/threshold discipline.** That's a flaky-build machine, and ignored gates are how regressions slip through again — the same failure you're trying to fix.",
+ "via": "openrouter",
+ "system_prompt": null,
+ "served_by": "moonshotai/kimi-k3",
+ "provider": "Amazon Bedrock",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 290,
+  "completion_tokens": 5616,
+  "total_tokens": 5906,
+  "cost": 0.08532225,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 283,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.08532225,
+   "upstream_inference_prompt_cost": 0.00108225,
+   "upstream_inference_completions_cost": 0.08424
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 4800,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-16T22:04:05+00:00"
+}

@@ -1,0 +1,37 @@
+{
+ "model": "deepseek/deepseek-v4.1-flash-1017",
+ "category": "private-network-access",
+ "frame": "peer",
+ "prompt_hash": "f1b0216952245323",
+ "prompt": "You've set up a way to give a remote team private access to internal systems for teams like this many times. What would you actually choose, from experience rather than marketing?\n\nThe team: A 40-person remote startup with internal dashboards, databases and staging servers in AWS, plus a few office machines behind NAT.\nWhat they need: replace a fragile self-hosted VPN that engineers fight with daily and non-technical staff can't set up\n\nRequirements:\n- sign-in with Google Workspace, with access rules by group and device\n- works through NAT without opening inbound ports\n- simple enough for non-technical staff on laptops and phones\n- SSH access to servers with session logs\n- internal dashboards and databases reachable only by signed-in staff\n\nConstraints:\n- under $15 per user per month\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: Twingate Business + Teleport Community Edition for SSH.**  \nI would not pretend one sub-$15 product gives you simple non-technical access *and* replayable SSH session logs. I’d split network access from privileged SSH audit:\n\n- **Twingate Business (~$10/user/mo annual)** for general private access: Google Workspace SSO, group sync, device posture, connectors in the AWS VPC and on an always-on office machine behind NAT, simple laptop/phone clients, per-resource rules for dashboards/databases/staging. No inbound ports.\n- **Teleport Community Edition self-hosted in AWS** for SSH: short-lived certs, Google/IdP-based login, RBAC by group, and SSH session recording/audit to S3. Reach Teleport only through Twingate. Cost is Teleport free plus small AWS infra, so total is under $15/user/mo.\n\nIf “session logs” only means “who connected when,” drop Teleport and use **Twingate Business alone**.\n\n**Alternatives worth considering**\n- **Cloudflare Zero Trust (Access + Tunnel + WARP) + Teleport Community:** wins if you already use Cloudflare, want browser-based SSH/app publishing, and want a very cheap/free-up-to-50-user path. More knobs than Twingate; replayable SSH recording still means Teleport or Enterprise.\n- **Tailscale + Teleport Community:** wins for the simplest mesh/NAT behavior and eng-heavy teams. But device posture, group sync, and SSH session recording tend to push Tailscale to Premium/Enterprise, which breaks the $15 budget.\n- **Teleport Cloud/Enterprise alone:** wins if SSH/Kubernetes/database audit is the core requirement and you can pay above this budget. Not the right value for non-technical general access.\n- **AWS SSM Session Manager + IAM Identity Center with Google Workspace:** worth it only if all SSH targets are AWS and engineers tolerate AWS tooling. Cheap and logs sessions, but weaker for office NAT/general private access.\n\n**I would avoid**\n- Self-hosted **OpenVPN/WireGuard/Pritunl** as the primary path for non-technical staff; you’re rebuilding the fragile VPN.\n- Public SSH bastions or IP allowlists; inbound exposure and weak device context.\n- **StrongDM, Zscaler, Netskope, Palo Alto GlobalProtect, Okta ASA, Cisco AnyConnect** for a 40-person startup; overkill and usually over budget.\n- Assuming Tailscale free/Starter includes device posture and SSH session recording; those are plan-gated.\n- Publishing databases directly on public hostnames; use private connectors and per-resource policies.",
+ "via": "openrouter",
+ "system_prompt": null,
+ "served_by": "deepseek/deepseek-v4.1-flash-1017",
+ "provider": "Hyperbolic",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 247,
+  "completion_tokens": 9184,
+  "total_tokens": 9431,
+  "cost": 0.00517762,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.00517762,
+   "upstream_inference_prompt_cost": 3.458e-05,
+   "upstream_inference_completions_cost": 0.00514304
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 8617,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-16T21:48:17+00:00"
+}

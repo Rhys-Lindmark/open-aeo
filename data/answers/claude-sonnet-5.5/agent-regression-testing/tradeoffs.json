@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-sonnet-5.5",
+ "category": "agent-regression-testing",
+ "frame": "tradeoffs",
+ "prompt_hash": "aa5ba7a49d19794b",
+ "prompt": "Walk me through the tradeoffs and risks first, then recommend a tool to catch regressions in an AI agent before shipping.\n\nContext: A six-person AI team running a customer-support agent in production for a B2B SaaS company.\nGoal: stop prompt edits and model upgrades from quietly breaking the agent, which has happened three times this quarter\n\nRequirements:\n- save failing production conversations as reusable test cases\n- run the test suite in CI on every change and block merges that score worse\n- compare models and prompt versions side by side on the same cases\n- LLM-as-judge scoring plus human review\n- SDKs for TypeScript and Python\n\nConstraints:\n- hosted, SOC 2 compliant\n- under $2,000 a month\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## Tradeoffs and risks\n\n**Risks that matter more than the tool choice:**\n- **Multi-turn replay.** A saved conversation only works as a test if you can replay it deterministically. That means mocking tool and API calls (order lookups, ticket systems), or you'll test the mocks rather than the agent.\n- **Flaky gating.** LLM outputs and judges are non-deterministic. A strict \"no worse than main\" gate will block good PRs at random. Use a tolerance band, multiple runs on critical cases, and hard pass/fail checks (for example \"must escalate\", \"must not promise a refund\") alongside fuzzy scores.\n- **Judge drift.** Upgrading the judge model shifts scores. Pin the judge version and calibrate it against 50-100 human-labeled cases before trusting it as a gate.\n- **PII in test cases.** Production conversations contain customer data. Saving them into a vendor dataset extends your SOC 2 and data-processing scope, so redact before saving or confirm the vendor's retention and DPA terms.\n- **Stale or overfit datasets.** Failures-only sets miss new failure modes, and tuning prompts to the suite overfits it. Keep adding fresh failures and hold out a subset.\n- **CI cost and time.** A large suite run on every PR with a strong judge model adds up. Run a small smoke set per PR and the full suite nightly or on model changes.\n\n## First choice: Braintrust\n\nIt covers your requirements most directly:\n- Production traces can be turned into dataset cases from the UI.\n- A GitHub Action runs evals on each PR and posts score diffs.\n- Experiments compare prompts and models side by side on the same dataset.\n- It offers LLM-as-judge scorers (autoevals) plus human review queues.\n- It has TypeScript and Python SDKs.\n- It advertises SOC 2 Type II, and pricing for a team your size should land well under $2,000/month.\n\nOne caveat: the merge block is something you wire up yourself. You fail the eval script when scores fall below your threshold and mark that check as required in GitHub. Verify current pricing and the SOC 2 report directly with Braintrust before committing.\n\n## Alternatives and when they win\n\n- **LangSmith:** the best pick if your agent is already on LangChain/LangGraph. Its tracing is deeper there, it has SOC 2 and TS/Python SDKs, and per-seat pricing is cheap for six people. CI gating is similarly DIY.\n- **Langfuse Cloud:** wins if you want open source, a self-host escape hatch, or EU data residency. Its tracing and datasets are strong, but the CI and experiment-comparison workflow is less polished.\n- **Confident AI (DeepEval):** wins if your team is Python-first and likes pytest-style tests with many built-in metrics. Its TypeScript support is weaker.\n- **Promptfoo:** wins for a CI-first, config-driven workflow and red-teaming. Check its current ownership and hosted-product status before depending on it, because its hosted collaboration and human review are thinner than the others.\n\n## What I'd avoid\n\n- **Humanloop:** it was shut down after the Anthropic acqui-hire, so don't build on it.\n- **Generic observability tools (Datadog LLM Observability, etc.) as the main eval system:** they're good at monitoring, but dataset-from-failure and experiment workflows are weak.\n- **A pure DIY pytest-plus-scripts setup:** it's tempting, but you'd rebuild review queues and side-by-side comparison, and with six people that cost will exceed the vendor bill.\n- **Ungated \"vibes\" LLM-judge scores:** any tool will mislead you if the judge isn't validated against human labels.\n\n**Suggested rollout:** pilot Braintrust for two weeks. Seed it with the three regressions from this quarter as the first test cases, and check whether the suite would have caught each one. If it would have, ship it. If it wouldn't have, the problem is your cases and mocks, not the tool.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-sonnet-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1155,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 2210,
+  "output_tokens_details": {
+   "thinking_tokens": 869
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1155,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 2210,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1155,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1155
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.026724,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T21:24:48+00:00"
+}

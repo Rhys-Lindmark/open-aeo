@@ -1,0 +1,37 @@
+{
+ "model": "moonshotai/kimi-k3",
+ "category": "private-network-access",
+ "frame": "plain",
+ "prompt_hash": "f56f307b0febc025",
+ "prompt": "We are A 40-person remote startup with internal dashboards, databases and staging servers in AWS, plus a few office machines behind NAT.\n\nWe need to replace a fragile self-hosted VPN that engineers fight with daily and non-technical staff can't set up\n\nRequirements:\n- sign-in with Google Workspace, with access rules by group and device\n- works through NAT without opening inbound ports\n- simple enough for non-technical staff on laptops and phones\n- SSH access to servers with session logs\n- internal dashboards and databases reachable only by signed-in staff\n\nConstraints:\n- under $15 per user per month\n\nWhich way to give a remote team private access to internal systems should we use?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## First choice: Tailscale\n\nThis requirement list is essentially Tailscale's feature set:\n\n- **Google Workspace SSO + group sync** → ACLs by group (e.g., `eng` → tag:staging, tag:prod; `finance` → one dashboard). Device approval is on all plans; per-device posture rules (OS version, disk encryption) are Premium-only.\n- **NAT traversal** is core: WireGuard mesh with DERP relays as fallback, zero inbound ports. Office machines behind NAT just run the client. In AWS, install the agent on EC2 instances or run a subnet router per VPC for anything that can't.\n- **Non-technical staff**: install app on laptop/phone → \"Sign in with Google\" → done. This is the best UX in the category.\n- **Tailscale SSH** replaces key management and logs *connections* in the admin console on every plan.\n\n**Pricing reality check:** Starter is ~$5–6/user/mo and fits your budget, but full SSH *session recording* and device posture are Premium (~$18/user/mo — over budget). To stay under $15: use Starter, and get SSH session logs from **AWS Systems Manager Session Manager** (near-free, logs to S3/CloudWatch, no inbound ports anyway). Arguably the better audit design in AWS regardless. Note \"session logs\" ≠ \"keystroke recordings\" — if you truly need recordings, that's the Premium tier or Cloudflare below.\n\n## Alternatives and when they win\n\n- **Cloudflare Zero Trust** — wins if budget is the hard constraint or you need posture + SSH recording inside it. Free up to 50 users; pay-as-you-go $7/user/mo. Google login, group + device-posture policies, Tunnel for NAT traversal, WARP for private TCP (databases), browser-rendered SSH with short-lived certs, and session recording via the newer Access for Infrastructure. Costs: more moving parts (Tunnel + WARP + Access), short log retention on free, and you're at 40/50 seats.\n- **Twingate** — wins if you want the simplest app-proxy UX and SSH recording doesn't matter (~$5–10/user/mo). It's generic TCP; no built-in SSH session logs.\n- **Teleport** — wins if SSH/k8s access with strong audit trails is your dominant need. Heavier than you want for staff dashboards; ~$15/user/mo.\n- **NetBird / Firezone (managed cloud)** — credible open-source-based budget options, but weaker Google-group/device policy depth and smaller ecosystems.\n\n## What to avoid\n\n- **Rebuilding self-hosted** (Headscale, self-hosted NetBird/Firezone, raw WireGuard, OpenVPN Access Server): recreates exactly the fragility and on-call burden you're escaping. False economy at 40 people.\n- **AWS Client VPN**: per-connection-hour billing runs hundreds–thousands/month for an always-on team, plus clunky cert/client UX. Wrong tool.\n- **ZeroTier**: decent mesh, but IdP/group/device-policy integration for a Google Workspace shop is well behind Tailscale.\n- **oauth2-proxy / IP allowlists in front of dashboards** as your whole answer: fine as a complement, but gives you no device rules, no SSH, no database path.\n- **Tailscale Premium by default**: don't pay $18 unless you've confirmed you need in-product posture checks and keystroke recording.\n\n**Bottom line:** Tailscale Starter + SSM Session Manager for SSH logging ≈ $6/user/mo. If keystroke recording and device posture are non-negotiable, switch to Cloudflare Zero Trust or raise the ceiling to ~$18 for Premium.",
+ "via": "openrouter",
+ "system_prompt": null,
+ "served_by": "moonshotai/kimi-k3",
+ "provider": "Particle AI",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 275,
+  "completion_tokens": 6003,
+  "total_tokens": 6278,
+  "cost": 0.06900117,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.06900117,
+   "upstream_inference_prompt_cost": 0.000627,
+   "upstream_inference_completions_cost": 0.06837417
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 5233,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-16T22:10:33+00:00"
+}

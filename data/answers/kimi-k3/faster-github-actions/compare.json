@@ -1,0 +1,37 @@
+{
+ "model": "moonshotai/kimi-k3",
+ "category": "faster-github-actions",
+ "frame": "compare",
+ "prompt_hash": "352f1a9fd6e325d1",
+ "prompt": "Compare the leading options for a way to speed up GitHub Actions CI for this team, then pick one.\n\nTeam: A 40-engineer SaaS company with a TypeScript and Go monorepo on GitHub, running about 600 GitHub Actions jobs a day on GitHub-hosted runners.\nGoal: cut CI time and cost without leaving GitHub Actions: pipelines take about 25 minutes, browser tests time out on slow runners, and the runner bill is about $4,000 a month\n\nMust have:\n- keep our existing GitHub Actions workflows with only minimal changes\n- noticeably faster machines than GitHub's standard runners\n- caching that makes repeat runs faster, including Docker builds\n- both x86 and ARM runners\n- no runner machines for us to patch or scale\n\nConstraints:\n- cut CI spend by at least a third\n- SOC 2 compliant\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## First choice: Depot\n\nDepot covers every must-have with one vendor and the least workflow surgery:\n\n- **Minimal changes**: install their GitHub App, swap `runs-on:` labels, and swap `docker/build-push-action` for the drop-in `depot/build-push-action`. That's an afternoon of find-and-replace.\n- **Faster machines**: higher-clock CPUs, NVMe disks, bigger sizes on demand — this is what fixes your browser-test timeouts.\n- **Caching**: persistent, team-shared Docker layer cache is Depot's core product (repeat builds go to seconds on unchanged layers), plus a faster drop-in replacement for `actions/cache`.\n- **x86 + ARM**: both runner types, and — a real differentiator — native builders per architecture for multi-arch images, so no QEMU emulation (often the real reason Docker steps are slow).\n- **Fully managed, SOC 2 Type II.**\n- **Cost**: per-minute pricing roughly half of GitHub's, and faster hardware cuts billable minutes too. At your ~450k runner-minutes/month ($4k), expect roughly **$1.2k–1.8k/month — a 55–70% cut**, clearing your one-third bar.\n\nRun a 2-week pilot on your busiest workflows and measure p50/p95 duration and $/job before committing.\n\n## Alternatives worth considering\n\n| Product | When it wins |\n|---|---|\n| **Namespace** (namespace.so) | You want caching to require *zero* action changes (mounted cache volumes), plus strong runner observability. SOC 2 II. Very close second — evaluate alongside Depot. |\n| **Blacksmith** | Browser-test flakiness is your dominant pain: bare-metal machines with top single-core performance per dollar, good cost analytics. SOC 2 II. |\n| **RunsOn** | You already run AWS and want maximum savings: runners spin up in *your* account on EC2 spot (often 70–85% cheaper), S3-backed cache including Docker layers, Graviton ARM, SOC 2 II, code never leaves your VPC. You \"own\" an AWS account, but the agent manages everything — ephemeral, auto-updated images, so still nothing to patch or scale. |\n| **GitHub larger runners** | Only if the cost constraint didn't exist. Native and zero-friction, but premium per-minute pricing *raises* your bill and caching stays unchanged. Fails the ≥33% cut. |\n\nBuildJet and WarpBuild are similar-model also-rans; fine products, but smaller — verify current SOC 2 reports before shortlisting.\n\n## What I'd avoid\n\n- **DIY self-hosted runners** (actions-runner-controller on EKS, or hand-rolled EC2 autoscaling): directly violates \"no machines to patch or scale,\" and at 40 engineers the hidden ops cost of becoming your own runner platform team dwarfs the compute savings. If you want own-cloud economics, use RunsOn instead.\n- **Switching CI platforms** (Buildkite, CircleCI): better runners, but breaks the \"stay on GitHub Actions with minimal changes\" constraint and means migrating every workflow.\n- **`type=gha` Docker layer caching**: slow, capped at 10GB, eviction-prone — it will not fix your Docker build times.\n- **QEMU for ARM builds**: if part of your slowness is emulated ARM images, move those to native ARM runners/builders regardless of which vendor you pick.\n\nProcurement checklist for whichever you choose: SOC 2 Type II report, OIDC support for cloud auth, and confirmed concurrency limits that handle your 600 jobs/day peak.",
+ "via": "openrouter",
+ "system_prompt": null,
+ "served_by": "moonshotai/kimi-k3",
+ "provider": "River",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 316,
+  "completion_tokens": 5925,
+  "total_tokens": 6241,
+  "cost": 0.089823,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.089823,
+   "upstream_inference_prompt_cost": 0.000948,
+   "upstream_inference_completions_cost": 0.088875
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 5161,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-16T21:52:43+00:00"
+}

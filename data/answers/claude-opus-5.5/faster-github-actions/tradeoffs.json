@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-opus-5.5",
+ "category": "faster-github-actions",
+ "frame": "tradeoffs",
+ "prompt_hash": "717f5676efe70de1",
+ "prompt": "Walk me through the tradeoffs and risks first, then recommend a way to speed up GitHub Actions CI.\n\nContext: A 40-engineer SaaS company with a TypeScript and Go monorepo on GitHub, running about 600 GitHub Actions jobs a day on GitHub-hosted runners.\nGoal: cut CI time and cost without leaving GitHub Actions: pipelines take about 25 minutes, browser tests time out on slow runners, and the runner bill is about $4,000 a month\n\nRequirements:\n- keep our existing GitHub Actions workflows with only minimal changes\n- noticeably faster machines than GitHub's standard runners\n- caching that makes repeat runs faster, including Docker builds\n- both x86 and ARM runners\n- no runner machines for us to patch or scale\n\nConstraints:\n- cut CI spend by at least a third\n- SOC 2 compliant\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "# Speeding up GitHub Actions CI: tradeoffs, risks, and a recommendation\n\n## Tradeoffs and risks\n\n**1. A third-party runner sees everything.**\nManaged runner vendors run your jobs on their hardware. They see your source code, secrets, `GITHUB_TOKEN`, and OIDC tokens.\n- Ask for the SOC 2 Type II report, not just a trust page, and a DPA.\n- Check sub-processors and hosting region. Some vendors run on bare-metal hosts like Hetzner or OVH rather than AWS or GCP. That can matter to your own SOC 2 auditor.\n- Keep production-deploy jobs on GitHub-hosted runners or OIDC-scoped roles if that reduces review friction.\n\n**2. Lock-in is low, but not zero.**\nMost vendors only need a change to the `runs-on:` label, so switching back is a one-line revert. Lock-in comes from their cache actions and Docker build integrations. Keep those changes isolated.\n\n**3. You add an availability dependency.**\nA vendor outage or capacity crunch stalls CI. Prefer vendors with a public status page and a track record. Keep an easy fallback to `ubuntu-latest`, such as a repo variable for the runner label.\n\n**4. Faster caches bring cache risks.**\nPersistent Docker layer caches and sticky disks can leak stale or poisoned state across branches. Scope caches per branch or protect the main-branch cache, and run fork PRs on GitHub-hosted runners.\n\n**5. ARM is cheap but not free to adopt.**\nARM runners cost roughly 30–40% less. However, Playwright browsers, CGO dependencies, and some Docker base images may behave differently on ARM. Move Go and TypeScript unit and build jobs first, and keep browser tests on x86 until they are verified.\n\n**6. Faster hardware won't fix workflow waste.**\nPart of the 25 minutes is probably structural. Do these regardless of vendor:\n- Shard Playwright or Cypress tests.\n- Use `concurrency: cancel-in-progress`.\n- Add path filters so only affected parts of the monorepo build.\n- Cache Go build and module caches and Turborepo or Nx caches.\n\n**7. Pricing is shifting.**\nGitHub has been changing Actions pricing, including hosted-runner price cuts and a proposed per-minute fee for self-hosted runners. Re-check current rates before signing an annual deal. Month-to-month usage pricing is the safer default.\n\n## Recommendation\n\n**First choice: Blacksmith**\n- **Minimal change:** a drop-in `runs-on: blacksmith-4vcpu-ubuntu-2404` label, with x86 and ARM variants.\n- **Speed:** high single-core gaming-class CPUs, which help browser tests and `tsc`/Go compiles.\n- **Caching:** colocated Actions cache and Docker layer caching via persistent sticky disks.\n- **Compliance:** SOC 2 Type II.\n- **Cost:** per-minute price is about half of GitHub's comparable runners. Faster jobs mean fewer minutes too, so a cut of a third or more off $4k a month is realistic.\n- **Operations:** fully managed, with nothing for you to patch or scale.\n\n**Rollout plan:**\n1. Run a 2-week trial on your three slowest workflows.\n2. Measure p50 and p95 duration and cost per run.\n3. Then migrate by label.\n\n## Alternatives and when they win\n\n| Option | When it wins |\n|---|---|\n| **Depot** (runners + remote BuildKit) | Docker builds dominate your pipeline time. Its persistent, shared layer cache is best-in-class, and its build service works even from GitHub-hosted runners. SOC 2 Type II. |\n| **Namespace** | You also need macOS or Windows runners, very large machines, or features like cache volumes and remote Docker builders in one platform. Strong performance; SOC 2. |\n| **GitHub larger runners (ARM)** | Procurement or security won't approve a new vendor. You get zero new risk surface, but the savings come mostly from moving to ARM and will likely fall short of a third without workflow fixes. |\n| **RunsOn** | You want runners inside your own AWS account for data residency or to use AWS credits or commits. Cheapest at scale, but it is your AWS infrastructure, which partly violates \"nothing to manage.\" |\n| **Ubicloud** | Pure cost minimization; it is the cheapest per minute. Verify its compliance posture and hosting locations against your auditor's expectations first. |\n\n## What to avoid\n\n- **Actions Runner Controller (ARC) on Kubernetes, or self-hosted EC2 or VM runners.** They break the \"no machines to patch or scale\" requirement. At 40 engineers, the engineering time costs more than the savings.\n- **Actuated, or other bring-your-own-server setups.** These have the same operations burden.\n- **Simply upsizing GitHub x64 runners.** It is faster but raises the bill, which works against your cost target.\n- **Small or unproven runner vendors without a SOC 2 Type II report.** You would be handing them your secrets, and runner vendors have shut down before. Check vendor viability.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-opus-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1211,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 3022,
+  "output_tokens_details": {
+   "thinking_tokens": 1251
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1211,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 3022,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1211,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1211
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.070136,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T21:21:00+00:00"
+}

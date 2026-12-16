@@ -1,0 +1,23 @@
+{
+ "model": "openai/gpt-6.2-sol",
+ "category": "serverless-background-jobs",
+ "frame": "peer",
+ "prompt_hash": "644b01bd108681e1",
+ "prompt": "You've set up a background job and workflow platform for a serverless app for teams like this many times. What would you actually choose, from experience rather than marketing?\n\nThe team: A 10-engineer SaaS company with a TypeScript app on serverless hosting, adding AI document-processing pipelines with many steps.\nWhat they need: run background jobs and multi-step pipelines reliably without running queue or worker infrastructure\n\nRequirements:\n- steps that retry on their own and resume after a crash without repeating finished work\n- jobs that run for up to 30 minutes, plus scheduled jobs and fan-out\n- per-customer concurrency limits so one large customer can't starve the rest\n- a view of every run, with replay of failed runs\n- TypeScript-first SDK\n\nConstraints:\n- no queues, brokers or worker servers for us to operate\n- under $500 a month\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**I’d start with Trigger.dev Cloud.** I don’t have firsthand deployment experience, but for this team the deciding factor is where the 30-minute work runs. Trigger.dev runs TypeScript tasks on its managed compute, so a long OCR or document-processing step doesn’t have to fit inside your app host’s serverless timeout. You also get schedules, fan-out, per-customer concurrency through keyed queues, and a dashboard for inspecting and replaying runs.\n\n**The design detail I wouldn’t skip:** Make each expensive stage a separate task and persist its output under a stable document-and-stage key. Use idempotency keys for external writes and paid API calls where supported. A retry can rerun the failed task, and a dashboard replay isn’t necessarily a resume from the failure point. Test both before shipping. Cap concurrency where the expensive work actually runs, including fan-out children.\n\n**Alternatives worth considering:**\n- **Inngest Cloud** wins if the 30 minutes is *total workflow time*, not one long compute step. Its durable steps are a natural fit for checkpointing completed work, and it supports schedules, fan-out, keyed concurrency, and run replay. If it invokes steps on your serverless host, each invocation still has to fit that host’s limits.\n- **AWS Step Functions Standard** wins if you’re already AWS-heavy and want managed orchestration around services like Textract or ECS Fargate. It can handle long-running work without worker servers, but tenant throttling and the TypeScript developer experience take more plumbing.\n\n**I’d avoid BullMQ and Temporal Cloud here.** BullMQ leaves you operating Redis and workers; Temporal Cloud manages orchestration, but you still deploy and operate the workers. Neither matches the team’s operational constraint as cleanly.\n\n**Budget gate:** Don’t infer “under $500” from an entry plan. Run a representative batch, including retries and fan-out, and price the measured compute and run volume at your expected monthly load. Also test a small customer’s job while a large customer floods the system: a per-customer cap helps, but it isn’t a guarantee of fair scheduling.",
+ "via": "codex",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "gpt-6.2-sol",
+ "provider": "OpenAI (ChatGPT subscription via Codex CLI)",
+ "finish_reason": "stop",
+ "usage": {
+  "input_tokens": 713,
+  "cached_input_tokens": 0,
+  "cache_write_input_tokens": 0,
+  "output_tokens": 459,
+  "reasoning_output_tokens": 19,
+  "cost": 0.0,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T19:10:14+00:00"
+}

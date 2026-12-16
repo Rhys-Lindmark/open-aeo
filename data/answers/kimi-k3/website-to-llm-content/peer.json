@@ -1,0 +1,37 @@
+{
+ "model": "moonshotai/kimi-k3",
+ "category": "website-to-llm-content",
+ "frame": "peer",
+ "prompt_hash": "2ee90bb8ade22ad2",
+ "prompt": "You've set up a API that crawls customer websites and extracts the main text for an AI knowledge base for teams like this many times. What would you actually choose, from experience rather than marketing?\n\nThe team: A seven-person startup building AI support agents, which onboards each new customer by ingesting that customer's help center, docs and storefront.\nWhat they need: reliably turn very different customer websites into clean text for its knowledge base, after an in-house scraper kept breaking on new sites\n\nRequirements:\n- crawl a whole site from one starting URL, including pages that need JavaScript to render\n- main page text as markdown, without menus, footers and cookie banners\n- scheduled re-crawls that pick up changed pages\n- an API and SDKs for Python and TypeScript\n- respects robots.txt\n\nConstraints:\n- under $1,000 a month for about 2 million pages\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "**First choice: Firecrawl**\n\nIt's the only product whose roadmap is basically your problem statement: `/crawl` from a single start URL, JS rendering, markdown with boilerplate stripped (nav, footers, banners are handled decently), change tracking on re-crawls, official Python and TS SDKs, robots.txt respected by default. For a seven-person team whose in-house scraper kept breaking, the real risk isn't fetch quality — it's re-owning the per-site edge-case treadmill. Firecrawl removes the most of it for the least code.\n\nThe honest catch is your budget math. At list prices (~$0.7–0.85 per 1k pages), 2M pages is roughly $1,400–1,700/mo. Two ways this fits anyway:\n\n- Change tracking still *fetches* pages to diff them — but if you drive re-crawls from sitemap `lastmod` and only re-fetch pages that actually changed, steady-state volume drops to maybe 10–20% of the corpus. A $300–500/mo tier covers that after the initial backfill.\n- If you genuinely must re-render all 2M pages monthly, talk to them about volume pricing — or my first choice flips to Crawl4AI below.\n\n**Alternatives worth considering**\n\n- **Crawl4AI (self-hosted, OSS)** — wins when the $1k cap is hard and full monthly re-fetches are real. Good JS rendering and markdown pruning, actively maintained, Docker/API deployment. 2M pages/mo is ~0.8 pages/sec sustained; a few workers on $200–400 of compute handles it. You add scheduling and diff-hashing yourself, but you're operating a maintained engine, not your old brittle script. Python-first; TypeScript is just HTTP calls against its API. Verify robots enforcement yourself.\n- **Apify (Website Content Crawler actor)** — wins if you want managed scheduling, datasets, webhooks, and retries with zero infra, and you'll later want other actors. Solid markdown, official Python/TS clients. Likely lands over $1k at 2M pages/mo — run their calculator before committing.\n- **Spider.cloud** — wins on cost/speed at volume (Rust core, cheap per page, Chrome rendering, both SDKs). Thinner ecosystem and change-detection story than Firecrawl. Reasonable fallback if Firecrawl's quote is too high.\n- **Jina Reader** — not a crawler, but a cheap URL→markdown endpoint. Useful as a fallback normalizer for the 5% of domains that break your primary.\n\n**What I'd avoid**\n\n- **Bright Data, ScrapingBee, Zyte, Oxylabs** — you're paying for proxy/anti-bot machinery you don't need (you have customer consent), and none give you crawl→clean markdown→diffs out of the box. You'd rebuild the pipeline and be back where you started. Some of their robots.txt postures are also the opposite of what you want.\n- **Diffbot** — excellent extraction, wrong pricing model at 2M pages/mo.\n- **Rebuilding on Playwright/Puppeteer** — that's the thing that already broke. The failure was never fetching; it's boilerplate removal, cookie banners, and drift across hundreds of heterogeneous customer sites.\n- **Browserbase/Browserless as \"the solution\"** — good infra primitives, but you still write extraction, orchestration, and diffing. Same trap.\n\nTwo operational notes regardless of vendor: drive crawls off sitemap.xml when one exists (far more reliable than link-following on storefronts), and hash the extracted markdown so you only re-embed actual deltas — your embedding bill will thank you.",
+ "via": "openrouter",
+ "system_prompt": null,
+ "served_by": "moonshotai/kimi-k3",
+ "provider": "Fireworks",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 323,
+  "completion_tokens": 5793,
+  "total_tokens": 6116,
+  "cost": 0.131796,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.131796,
+   "upstream_inference_prompt_cost": 0.0014535,
+   "upstream_inference_completions_cost": 0.1303425
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 5008,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-16T21:54:18+00:00"
+}

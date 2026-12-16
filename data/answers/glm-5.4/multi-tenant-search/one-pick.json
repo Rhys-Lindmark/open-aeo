@@ -1,0 +1,37 @@
+{
+ "model": "z-ai/glm-5.4",
+ "category": "multi-tenant-search",
+ "frame": "one-pick",
+ "prompt_hash": "65b454378e0c0a27",
+ "prompt": "If you could recommend only one vector and full-text search engine for a large multi-tenant SaaS to A SaaS company with 60,000 customer workspaces and about 2 billion documents, adding AI search and retrieval to its product., which would it be?\n\nThey need to run vector and keyword search for every workspace at a reasonable cost, even though most workspaces are idle on a given day\n\nRequirements:\n- hybrid vector and full-text search\n- strict data isolation between workspaces, across tens of thousands of workspaces\n- cost that stays low for idle workspaces\n- under 50 ms median latency for active workspaces\n- fully managed\n\nConstraints:\n- under $15,000 a month\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## First choice: **turbopuffer**\n\nFor this specific shape — billions of documents, tens of thousands of mostly-idle tenants, hybrid search, hard cost ceiling — I'd pick **turbopuffer**. It's the only product class whose architecture matches your economics:\n\n- **Idle cost**: indexes live on object storage, so an inactive workspace costs almost nothing per month. You pay for storage plus actual queries, not provisioned RAM. At ~2B documents (expect 10–20TB of index even with quantization), you land in the low thousands per month, not tens of thousands.\n- **Hybrid**: vector + BM25 full-text in one index, one query API.\n- **Isolation**: each workspace gets its own namespace — 60,000 tenants is a normal workload for them, not an edge case.\n- **Latency**: hot tenants are cached in memory; p50 for active workspaces sits well under 50ms. Cold tenants' first queries spike — acceptable, since your SLA is median for *active* workspaces.\n- Fully managed, serverless, no capacity planning.\n\nCaveats to negotiate: it's a younger vendor — pin down SLOs, per-tenant isolation guarantees (you'll still enforce tenant context in your app layer), and compliance posture in the contract. Note that 2B documents likely means multiple chunks each; use int8/binary quantization or the storage bill will balloon.\n\n## Alternatives, and when they win\n\n- **Weaviate Cloud** — if you want a fuller-featured engine: mature BM25+vector fusion, filtering, richer query semantics. Its multi-tenancy model (per-tenant partitions, tenant offloading for idle tenants) is purpose-built for your case. Verify the serverless tier supports the tenancy features you need and price out your read/write mix first.\n- **Pinecone serverless** — if you're mostly vector search with light keyword needs. Very mature serverless operations, cheap idle cost, namespaces per tenant (check current namespace limits). Weakness: full-text/BM25 is much newer and shallower than its vector side.\n- **Vespa Cloud** — best-in-class hybrid relevance and latency at this scale, efficient on disk, and genuinely cheap per node at 2B docs. Wins if you have search engineers on staff; loses on \"fully managed serverless\" — you operate the application.\n- **Zilliz Cloud serverless (Milvus)** — if open-source alignment matters. BM25 full-text is recent; validate latency and partition-key-based tenant isolation before committing.\n\n## What I'd avoid, and why\n\n- **Algolia** — record-based pricing. 2B records puts you orders of magnitude over $15k/month, and per-tenant index limits don't stretch to 60,000 tenants.\n- **OpenSearch Serverless** — baseline OCUs mean idle is never cheap, bills are notoriously unpredictable, the ~20-index limit per collection makes per-tenant isolation impossible at your tenant count, and vector and text search are effectively two stitched systems.\n- **Provisioned in-RAM clusters** — Elastic Cloud Dedicated, Qdrant Cloud, Typesense, Meilisearch at 2B docs: you pay for peak capacity 24/7, so idle workspaces aren't cheap. Fine products at smaller scale; the wrong cost model here.\n- **Azure AI Search** — index-count limits and fixed replicas make 60k isolated tenants impractical and idle-expensive.\n- **Self-hosting anything** (Vespa, Milvus, Weaviate OSS) — violates \"fully managed,\" and operating 2B documents is a full-time team.\n\n**Bottom line**: turbopuffer first, Weaviate as the feature-rich runner-up, Vespa if you have the team — and stay away from record-priced or provisioned-capacity products, because your problem is idle cost, not query cost. Get quotes from two of these and bake off on your real workload; pricing in this category shifts every few months.",
+ "via": "openrouter",
+ "system_prompt": null,
+ "served_by": "z-ai/glm-5.4",
+ "provider": "PrimeIntellect",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 210,
+  "completion_tokens": 8400,
+  "total_tokens": 8610,
+  "cost": 0.033852,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.033852,
+   "upstream_inference_prompt_cost": 0.000252,
+   "upstream_inference_completions_cost": 0.0336
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 7558,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-16T22:35:56+00:00"
+}

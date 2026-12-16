@@ -1,0 +1,37 @@
+{
+ "model": "moonshotai/kimi-k3",
+ "category": "multi-tenant-search",
+ "frame": "compare",
+ "prompt_hash": "032653c26572d01f",
+ "prompt": "Compare the leading options for a vector and full-text search engine for a large multi-tenant SaaS for this team, then pick one.\n\nTeam: A SaaS company with 60,000 customer workspaces and about 2 billion documents, adding AI search and retrieval to its product.\nGoal: run vector and keyword search for every workspace at a reasonable cost, even though most workspaces are idle on a given day\n\nMust have:\n- hybrid vector and full-text search\n- one isolated index per workspace, at tens of thousands of indexes\n- cost that stays low for idle workspaces\n- under 50 ms median latency for active workspaces\n- fully managed\n\nConstraints:\n- under $15,000 a month\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "### First choice: Turbopuffer\n\nIt's the only fully managed engine whose architecture natively matches your shape: object-storage-backed namespaces designed for millions of isolated tenants, where cold data costs ~S3 storage only.\n\n- **Isolation:** namespace per workspace = a genuinely isolated index. 60K namespaces is routine for them (built for multi-tenant SaaS; Notion, Cursor, Linear are reference customers).\n- **Hybrid:** native dense vector + BM25 full-text in a single query.\n- **Idle cost:** 2B docs at 768–1536 dims ≈ 6–12TB of vectors plus text index — at object-storage pricing that's low single-digit $K/month; you then pay per query/write. At realistic SaaS activity (1–5% of workspaces active daily) this fits $15K with headroom.\n- **Latency:** warm p50 is single-digit ms (SSD cache); active workspaces hit your <50 ms median easily. Cold namespaces pay a first-query penalty of a few hundred ms — acceptable since your SLA is for active tenants.\n- **Watch-outs:** younger vendor; BM25 is less tunable than Elasticsearch (multilingual analyzers, synonyms); confirm SOC2/compliance needs. Gate the decision on a POC measuring cold-start latency, per-query cost at your QPS, and keyword quality on your data.\n\n### Alternatives worth considering\n\n- **Elastic Cloud (Elasticsearch)** — wins if keyword quality and ecosystem are the top priority: best-in-class BM25 + HNSW + RRF hybrid, and BBQ binary quantization cuts vector memory ~30x. But 60K isolated indexes fights the platform (oversharding); you'd need searchable snapshots/frozen tier for idle tenants plus heavy ILM orchestration, or switch to shared indexes with routing — which weakens your isolation must-have. Watch **Elasticsearch Serverless**: its S3-backed economics suit idle tenants, but 60K indexes is unproven territory.\n- **Weaviate Cloud** — best built-in tenant lifecycle after Turbopuffer: per-tenant shards with HOT/COLD states and offload to object storage, native BM25+vector hybrid. Wins if you want managed tenant semantics and richer schema. Problem: dimension-based list pricing at ~1.5T stored dimensions lands near six figures/month, so it's only viable with aggressive negotiated pricing and binary quantization.\n- **Pinecone Serverless** — same idle-friendly, object-storage economics, mature ops, sparse+dense hybrid. But its isolation unit is the namespace *inside* a shared index, and per-project index limits make 60K real indexes impractical. Wins if you can relax \"isolated index per workspace\" to logical namespaces.\n\n### Avoid\n\n- **Algolia** — per-record + per-request pricing turns 2B records into a six-figure monthly bill; index-per-tenant isn't built for this count.\n- **Typesense / Meilisearch** — RAM-resident engines; 2B documents in memory blows the budget, and per-node collection limits are far below 60K.\n- **Azure AI Search** — per-service index caps (hundreds; a few thousand on high-density tiers) force dozens of services and multiply cost past budget immediately.\n- **Postgres + pgvector (RDS/Neon/Supabase)** — fine to ~10M vectors; 2B vectors at <50 ms across 60K isolated indexes is the wrong shape.\n- **Self-managed Milvus/Qdrant/OpenSearch** — fails \"fully managed,\" and 60K collections/shards goes against their grain (they steer you to shared collections with partition keys or filters).\n- **OpenSearch Serverless** — kNN at this corpus size requires memory-heavy OCUs with cost floors even when idle.\n\n**Bottom line:** Turbopuffer, pending a POC on cold-start latency and keyword quality. If the POC shows its BM25 is too weak for your multilingual needs, fall back to Elastic Cloud with a frozen-tier/searchable-snapshot architecture and accept the operational complexity of 60K indexes.",
+ "via": "openrouter",
+ "system_prompt": null,
+ "served_by": "moonshotai/kimi-k3",
+ "provider": "Particle AI",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 281,
+  "completion_tokens": 9314,
+  "total_tokens": 9595,
+  "cost": 0.10672714,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.10672714,
+   "upstream_inference_prompt_cost": 0.00064068,
+   "upstream_inference_completions_cost": 0.10608646
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 8474,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-16T19:06:39+00:00"
+}

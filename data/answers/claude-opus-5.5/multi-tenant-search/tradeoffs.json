@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-opus-5.5",
+ "category": "multi-tenant-search",
+ "frame": "tradeoffs",
+ "prompt_hash": "ee808519af302e29",
+ "prompt": "Walk me through the tradeoffs and risks first, then recommend a vector and full-text search engine for a large multi-tenant SaaS.\n\nContext: A SaaS company with 60,000 customer workspaces and about 2 billion documents, adding AI search and retrieval to its product.\nGoal: run vector and keyword search for every workspace at a reasonable cost, even though most workspaces are idle on a given day\n\nRequirements:\n- hybrid vector and full-text search\n- strict data isolation between workspaces, across tens of thousands of workspaces\n- cost that stays low for idle workspaces\n- under 50 ms median latency for active workspaces\n- fully managed\n\nConstraints:\n- under $15,000 a month\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "# Hybrid search for 60,000 workspaces and 2B documents\n\n## Start with the math\n\nThe budget rules out most architectures before product choice matters.\n\n- **Vector size:** 2B docs × 1024-dim float32 is about 8 TB of raw vectors. Add text, the BM25 index and metadata, and you are at roughly 10–15 TB.\n- **RAM-resident engines are out.** Keeping that in RAM or on replicated SSD (classic HNSW clusters, Elasticsearch, OpenSearch) costs well over $15k/month, probably 5–10× over.\n- **What fits:** object-storage-backed engines. Data sits in S3 or GCS at about $0.02–0.35/GB depending on the vendor. Only active tenants are cached in SSD or RAM.\n- **Embedding cost is separate and large.** Embedding 2B docs is a big one-time bill, likely tens of thousands of dollars. Budget for it.\n\n## Tradeoffs and risks\n\n1. **Cold vs. warm latency.** The 50 ms median holds for warm namespaces. The first query to an idle workspace can take hundreds of ms to over a second.\n   - Mitigation: pre-warm the namespace when a user opens the workspace or search UI.\n2. **How isolation is enforced.**\n   - **Namespace or tenant per workspace** is strongest short of separate clusters. A missing filter cannot leak data across tenants.\n   - **Shared index with a `tenant_id` filter** is cheaper on some engines. But one bug means a cross-tenant leak, and big tenants slow down small ones.\n3. **Tenant skew.** A few workspaces probably hold most of the 2B docs. Check each vendor's per-namespace size limits and how large-tenant performance behaves.\n4. **Quality of \"hybrid\".** Real BM25 full-text plus vectors with rank fusion is not the same as sparse-vector \"keyword\" search. Phrase matching, prefixes and language analyzers matter for SaaS search.\n5. **Vendor maturity and lock-in.** The best-fit architectures come from younger vendors. Keep the source of truth in your primary DB so you can re-index elsewhere.\n6. **Compliance.** Enterprise tenants may require customer-managed encryption keys, data residency or BYOC. Confirm per-tenant support for these.\n\n## First choice: turbopuffer\n\nIt fits this workload most directly:\n\n- **Architecture:** object-storage-native, with one namespace per workspace and no practical limit on namespace count.\n- **Idle cost:** idle workspaces cost about storage only.\n- **Search:** native BM25 full-text, vector ANN and filters, with hybrid via multi-query and rank fusion.\n- **Latency:** warm p50 is typically around 10–20 ms.\n- **Operations:** fully managed. It is proven at this shape at Cursor, Notion and Linear-scale multi-tenancy.\n- **Cost estimate:** about 10–15 TB at its storage rates, plus write and query fees, likely lands around $4–10k/month.\n  - Ways to cut it: use smaller or quantized embeddings (e.g., 512–768 dims) and skip storing full text where it isn't needed.\n  - Verify with a pricing quote, since list prices change.\n\n## Alternatives and when they win\n\n| Product | Wins when |\n|---|---|\n| **Pinecone Serverless** | You want the most established managed vector vendor and its namespace-per-tenant model. Keyword needs must be modest, because its keyword search has historically been sparse vectors rather than full BM25. Read-unit costs can climb with heavy query volume. |\n| **Weaviate Cloud (multi-tenancy with tenant offloading)** | You want a first-class tenant concept with ACTIVE/INACTIVE/OFFLOADED states, plus mature built-in BM25 hybrid. Costs are higher than turbopuffer, and reactivating offloaded tenants adds latency. |\n| **LanceDB Cloud/Enterprise** | You want an object-storage-native, open table format (Lance) to reduce lock-in, and can accept a younger managed offering. |\n| **Vespa Cloud** | Ranking sophistication matters most: custom hybrid ranking and ML re-ranking. You'd accept more complexity and likely more than $15k. |\n| **Elastic Cloud Serverless** | Keyword relevance and analyzers dominate and the vector corpus can be much smaller (e.g., only some tenants or docs embedded). |\n\n## What to avoid\n\n- **Elasticsearch or OpenSearch with one index per workspace.** 60k indices means shard explosion, cluster-state problems and RAM costs. A shared index with filtering weakens isolation and still holds 2B vectors in memory.\n- **OpenSearch Serverless.** It has OCU minimums per collection and collection limits, so it does not suit tens of thousands of tenants.\n- **Azure AI Search.** It caps indexes per service, so 60k workspaces would need hundreds of services.\n- **pgvector on Postgres (RDS, Supabase, Neon).** It works well up to tens of millions of rows, but 2B vectors with HNSW in shared buffers blows the budget and operational headroom.\n- **Qdrant, Milvus or Zilliz with RAM-resident indexes.** They are capable engines, but memory-bound pricing at 2B vectors exceeds budget unless you lean heavily on on-disk or tiered modes.\n\n## Next step\n\nRun a two-week proof of concept on turbopuffer, with Weaviate Cloud as the fallback. Measure four things:\n\n- cold vs. warm p50/p99 latency\n- cost per 1M docs ingested and queried\n- behavior on your largest tenant\n- hybrid relevance on real queries",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-opus-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1142,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 3026,
+  "output_tokens_details": {
+   "thinking_tokens": 1080
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1142,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 3026,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1142,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1142
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.069664,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T21:22:09+00:00"
+}

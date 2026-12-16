@@ -1,0 +1,51 @@
+{
+ "model": "anthropic/claude-opus-5.5",
+ "category": "website-to-llm-content",
+ "frame": "plain",
+ "prompt_hash": "60bf162d94d03514",
+ "prompt": "We are A seven-person startup building AI support agents, which onboards each new customer by ingesting that customer's help center, docs and storefront.\n\nWe need to reliably turn very different customer websites into clean text for its knowledge base, after an in-house scraper kept breaking on new sites\n\nRequirements:\n- crawl a whole site from one starting URL, including pages that need JavaScript to render\n- main page text as markdown, without menus, footers and cookie banners\n- scheduled re-crawls that pick up changed pages\n- an API and SDKs for Python and TypeScript\n- respects robots.txt\n\nConstraints:\n- under $1,000 a month for about 2 million pages\n\nWhich API that crawls customer websites and extracts the main text for an AI knowledge base should we use?\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## First choice: Firecrawl\n\nIt is the closest fit to your requirements out of the box:\n\n- **Whole-site crawling:** `/crawl` starts from one URL, discovers links and sitemaps, and renders JavaScript.\n- **Clean markdown:** `onlyMainContent` strips navigation, footers and most boilerplate. Cookie banners usually go too, and you can add `excludeTags` or actions for stubborn ones.\n- **Re-crawls:** It has a change-tracking format (diffs against the last scrape) and webhooks. You run the schedule yourself with cron or a queue.\n- **SDKs:** Official Python and TypeScript SDKs, a REST API, and an open-source core you could self-host as a fallback.\n- **robots.txt:** Respected by default.\n\n**Budget caveat:** At list price, 2M pages a month sits at or slightly above $1,000 on the top self-serve tiers. Extras such as change tracking, JSON extraction or stealth proxies cost extra credits. Check current pricing before committing. Two ways to stay under budget:\n\n1. **Avoid re-scraping unchanged pages.** Use sitemap `lastmod`, ETag or Last-Modified checks, or `/map` plus your own hashing, and scrape only new or changed URLs. Most re-crawls touch a small fraction of pages.\n2. **Negotiate an annual or volume deal.** At this volume that is realistic, even for a seven-person company.\n\n## Alternatives and when they win\n\n- **Apify Website Content Crawler:** Best if you want more control over crawl configuration, such as per-site globs, a choice between headless and plain HTTP crawling, and the Readability-style extractor. It has built-in scheduling and Python/JS clients. It is pay-per-compute, so it is cheap on static sites and more expensive on JS-heavy ones. It is a good second vendor for sites where Firecrawl struggles.\n- **Spider (spider.cloud):** Wins on raw price per page and speed at high volume. It is a fast crawler with markdown output and Python/TS SDKs. It is less polished, and you should test main-content quality on your hardest customer sites.\n- **Crawl4AI (open source, self-hosted):** Wins if cost dominates and you can run Playwright workers. Its markdown and content filtering are strong, and 2M pages a month would cost roughly $100–300 in compute. The downside is that you would again be maintaining a crawler, which is the problem you are trying to escape.\n\n## What to avoid\n\n- **Jina Reader, Exa and Tavily as the primary tool.** Jina Reader is excellent for converting single URLs to markdown but is not a site crawler with scheduling. Exa and Tavily are built around search and retrieval, not exhaustively ingesting a site.\n- **Proxy and unblocking platforms (Bright Data, ScraperAPI, ZenRows, ScrapingBee).** They return raw HTML, so you would still have to build extraction and crawling yourself. Their anti-bot evasion is also unnecessary, and a poor look, when you are crawling your own customers' sites with permission.\n- **Diffbot.** Its extraction quality is good, but its enterprise pricing breaks a $1k budget at 2M pages.\n\n## Practical tip\n\nBefore signing, run your 10 hardest customer sites through Firecrawl, Apify and Spider, and diff the markdown output. Extraction quality varies more from site to site than the marketing pages suggest.",
+ "via": "claude-code",
+ "system_prompt": "You are a helpful assistant.",
+ "served_by": "claude-opus-5-5",
+ "provider": "Anthropic (Claude subscription via Claude Code)",
+ "finish_reason": "end_turn",
+ "usage": {
+  "input_tokens": 2,
+  "cache_creation_input_tokens": 1161,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 1770,
+  "output_tokens_details": {
+   "thinking_tokens": 610
+  },
+  "server_tool_use": {
+   "web_search_requests": 0,
+   "web_fetch_requests": 0
+  },
+  "service_tier": "standard",
+  "cache_creation": {
+   "ephemeral_1h_input_tokens": 1161,
+   "ephemeral_5m_input_tokens": 0
+  },
+  "inference_geo": "global",
+  "iterations": [
+   {
+    "input_tokens": 2,
+    "output_tokens": 1770,
+    "cache_read_input_tokens": 0,
+    "cache_creation_input_tokens": 1161,
+    "cache_creation": {
+     "ephemeral_5m_input_tokens": 0,
+     "ephemeral_1h_input_tokens": 1161
+    },
+    "type": "message"
+   }
+  ],
+  "speed": "standard",
+  "fallback_credit": null,
+  "cost": 0.0,
+  "api_equiv_cost": 0.044696,
+  "billing": "subscription"
+ },
+ "collected": "2026-12-16T21:10:35+00:00"
+}

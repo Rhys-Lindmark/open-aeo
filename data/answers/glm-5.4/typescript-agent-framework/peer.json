@@ -1,0 +1,37 @@
+{
+ "model": "z-ai/glm-5.4",
+ "category": "typescript-agent-framework",
+ "frame": "peer",
+ "prompt_hash": "f642f156dd3046e1",
+ "prompt": "You've set up a agent framework for a TypeScript team for teams like this many times. What would you actually choose, from experience rather than marketing?\n\nThe team: A 12-engineer product team whose whole stack is TypeScript (Next.js and Node), building customer-facing AI agents.\nWhat they need: pick a framework for agents and multi-step AI workflows without adding Python to the stack\n\nRequirements:\n- written in TypeScript, with good type safety\n- tool calling (including MCP tools) and multi-step workflows, with memory built in or easy to add\n- easy switching between model providers\n- works with common tracing and eval tools\n- deploys to our own serverless and Node infrastructure\n\nConstraints:\n- open source\n\nIn your answer, make clear:\n- your first choice (or say plainly that you would not recommend any product),\n- the main alternatives worth considering and when they win,\n- anything you would avoid for this situation, and why.\nName specific products. Be concise.",
+ "answer": "## First choice: Vercel AI SDK (as a library, not a \"framework\")\n\nFor a TypeScript product team on Next.js/Node, I'd build on **Vercel AI SDK** and keep orchestration thin and in-house. From experience:\n\n- **Best provider abstraction in TS** — one interface, every major provider, switching is a one-line change. This is the requirement other frameworks fail most often.\n- **Genuinely type-safe tool calling** with Zod schemas; streaming and multi-step loops (`generateText`/`streamText` with step loops) cover most agent needs.\n- **MCP client support** built in (was still marked experimental last I used it — verify current state).\n- It's library-only, so it deploys anywhere Node runs, including your serverless setup, with zero runtime constraints.\n- Mature, huge adoption, and OpenTelemetry-based tracing means Langfuse, LangSmith, Braintrust all work.\n\nThe honest tradeoff: it gives you primitives, not batteries. You'll write your own agent loop/state management (usually a few hundred lines) and wire memory to Postgres/Redis yourself. For a 12-person product team, that's a feature — the \"agent framework\" layer in most production systems is thin anyway, and owning it beats fighting someone else's abstractions.\n\n## Alternatives, and when they win\n\n- **Mastra** — built on top of the AI SDK, adds agents, durable-ish workflows, built-in memory, evals, MCP. Choose it if you want batteries included and would rather adopt than build. Caveats: younger project, API churn is real, and its server-oriented runtime needs a check against your serverless model. Spike it before committing.\n- **LangGraph.js** — wins when workflows are genuinely complex: long-running, checkpointed, human-in-the-loop, or branching state machines that must survive restarts. Checkpointer-backed memory is solid (back it with Postgres on serverless). Costs: steeper learning curve, more ceremony, weaker typing ergonomics, and breaking API changes across versions. Also the natural choice if your org standardizes on LangSmith.\n- **OpenAI Agents SDK (TypeScript)** — reasonable if you're all-in on OpenAI models, but it undermines your model-switching requirement. Skip otherwise.\n\n## What I'd avoid here\n\n- **Classic LangChain.js chains** — heavy abstractions, historically loose typing, API churn. If you touch the LangChain ecosystem at all, use LangGraph.js specifically, not the chains.\n- **LlamaIndex.TS** — perpetually lags the Python version; fine for RAG, not the right agent orchestration pick.\n- **Cloudflare Agents SDK** — good, but married to Workers/Durable Objects; doesn't fit your infra.\n- **Python frameworks (PydanticAI, CrewAI, AutoGen, smolagents)** — some are excellent, but they violate your no-Python constraint. Note PydanticAI is the one I'd miss.\n- **\"Multi-agent crew\" style frameworks generally** — impressive demos, poor production track records for customer-facing work.\n\n## Two experience-based notes\n\n1. **No framework's \"memory\" is production-grade.** For customer-facing agents, plan to own persistence (Postgres + pgvector is the boring, correct answer) and treat framework memory modules as conveniences.\n2. **Standardize on OpenTelemetry** and self-host **Langfuse** (open source) for tracing/evals — then the framework choice stops mattering for observability.\n\nPractical path: AI SDK + thin internal orchestration as the default; pull in LangGraph.js only if you hit a workflow that truly needs durable checkpointing. Budget a one-week spike on AI SDK and Mastra before committing — this space moves fast enough that current-state verification beats any recommendation, including mine.",
+ "via": "openrouter",
+ "system_prompt": null,
+ "served_by": "z-ai/glm-5.4",
+ "provider": "Modal",
+ "finish_reason": "stop",
+ "usage": {
+  "prompt_tokens": 211,
+  "completion_tokens": 3402,
+  "total_tokens": 3613,
+  "cost": 0.0152642,
+  "is_byok": false,
+  "prompt_tokens_details": {
+   "cached_tokens": 0,
+   "cache_write_tokens": 0,
+   "audio_tokens": 0,
+   "video_tokens": 0
+  },
+  "cost_details": {
+   "upstream_inference_cost": 0.0152642,
+   "upstream_inference_prompt_cost": 0.0002954,
+   "upstream_inference_completions_cost": 0.0149688
+  },
+  "completion_tokens_details": {
+   "reasoning_tokens": 2601,
+   "image_tokens": 0,
+   "audio_tokens": 0
+  }
+ },
+ "collected": "2026-12-16T21:51:14+00:00"
+}
